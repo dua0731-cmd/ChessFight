@@ -6,6 +6,7 @@
     [switch]$Croc,
     [switch]$Rest,
     [switch]$Light,
+    [switch]$Sounds,
     [string]$Looks = '',
     [string]$Views = '',
     [switch]$LooksOnly,
@@ -24,6 +25,7 @@
 # -Light: only the zoo's own light (RoyalMenagerieLightCheck.cs), every view without and with it; -Looks <file>: other numbers
 # tried, a line each (a name, then field=value ...); -Views '01,04' (quoted): only those views; -LooksOnly: stop after
 # the pictures (choosing numbers: no costs, no coming and going).
+# -Sounds: only the sounds (RoyalMenagerieSoundCheck.cs): every clip there, the floors marked, each sound heard and when.
 #   ./Tools/Run-RoyalMenagerieFx.ps1 -Sand -Out C:/somewhere
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -86,6 +88,7 @@ if ($Croc) { $arguments += '-rfCroc' }
 if ($Rest) { $arguments += '-rfRest' }
 if ($OnlineClock) { $arguments += '-rfOnlineClock' }
 if ($Light) { $arguments += '-rfLight' }
+if ($Sounds) { $arguments += '-rfSounds' }
 if ($Looks) { $arguments += @('-rfLooks', "`"$Looks`"") }
 if ($Views) { $arguments += @('-rfViews', $Views) }
 if ($LooksOnly) { $arguments += '-rfLooksOnly' }

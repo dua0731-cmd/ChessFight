@@ -435,7 +435,8 @@ namespace ChessFight.PawnRush
             YardKit.Picture(s, "Gate arch trim", new Vector3(-4.3f, Top + h, z - 1.08f), new Vector3(4.3f, Top + h + .3f, z - 1f), YardKit.Gold);
             foreach (float x in new[] { -6.6f, 6.6f })
                 Tower(s, new Vector3(x, Top, z), 3.6f, 14f);
-            Place<PushGate>(s, "Final gate", new Vector3(0f, Top, z)).Configure(8f, h, gates.finalPushSeconds, gates.finalCrowdBonus, 1f, false);
+            var final = Place<PushGate>(s, "Final gate", new Vector3(0f, Top, z)).SwingsOn();   // R1234: wide open once there is a way through
+            final.Configure(8f, h, gates.finalPushSeconds, gates.finalCrowdBonus, 1f, false);
             if (asSection)
             {
                 SectionEnd(s, z + 1f);

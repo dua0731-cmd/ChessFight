@@ -31,6 +31,15 @@ namespace ChessFight.Network
         /// <summary>The pieces with emotes: all but the king.</summary>
         public static bool HasEmotes(PieceKind kind) => ChessPieces.IsValid((int)kind) && kind != PieceKind.King;
 
+        /// <summary>R1220, the emote wheel: which of <paramref name="places"/> places round the circle (0 at the top, then
+        /// clockwise) a pointer that far right and up of the middle is at; -1 inside <paramref name="still"/> of the middle.</summary>
+        public static int PlaceAt(float right, float up, int places, float still)
+        {
+            if (places < 1 || right * right + up * up < still * still) return -1;
+            double turn = System.Math.Atan2(right, up) / (2.0 * System.Math.PI);
+            return ((int)System.Math.Round(turn * places) + places) % places;
+        }
+
         // In a skill moment (SkillFxKind.Emote) the emote rides in its count, a byte: the piece times 8 plus the emote.
         const int PieceStride = 8;
 

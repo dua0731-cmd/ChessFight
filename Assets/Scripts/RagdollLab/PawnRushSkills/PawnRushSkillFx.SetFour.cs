@@ -95,7 +95,7 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Shout: S4ShoutFx(e, lvl); break;
                 case SkillFxKind.S4Puddle:
                     CmPuddle(e, Params != null ? Params.water4Seconds : 4f);
-                    UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f);
+                    if (!SkSayFor(e.by, "BpSplash", lvl)) UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f);
                     break;
                 default:
                     SetFourBFx(e, lvl);   // bundle 나 (PawnRushSkillFx.SetFourB.cs)
@@ -248,6 +248,7 @@ namespace ChessFight.RagdollLab
 
         void S4SayFx(SkillFxEvent e)
         {
+            if (RealSet && e.count == RagdollPawn.SayInsolent) return;   // R1227: the queen's shout for real has no speech bubble
             var who = e.target != null ? e.target : e.by;
             var words = RagdollPawn.Words4;
             if (who == null || font == null || e.count <= 0 || e.count >= words.Length) return;
@@ -332,6 +333,7 @@ namespace ChessFight.RagdollLab
 
         void CcBodyLook(CcLook look, float lvl)
         {
+            if (RealCcLook(look, lvl)) return;   // R1227 (PawnRushSkillFx.RealKit.cs)
             switch (look.kind)
             {
                 case Cc4.Flop: CcFlop(look, lvl); break;
@@ -407,6 +409,11 @@ namespace ChessFight.RagdollLab
             if (NoWords) return;
             if (look.who != null) ccLabelled.Add(look.who);
             if (font == null) return;
+            if (RealFor(look.by) && look.who != null && (look.kind != Cc4.BoundRoot || RealShackled(look)))   // R1227 (a rope's tie keeps its own)
+            {
+                RealLabel(look, seconds);
+                return;
+            }
             var who = look.who;
             Color c = CcColor(look.kind);
             var text = new Text3D(root, font, RagdollPawn.CcName(look.kind), c, 0.24f);
@@ -605,7 +612,7 @@ namespace ChessFight.RagdollLab
         void CcSlippery(CcLook look, float lvl)
         {
             var who = look.who;
-            UltClip(UltClipId.Shimmer, 0.45f * lvl, 1.6f);
+            if (!SkSlip(look.by, 0.8f * lvl)) UltClip(UltClipId.Shimmer, 0.45f * lvl, 1.6f);
             float nextBubble = 0f, nextGlint = 0.1f;
             kit.Run(Mathf.Max(0.3f, look.until - Clock) + 0.1f, (fx, d) =>
             {
@@ -1337,6 +1344,11 @@ namespace ChessFight.RagdollLab
         void S4ShoutFx(SkillFxEvent e, float lvl)
         {
             if (FunShoutFx(e, lvl)) return;   // 12-05 fun test: one popped "뿅" (PawnRushSkillFx.FunQueenRook.cs)
+            if (RealSet)   // R1227
+            {
+                RealShoutFx(e, lvl);
+                return;
+            }
             var by = e.by;
             if (e.count == 0)
             {

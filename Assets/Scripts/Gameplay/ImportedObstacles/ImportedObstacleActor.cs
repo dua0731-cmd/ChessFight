@@ -77,6 +77,12 @@ namespace ChessFight.ProtectKing
         // The Pawn Rush grand stair hall's rolling statues and falling chandeliers (level design v0.3 §5).
         public void AddObstacleHit(Vector3 velocity, float knockdownSeconds)
         { if (CanReceiveObstacle) hits.ApplyHit(velocity,Mathf.Max(0,knockdownSeconds),0,true); }
+        // The same for whoever HANGS on a wall as well (2026-12-30, the alchemy lab's cooling worm): a climber's bodies are kinematic
+        // (RagdollPawn.ApplyClimbPose), so CanReceiveObstacle says no to it and AddObstacleHit goes straight through. Only for a device on
+        // a climbed face, and only on the PC that simulates the characters (ObstacleClock.Authority): elsewhere a kinematic body is a puppet.
+        public bool CanBeShakenOff => isActiveAndEnabled && hits != null;
+        public void ShakeOff(Vector3 velocity, float knockdownSeconds)
+        { if (CanBeShakenOff) hits.ApplyHit(velocity,Mathf.Max(0,knockdownSeconds),0,true); }
         public void LaunchFromObstacle(Vector3 velocity)
         {
             if (!CanReceiveObstacle) return;

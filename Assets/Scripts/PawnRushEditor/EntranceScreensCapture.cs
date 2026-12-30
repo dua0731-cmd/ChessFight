@@ -21,7 +21,7 @@ namespace ChessFight.PawnRush.Editor
     //
     // Batch (Tools/Run-EntranceScreensCapture.ps1; no -quit, with a graphics device):
     //   -executeMethod ChessFight.PawnRush.Editor.EntranceScreensCapture.RunPlayBatch
-    //   [-captureLanguage ko,en@1280x536] [-captureOnly room,pick]
+    //   [-captureLanguage ko,en@1280x536] [-captureOnly room,pick]   (groups: room, reveal, sword, found, pick)
     // Pictures: Logs/EntranceScreens/<language>/<name>.png, and Logs/EntranceScreens/entrance.txt.
     [InitializeOnLoad]
     public static class EntranceScreensCapture
@@ -48,15 +48,18 @@ namespace ChessFight.PawnRush.Editor
 
         // Each picture: what is done before it and how many frames it is held. "room" and "reveal" are Pawn Rush's screen,
         // "sword" Sword Fight's.
-        static readonly (string name, int frames, Action show)[] Shots =
+        static readonly (string name, int frames, Action show)[] Shots = new (string name, int frames, Action show)[]
         {
-            ("room_1_rules", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
+            ("room_0_match", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
+            ("room_1_rules", 40, () => Press("규칙")),
             ("room_2_course", 40, () => { state.Course = PawnRushCoursePicks.With(0, 1, 2); Press("코스"); }),
             ("room_3_bots", 40, () => { state.Course = 0; Press("봇 성격"); }),
             ("room_4_guest", 40, () => { Room(false); Press("규칙"); }),
             ("room_5_course_guest", 40, () => { state.Course = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 1, 1), 3, 4); Press("코스"); }),
             ("room_6_presses", 40, Presses),
             ("room_7_six", 40, () => { Open(GameModes.KingRush, 6); Fill(6, 6, true); Room(true, false); }),
+            // R1185: with its chat, which is a panel of its own over the room's
+            ("room_8_chat", Settle, () => { Open(GameModes.KingRush, 5); Fill(4, 5, false); Room(true); Talk(); }),
             ("reveal_05.30", Settle, () => { Open(GameModes.KingRush, 5); Fill(5, 5, false); At(5.3f); }),
             ("reveal_05.60", 4, () => At(5.6f)),
             ("reveal_05.95", 4, () => At(5.95f)),
@@ -68,11 +71,12 @@ namespace ChessFight.PawnRush.Editor
             ("reveal_14.50", 4, () => At(14.5f)),
             ("reveal_17.50", 4, () => At(17.5f)),
             ("sword_1_room", Settle, () => { Open(GameModes.SwordFight, 4); Fill(4, 3, false); Room(true, false); }),
+            ("sword_1b_bots", 40, () => Press("봇 성격")),
             ("sword_2_found", 8, () => { state.Room = false; state.Matching = false; state.SwordPick = true; At(3.5f); }),
             ("sword_3_pick", 40, () => At(6.5f)),
             ("sword_4_marked", 60, () => { state.Picks[1] = PieceKind.Rook; At(12f); Ask("MarkPiece", PieceKind.Knight); }),
             ("sword_5_middle", 60, () => { At(13f); Ask("MarkPiece", PieceKind.Queen); }),
-            ("sword_6_sent", 10, () => { At(16f); asked.Clear(); Press("확정"); Asked("확정", "pick Queen"); }),
+            ("sword_6_sent", 10, () => { At(16f); asked.Clear(); Press(Loc.F("{0} 확정", Loc.T(ChessPieces.Name(PieceKind.Queen)))); Asked("확정", "pick Queen"); }),
             ("sword_7_mine", 10, () => { state.Picks[state.Me] = PieceKind.Queen; At(17f); }),
             ("sword_8_team", 10, () => { for (int i = 0; i < state.Picks.Count; i++) if (state.Picks[i] == PieceKind.Pawn) state.Picks[i] = SwordMatchRules.Pickable[i % 4 == 2 ? 3 : 0]; state.SwordAllPicked = true; At(18f); }),
             // (its way in runs from the moment this PC opened it)
@@ -108,7 +112,49 @@ namespace ChessFight.PawnRush.Editor
             ("found_6_back_pawn", Settle, () => { Open(GameModes.KingRush, 5); Fill(5, 5, false); Back(); }),
             ("found_6_back_sword", Settle, () => { Open(GameModes.SwordFight, 4); Fill(4, 4, false); Back(); }),
             ("found_6_back_six", Settle, () => { Open(GameModes.KingRush, 6); Fill(6, 6, true); state.Me = 8; Back(); }),
-        };
+        }.Concat(Picking()).ToArray();
+
+        // R1185: the pick in motion - each piece's entrance at a few of its frames (30 a second), the choice settled, our team's panels as
+        // they fall and the clash; the screen's time runs on between two pictures as in a match.
+        static IEnumerable<(string, int, Action)> Picking()
+        {
+            yield return ("pick_0_open", Settle, () => { Open(GameModes.SwordFight, 3); Fill(3, 3, false); state.SwordPick = true; Run(4.9f, 5.3f); });
+            var entrances = new[]
+            {
+                (PieceKind.Rook, new[] { 5, 10, 19, 31, 54 }), (PieceKind.King, new[] { 8, 22, 40 }), (PieceKind.Queen, new[] { 10, 19, 31 }),
+                (PieceKind.Bishop, new[] { 6, 14, 23, 54 }), (PieceKind.Knight, new[] { 8, 15, 25, 54 })
+            };
+            for (int i = 0; i < entrances.Length; i++)
+            {
+                var (piece, frames) = entrances[i];
+                float from = 7f + 2.2f * i;
+                for (int k = 0; k < frames.Length; k++)
+                {
+                    float until = from + frames[k] / 30f;
+                    bool first = k == 0;
+                    yield return ($"pick_{i + 1}_{piece}_{frames[k]:00}", 3, () => { if (first) { At(from - .05f); Ask("MarkPiece", piece); } Run(first ? from : state.Reveal, until); });
+                }
+            }
+            yield return ("pick_6_sent_05", 3, () => { Ask("ConfirmPiece", PieceKind.Knight); Run(17.9f, 18.05f); });
+            yield return ("pick_6_sent_30", 3, () => { state.Picks[state.Me] = PieceKind.Knight; state.Picks[1] = PieceKind.King; Run(state.Reveal, 19f); });
+            yield return ("pick_7_team_04", 3, () =>
+            {
+                for (int i = 0; i < state.Picks.Count; i++) if (state.Picks[i] == PieceKind.Pawn) state.Picks[i] = SwordMatchRules.Pickable[i % 5];
+                state.SwordAllPicked = true;
+                Run(19.05f, 19.35f);
+            });
+            yield return ("pick_7_team_30", 3, () => Run(state.Reveal, 20.4f));
+            foreach (float at in new[] { .3f, .5f, .8f, 1f, 1.3f, 1.45f, 3f }) yield return ($"pick_8_clash_{at:0.00}", 3, () => Run(state.Reveal, 22.05f + at));
+        }
+
+        // The screen's time from here to there at sixty frames a second; the picture is taken once it is there.
+        static void Run(float from, float to)
+        {
+            At(from);
+            flowTo = to;
+        }
+
+        static float flowTo = -1f;
 
         static EntranceScreensCapture()
         {
@@ -197,6 +243,7 @@ namespace ChessFight.PawnRush.Editor
         internal static void Open(GameModeInfo of, int size)
         {
             if (view != null) Object.DestroyImmediate(view.gameObject);
+            if (talk != null) Object.DestroyImmediate(talk.gameObject);
             mode = of;
             RuntimePanels.CaptureTarget = target;
             try
@@ -212,6 +259,8 @@ namespace ChessFight.PawnRush.Editor
             view.TeamBotRequested += (team, step) => asked.Add("bot " + team + " " + step);
             view.BotPickRequested += (seat, level, value) => asked.Add("botpick " + level + " " + value);
             view.RulesRequested += rules => asked.Add("rules " + rules);
+            view.RoomModeRequested += key => asked.Add("mode " + key);
+            view.RoomSizeRequested += size => asked.Add("size " + size);
             view.CourseRequested += course => { asked.Add("course " + course); state.Course = course; };
             view.CancelRequested += () => asked.Add("cancel");
             view.StartRequested += () => asked.Add("start");
@@ -290,6 +339,9 @@ namespace ChessFight.PawnRush.Editor
             state.SwordRoom = GameModes.Sword(mode.Key);
             int size = state.SwordRoom ? 4 : Mathf.Max(5, state.Teams.Count(t => t == 0));
             state.Expected = size * 2;
+            state.ModeKey = mode.Key;
+            state.CanSetMode = manager;
+            for (int n = 0; n < state.CanSetSize.Length; n++) state.CanSetSize[n] = manager && n >= MatchFormat.Smallest && n != size;
             state.RoomCode = "482 193 057";
             state.CanCancel = true;
             state.CanSetRules = state.ShowTeamBots = state.ShowStart = manager;
@@ -305,6 +357,25 @@ namespace ChessFight.PawnRush.Editor
             state.SpecCanMove.Add(manager);
             state.SpecCanKick.Add(manager);
         }
+
+        // The room's chat with a few lines (ChatBox, drawn into the same picture over the room). Gone with the next picture's screen.
+        static void Talk()
+        {
+            RuntimePanels.CaptureTarget = target;
+            try { talk = new GameObject("Room chat").AddComponent<ChatBox>(); talk.Build(); }
+            finally { RuntimePanels.CaptureTarget = null; }
+            foreach (var document in talk.GetComponentsInChildren<UIDocument>()) document.panelSettings.clearColor = false;
+            var log = new ChatLog();
+            double now = Time.realtimeSinceStartupAsDouble;
+            log.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 방에 들어왔어요", "캐슬링"), true, false, now - 60);
+            log.Add(ChatChannel.All, 12, "폰마스터", "저 흑팀 가도 돼요?", false, false, now - 40);
+            log.Add(ChatChannel.All, 11, "나이트메어", "네 옮겨 드릴게요", false, true, now - 30);
+            log.Add(ChatChannel.All, 14, "흑기사", "코스 정원으로 가요", false, false, now - 10);
+            talk.Connect(log, c => c == ChatChannel.All || c == ChatChannel.Team || c == ChatChannel.Party, (_, __) => "");
+            talk.Where = ChatBox.Layout.Room;
+        }
+
+        static ChatBox talk;
 
         internal static void At(float reveal)
         {
@@ -438,7 +509,8 @@ namespace ChessFight.PawnRush.Editor
                     Finish(errors.Count == 0 ? 0 : 1);
                     return;
                 }
-                if (!shown) { shown = true; held = 0; shownAt = EditorApplication.timeSinceStartup; run[index].show(); return; }
+                if (!shown) { shown = true; held = 0; flowTo = -1f; shownAt = EditorApplication.timeSinceStartup; run[index].show(); return; }
+                if (state != null && state.Reveal < flowTo) { state.Reveal = Mathf.Min(flowTo, state.Reveal + 1f / 60f); held = 0; return; }
                 // (frames alone are over before a button's colour has turned)
                 if (++held < run[index].frames || EditorApplication.timeSinceStartup - shownAt < Turning) return;
                 Save(run[index].name);

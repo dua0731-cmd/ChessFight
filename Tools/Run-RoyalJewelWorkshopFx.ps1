@@ -12,6 +12,7 @@
     [switch]$RideView,
     [switch]$RideOnce,
     [switch]$CauseView,
+    [switch]$Falls,
     [string[]]$Leave = @(),
     [int]$WaitMinutes = 60,
     [string]$Out = ''
@@ -84,7 +85,7 @@ $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royaljewelworkshop_fx_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.RoyalJewelWorkshopFxCheck.RunBatch', '-logFile', "`"$unityLog`"")
-if ($Claws -or $Rest -or $Look -or $Gems -or $Places -or $Sounds -or $LightSounds -or $SignSounds -or $RideView -or $RideOnce -or $CauseView) {
+if ($Claws -or $Rest -or $Look -or $Gems -or $Places -or $Sounds -or $LightSounds -or $SignSounds -or $RideView -or $RideOnce -or $CauseView -or $Falls) {
     if (!$Claws) { $arguments += '-jwNoClaws' }
     if (!$Rest) { $arguments += '-jwNoRest' }
     if (!$Look) { $arguments += '-jwNoLook' }
@@ -96,6 +97,7 @@ if ($Claws -or $Rest -or $Look -or $Gems -or $Places -or $Sounds -or $LightSound
     if ($RideView) { $arguments += '-jwRideView' }
     if ($RideOnce) { $arguments += '-jwRideOnce' }
     if ($CauseView) { $arguments += '-jwCauseView' }
+    if ($Falls) { $arguments += '-jwFalls' }
 }
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)

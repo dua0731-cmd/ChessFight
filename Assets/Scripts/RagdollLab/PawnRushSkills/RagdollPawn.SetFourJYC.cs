@@ -384,14 +384,44 @@ namespace ChessFight.RagdollLab
         JyLeg JyStartLeg(PawnRushSkillParams s, Vector3 a, Vector3 dir, float max, float speed, float high, float thick)
         {
             if (SolidRay(a + Vector3.up * 1.5f, Vector3.down, 4f, out var floor)) a = floor.point;
-            var wall = PawnRushKitWall.Raise(PawnRushKitWall.NextId(), this, a, a + dir * 0.05f, high, thick, 60f, 0.15f, true);
+            // R1227: along the floor's own line where that slopes (PawnRushKitWall.Floor.cs).
+            var line = PawnRushKitWall.FloorLine.Trace(this, a, dir, max, thick);
+            var wall = PawnRushKitWall.Raise(PawnRushKitWall.NextId(), this, a, a + dir * 0.05f, high, thick, 60f, 0.15f, true, line);
             wall.NoTop = true;
             foreach (var o in All)
-                if (o != null && o != this && IsAllyOf(o) && wall.Collider != null) o.IgnoreBody(wall.Collider, true);
+                if (o != null && o != this && IsAllyOf(o)) wall.LetPass(o);
             var leg = new JyLeg { wall = wall, a = a, dir = dir, len = 0.05f, max = max, high = high, thick = thick };
             jyLegs.Add(leg);
             Fx(SkillFxKind.JyWallLeg, null, a, dir, wall.Id, speed, new Vector3(max, high, thick));
             return leg;
+        }
+
+        /// <summary>Where the leg has come to, on its floor.</summary>
+        static Vector3 JyHead(JyLeg leg)
+        {
+            Vector3 head = leg.a + leg.dir * leg.len;
+            if (leg.wall != null && leg.wall.Follows) head.y = leg.wall.FloorAlong(leg.len);
+            return head;
+        }
+
+        /// <summary>R1227: the height of the floor a wall stands on under <paramref name="from"/>, no more than
+        /// <paramref name="down"/> below it: any level thing, but the rooks' walls themselves.</summary>
+        public bool WallFloor(Vector3 from, float down, out float y)
+        {
+            y = 0f;
+            float best = float.MaxValue;
+            int n = Physics.RaycastNonAlloc(new Ray(from, Vector3.down), hits, down, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (h.distance >= best || ownSet.Contains(h.collider) || ColliderOwner.ContainsKey(h.collider) || PassesThrough(h.collider)) continue;
+                var rb = h.collider.attachedRigidbody;
+                if (rb != null && !rb.isKinematic) continue;
+                if (PawnRushKitWall.All.Count > 0 && h.collider.GetComponentInParent<PawnRushKitWall>() != null) continue;
+                best = h.distance;
+                y = h.point.y;
+            }
+            return best < float.MaxValue;
         }
 
         /// <summary>The leg grows <paramref name="step"/> (to its most); an enemy it rises into bounces back off it a little
@@ -409,7 +439,7 @@ namespace ChessFight.RagdollLab
                 if (!UltFoe(o) || o.State != PawnState.Active) continue;
                 Vector3 d = o.bodies[0].position - leg.a;
                 float along = Vector3.Dot(Flat(d), leg.dir), across = Vector3.Dot(Flat(d), side);
-                if (along < was - 0.4f || along > leg.len + 0.4f || Mathf.Abs(across) > leg.thick * 0.5f + 0.55f || Mathf.Abs(d.y) > leg.high + 0.5f) continue;
+                if (along < was - 0.4f || along > leg.len + 0.4f || Mathf.Abs(across) > leg.thick * 0.5f + 0.55f || Mathf.Abs(d.y - (leg.wall.FloorAlong(along) - leg.a.y)) > leg.high + 0.5f) continue;
                 Vector3 back = side * (across >= 0f ? 1f : -1f);
                 if (leg.bounced.Add(o))
                 {
@@ -428,7 +458,7 @@ namespace ChessFight.RagdollLab
             leg.done = true;
             if (leg.wall == null) return;
             leg.wall.StandFor(seconds);
-            Fx(SkillFxKind.JyWallEnd, null, leg.a + leg.dir * leg.len, leg.dir, leg.wall.Id, seconds);
+            Fx(SkillFxKind.JyWallEnd, null, JyHead(leg), leg.dir, leg.wall.Id, seconds);
         }
 
         // ---------------------------------------------------------------- 벨코즈 q 성벽
@@ -470,16 +500,16 @@ namespace ChessFight.RagdollLab
                             break;
                         }
                         // A wall or a drop ahead of its head stops it there.
-                        Vector3 head = stem.a + stem.dir * stem.len;
+                        Vector3 head = JyHead(stem);
                         bool blocked = SolidRay(head + Vector3.up * 1f, stem.dir, s.jyTWallSpeed * dt + 0.4f, out _)
                                        || !SolidRay(head + stem.dir * 0.6f + Vector3.up * 1.5f, Vector3.down, 3.5f, out _);
                         if (!blocked) JyGrowLeg(s, stem, s.jyTWallSpeed * dt);
-                        planPoint = stem.a + stem.dir * stem.len;   // R1134: how far, for the other PCs' pictures (JyWallLegFx)
+                        planPoint = JyHead(stem);   // R1134: how far, for the other PCs' pictures (JyWallLegFx)
                         if (press || blocked || stem.len >= stem.max - 0.01f)
                         {
                             // The split: both ways at its head.
                             JyEndLeg(stem, s.jyTWallSeconds + 0.3f);
-                            Vector3 at = stem.a + stem.dir * stem.len, side = Vector3.Cross(Vector3.up, stem.dir);
+                            Vector3 at = JyHead(stem), side = Vector3.Cross(Vector3.up, stem.dir);
                             JyStartLeg(s, at, side, s.jyTWallWing, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
                             JyStartLeg(s, at, -side, s.jyTWallWing, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
                             planNote |= JyWingsNote;
@@ -494,7 +524,7 @@ namespace ChessFight.RagdollLab
                         var w = jyLegs[i];
                         if (w.done) continue;
                         JyGrowLeg(s, w, s.jyTWallSpeed * dt);
-                        if (i == 1) planPoint = w.a + w.dir * w.len;
+                        if (i == 1) planPoint = JyHead(w);
                         if (w.len >= w.max - 0.01f) JyEndLeg(w, s.jyTWallSeconds);
                         else growing = true;
                     }
@@ -586,6 +616,9 @@ namespace ChessFight.RagdollLab
                         break;
                     }
                     jyClone += jyCloneDir * step;
+                    var under = jyLegs.Count > 0 ? jyLegs[jyLegs.Count - 1] : null;
+                    if (!jyBuildGap && under != null && !under.done && under.wall != null && under.wall.Follows)
+                        jyClone.y = under.wall.FloorAlong(under.len + step);   // R1227: up and down with the floor
                     planPoint = jyClone;
                     // No floor under it: no wall there (the leg stops; a new one starts where the floor comes back).
                     bool floor = SolidRay(jyClone + Vector3.up * 1.2f, Vector3.down, 3.2f, out _);
@@ -620,7 +653,7 @@ namespace ChessFight.RagdollLab
         bool JyOwnWall(Collider c)
         {
             foreach (var leg in jyLegs)
-                if (leg.wall != null && leg.wall.Collider == c) return true;
+                if (leg.wall != null && leg.wall.Has(c)) return true;
             return false;
         }
 
@@ -634,7 +667,7 @@ namespace ChessFight.RagdollLab
             }
             // (Every PC: the legs ended above stood 60 s; tell them the real time.)
             foreach (var leg in jyLegs)
-                if (leg.wall != null) Fx(SkillFxKind.JyWallEnd, null, leg.a + leg.dir * leg.len, leg.dir, leg.wall.Id, s.jyBuildSeconds);
+                if (leg.wall != null) Fx(SkillFxKind.JyWallEnd, null, JyHead(leg), leg.dir, leg.wall.Id, s.jyBuildSeconds);
             if (finished)
             {
                 foreach (var o in All)

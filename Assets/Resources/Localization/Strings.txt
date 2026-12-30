@@ -49,7 +49,6 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 보기 편하게	Comfort	舒适观看	Комфорт
 # --- settings window: R792 (render scale, streamer mode, colour-blind mode; Core StreamerMode · ColourAid)
 렌더 해상도	Render resolution	渲染分辨率	Разрешение рендера
-3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려질 수 있습니다.	The resolution scale of the 3D view. Lower values improve performance but may look blurrier.	3D 画面的渲染分辨率比例。调低可提升性能，但画面可能变模糊。	Масштаб разрешения 3D-изображения. Меньшие значения повышают производительность, но картинка может стать размытее.
 방송	Streaming	直播	Трансляция
 스트리머 모드	Streamer mode	主播模式	Режим стримера
 방송 중 개인 정보가 화면에 노출되지 않도록 가립니다.	Hides personal information on screen while you stream.	直播时隐藏画面上的个人信息。	Скрывает личные данные на экране во время трансляции.
@@ -189,7 +188,6 @@ Steam 오버레이로 초대	Invite via Steam overlay	通过 Steam 界面邀请	
 자리 비움	Away	离开	Нет на месте
 Steam 온라인	Online on Steam	Steam 在线	В сети Steam
 내 파티	In my party	在我的小队中	В моей группе
-파티 더미 (아군)	Party dummies (allies)	小队假人（友方）	Манекены группы (союзники)
 추가 더미 비우기	Clear extra dummies	清空额外假人	Убрать лишние манекены
 테스트 시작	Start test	开始测试	Начать тест
 선택됨	Selected	已选择	Выбрано
@@ -252,6 +250,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 무	Draw	平	Ничья
 첫 두 걸음	First Double Step	首步双进	Первый двойной шаг
 팔방 밀치기	All-Around Shove	八方推挤	Круговой толчок
+둘레의 상대를 모두 밀쳐 낸다. 몸싸움과 방해에 강하다	Shoves back every enemy around her. Strong in a scuffle and for getting in the way	把周围的敌人全部推开，擅长近身混战和干扰	Отталкивает всех врагов вокруг. Хорош в свалке и чтобы мешать другим
 직선 사슬 견인	Chain Pull	直线锁链牵引	Притягивающая цепь
 교차 밧줄	Cross Rope	交叉绳索	Перекрёстный канат
 꺾어 도약	Knight's Leap	折跃	Прыжок коня
@@ -531,7 +530,7 @@ PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡았습니다.	{0} has the
 방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.	Moving the room to a new physics host. Starting and joining are on hold.	正在将房间移至新的物理主机。请稍后再开始或加入。	Комната переезжает к новому хосту физики. Старт и вход временно недоступны.
 파티원이 아직 경기 중입니다. 경기가 끝나고 돌아오면 다시 시작하세요.	A party member is still in a match. Start again once they're back.	队友仍在比赛中。等他们回来后再开始。	Участник группы ещё в матче. Начните снова, когда он вернётся.
 진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.	You have a match in progress. Go back to it, or wait for it to end, before playing another.	你有进行中的比赛。返回该比赛或等它结束前，无法进行其他比赛。	У вас есть незавершённый матч. Вернитесь в него или дождитесь его конца, прежде чем играть другой.
-봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.	A party with bots can't join public matchmaking. Remove the bots or make a test room.	含机器人的小队无法进入公开匹配。请移除机器人或创建测试房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте тестовую комнату.
+봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 방 생성을 이용하세요.	A party with bots can't join public matchmaking. Remove the bots or make your own room.	含机器人的小队无法进入公开匹配。请移除机器人或自行创建房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте свою комнату.
 소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.	Sword Fight matchmaking is only for parties of up to {0}.	剑斗匹配仅限{0}人及以下的小队。	Поиск матча в Бое на мечах доступен только группам до {0} человек.
 폰 러쉬 매칭은 {0}명까지인 파티만 할 수 있습니다.	Pawn Rush matchmaking is only for parties of up to {0}.	兵卒冲锋匹配仅限{0}人及以下的小队。	Поиск матча в Пешечном рывке доступен только группам до {0} человек.
 방장이 방에서 내보냈습니다.	The host removed you from the room.	房主已将你移出房间。	Хост удалил вас из комнаты.
@@ -601,6 +600,11 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 한꺼번에 바꾸기	Change all at once	一次全部更改	Сменить всех сразу
 봇이 없습니다	No bots in the room	房间里没有机器人	В комнате нет ботов
 방 번호	Room code	房间号	Код комнаты
+모드와 인원	Mode & size	模式与人数	Режим и состав
+팀 인원	Players per team	每队人数	Игроков в команде
+인원을 줄이면 봇이 먼저 빠집니다. 남는 사람은 상대 팀 빈자리나 관전석으로 옮겨집니다.	With a smaller size, bots leave first. Extra players move to a free seat on the other team or to the spectators.	减少人数时先移除机器人，多出的玩家会移到对方空位或观战席。	При уменьшении сначала уходят боты. Лишние игроки переходят на свободное место соперника или к зрителям.
+게임 모드 변경: {0}	Game mode changed: {0}	游戏模式已更改：{0}	Режим изменён: {0}
+인원 변경: {0} 대 {0}	Size changed: {0} vs {0}	人数已更改：{0} 对 {0}	Состав изменён: {0} на {0}
 방 설정	Room settings	房间设置	Настройки комнаты
 낙오자 구제	Catch-up help	落后者援助	Помощь отстающим
 미니게임을 깬 뒤	After a mini-game	完成小游戏后	После мини-игры
@@ -609,7 +613,13 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 바로 통과	Straight through	直接通过	Сразу дальше
 모여서 발판	Gather on pad	集合踏板	Сбор на плите
 상대 문 20초 뒤	Rival gate +20s	对方门 20 秒后	Ворота соперника +20 с
+경기 끝나는 조건	The race ends when	比赛结束条件	Гонку завершает большинство
+봇 포함 과반 도착	Most arrive, bots too	含机器人过半到达	Считая ботов
+사람 과반 도착	Most people arrive	真人过半到达	Только люди
 왕관 발판	Crown pad	王冠踏板	Коронная плита
+왕관 발판에 {0}명이 함께 서면 이깁니다	Stand {0} together on the crown pad to win	{0} 人同时站上王冠踏板即可获胜	Для победы на коронной плите должны стоять {0}
+왕관 발판에서 {0}명이 {1}초 동안 버티면 이깁니다	Hold the crown pad with {0} for {1} s to win	{0} 人在王冠踏板上坚持 {1} 秒即可获胜	Удержите коронную плиту: {0} игр., {1} с
+{0}명 중	of {0}	共 {0} 人	из {0}
 엔딩 맵	Ending map	结局地图	Карта концовки
 무작위	Random	随机	Случайно
 A 지금 초안	A Current draft	A 当前草案	A Текущий черновик
@@ -662,6 +672,8 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 곧 기물을 선택합니다	Piece pick coming up	即将选择棋子	Скоро выбор фигуры
 초	sec	秒	с
 확정	Lock in	确定	Подтвердить
+{0} 확정	Lock in {0}	确定{0}	Выбрать: {0}
+내 칼	My sword	我的剑	Мой меч
 우리 팀이 선택한 기물	Our team's pieces	我方选择的棋子	Фигуры нашей команды
 모두 준비되면 화면이 열리고 경기장에서 3, 2, 1을 셉니다	When everyone's ready the screen opens and the arena counts 3, 2, 1	所有人准备好后画面打开，然后在赛场倒数 3、2、1	Когда все будут готовы, экран откроется, и на арене начнётся отсчёт 3, 2, 1
 {0}명	{0} players	{0} 人	Игроки: {0}
@@ -860,6 +872,12 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # --- Game/ChatBox.cs
 채팅에 연결되지 않았어요.	Chat isn't connected.	未连接到聊天。	Чат не подключён.
 {0}에 말하기	Say to {0}	对{0}说	Кому: {0}
+방 채팅	Room chat	房间聊天	Чат комнаты
+방에 들어온 모두와 이야기할 수 있습니다	Everyone in the room can read this	可以和房间里的所有人聊天	Здесь можно говорить со всеми в комнате
+이번 판 코스	This match's course	本场赛道	Трасса этого матча
+파티 채팅	Party chat	队伍聊天	Чат группы
+파티원과 나눈 이야기가 여기에 보입니다	Party messages show up here	队伍的聊天会显示在这里	Здесь появятся сообщения группы
+친구를 초대하면 여기서 이야기할 수 있습니다	Invite friends to chat here	邀请好友后可以在这里聊天	Пригласите друзей, чтобы общаться здесь
 # --- Core/PlayerNames.cs (name check reasons, shown in place of the character count)
 쓸 수 없는 글자	Unsupported character	包含不支持的字符	Недопустимый символ
 다 쓰지 않은 글자	Unfinished letter	未完成的字	Незаконченный символ
@@ -869,7 +887,28 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 쓸 수 없는 말	Not allowed	不可使用的词语	Запрещено
 # ===== settings window rows (R749): SettingsWindow item names, descriptions, options and notes; GameSettings key, display, frame, quality and monitor names
 Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam 后可用	Доступно при подключении к Steam
-파티와 팀에서 Steam 음성 사용	Steam voice for party and team	小队和队伍使用 Steam 语音	Голос Steam для группы и команды
+전체 음성 채팅	Whole-match voice chat	全场语音聊天	Общий голосовой чат
+경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다.	Talk with everyone in the match. Opponents hear your piece's voice instead of yours; your party and team hear your real voice.	与比赛中的所有人交谈。对手听到的是棋子的声音，小队和队伍听到的是你的原声。	Разговор со всеми в матче. Соперники слышат голос вашей фигуры, а группа и команда слышат ваш настоящий голос.
+기물 목소리	Piece voice	棋子的声音	Голос фигур
+감정 옹알이	Babble	咿呀细语	Лепет
+체스 톡톡	Chess taps	棋子轻敲	Стук фигур
+다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다.	Choose how the other players' pieces sound. Only changes for you.	选择其他玩家棋子发出的声音。仅在你这边改变。	Выберите, как звучат фигуры других игроков. Меняется только у вас.
+기물 목소리가 들리는 거리	How far pieces are heard	听见棋子声音的距离	Слышимость фигур
+가까이	Near	近处	Рядом
+어디서나	Everywhere	全场	Везде
+다른 플레이어의 기물 목소리가 얼마나 멀리서도 들릴지 선택합니다. "가까이"는 곁에 있는 기물만 들리고, "보통"은 멀수록 작게, "어디서나"는 모두 같은 크기로 들립니다.	Choose from how far you hear the other players' pieces. "Near": only those next to you. "Normal": the farther away, the quieter. "Everywhere": all equally loud.	选择能从多远听到其他玩家棋子的声音。"近处"只听到身边的棋子，"普通"越远越小声，"全场"所有人音量相同。	Выберите, с какого расстояния слышны фигуры других игроков. «Рядом»: только ближние. «Обычное»: чем дальше, тем тише. «Везде»: все одинаково громко.
+우리 편도 기물 목소리로 듣기	Hear teammates as pieces too	队友也用棋子的声音	Слышать своих тоже как фигуры
+켜면 파티와 팀의 목소리도 기물 목소리로 들립니다.	Your party and team are also heard with their pieces' voices.	开启后，小队和队伍的声音也会变成棋子的声音。	Группа и команда тоже будут звучать голосами своих фигур.
+말풍선	Speech bubbles	对话气泡	Реплики
+말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다.	Shows what is said in a bubble over the piece. Swearing is covered with small chess pieces. When off, your own words are not sent as text either.	在棋子头顶以气泡显示所说的话。脏话会用棋子图案遮住。关闭后，你说的话也不会以文字发送。	Показывает сказанное в облачке над фигурой. Ругань закрывается фигурками. Если выключено, ваши слова тоже не отправляются текстом.
+ㅋㅋㅋㅋ	Hahaha	哈哈哈哈	Ахахаха
+으아아아!	Aaaaah!	啊啊啊啊！	А-а-а-а!
+들어 보기 목소리	Listen as	试听的声音	Голос при прослушивании
+원래 목소리	Your own voice	原声	Свой голос
+"들어 보기"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다.	Choose how "Listen" plays your voice.	选择"试听"时播放的声音。	Выберите, как звучит ваш голос при прослушивании.
+들어 볼 기물	Piece to listen to	试听的棋子	Фигура для прослушивания
+"들어 보기"에서 내 목소리를 낼 기물을 선택합니다.	Choose the piece that speaks for you in "Listen".	选择在"试听"中替你发声的棋子。	Выберите фигуру, которая говорит за вас при прослушивании.
+파티와 경기에서 Steam 음성 사용	Steam voice in parties and matches	小队和比赛中使用 Steam 语音	Голос Steam в группе и матчах
 음성 채팅을 켜거나 끕니다.	Turns voice chat on or off.	开启或关闭语音聊天。	Включает или выключает голосовой чат.
 파티 음성 자동 참여	Join party voice automatically	自动加入小队语音	Автовход в голос группы
 파티에 참가하면 파티 음성 채팅에 자동으로 연결됩니다.	Automatically joins party voice chat when you join a party.	加入小队时自动加入小队语音。	Автоматически подключает к голосовому чату группы при входе в неё.
@@ -904,16 +943,30 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 중간	Medium	中	Среднее
 높음	High	高	Высокое
 전체 품질	Overall quality	整体画质	Общее качество
-그래픽 설정을 한 번에 조절합니다.	Adjusts all graphics settings at once.	一次性调整所有画质设置。	Задаёт все настройки графики сразу.
 그림자	Shadows	阴影	Тени
-그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.	Sets shadow quality. Has the biggest impact on performance.	设置阴影质量。对性能影响最大。	Качество теней. Сильнее всего влияет на производительность.
 안티 에일리어싱	Anti-aliasing	抗锯齿	Сглаживание
-물체 가장자리의 계단 현상을 줄입니다.	Smooths jagged edges.	减少物体边缘的锯齿。	Сглаживает зубчатые края объектов.
+아래의 그래픽 설정을 한 번에 바꿉니다. 밝기와 색감은 어느 등급에서나 같습니다.	Changes every graphics setting below at once. Brightness and colors stay the same at every level.	一次性更改下方的所有画面设置。各档位的亮度和色彩保持一致。	Меняет сразу все настройки графики ниже. Яркость и цвета одинаковы на любом уровне.
+울트라	Ultra	极高	Ультра
+3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려지고, 100%보다 높이면 더 크게 그린 뒤 줄여서 선명하고 매끄러워집니다.	The resolution scale of the 3D view. Lower is faster but blurrier; above 100% the view is drawn larger and scaled down, for a sharper, smoother picture.	3D画面的渲染分辨率比例。降低可提升性能但画面变模糊；高于100%时先放大渲染再缩小，画面更清晰平滑。	Масштаб разрешения 3D-картинки. Чем он ниже, тем быстрее, но размытее. Выше 100% картинка рисуется крупнее и уменьшается, становясь чётче и глаже.
+선명하게 키우기	Sharp upscaling	锐利放大	Чёткое увеличение
+렌더 해상도가 100%보다 낮을 때 화면을 FSR로 더 선명하게 키웁니다. 사양이 낮은 PC에서는 조금 무거워집니다.	When the render resolution is below 100%, FSR enlarges the picture more sharply. Slightly heavier on low-end PCs.	渲染分辨率低于100%时，用FSR更清晰地放大画面。配置较低的电脑上会稍微增加负担。	Если разрешение ниже 100%, FSR увеличивает картинку чётче. Чуть тяжелее для слабых ПК.
+햇빛이 만드는 그림자가 얼마나 멀리까지, 얼마나 또렷하게 보일지 설정합니다. 성능에 큰 영향을 줍니다.	Sets how far away and how sharp sunlight shadows are. Large effect on performance.	设置阳光阴影的可见距离和清晰度。对性能影响较大。	Дальность и чёткость теней от солнца. Сильно влияет на производительность.
+물체가 맞닿는 구석과 기물의 발밑에 옅은 그늘을 넣습니다. 성능에 큰 영향을 줍니다.	Adds soft shade in corners where objects meet and under the pieces. Large effect on performance.	在物体相接的角落和棋子脚下添加柔和阴影。对性能影响较大。	Мягкие тени в углах между предметами и под фигурами. Сильно влияет на производительность.
+조명	Lighting	光照	Освещение
+등불과 빛줄기를 얼마나 멀리까지, 얼마나 많이 보일지 설정합니다.	Sets how many lamps and light beams are shown, and how far away.	设置灯光和光束的数量与可见距离。	Сколько ламп и лучей света видно и на каком расстоянии.
+반사	Reflections	反射	Отражения
+광택 있는 바닥과 금속에 비치는 모습을 얼마나 또렷하게 그릴지 설정합니다.	Sets how sharp reflections on polished floors and metal are.	设置光滑地面和金属上倒影的清晰度。	Чёткость отражений на полированных полах и металле.
+물	Water	水面	Вода
+물결의 세밀함을 설정합니다.	Sets the detail of waves.	设置水波的细节。	Детализация волн.
+이펙트	Effects	特效	Эффекты
+먼지와 파편의 양을 설정합니다.	Sets the amount of dust and debris.	设置灰尘和碎片的数量。	Количество пыли и осколков.
+텍스처	Textures	纹理	Текстуры
+물체 표면 그림의 선명도를 설정합니다. 그래픽 메모리가 적으면 낮추세요.	Sets how sharp surfaces look. Lower it if you are short on graphics memory.	设置物体表面贴图的清晰度。显存较少时请调低。	Чёткость поверхностей. Уменьшите, если мало видеопамяти.
+멀리 있는 물체를 얼마나 세밀하게 그릴지 설정합니다.	Sets how detailed distant objects are.	设置远处物体的细节程度。	Детализация далёких предметов.
+물체 가장자리의 계단 현상을 더 줄입니다. 꺼도 가장자리를 가볍게 다듬습니다. 성능에 큰 영향을 줍니다.	Further smooths jagged edges. They are lightly smoothed even when off. Large effect on performance.	进一步减少物体边缘的锯齿。关闭时也会轻度平滑。对性能影响较大。	Ещё сильнее сглаживает края предметов. Лёгкое сглаживание остаётся и без него. Сильно влияет на производительность.
 배경 디테일	Background detail	背景细节	Детализация фона
-멀리 있는 배경의 디테일을 설정합니다.	Sets the detail level of distant scenery.	设置远处背景的细节。	Детализация дальнего фона.
 보통	Normal	普通	Обычное
 주변 그림자	Ambient occlusion	环境光遮蔽	Фоновое затенение
-물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.	Adds soft shade in corners where objects meet. Affects performance.	在物体相接的角落添加柔和的阴影。会影响性能。	Добавляет мягкие тени в углах и местах соприкосновения объектов. Влияет на производительность.
 빛 번짐	Bloom	泛光	Свечение
 밝은 빛 주변에 빛 번짐 효과를 적용합니다.	Adds a glow around bright lights.	为明亮光源添加泛光效果。	Добавляет свечение вокруг ярких источников света.
 사양이 낮은 PC는 "낮음"을 권장합니다	"Low" is recommended for low-end PCs	配置较低的电脑建议使用“低”	Для слабых ПК рекомендуется «Низкое»
@@ -939,6 +992,8 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 게임 창이 비활성 상태일 때 소리를 끕니다.	Mutes the game when its window isn't in focus.	游戏窗口未激活时静音。	Отключает звук, когда окно игры неактивно.
 매칭 완료 알림음	Match found alert	匹配成功提示音	Сигнал о найденном матче
 매칭이 완료되면 게임 창이 비활성 상태여도 알림음을 재생합니다.	Plays an alert when a match is found, even if the game window isn't in focus.	匹配成功时，即使游戏窗口未激活也会播放提示音。	Воспроизводит сигнал, когда матч найден, даже если окно игры неактивно.
+마이크 볼륨 자동 맞춤	Automatic mic level	自动调整麦克风音量	Автоуровень микрофона
+마이크마다 다른 소리 크기를 비슷하게 맞춰 다른 플레이어에게 전달합니다. 마이크 소리가 작은 사람의 목소리도 끊기지 않고 들립니다.	Brings every microphone to a similar loudness for the other players, so that a quiet one is heard without breaking up.	让不同麦克风的音量在其他玩家那里保持相近，声音小的麦克风也不会断断续续。	Выравнивает громкость разных микрофонов для других игроков: тихий микрофон тоже слышно без обрывов.
 마이크 볼륨	Mic volume	麦克风音量	Громкость микрофона
 다른 플레이어에게 전달되는 내 목소리 볼륨을 조절합니다.	Adjusts how loud your voice is for other players.	调整其他玩家听到的你的语音音量。	Громкость вашего голоса для других игроков.
 마우스 감도	Mouse sensitivity	鼠标灵敏度	Чувствительность мыши
@@ -978,7 +1033,6 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)	In Pawn Rush, hold when stuck to return to a checkpoint you've passed. (Once every 30 seconds)	兵卒冲锋中卡住时长按，可返回已经过的检查点。（每 30 秒可用一次）	В Пешечном рывке удерживайте, если застряли, чтобы вернуться к пройденной контрольной точке. (Раз в 30 секунд)
 보조 스킬	Extra skill	辅助技能	Доп. навык
 채팅 열기	Open chat	打开聊天	Открыть чат
-경기 명단 (기보지)	Match roster (scoresheet)	比赛名单（棋谱）	Состав матча (бланк партии)
 경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다.	Hold during a match to open the roster, where you can manage team voice chat and muting.	比赛中按住可打开比赛名单，可管理队伍语音和静音。	Удерживайте в матче, чтобы открыть состав: там можно управлять голосовым чатом и заглушением.
 카메라 거리	Camera distance	镜头距离	Дистанция камеры
 경기 시작 시 카메라 거리를 설정합니다. 경기 중에는 마우스 휠로 조절할 수 있습니다.	Sets the camera distance at match start. Use the mouse wheel to adjust it during a match.	设置比赛开始时的镜头距离。比赛中可用鼠标滚轮调整。	Расстояние камеры в начале матча. В матче регулируется колесом мыши.
@@ -1053,6 +1107,9 @@ Steam 필요	Needs Steam	需要 Steam	Нужен Steam
 상대 팀이 왕관 발판을 차지했습니다	The other team took the crown pad	对方占领了王冠踏板	Соперники заняли коронную плиту
 {0}, 곧 결과 화면이 나와요	{0}, results coming up	{0}，即将进入结果画面	{0}, скоро итоги
 체크포인트로 돌아갑니다	Back to the checkpoint	返回检查点	Возврат к контрольной точке
+다시 출발!	Off you go again!	重新出发！	Снова в путь!
+{0}에게 밀렸습니다	Pushed by {0}	被{0}推下来了	Вас столкнули: {0}
+{0}의 {1}에 당했습니다	Hit by {0}: {1}	中了{0}的{1}	Вас достал приём {1}: {0}
 상대 진영입니다. 체크포인트에서 다시 출발!	Enemy ground. Starting again from the checkpoint!	这里是对方阵地。从检查点重新出发！	Чужая территория. Старт с контрольной точки!
 체크포인트에서 다시 출발!	Starting again from the checkpoint!	从检查点重新出发！	Старт с контрольной точки!
 물에 빠졌습니다!	Fell in the water!	掉进水里了！	Упали в воду!
@@ -1104,8 +1161,17 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 {0} 뒤 이동 키: 꺾기	{0}, then move keys: turn	{0} 后移动键：转向	{0}, затем клавиши движения: поворот
 {0}: 앞에 호통	{0}: shout ahead	{0}：向前方怒喝	{0}: окрик вперёд
 {0}: 카펫 굴리기	{0}: roll the carpet	{0}：滚出地毯	{0}: раскатать ковёр
-# (R1138: what the keys do while a rook raises its walls; {0}: the key of the skill's slot)
-성벽 짓기    이동 키로 꺾기    {0} 키로 끝내기	Wall building    Move keys to turn    {0} to finish	筑城墙    移动键转向    {0} 键结束	Постройка стены    Клавиши движения: поворот    {0}: закончить
+{0}: 둘레 밀치기	{0}: shove all around	{0}：推开周围	{0}: толчок вокруг
+# (R1227: what the hand can do in the middle of a skill, one word under a drawn key either side of the piece; 잡기 there is 들기 in the others)
+던지기	Throw	扔出	Бросить
+들기	Lift	举起	Поднять
+꺾기	Turn	转向	Повернуть
+끝내기	Finish	结束	Закончить
+밧줄 길이	Rope length	绳长	Длина верёвки
+놓기	Let go	松开	Отпустить
+밟기	Stomp	踩踏	Топнуть
+다리 잡기	Grab leg	抓住腿	Схватить лапу
+넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
 성벽이 뻗어요 (스킬 키: 가르기)	The wall is extending (Skill key: split it)	城墙正在延伸（技能键：分叉）	Стена растёт (клавиша навыка: разделить)
 금빛 킹에게 다이빙하거나 질주하세요	Dive or sprint into the golden king	向金色的王飞扑或冲刺	Нырком или бегом врежьтесь в золотого короля
@@ -1259,9 +1325,7 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 베기	Slash	挥砍	Удар
 조준 뒤 발동	Aim, then cast	瞄准后发动	Прицел и применение
 떨어질 때	While falling	坠落时	При падении
-{0:0.0}초 뒤 돌아옵니다	Back in {0:0.0} s	{0:0.0} 秒后回来	Возврат через {0:0.0} с
-{0}로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다	Back as the {0}. Cooldowns keep running	以{0}回来。冷却时间照常计算	Возврат: {0}. Перезарядка идёт
-{0}으로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다	Back as the {0}. Cooldowns keep running	以{0}回来。冷却时间照常计算	Возврат: {0}. Перезарядка идёт
+{0}초 뒤 돌아옵니다	Back in {0} s	{0} 秒后回来	Возврат через {0} с
 # --- RagdollLab/SwordFightMatch.Hud.cs (pick cards)
 준비	ready	就绪	к бою
 시작 기물 고르기	Pick your starting piece	选择初始棋子	Выберите стартовую фигуру
@@ -1642,7 +1706,8 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 지금 고른 모드와 인원입니다. 누르면 모드를 바꾸거나, 방을 만들거나, 방 번호로 들어갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	The mode and team size picked now. Click it to change the mode, make a room, or join one by its number. In a party, the leader picks.	这是当前选择的模式和人数。点击可更换模式、创建房间或用房间号加入。在小队中时由队长选择。	Выбранный сейчас режим и размер команды. Нажмите, чтобы сменить режим, создать комнату или войти по номеру. В группе выбирает лидер.
 위 카드의 모드로 바로 상대를 찾습니다. 파티가 있으면 모두 함께 들어갑니다.	Looks for opponents at once in the mode on the card above. Your whole party goes in together.	立即按上方卡片的模式寻找对手。有小队时会一起进入。	Сразу ищет соперников в режиме с карточки выше. Группа входит вместе.
 파티와 함께 연습장에 들어가 자유롭게 연습합니다. 매칭 중에는 모드 카드를 눌러 들어갈 수 있습니다.	Go into the Practice Yard with your party and practice freely. While matchmaking, click the mode card to go in.	和小队一起进入练习场自由练习。匹配中可点击模式卡片进入。	Идите с группой на тренировочный двор и свободно тренируйтесь. Во время поиска туда можно попасть через карточку режима.
-하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the team size and version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择人数和版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбираются и размер команды, и версия.
+하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбирается и версия.
+하고 싶은 모드의 카드를 누릅니다.	Click the card of the mode you want.	点击想玩的模式卡片。	Нажмите карточку нужного режима.
 친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides. Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间。选择模式和人数后点击“开设房间”，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды. Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
 고른 모드로 정하고 로비로 돌아갑니다. 로비에서 매칭 시작을 누르면 상대를 찾습니다.	Keeps your pick and goes back to the lobby. Press Start Matchmaking there to look for opponents.	确定所选模式并返回大厅。在大厅点击“开始匹配”即可寻找对手。	Сохраняет выбор и возвращает в лобби. Чтобы искать соперников, нажмите там «Начать поиск матча».
 바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.
@@ -1706,6 +1771,13 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 {0} 장착 해제	{0} unequipped	已卸下{0}	Снято: {0}
 Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назначено на Ctrl + {0}
 단축키를 해제했어요	Key cleared	已清除快捷键	Клавиша освобождена
+우리 팀 {0}명이 먼저 왕좌에 올랐습니다	Our team was first with {0} at the throne	我方率先有{0}人登上王座	Наша команда первой привела к трону: {0}
+상대 팀 {0}명이 먼저 왕좌에 올랐습니다	Their team was first with {0} at the throne	对方率先有{0}人登上王座	Соперники первыми привели к трону: {0}
+상대 팀을 {0}번 떨어뜨렸습니다	Falls we caused: {0}	我方击落对方{0}次	Наша команда сбросила соперников: {0}
+상대 팀이 우리 팀을 {0}번 떨어뜨렸습니다	Falls they caused: {0}	对方击落我方{0}次	Соперники сбросили наших: {0}
+{1}명 중 {0}번째	{0} of {1} to win	共{1}人中第{0}人	{0} из {1}
+지원	Assist	支援	Помощь
+왕관 {0}개를 받았습니다	Crowns earned: {0}	获得王冠：{0}	Получено корон: {0}
 경기 보상으로 왕관 {0}개를 받았어요	Match reward: Crowns +{0}	对局奖励：王冠 +{0}	Награда за матч: короны +{0}
 개발자 체험 중 (전체 해금)	Test mode on (all unlocked)	测试模式中（全部解锁）	Тест включён (всё открыто)
 개발자 체험으로 전체 해금	Unlock all in test mode	以测试模式解锁全部	Открыть всё для теста
@@ -1767,7 +1839,24 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 여왕의 진노	Queen's Wrath	女王之怒	Гнев королевы
 위쪽 메뉴	The top menu	上方菜单	Меню сверху
 기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
+# --- R1226: the Steam submission's own words (Core/SteamEdition.cs): no leaderboards, no AI bots in the party, only the room's manager named
+기물마다의 스킬, 도전과제와 보상, 지난 경기를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, and your past matches. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励以及过往对局。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
+Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, 파티 나가기를 합니다. F 키로도 엽니다.	Invite Steam friends to your party or send them a direct message. 'Party' beside it has your party code, joining by code and leaving the party. F opens it too.	邀请 Steam 好友加入小队或发送私聊。旁边的“小队”里可以复制小队代码、用代码加入和离开小队。也可以按 F 键打开。	Приглашайте друзей Steam в группу или пишите им лично. Рядом, в «Группе», есть код группы, вход по коду и выход. Открывается и клавишей F.
+방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.	Moving the room. Starting and joining are on hold.	正在转移房间。请稍后再开始或加入。	Комната переезжает. Старт и вход временно недоступны.
+경기 시작 준비 중...	Getting ready to start...	比赛准备中...	Подготовка к матчу...
+최대 핑 {0}	Max ping {0}	最大延迟 {0}	Макс. пинг {0}
+연결이 불안정합니다...	Unstable connection...	连接不稳定...	Нестабильная связь...
+연결이 끊겨 멈췄습니다. 다시 잇는 중... ({0}초 안에 안 되면 파티로 돌아갑니다)	Connection lost, so the match is paused. Reconnecting... (back to your party in {0}s if that fails)	连接中断，比赛已暂停。正在重新连接...（{0}秒内未恢复将返回小队）	Связь потеряна, матч на паузе. Восстанавливаем... (если не выйдет, через {0} с вернётесь в группу)
+연결을 기다리는 중	Waiting for the connection	正在等待连接	Ожидаем связь
+연결이 끊겨 파티로 돌아왔습니다.	The connection was lost. You're back in your party.	连接已断开，已返回小队。	Связь потеряна. Вы снова в группе.
+경기와 연결이 끊어졌습니다.	The connection to the match was lost.	与比赛的连接已断开。	Связь с матчем потеряна.
+경기를 이어 갈 수 없어 끝났습니다. 파티로 돌아갑니다.	The match couldn't go on, so it ended. Returning to your party.	比赛无法继续，已结束。正在返回小队。	Матч не смог продолжиться и завершён. Возвращаем вас в группу.
+Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요.	Steam failed to start. Run Steam, sign in, then reconnect.	Steam 初始化失败。请启动并登录 Steam 后重新连接。	Не удалось запустить Steam. Запустите Steam, войдите в аккаунт и подключитесь снова.
 # --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
+감정표현 휠	Emote wheel	表情轮盘	Колесо эмоций
+누르고 있으면 감정표현 휠이 열립니다. 마우스로 고르고 키를 놓으면 실행되고, 좌클릭하면 연속으로 쓸 수 있습니다. Ctrl+1~5로는 상점에서 지정한 감정표현을 바로 씁니다.	Hold to open the emote wheel. Point with the mouse and release the key to play an emote, or left-click to play it again and again. Ctrl+1-5 play the emotes you set in the Shop right away.	按住打开表情轮盘。用鼠标选择，松开按键即可使用，点击左键可连续使用。Ctrl+1~5 可直接使用在商店中设置的表情。	Удерживайте, чтобы открыть колесо эмоций. Выберите мышью и отпустите клавишу, а левым щелчком эмоцию можно повторять. Ctrl+1-5 сразу включают эмоции, назначенные в магазине.
+놓으면 실행   좌클릭으로 연타	Release to play   Left-click to repeat	松开使用   左键连续使用	Отпустите: показать   Левый щелчок: повторять
+상점에서 채울 수 있습니다	Fill it in the Shop	可在商店中添加	Заполняется в магазине
 발밑에 장착한 스프레이를 남깁니다.	Leaves your spray on the ground at your feet.	在脚下留下已装备的喷漆。	Оставляет граффити у ваших ног.
 연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Gets on and off the horse or the cart in the practice yard. The duck opens by itself when you touch water.	在练习场骑上或离开木马、大炮车。小鸭会在入水时自动展开。	Сесть на лошадку или тележку и слезть в тренировочном дворе. Уточка раскрывается сама в воде.
 상점에서 탈것을 먼저 장착하세요	Equip a ride in the Shop first	请先在商店中装备坐骑	Сначала выберите транспорт в магазине

@@ -180,6 +180,9 @@ namespace ChessFight.RagdollLab.Net
             public bool Synced, AckSet, InteractLatch;
             public byte Jumps, Shoves, Abilities, Abilities2, Skills, Abilities3;
             public int Jump, Shove, Ability, Ability2, Skill, Ability3;
+            // R1227: the wheel's count taken, and the notches waiting for a physics step (the bishop's rope).
+            public byte Wheels;
+            public float Wheel;
             // R306: the newest input a physics step has played (the snapshots echo its send time), and when the first
             // input since then arrived.
             public uint PlayedTimeMs;
@@ -327,6 +330,7 @@ namespace ChessFight.RagdollLab.Net
         // A client's own presses, counted (D-S7), and the rest of its input waiting for the next send.
         RagdollLabInput pending;
         byte myJumps, myShoves, myAbilities, myAbilities2, mySkills, myAbilities3;
+        WheelCount myWheel;
         bool grabWasDown, useWasDown;
 
         // The skills (R125, as LabNetLink R111).
@@ -604,6 +608,7 @@ namespace ChessFight.RagdollLab.Net
             pawn.IsSelf = id == session.Self;
             if (!BotIdentity.IsBot(id)) CourtAppearance.Bind(pawn, pawn.IsSelf, id);   // R1135: the spray it wears (꾸미기)
             MatchNameplate.Attach(pawn);
+            SpeakingPiece.Attach(pawn, id);
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();
             if (driver == null) driver = pawn.gameObject.AddComponent<RagdollDriver>();
@@ -632,6 +637,7 @@ namespace ChessFight.RagdollLab.Net
                 {
                     staminaBar.Follow(driver);
                     staminaBar.Piece = () => runners.TryGetValue(session.Self, out var me) && me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn;
+                    staminaBar.Team = () => runners.TryGetValue(session.Self, out var me) && me.Pawn != null ? me.Pawn.Team : 0;
                 }
                 if (PawnRushCourseSkills.Current != null) PawnRushCourseSkills.Current.Local = pawn;
                 if (orbit != null) orbit.Follow(driver.FollowTarget, pawn.transform, rotation * Vector3.forward);
@@ -813,6 +819,7 @@ namespace ChessFight.RagdollLab.Net
                 r.UnstuckTime = -1f;   // R786: the way back waiting went with the old host, like its respawns
                 r.Stuck.Reset();
                 r.Jump = r.Shove = r.Ability = r.Ability2 = r.Skill = r.Ability3 = 0;
+                r.Wheel = 0f;
             }
             pending = default;
             snapshotSchedule.Reset();
@@ -884,6 +891,7 @@ namespace ChessFight.RagdollLab.Net
             // middle for the bottom right in R1010, so the bar has its place again).
             if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating;
             // R697: a spectator's camera.
+            if (orbit != null) orbit.Watching = Spectating;
             if (Spectating) Watch();
             // The match sheet's piece icons (VoiceHud, R131): who has been promoted, as this PC draws them.
             foreach (var r in runners.Values) MatchPieces.Set(r.Id, r.Pawn != null ? r.Pawn.Piece : PieceKind.Pawn);
@@ -933,7 +941,7 @@ namespace ChessFight.RagdollLab.Net
                 // stops in this scene, so this link tells it instead. Leaving is the last resort.
                 float silence = hostSilence.Seconds(now, Started());
                 session.ReportHostSilence(silence);
-                if (silence > SilenceTimeout && !ended) session.Abort("물리 계산을 맡은 PC와 연결이 끊어졌습니다.");
+                if (silence > SilenceTimeout && !ended) session.Abort(SteamEdition.TellsHost ? "물리 계산을 맡은 PC와 연결이 끊어졌습니다." : Loc.T("경기와 연결이 끊어졌습니다."));
             }
             UpdateStats();
         }
@@ -991,6 +999,8 @@ namespace ChessFight.RagdollLab.Net
                 input.ability2 = Take(ref r.Ability2);
                 input.ability3 = Take(ref r.Ability3);
                 input.skill = Take(ref r.Skill);
+                input.reel = r.Wheel;
+                r.Wheel = 0f;
                 r.Pawn.SetInput(input);
             }
         }
@@ -1037,6 +1047,7 @@ namespace ChessFight.RagdollLab.Net
                 jump = intent.Jump, shove = intent.Shove, shoveHeld = intent.ShoveHeld, grab = intent.Grab,
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
+                reel = intent.Reel,
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
@@ -1127,7 +1138,7 @@ namespace ChessFight.RagdollLab.Net
             // checkpoint far behind (12-22: two of ten pawns).
             if (flung && !broken && r.TookAt.HasValue && Time.time - tookOverAt < TakeoverCalm)
             {
-                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {r.Pawn.DisplayName} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
+                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {PlayerLog.Who(r.Id, r.Pawn.DisplayName)} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
                 Vector3 at = r.TookAt.Value;
                 r.TookAt = null;
                 r.Pawn.Teleport(at, r.TookFacing);
@@ -1136,7 +1147,7 @@ namespace ChessFight.RagdollLab.Net
             }
             bool fell = r.Pawn.Hips.position.y < FallLimit || broken || flung;
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
-            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s") + FlungNote(r));
+            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {PlayerLog.Who(r.Id, r.Pawn.DisplayName)} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s") + FlungNote(r));
             r.RespawnTime = -1f;
             BotMovesOn(r, false);   // R1199: a bot that falls and falls comes back a checkpoint further on
             r.Driver.Teleport(FreeSpot.Near(r.RespawnAt, r.Driver), r.RespawnRotation);   // marks the next snapshot as a jump cut
@@ -1642,7 +1653,8 @@ namespace ChessFight.RagdollLab.Net
         {
             var course = PawnRushCourseSkills.Current;
             if (course == null) return;
-            course.LoadoutManager = () => session.IsManager && session.PrivateRoom;
+            // R1226: the skill tree (F2) is a test build's: nobody opens it in the Steam submission, and every room plays the game's loadout.
+            course.LoadoutManager = () => session.IsManager && session.PrivateRoom && PawnRushCourseSkills.LoadoutEdits;
             course.LoadoutAsk = authority ? null : (Action<int, int>)AskLoadout;
         }
 
@@ -1698,7 +1710,7 @@ namespace ChessFight.RagdollLab.Net
             // later (its manager gone; 12-22: 28 changes at once in the middle of a match) or a manager who comes back into a match
             // under way goes on with the loadout being played - and what that one changes is kept over its own, not over this.
             managerReplayed = true;
-            course.PlaysOwn = session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
+            course.PlaysOwn = PawnRushCourseSkills.LoadoutEdits && session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
             if (!course.PlaysOwn) return;
             if (authority) course.ReplaySaved((op, value) => course.EditLoadout(op, value, true, me.Pawn));
             else course.ReplaySaved(AskLoadout);
@@ -1716,11 +1728,11 @@ namespace ChessFight.RagdollLab.Net
         void ReceiveLoadoutAsk(Runner r, byte[] bytes)
         {
             var course = PawnRushCourseSkills.Current;
-            if (course == null || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
+            if (course == null || !PawnRushCourseSkills.LoadoutEdits || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
             r.LoadoutSeq = seq;
             if (!r.LoadoutAsks.Take(Time.realtimeSinceStartup, 30, 15)) return;   // R1183
             bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);
-            Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
+            Debug.Log($"[PawnRush] 스킬트리: {session.LogName(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
         }
 
         // R525: the mini-game cheat (development builds). The host finishes its own team's next mini-game; a client asks
@@ -1760,7 +1772,7 @@ namespace ChessFight.RagdollLab.Net
             if (!Debug.isDebugBuild || !RagdollNetProtocol.ReadDevFly(bytes, session.Match, out byte seq, out bool on) || seq == r.DevFlySeq) return;
             r.DevFlySeq = seq;
             if (r.Pawn != null) r.Pawn.CheatFlying = on;
-            Debug.Log($"[PawnRush] 치트(F1): {session.Name(r.Id)} 님의 캐릭터 비행 " + (on ? "켬" : "끔"));
+            Debug.Log($"[PawnRush] 치트(F1): {session.LogName(r.Id)} 님의 캐릭터 비행 " + (on ? "켬" : "끔"));
         }
 
         void ReceiveDevClear(Runner r, byte[] bytes)
@@ -1807,6 +1819,7 @@ namespace ChessFight.RagdollLab.Net
                 r.Abilities2 = fresh.abilities2;
                 r.Abilities3 = fresh.abilities3;
                 r.Skills = fresh.skills;
+                r.Wheels = fresh.wheel;
                 r.PieceSeq = fresh.pieceSeq;
                 r.EmoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this player is not played late
             }
@@ -1829,6 +1842,7 @@ namespace ChessFight.RagdollLab.Net
             r.Ability2 = Mathf.Min(4, r.Ability2 + PressCount.Take(fresh.abilities2, ref r.Abilities2));
             r.Ability3 = Mathf.Min(4, r.Ability3 + PressCount.Take(fresh.abilities3, ref r.Abilities3));
             r.Skill = Mathf.Min(4, r.Skill + PressCount.Take(fresh.skills, ref r.Skills));
+            r.Wheel = Mathf.Clamp(r.Wheel + WheelCount.Take(fresh.wheel, ref r.Wheels), -32f, 32f);
             r.Input = fresh;
             r.Sequence = sequence;
             r.ClientTimeMs = clientTime;
@@ -1872,6 +1886,7 @@ namespace ChessFight.RagdollLab.Net
                 if (local.shove) me.Pawn.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
+                if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;
             // The counts every frame: the gate compares them with the ones last sent.
@@ -1881,6 +1896,7 @@ namespace ChessFight.RagdollLab.Net
             pending.abilities2 = myAbilities2;
             pending.abilities3 = myAbilities3;
             pending.skills = mySkills;
+            pending.wheel = myWheel.Count;
             if (!InputDue(now)) return;
             inputAt = now;
             pending.eventAck = inbox.Started ? inbox.Acked : (ushort)0;

@@ -446,25 +446,53 @@ namespace ChessFight.Network
         //      No packet changed.
         // v112 (R1188, 2026-12-26): all of the above and main's own work since v94 (the bots, the Royal Chapel among the courses,
         //      schedules that start again after a leap of the clock), joined on main. No packet changed, but neither side's older builds have both.
-        // v113 (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab and
-        //      the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans as
-        //      the host has them), and a pawn may slip on a course's ice.
-        // v114, v115 were taken on develop alone (2026-12-26: its v113 and v114 are pictures of its own, v115 the two joined).
-        // v116 (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's drums
-        //      (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
+        // v113 on main (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab
+        //      and the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans
+        //      as the host has them), and a pawn may slip on a course's ice.
+        // v113, v114 on develop alone (2026-12-26): R1191 the grand stair hall dressed for the queen's reception (StairHallRegalia:
+        //      pictures only, but the course eagle's planner reads them); R1192 the passages after the mini-games lead into the next
+        //      course (SectionPassage: pictures but for two wall ends beside the door frame before the king's cabinet, 3-5).
+        // v115 (2026-12-26): the two above joined on develop. No packet changed, but neither side's older builds have both.
+        // v116 on main (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's
+        //      drums (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
         //      banquet hall's loose chandeliers, the portrait gallery's doors and seesaw, the wardrobe's doors. Two new hit sounds (10, 11).
-        // v117 (R1197, 2026-12-27): a room random matching made says which of four parts of the rooms it is in ("part"), and once
+        // v117 on develop alone (2026-12-27): v115 and v116 joined on develop. No packet changed, but neither side's older builds have both.
+        // v117 on main (R1197, 2026-12-27): a room random matching made says which of four parts of the rooms it is in ("part"), and once
         //      Steam's answer is nearly full (ManyRooms) the next search asks for one part: a room of a build without it would not
         //      be found. And a build without the test switch offers no 폰 러쉬 개선판 (GameModes.FunOffered). No packet changed.
         // v118 (R1200, 2026-12-27): the course state is CFP8 - where each eagle coming for its pawn is, so that every PC draws the
         //      host's, whose legs are the ones taken; an older build would drop every such state. And the host's finds its way
         //      past what moves, and out of something's room, where it found none.
-        // v119 (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
+        // v118 on develop (2026-12-27), not the same: v115 and v117 joined there. No packet changed, but neither side's older
+        //      builds have both.
+        // v119 on develop (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
+        // v120 on develop (R1203, 2026-12-27): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
+        //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
+        // v121 on develop (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
+        // v119 on main (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
         //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
         //      the host's pawns run through.
-        // R1215 (this work branch only): three trials of the last stair join the ending slot a room may pick; a v119 PC would
-        //      take the pick for hall E. Give it the next number, or drop the trials not chosen, before it goes to main.
-        public const string Protocol = "chessfight.dua0731.network.v119.throne";
+        // v122 on develop (2026-12-28): main's v119 (with the grab made anew, R1155, and the whole match's voice, R1193) and
+        //      develop's v121 joined. Nothing else changed, but neither side's builds have both.
+        // v122 on main (R1214, 2026-12-28), not the same: the manager of a room a player made changes its mode and size
+        //      while it waits (room data "mode", "size"; asks "mode", "size"). An older PC keeps the entrance screen of the
+        //      mode it came in with, and an older host answers neither ask.
+        // v123 on main (2026-12-28; first the build branch claude/project-thread-kg8dds): main's v119, develop's v121 and the room's
+        //      v122 joined, with the course veil (R1217), the emote wheel (R1220) and the bots' hitches (R1216). Nothing else changed.
+        // v124 on develop (2026-12-28): main's v123 and develop's v122 joined. Nothing else changed, but neither side's builds have both.
+        // v125 on main (R1227, 2026-12-29): the rook's built wall follows the floor up and down a slope. No packet changed, but
+        //      every PC measures the floor for itself: an older one would show a level wall where the host's solid one climbs.
+        //      And (the same day, before v125 left that PC) the match's and the yard's inputs carry the mouse wheel, one byte
+        //      each: a client's bishop lets its rope out and takes it in. An older host would refuse every input.
+        // v126 (2026-12-29): main's v125 and develop's v124 joined. Nothing else changed, but neither side's builds have both.
+        // v127 (R1122, 2026-12-30): the royal alchemy lab came in from seoungtest with its level of 12-29 and 12-30 (the open
+        //      flask, the exit spout, the fire wall, the froth's reach) and its models. No packet changed, but every PC builds
+        //      the course and runs its devices for itself: an older one would show another lab than the host's.
+        // v128 (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
+        //      0 means the pad now: an older PC reads it as a gate that opens on the clear. The jewel workshop's falls also wait
+        //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
+        public const string Protocol = "chessfight.dua0731.network.v128";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -527,14 +555,16 @@ namespace ChessFight.Network
         public bool CanClearRoomBots => ManagesRoom && TestBots(0) + TestBots(1) > 0;
         // The manager's "게임 시작". On the host the room's own books decide (HostCanStart); a manager elsewhere reads
         // the same from what the room shows everyone (SeesRoomReady).
-        public bool CanStartGame => IsManager && (IsHost ? HostCanStart : SeesRoomReady);
+        // R1214: not while the room is still to take the mode or the size this manager just picked (SendAsk drops an ask done).
+        public bool CanStartGame => IsManager && !asks.Exists(a => a.Op == "mode" || a.Op == "size") && (IsHost ? HostCanStart : SeesRoomReady);
         // R644: the waiting room's owner is a PC that has gone silent and Steam has not taken it out of the room yet:
         // the next PC already hosts, but nothing can be written to the room (no start, no new seats) until Steam does.
         // The entrance screen says so; a start asked meanwhile still happens if the room comes in time (R503 [4]).
         // Or the room is on its way to a new host for longer than a moment (Steam is slow to move it).
         public bool RoomHeld => Match != 0 && !Started && (ghost != 0 || (ownerAwaySince >= 0 && Time.realtimeSinceStartup - ownerAwaySince >= RoomHeldAfter));
         public const float RoomHeldAfter = 3f;
-        public const string RoomHeldMessage = "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
+        public static string RoomHeldMessage => SteamEdition.TellsHost ? "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요."
+                                                                       : "방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
         // R644: the waiting room's host number (every change of its host raises it), for tests and the log.
         public int WaitingEpoch => wepoch;
         // R1048: and nobody in a room opened again still on the last match's result (EveryoneBack).
@@ -675,6 +705,72 @@ namespace ChessFight.Network
         {
             if (!RunsRoom || !privateRoom || Started) return;
             SetChanged("rules", PawnRushRules.Decode(packed).Encode().ToString(CultureInfo.InvariantCulture));
+        }
+        // R1214 (dy 2026-12-27 and 12-28: the mode, and the players a side, changed in the room that is there instead of making
+        // another and handing its number round again): the room's "mode" and "size", the manager's to change before the start
+        // (asks "mode" with GameModes.RoomModes' place, "size"). Every PC reads both live from the room. Everybody stays in
+        // it: a smaller size sends bots away first, then people to the other side or a spectator's seat
+        // (TeamReservations.Resize). A mode keeps the size; the course and rules are kept for when 폰 러쉬 is back.
+        public bool CanSetRoomMode => CanSetRules && ManagesRoom;
+        public void SetRoomMode(string key)
+        {
+            int at = Array.FindIndex(GameModes.RoomModes, m => m.Key == key);
+            if (!CanSetRoomMode || at < 0 || GameModes.Find(key) == null || MatchMode?.Key == key) return;
+            if (IsHost) SetRoomModeNow(at); else Ask("mode", 0, at);
+        }
+        void SetRoomModeNow(int at)
+        {
+            if (!RunsRoom || !privateRoom || Started || at < 0 || at >= GameModes.RoomModes.Length) return;
+            string key = GameModes.RoomModes[at].Key, before = MatchMode?.Key;
+            if (GameModes.Find(key) == null || key == before) return;
+            // A bot's type is a number that means another type in the other game; its level means the same.
+            if (GameModes.Sword(key) != GameModes.Sword(before)) SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, BotSeatPicks.AllSeats, false, BotSeatPicks.Random));
+            Set(Match, "mode", key);
+            SetChanged("funTest", GameModes.PawnRushFunMode(key) ? "1" : "0");
+            Diagnose($"방 모드 바뀜: {before} → {key}");
+        }
+        public bool CanSetRoomSize(int size)
+        {
+            if (!CanSetRules || !ManagesRoom || !MatchFormat.Allowed(size, false) || size == RoomSize) return false;
+            if (size > RoomSize) return true;
+            // Nobody is moved while someone is still on the way to a seat: their party's request names the seats it was given.
+            if (SeatingJoiners > 0 || !SeatsSettled) return false;
+            return Roster.Keys.Count(id => !BotIdentity.IsBot(id)) <= 2 * size + SeatsFree(SpectatorSeat);
+        }
+        bool SeatsSettled => HoldsBooks ? reservations.Groups.All(g => g.Committed) : Roster.Count == TeamCount(0) + TeamCount(1);
+        public void SetRoomSize(int size)
+        {
+            if (!CanSetRoomSize(size)) return;
+            if (IsHost) SetRoomSizeNow(size); else Ask("size", 0, size);
+        }
+        void SetRoomSizeNow(int size)
+        {
+            if (!RunsRoom || !privateRoom || Started || !MatchFormat.Allowed(size, false) || size == reservations.Size) return;
+            if (size < reservations.Size && (SeatingJoiners > 0 || !SeatsSettled)) return;
+            int before = reservations.Size;
+            if (!reservations.Resize(size, SpectatorSeats - spectators.Count, Manager, out var watching)) return;
+            spectators.AddRange(watching);
+            Set(Match, "size", MatchFormat.Format(size));
+            PublishRoster();
+            PublishSpectators();
+            PublishReservations(false);
+            Diagnose($"방 인원 바뀜: {before} 대 {before} → {size} 대 {size}, 관전석으로 {watching.Count}명");
+        }
+        // What the room was when this PC last looked, so that a change says so for a few seconds on everyone's screen.
+        ulong shownRoom;
+        string shownMode = "";
+        int shownSize;
+        void NoteRoomChange()
+        {
+            if (!privateRoom || Started || Match == 0 || Data(Match, "mode") == "") return;
+            string mode = MatchMode.Key;
+            int size = RoomSize;
+            if (shownRoom == Match && (mode != shownMode || size != shownSize))
+            {
+                Note = mode != shownMode ? Loc.F("게임 모드 변경: {0}", Loc.T(MatchMode.Name)) : Loc.F("인원 변경: {0} 대 {0}", size);
+                noteUntil = Time.realtimeSinceStartup + 6;
+            }
+            shownRoom = Match; shownMode = mode; shownSize = size;
         }
         public int SeatOf(ulong id) => Roster.TryGetValue(id, out var p) ? (p.Team == 0 ? 0 : 1) : IsSpectator(id) ? SpectatorSeat : -1;
         public int SeatsFree(int seat) => seat == SpectatorSeat ? SpectatorSeats - Spectators.Count
@@ -1225,6 +1321,9 @@ namespace ChessFight.Network
             return BotIdentity.IsBot(id) || !Online ? real : StreamerMode.Name(id, real, id == Self);
         }
 
+        // R1226 (37): the player in a line of Player.log.
+        public string LogName(ulong id) => PlayerLog.Who(id, Name(id));
+
         public string RealName(ulong id)
         {
             if (BotIdentity.IsBot(id)) return Roster.TryGetValue(id, out var bot) ? "BOT " + (bot.Slot + 1) : "BOT";
@@ -1704,6 +1803,12 @@ namespace ChessFight.Network
         static string EnsureAppId()
         {
             string id = Environment.GetEnvironmentVariable("SteamAppId");
+            // R1226: the submission under its own App ID never falls back to a file or to the test one.
+            if (SteamEdition.ThroughSteam)
+            {
+                id = SteamEdition.AppId.ToString();
+                Environment.SetEnvironmentVariable("SteamAppId", id);
+            }
             if (!string.IsNullOrEmpty(id)) return id;
             id = ReadAppId(Path.Combine(Directory.GetCurrentDirectory(), AppIdFile));
             if (id != null) return id;
@@ -1730,6 +1835,7 @@ namespace ChessFight.Network
         static string InitFailure(ESteamAPIInitResult result, string appId) =>
             result == ESteamAPIInitResult.k_ESteamAPIInitResult_VersionMismatch
                 ? Loc.T("Steam 클라이언트가 이 게임보다 오래되었습니다. Steam을 업데이트한 뒤 다시 연결하세요.")
+                : SteamEdition.On ? Loc.T("Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요.")   // R1226 (43): the number is no player's business
                 : Loc.F("Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요. (App ID {0})", appId);
 
         // Steam has to be running before Play starts. Without this the only way out
@@ -2068,7 +2174,7 @@ namespace ChessFight.Network
             if (lobby == 0 || lobby == Party || from == Self) return;
             if (TakesInviteFrom != null && !TakesInviteFrom(from))
             {
-                Debug.Log($"[ChessFight] 파티 초대 무시(설정): {Name(from)} ({from})");
+                Debug.Log($"[ChessFight] 파티 초대 무시(설정): {PlayerLog.Who(from, Name(from), true)}");
                 return;
             }
             float now = Time.realtimeSinceStartup;
@@ -2077,7 +2183,7 @@ namespace ChessFight.Network
             while (invites.Count > InvitesKept) invites.RemoveAt(0);
             Chat.Add(ChatChannel.Party, 0, "", Busy ? Loc.F("{0} 님이 파티에 초대했어요. 끝나고 로비에서 수락할 수 있어요.", Name(from)) : Loc.F("{0} 님이 파티에 초대했어요. 로비에서 수락할 수 있어요.", Name(from)),
                      true, false, now);
-            Debug.Log($"[ChessFight] 파티 초대 받음: {Name(from)} ({from}) → 파티 {lobby}");
+            Debug.Log($"[ChessFight] 파티 초대 받음: {PlayerLog.Who(from, Name(from), true)} → 파티 {lobby}");
         }
 
         // 수락: into that party (JoinParty says why not, as an Error, while matching or in a match).
@@ -2249,7 +2355,7 @@ namespace ChessFight.Network
         }
         // 11-11 (the user): while the match this player left still runs, the only way into a game is back into it.
         public const string RejoinFirstMessage = "진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.";
-        public const string BotsInPublicMessage = "봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.";
+        public const string BotsInPublicMessage = "봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 방 생성을 이용하세요.";
         // R1011: the party (with its bots) is bigger than a side of the largest size its mode is matched at (Sword Fight
         // four; Pawn Rush five, R1147).
         public bool TooBigForMode => MatchFormat.TooBig(PartyMode.Key, (Party == 0 ? 1 : Members(Party).Count) + PartyBots);
@@ -2593,6 +2699,7 @@ namespace ChessFight.Network
             listedAt = now;
             var present = PresentNow();
             FollowManager(present);
+            NoteRoomChange();
             PublishFitness(now);
             if (live && !FollowHost(present, now)) return;
             // R1048: back on the room's screen before the room is open again - it waits there, and the room's host opens it.
@@ -2772,7 +2879,7 @@ namespace ChessFight.Network
                    : Started ? (away > 0 ? Loc.F("경기 중입니다. 자리를 비운 {0}명은 경기가 끝나기 전에 돌아올 수 있습니다.", away) : Loc.T("경기 시작! WASD 이동, Space 점프."))
                    : live ? Loc.T("나갔던 경기로 돌아가는 중...")
                    : RoomHeld ? Loc.T(RoomHeldMessage)
-                   : startWanted ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...")
+                   : startWanted ? (SteamEdition.TellsHost ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...") : Loc.T("경기 시작 준비 중..."))
                    // R1037 (gap N): of the room's own seats - Sword Fight's four a side seat 8, Pawn Rush three a side 6;
                    // it used to read "/12명" whatever the size.
                    : Loc.F("매칭 중 ({1}명 중 {0}명)", Roster.Count, 2 * RoomSize);
@@ -2880,7 +2987,11 @@ namespace ChessFight.Network
                     var line = HostElection.Line(PublishedSuccessors(), inLine.Select(c => c.Id).ToList(), Host, inLine);
                     int place = line.IndexOf(Self);
                     if (place < 0)
-                    { Fail(Loc.T("물리 계산을 맡은 PC가 사라지고 이어받을 PC가 없어 경기가 끝났습니다. 파티로 돌아갑니다.")); return false; }
+                    {
+                        Fail(SteamEdition.TellsHost ? Loc.T("물리 계산을 맡은 PC가 사라지고 이어받을 PC가 없어 경기가 끝났습니다. 파티로 돌아갑니다.")
+                                                    : Loc.T("경기를 이어 갈 수 없어 끝났습니다. 파티로 돌아갑니다."));
+                        return false;
+                    }
                     if (left || SilenceShared(present))
                     {
                         if (place == 0) Promote(left);
@@ -3002,7 +3113,7 @@ namespace ChessFight.Network
             if (MatchFixes.MendHoles && previous == next && next == Self && Match != 0 && ownClaim != newEpoch)
             { ownClaim = newEpoch; SteamMatchmaking.SetLobbyMemberData(Id(Match), "claim", ownClaim.ToString()); }
             if (previous == next) return;
-            Diagnose($"물리 담당 바뀜: {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) ? "" : $" ({note})"));
+            Diagnose($"물리 담당 바뀜: {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) || !SteamEdition.NamesInLog ? "" : $" ({note})"));
             // R1052: what the last host's scene link heard is not this one's (it starts its count when it hears a player).
             livePeerSilence.Clear();
             // R525: a PC that becomes the host starts from the room's roster, the one the host before it wrote last.
@@ -3021,7 +3132,8 @@ namespace ChessFight.Network
             lastHandoff = now;
             // R536: whoever hosts now weighs the room afresh from the players it finds (ElectLive).
             liveElectorate = null; liveSeen = "";
-            Note = note; noteUntil = now + 6;
+            // R1226 (44): the submission says nothing of it, and leaves the line that shows (a new manager's) as it is.
+            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);
@@ -3048,11 +3160,11 @@ namespace ChessFight.Network
             // R294: what the election compared, whenever that changes (a player in or out, a new
             // score), so Player.log on the host says why the role stayed or moved.
             string seen = string.Join(" · ", candidates.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}"));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}"));
             if (seen != lastWaitElection)
             {
                 lastWaitElection = seen;
-                Debug.Log($"[ChessFight] 물리 담당 정하기(대기실): {seen} → " + (move ? $"{Name(next)} 님에게 넘김" : "그대로") +
+                Debug.Log($"[ChessFight] 물리 담당 정하기(대기실): {seen} → " + (move ? $"{LogName(next)} 님에게 넘김" : "그대로") +
                           (wepoch > 1 ? $" (이미 한 번 넘긴 방: {(HostElection.WaitingMargin - 1) * 100:0}% 이상 좋을 때만)" : ""));
             }
             if (move) HandOffWaiting(next, Loc.F("PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡습니다.", Name(next)));
@@ -3282,7 +3394,7 @@ namespace ChessFight.Network
             float now = Time.realtimeSinceStartup;
             hostSince = now;
             if (previous == next) return;
-            Diagnose($"물리 담당 바뀜(대기실 {number}번째): {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) ? "" : $" ({note})"));
+            Diagnose($"물리 담당 바뀜(대기실 {number}번째): {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) || !SteamEdition.NamesInLog ? "" : $" ({note})"));
             peerSilence.Clear(); lostPeers.Clear();
             if (next == Self)
             {
@@ -3295,7 +3407,7 @@ namespace ChessFight.Network
             waitingHandedTo = 0;
             lastHandoff = now;
             nextSuccessors = 0;
-            Note = note; noteUntil = now + 6;
+            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);
@@ -3467,8 +3579,8 @@ namespace ChessFight.Network
             liveElectorate = electorate;
             ulong next = HostElection.StartHost(Self, able, HostElection.LiveMargin);
             Debug.Log("[ChessFight] 물리 담당 정하기(경기 중): " + string.Join(" · ", able.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}")) +
-                " → " + (next != Self ? $"{Name(next)} 님에게 넘김" : "그대로"));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}")) +
+                " → " + (next != Self ? $"{LogName(next)} 님에게 넘김" : "그대로"));
             if (next != Self) HandOff(next, HostElection.Rank(all), Loc.F("성능이 더 좋은 {0} 님의 PC가 물리 계산을 넘겨받습니다.", Name(next)));
         }
 
@@ -3851,8 +3963,8 @@ namespace ChessFight.Network
             // R697: a host in a spectator's seat hands the match to the best PC that plays.
             ulong next = !playing || Roster.ContainsKey(Self) ? HostElection.StartHost(Self, candidates, WaitingMoveMargin) : ranked.Count > 0 ? ranked[0] : Self;
             Debug.Log("[ChessFight] 물리 담당 정하기(경기 시작): " + string.Join(" · ", candidates.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {c.BaseFitness} 지금 {c.Fitness} 핑 {c.PingMs}")) +
-                $" → {Name(next)}" + (unknown.Count > 0 ? $" (성능을 {StartFitnessWait:0}초 기다려도 모름: {string.Join(", ", unknown.Select(c => Name(c.Id)))})" : ""));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {c.BaseFitness} 지금 {c.Fitness} 핑 {c.PingMs}")) +
+                $" → {LogName(next)}" + (unknown.Count > 0 ? $" (성능을 {StartFitnessWait:0}초 기다려도 모름: {string.Join(", ", unknown.Select(c => LogName(c.Id)))})" : ""));
             epoch = 1;
             Set(Match, "host", next.ToString()); Set(Match, "epoch", "1");
             Set(Match, "successors", HostElection.Encode(ranked.Where(id => id != next)));
@@ -3997,7 +4109,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "mode" || op == "size" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -4011,6 +4123,7 @@ namespace ChessFight.Network
             // R694: a player's own seat is anyone's to ask; the rest is the manager's.
             if (!IsManager) asks.RemoveAll(a => a.Op != "seat");
             if (asks.Count == 0) return;
+            asks.RemoveAll(a => (a.Op == "mode" && MatchMode?.Key == GameModes.RoomModes[a.Team].Key) || (a.Op == "size" && RoomSize == a.Team));
             asks.RemoveAll(a => now > a.Until || (a.Op == "start" && !CanStartGame));
             foreach (var ask in asks)
             {
@@ -4041,6 +4154,8 @@ namespace ChessFight.Network
                 case "kick": KickNow(request.target); break;
                 case "rules": SetRulesNow(request.team); break;
                 case "course": SetCourseNow(request.team); break;
+                case "mode": SetRoomModeNow(request.team); break;
+                case "size": SetRoomSizeNow(request.team); break;
                 case "bottype": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), false, request.team); break;
                 case "botlevel": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), true, request.team); break;
                 case "seat": SeatNow(sender, request.team); break;
@@ -4144,7 +4259,8 @@ namespace ChessFight.Network
 
         // ---- Deserters (R533, user 11-10 rule 3; LeavePenalty) ----
 
-        // Counted and enforced in builds only: the game switches it on (not in the Editor) and keeps the list between
+        // Counted and enforced in released builds only: the game switches it on (not in the Editor, nor, R1224, in the team's
+        // test builds: NetworkRuntime, TestSwitch.InEveryBuild) and keeps the list between
         // runs (PlayerPrefs) through these two.
         public bool LeavePenaltyOn { get; set; }
         public Func<string> LoadLeaves { get; set; }
@@ -4447,7 +4563,7 @@ namespace ChessFight.Network
             Debug.Log($"[ChessFight] 세션: {what} | {room}{party} | t {Time.realtimeSinceStartup:0.0}");
         }
 
-        string Who(ulong id) => id == 0 ? "-" : id == Self ? "나" : Name(id);
+        string Who(ulong id) => id == 0 ? "-" : id == Self ? "나" : LogName(id);
 
         // Tells the party which started match we are playing ("match"), so a leader
         // back in the lobby does not queue us again meanwhile (PartyStillPlaying).

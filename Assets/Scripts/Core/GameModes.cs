@@ -104,6 +104,10 @@ namespace ChessFight.Network
         // The key of the card a mode is picked on: R1017 a version of 폰 러쉬 on 폰 러쉬's.
         public static string CardKey(string key) => PawnRush(key) ? KingRush.Key : key;
 
+        // R1214: the modes a room a player made can be switched to on its own screen, in the order they stand there. The
+        // manager's ask names one by its place here, so the places never depend on what a build offers (Find says that).
+        public static readonly GameModeInfo[] RoomModes = { KingRush, PawnRushFun, SwordFight };
+
         // What a fresh party queues for.
         public static GameModeInfo Default => KingRush;
 

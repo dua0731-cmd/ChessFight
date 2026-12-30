@@ -13,7 +13,7 @@ namespace ChessFight.Game
     public sealed class SlantPlate
     {
         // How far a side leans for each pixel of height. Plates over one another in line with this make one leaning block (the uss).
-        public const float Lean = .13f, Corner = 4f;
+        public const float Lean = .176f, Corner = 1.5f;
         const string ClassName = "lb-slant";
         const int ArcSteps = 5;
         // The chequers of a racing flag at a plate's right end, leaning with it: this many rows, gone to the left in so many columns.

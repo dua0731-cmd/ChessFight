@@ -131,12 +131,15 @@ namespace ChessFight.Game
             new GuideStep { Title = Loc.T("내 파티"), Targets = Plates,
                             Body = Loc.T("체스판 위의 기물이 지금 파티입니다. 빈자리의 '+ 친구 초대'로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.") },
             new GuideStep { Title = Loc.T("위쪽 메뉴"), Targets = () => Named("tab-play", "tab-codex", "tab-goals", "tab-record", "tab-dress"),
-                            Body = Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.") },
+                            Body = SteamEdition.Leaderboards
+                                ? Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.")
+                                : Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.") },
             new GuideStep { Title = Loc.T("친구"), Targets = () => Named("friends-open"),
-                            Body = Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, AI 봇, 파티 나가기를 합니다. F 키로도 엽니다.") },
+                            Body = SteamEdition.PartyBots
+                                ? Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, AI 봇, 파티 나가기를 합니다. F 키로도 엽니다.")
+                                : Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, 파티 나가기를 합니다. F 키로도 엽니다.") },
             new GuideStep { Title = Loc.T("내 이름"), Targets = () => Named("profile-open"),
                             Body = Loc.T("누르면 게임에서 쓰는 이름을 바꿀 수 있습니다.") },
-            // (No word of the chat: there is none in the lobby since 10-17, and Enter is 매칭 시작 here.)
             new GuideStep { Title = Loc.T("설정"), Targets = () => Named("settings-open"),
                             Body = Loc.T("톱니바퀴나 Esc 키로 설정 창을 열어 화면, 소리, 조작 키를 바꿉니다. 튜토리얼과 이 안내는 설정의 조작 탭에서 다시 볼 수 있습니다.") },
         };
@@ -144,7 +147,8 @@ namespace ChessFight.Game
         GuideStep[] ModeSteps() => new[]
         {
             new GuideStep { Title = Loc.T("모드 고르기"), Targets = ModeCards,
-                            Body = Loc.T("하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.") },
+                            Body = GameModes.FunOffered ? Loc.T("하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 버전도 고릅니다.")
+                                                        : Loc.T("하고 싶은 모드의 카드를 누릅니다.") },
             new GuideStep { Title = Loc.T("방 생성"), Targets = () => Named("ms-room"),
                             Body = Loc.T("친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.") },
             new GuideStep { Title = Loc.T("방 번호로 참가"), Targets = () => Named("ms-code"),

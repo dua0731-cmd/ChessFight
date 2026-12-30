@@ -23,13 +23,14 @@ namespace ChessFight.PawnRush.Editor
     //         through its ring (E6), the way onto the scepter and the big trunk's gaps (E7), that the robes' way round
     //         is clear (E8), the shears' places (E9), that the hall's dressing is pictures only, keeps clear of the
     //         course and cannot be reached (E10, R1061), the ironing board with its wrinkles and irons (E11) and the
-    //         scent bottles either side of the rails with the giant maids behind them (E12, R1062).
+    //         scent bottles either side of the rails with the giant maids behind them (E12, R1062), no slot beside the
+    //         king's sleeves (E13, R1154).
     //   Play  the wardrobe alone in Play Mode, the shared clock frozen at chosen times: every body is kinematic and every
     //         mover stands where RoyalWardrobeRules says for that time and seed (P1, P3-P8), three wardrobes are judged by
     //         hand and go back as they were (P10), what every machine does to people is tried on a stand-in body (P11), the
     //         big trunk's lid thrown open keeps clear of the walls' dressing (P12, R1061), the irons, the wrinkles and
-    //         the bottles' puffs are where the clock puts them (P13, R1062), no error is logged (P9), and pictures are
-    //         taken.
+    //         the bottles' puffs are where the clock puts them (P13, R1062), the big trunk's dividers are seen where they
+    //         stop people (P14, R1154), no error is logged (P9), and pictures are taken.
     // R1057 (the user's plan of 12-11): after the wardrobes two lanes of three jewelry chests, then the robe rails three
     // times over. The pearl ways, the shears, the dress and its irons, the slide and the merge floor are gone, and their
     // checks with them (they are in the commits up to R1055). R1062 (the user's plan of 12-14): two rails, the ironing
@@ -162,7 +163,7 @@ namespace ChessFight.PawnRush.Editor
         {
             failures.Clear(); errors.Clear(); expected.Clear();
             Header("Edit", "both prefabs' stored values; the wardrobe built by RoyalWardrobeBuilder in a scratch scene at (0, 0, 20000) without " +
-                   "waking (every part in its rest pose), E1-E12 and the section checks (SectionValidator).\nNot a play test and not online.");
+                   "waking (every part in its rest pose), E1-E13 and the section checks (SectionValidator).\nNot a play test and not online.");
             E1Prefabs();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, batch ? NewSceneMode.Single : NewSceneMode.Additive);
             Application.logMessageReceived += OnLog;
@@ -195,6 +196,7 @@ namespace ChessFight.PawnRush.Editor
                     E10Hall();
                     E11Ironing();
                     E12Perfume();
+                    E13SleeveSlots();
                 });
                 Check(errors.Count == 0, "E0 " + errors.Count + " error(s) logged while building and checking, the first: " + (errors.Count > 0 ? errors[0].Split('\n')[0] : ""));
             }
@@ -272,8 +274,12 @@ namespace ChessFight.PawnRush.Editor
             for (int lane = 0; lane < R.Lanes; lane++)
             {
                 Check(content.Find(N.Scepter(lane)) != null && content.Find(N.Scepter(lane)).GetComponent<WardrobeMover>() != null, "E2 no " + N.Scepter(lane));
-                for (int k = 0; k < R.PadCount; k++) Check(content.Find(N.Pad(lane, k)) != null, "E2 no " + N.Pad(lane, k));
+                Check(content.Find(N.Porch(lane)) != null, "E2 no " + N.Porch(lane));
             }
+            for (int k = 0; k < R.PadCount; k++) Check(content.Find(N.Pad(k)) != null, "E2 no " + N.Pad(k));
+            var scent = content.GetComponentInChildren<WardrobeScent>(true);
+            Check(content.Find(N.Tray) != null && content.Find(N.Cushion) != null && Count<WardrobeScent>() == 1 && scent != null && scent.NetBytes == R.BottleCount,
+                  "E2 the tray, the cushion or the tray's scent bottles are missing");
             Check(content.Find(N.Crown) != null, "E2 no crown");
             Check(content.Find(N.Staff) != null && content.Find(N.Staff).GetComponent<WardrobeMover>() != null && content.Find(N.Staff).GetComponent<WardrobeTouch>() != null,
                   "E2 " + N.Staff + " is not a mover that drives people off");
@@ -343,7 +349,7 @@ namespace ChessFight.PawnRush.Editor
             Check(path != null && path.Count == R.RouteX.Length, "E2 the progress path has " + (path != null ? path.Count : 0) + " points, the Rules " + R.RouteX.Length);
             if (failures.Count == before)
                 Pass("E2 " + wardrobes + " wardrobes (" + string.Join(", ", R.WardrobeCount) + " a storey: ladder, roof door, pile) and " + racks + " racks; two lanes of " + R.ChestsPerLane +
-                     " chests, " + R.PadCount + " hat boxes and a scepter each: " + R.RingCount + " rings, the staff, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
+                     " chests, " + R.PadCount + " hat boxes, a tray and a cushion between them, a scepter each: " + R.RingCount + " rings, the staff, the crown; " + R.TiaraCount + " tiaras, " + R.EarringCount + " earrings, the big trunk; " + R.ShearCount + " pairs of shears; " + R.RailCount + " rails of " +
                      R.RobeCount + " hangers and robes with " + 2 * R.RailCount + " scent bottles; the ironing board's " + R.RidgeRows * R.RidgeCols + " wrinkles (" + pressed + " pressed) and " + R.IronCount + " irons; " + Count<YardImpact>() + " hit shells, " + Count<VaultCue>() + " cue lamps, " + volumes + " kill volumes, " + R.CheckpointX.Length +
                      " checkpoints and every named floor are there");
         }
@@ -407,7 +413,8 @@ namespace ChessFight.PawnRush.Editor
         // Whether something solid is at a point of the section's frame.
         static bool SolidAt(float x, float y, float z) => Physics.CheckSphere(W(new Vector3(x, y, z)), .02f, ~0, QueryTriggerInteraction.Ignore);
 
-        // The two lanes: nothing joins them and no leap gets from one to the other; every floor of theirs is level with the
+        // The two lanes: nothing joins them but the tray and the cushion (R1202), what leads onto those and off them, and no
+        // leap gets from one to the other past them; every floor of theirs is level with the
         // fork but where it is open on purpose; and each gate of the ring chest lets nobody past but through its ring, over
         // its open slot.
         static void E6Lanes()
@@ -419,15 +426,29 @@ namespace ChessFight.PawnRush.Editor
                 if (c.isTrigger) continue;
                 Vector3 lo = L(c.bounds.min), hi = L(c.bounds.max);
                 if (hi.y < y - 1f || hi.z < F(R.ForkZ1) + .2f || lo.z > F(R.LandZ0) - .1f) continue;
+                if (MeetPart(c.transform)) continue;
                 if (hi.x < 0f) west = Mathf.Max(west, hi.x);
                 else if (lo.x > 0f) east = Mathf.Min(east, lo.x);
                 else Check(false, "E6 '" + c.name + "' lies across the middle, between the lanes");
             }
             float drop = east - west;
+            string first = "";
+            float meets = 0f;
+            for (int k = 0; k < R.PadCount; k++)
+            {
+                float found = Down(new Vector3(F(R.PadX[k]), y + .2f, F(R.PadZ[k])));
+                if (!(Mathf.Abs(found - y) < .011f)) { meets++; first = N.Pad(k) + "'s lid is at " + D(found); }
+            }
+            foreach (var at in new[] { new Vector3(-3.6f, 0f, F(R.VanityZ)), new Vector3(3.6f, 0f, F(R.VanityZ)), new Vector3(0f, 0f, F(R.VanityZ - R.VanityRadius) + .3f), new Vector3(0f, 0f, F(R.CushionZ)), new Vector3(0f, 0f, F(R.CushionZ + R.CushionRadius) - .3f) })
+            {
+                float found = Down(new Vector3(at.x, y + .2f, at.z));
+                if (!(Mathf.Abs(found - y) < .011f)) { meets++; first = "at " + Fmt(at) + " the tray or the cushion is at " + D(found); }
+            }
+            Check(meets == 0f, "E6 " + meets + " places where the lanes meet are not level with the chests, the last: " + first);
             Check(drop > F(R.LongestLeap), "E6 the drop between the lanes is " + D(drop) + " m, the longest leap " + D(F(R.LongestLeap)));
 
             int rays = 0, bad = 0;
-            string first = "";
+            first = "";
             for (int lane = 0; lane < R.Lanes; lane++)
             {
                 float mid = F(R.LaneMid(lane));
@@ -436,9 +457,9 @@ namespace ChessFight.PawnRush.Editor
                     int chest = -1;
                     for (int c = 0; c < R.ChestsPerLane; c++)
                         if (z > R.ChestZ0[lane][c] && z < R.ChestZ1[lane][c]) chest = c;
-                    // Over the drop on the scepter, and where its ends lie: E7.
-                    if (z > R.ScepterFloorZ1(lane) - .1 && z < R.OrbFloorZ0(lane) + .1) continue;
-                    bool hats = z > R.ChestZ1[lane][0] && z < R.ChestZ0[lane][1], staff = lane == R.LaneWest && chest == 1;
+                    // Between two chests: the hat boxes and the porches (above, and E7).
+                    if (chest < 0 && z > R.ChestZ1[lane][0] - .05 && z < R.ChestZ0[lane][2] + .05) continue;
+                    bool staff = lane == R.LaneWest && chest == 1;
                     foreach (float across in chest >= 0 ? new[] { -2.9f, -1.8f, 0f, 1.8f, 2.9f } : new[] { -1.3f, -.5f, 0f, .5f, 1.3f })
                     {
                         float x = mid + across, found = Down(new Vector3(x, y + .2f, z));
@@ -448,16 +469,6 @@ namespace ChessFight.PawnRush.Editor
                         if (lane == R.LaneWest && chest == 0)
                             for (int i = 0; i < R.RingCount; i++)
                                 if (Math.Abs(z - R.RingZ[i]) < R.RingSlot && Math.Abs(x - R.RingX(i)) < R.RingDoor) hole = true;
-                        if (hats)
-                        {
-                            // Not the chests' very edges.
-                            if (z < R.ChestZ1[lane][0] + .05 || z > R.ChestZ0[lane][1] - .05) continue;
-                            // On a hat box's lid, or past it; the rim of the lid is neither.
-                            double near = 99;
-                            for (int k = 0; k < R.PadCount; k++) near = Math.Min(near, Math.Sqrt(across * across + Math.Pow(z - R.PadZ(lane, k), 2)));
-                            if (Math.Abs(near - R.PadRadius) < .08) continue;
-                            hole = near > R.PadRadius;
-                        }
                         if (staff && z < R.TrayZ1 - .05) want = F(R.ChestY - R.TraySink);
                         else if (staff && z < R.PitZ1 + .05)
                         {
@@ -490,11 +501,20 @@ namespace ChessFight.PawnRush.Editor
                     }
             Check(open == 0, "E6 " + open + " of " + points + " points of the gates' fences are open, the first: " + first);
             if (failures.Count == before)
-                Pass("E6 nothing joins the two lanes: the drop between them is " + D(drop) + " m (the longest leap " + D(F(R.LongestLeap)) + "); " + rays +
-                     " rays find their floors level with the fork, the hat boxes' lids round, the staff chest's tray and pit and the rings' slots open as the Rules say; the " + R.RingCount + " gates are shut but for their openings (" + points + " points)");
+                Pass("E6 nothing joins the two lanes but the tray and the cushion: the drop between them is " + D(drop) + " m (the longest leap " + D(F(R.LongestLeap)) + "); " + rays +
+                     " rays find their floors level with the fork, the hat boxes' lids, the tray and the cushion with them, the staff chest's tray and pit and the rings' slots open as the Rules say; the " + R.RingCount + " gates are shut but for their openings (" + points + " points)");
         }
 
-        // The scepters' ways: a step up onto each and the orb at its other end, no hole between that a pawn could drop into; the
+        // Whether a part belongs to where the lanes meet (RoyalWardrobeBuilder.Meets.cs): it may lie between the lanes.
+        static bool MeetPart(Transform part)
+        {
+            for (var t = part; t != null && t != content; t = t.parent)
+                if (t.name.StartsWith(N.Tray, StringComparison.Ordinal) || t.name.StartsWith(N.Cushion, StringComparison.Ordinal) || t.name.StartsWith(N.Scent, StringComparison.Ordinal) ||
+                    t.name.StartsWith("RW hat box ", StringComparison.Ordinal) || t.name == N.Scepter(R.LaneWest) || t.name == N.Scepter(R.LaneEast)) return true;
+            return false;
+        }
+
+        // The scepters' ways: a step up onto each from its porch and down off its round end onto the cushion, no hole between that a pawn could drop into; the
         // staff chest (R1101): its tray and its ledge, the pit between them longer than a leap up onto the ledge, its long walls
         // climbed inside only and ridged on top, the staff's heads as the Rules say; and the big trunk's dividers, each open
         // on its own side, DividerGap wide, and its two doorways open.
@@ -504,27 +524,26 @@ namespace ChessFight.PawnRush.Editor
             float y = F(R.ChestY), hole = 0f, worst = 0f, high = 0f, low = 99f, lowMost = 0f;
             for (int lane = 0; lane < R.Lanes; lane++)
             {
-                float mid = F(R.LaneMid(lane));
                 low = 99f;
-                for (float z = F(R.ScepterFloorZ1(lane)) - 1f; z < F(R.OrbFloorZ0(lane)) + 1f; z += .02f)
+                for (double along = -.7; along < R.ScepterLong(lane) + 1.5; along += .02)
                 {
-                    float found = Down(new Vector3(mid, y + 1.5f, z));
+                    float found = Down(new Vector3(F(R.ScepterX(lane, along)), y + 1.5f, F(R.ScepterZ(lane, along))));
                     bool gone = float.IsNaN(found) || found < y - .3f;
                     hole = gone ? hole + .02f : 0f;
                     worst = Mathf.Max(worst, hole);
                     if (gone) continue;
                     high = Mathf.Max(high, found - y);
-                    if (z > R.ScepterZ0(lane) + .1 && z < R.OrbZ(lane) - R.OrbRadius) low = Mathf.Min(low, found - y);
+                    if (along > .1 && along < R.ScepterLong(lane) - .1) low = Mathf.Min(low, found - y);
                 }
                 Check(Mathf.Abs(low - F(R.ScepterLip)) < .03f, "E7 the " + N.Scepter(lane) + "'s top is " + D(low) + " m over the floors, " + R.ScepterLip + " wanted");
                 lowMost = Mathf.Max(lowMost, low);
             }
             Check(worst < .3f, "E7 the way onto a scepter and off it has a hole " + D(worst) + " m long");
-            Check(high < .55f, "E7 an orb stands " + D(high) + " m over the floors: more than a hop");
+            Check(high < .55f, "E7 a scepter stands " + D(high) + " m over the floors: more than a hop");
 
             // The staff chest: the tray, the pit, the ledge along its middle.
             float sm = F(R.LaneMid(R.LaneWest)), tray = y - F(R.TraySink), trayEnd = float.NaN, ledge = float.NaN;
-            for (float z = F(R.ChestZ0[R.LaneWest][1]) + .6f; z < F(R.ScepterFloorZ1(R.LaneWest)); z += .02f)
+            for (float z = F(R.ChestZ0[R.LaneWest][1]) + .6f; z < F(R.ChestZ1[R.LaneWest][1]); z += .02f)
             {
                 float found = Down(new Vector3(sm + 1f, y + 1f, z));
                 if (float.IsNaN(trayEnd) && !(Mathf.Abs(found - tray) < .011f)) trayEnd = z;
@@ -999,8 +1018,8 @@ namespace ChessFight.PawnRush.Editor
         {
             int before = failures.Count;
             float y = F(R.BoardY), half = F(R.BoardHalf), mid = F(R.BoardZ0 + R.NoseZ0) * .5f;
-            foreach (var at in new[] { new Vector2(0f, F(R.BoardZ0) + 1f), new Vector2(half - .4f, F(R.BoardZ0) + 1.6f), new Vector2(0f, F(R.NoseZ0) + 3f), new Vector2(F(R.NoseHalf) - .4f, F(R.BoardZ1) - .5f),
-                                       new Vector2(-half + .4f, F(R.NoseZ0) - .4f) })
+            foreach (var at in new[] { new Vector2(0f, F(R.BoardZ0) + .5f), new Vector2(half - .4f, F(R.BoardZ0) + 1.2f), new Vector2(0f, F(R.BoardZ1) - .5f), new Vector2(F(R.NoseHalf) - .4f, F(R.BoardZ1) - .5f),
+                                       new Vector2(-half + 2.4f, F(R.NoseZ0) - .4f) })
             {
                 float floor = Down(new Vector3(at.x, y + 4f, at.y));
                 Check(Mathf.Abs(floor - y) < .02f, "E11 the ironing board's floor at (" + D(at.x) + ", " + D(at.y) + ") lies at " + D(floor) + ", " + D(y) + " wanted");
@@ -1013,6 +1032,25 @@ namespace ChessFight.PawnRush.Editor
                 Check(SolidAt(side * (half - 1f), y + .6f, F(R.BoardZ0) + .15f), "E11 the board's south edge is not railed " + (side < 0 ? "west" : "east") + " of the tongue");
             }
             Check(!SolidAt(0f, y + .6f, F(R.BoardZ0) + .15f) && !SolidAt(0f, y + .6f, F(R.BoardZ1) - .15f), "E11 the board is railed where a tongue meets it");
+            // The robe's trimmings are solid (R1154, 12-27: RoyalWardrobeBuilder.RobeTrim.cs), about as high as they are drawn, the
+            // sleeves past the board's sides too; nobody comes back to life in them.
+            foreach (var name in new[] { N.RobeBulk, N.RobeFur, N.RobeCloth })
+            {
+                var trim = content.Find(name);
+                Check(trim != null && trim.TryGetComponent<MeshCollider>(out var solid) && solid.sharedMesh != null && !solid.isTrigger, "E11 '" + name + "' is no solid");
+            }
+            foreach (var (what, x, z, h) in new[] { ("the collar", -2.1f, 160.5f, .76f), ("the collar", 1.2f, 160.5f, .76f), ("the west sleeve", -5.4f, 162.6f, .8f), ("the east sleeve", 9f, 161.4f, 1.32f),
+                                                    ("the east sleeve past the board", 10.2f, 160.2f, 1.08f), ("the west sleeve past the board", -10.2f, 159.3f, .65f), ("the south fur", 0f, 140.75f, .5f), ("the north fur", -2f, 163.6f, .5f) })
+            {
+                float up = Down(new Vector3(x, y + 4f, z)) - y;
+                Check(Mathf.Abs(up - h) < .15f, "E11 " + what + " stands " + D(up) + " m over the board at (" + D(x) + ", " + D(z) + "), " + D(h) + " wanted");
+            }
+            foreach (int cp in new[] { R.CheckpointBoard, R.CheckpointNose })
+                for (int i = -5; i <= 5; i += 2)
+                {
+                    float x = F(R.CheckpointX[cp]) + i * Mathf.Min(2f, (F(R.CheckpointWidth[cp]) - 1f) / 5f) * .5f, up = Down(new Vector3(x, y + 4f, F(R.CheckpointZ[cp]))) - y;
+                    Check(Mathf.Abs(up) < .02f, "E11 CP" + cp + "'s spot at x " + D(x) + " lies " + D(up) + " m over the bare board");
+                }
             int ridges = 0, folds = 0;
             for (int row = 0; row < R.RidgeRows; row++)
                 for (int col = 0; col < R.RidgeCols; col++)
@@ -1070,6 +1108,49 @@ namespace ChessFight.PawnRush.Editor
                      ridges + " wrinkles stand in " + R.RidgeRows + " rows and the " + R.IronCount + " irons rest on the dress; the gown is " + pieces + " pictures (" + triangles +
                      " triangles), " + D(clothTop) + " m over the board at most (an iron's sole " + D(RoyalWardrobeBuilder.IronLift) + "), its skirt hanging " + D(hangs) + " m down the sides, " +
                      folds + " wrinkles drawn as its folds");
+        }
+
+        // The king's sleeves lie over the ironing board's sides (R1154; bots were stuck there 12-27): between a sleeve and the
+        // fur on the board's edge there is no slot a pawn sinks into. Rays down, a hand apart, inward from the sleeve's middle:
+        // none finds a place lower than what lies on both sides of it.
+        static void E13SleeveSlots()
+        {
+            int before = failures.Count, rays = 0;
+            float worst = 0f;
+            for (int side = -1; side <= 1; side += 2)
+                for (float z = 156.4f; z < 160.45f; z += .1f)
+                {
+                    var high = new List<float>();
+                    for (float x = 10.2f; x > 8.5f; x -= .05f, rays++)
+                        high.Add(Physics.SphereCast(W(new Vector3(side * x, F(R.BoardY) + 2.2f, z)), .09f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) ? L(hit.point).y - F(R.BoardY) : -6f);
+                    for (int i = 0; i < high.Count; i++)
+                    {
+                        float deep = Mathf.Min(high.Take(i + 1).Max(), high.Skip(i).Max()) - high[i];
+                        worst = Mathf.Max(worst, deep);
+                        Check(deep < .2f, "E13 beside the " + (side < 0 ? "west" : "east") + " sleeve at x " + D(side * (10.2f - .05f * i)) + ", z " + D(z) + " is a slot " + D(deep) + " m deep");
+                    }
+                }
+            if (failures.Count == before) Pass("E13 no slot between the king's sleeves and the fur on the board's edge: " + rays + " rays, the deepest dip " + D(worst) + " m");
+        }
+
+        // P14 (R1154; the user, 12-27: the way through the big trunk was shut by a wall nobody saw, and open where a divider was
+        // drawn): the dividers' model lies where they stop people - it spans each solid from end to end and leaves its gap free.
+        static void DividersSeen()
+        {
+            var model = content.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "trunk_dividers (model)");
+            if (model == null) { Log("P14 not judged: this copy of the project has no models"); return; }
+            int before = failures.Count;
+            var points = model.sharedMesh.vertices.Select(v => L(model.transform.TransformPoint(v))).ToArray();
+            for (int d = 0; d < R.DividerZ.Length; d++)
+            {
+                float z = F(R.DividerZ[d]), gap = F(R.DividerGapX(d)), wide = F(R.DividerGap), mid = F(R.LaneMid(R.LaneEast)), inside = F(R.ChestIn), side = R.DividerSide(d);
+                var own = points.Where(p => Mathf.Abs(p.z - z) < .4f).ToList();
+                int inGap = own.Count(p => Mathf.Abs(p.x - gap) < wide * .5f - .12f);
+                float near = own.Count == 0 ? 99f : own.Min(p => Mathf.Abs(p.x - (gap - side * wide * .5f))), far = own.Count == 0 ? 99f : own.Min(p => Mathf.Abs(p.x - (mid - side * inside)));
+                Check(own.Count > 0 && inGap == 0 && near < .2f && far < .2f, "P14 divider " + (d + 1) + " is not seen where it stops people: " + own.Count + " points of its model, " + inGap + " of them in its gap at x " +
+                      D(gap) + ", " + D(near) + " and " + D(far) + " m from its two ends");
+            }
+            if (failures.Count == before) Pass("P14 the big trunk's " + R.DividerZ.Length + " dividers are seen where they stop people, their gaps free");
         }
 
         // The scent bottles (R1062): one either side of each rail at the Rules' place, looking at the rail; its box holds
@@ -1241,6 +1322,7 @@ namespace ChessFight.PawnRush.Editor
                         if (now - phaseAt < Settle) return;
                         Physics.SyncTransforms();
                         Kinematic();
+                        DividersSeen();
                         Plan();
                         phase = 2; shot = -1;
                         return;
@@ -1508,7 +1590,8 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < R.RingCount; i++)
                 At("P3", N.Ring(i), new Vector3(F(R.RingX(i)), y + F(R.RingRise), F(R.RingZ[i])), Quaternion.Euler(F(R.RingFace(i, t, PlaySeed)), 0f, 0f));
             for (int lane = 0; lane < R.Lanes; lane++)
-                At("P3", N.Scepter(lane), new Vector3(F(R.LaneMid(lane)), F(R.ScepterY), F(R.ScepterZ0(lane) + R.ScepterZ1(lane)) * .5f), Quaternion.Euler(0f, 0f, F(R.ScepterRoll(lane, t))));
+                At("P3", N.Scepter(lane), new Vector3(F(R.ScepterX(lane, R.ScepterLong(lane) / 2)), F(R.ScepterY), F(R.ScepterZ(lane, R.ScepterLong(lane) / 2))),
+                   Quaternion.Euler(0f, F(R.ScepterYaw(lane)), 0f) * Quaternion.Euler(0f, 0f, F(R.ScepterRoll(lane, t))));
             At("P3", N.Staff, new Vector3(w, F(R.StaffY), F(R.StaffZ)), Quaternion.Euler(0f, F(R.StaffAngle(t)), 0f));
             At("P3", N.Crown, new Vector3(w, y + F(R.CrownHeight(t)), F(R.CrownZ)));
             // P4: the tiaras, the earrings.

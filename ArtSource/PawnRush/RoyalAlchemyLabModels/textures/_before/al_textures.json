@@ -1,0 +1,110 @@
+{
+ "AL_WallLead": {
+  "tile": 8.4,
+  "metallic": 0.0,
+  "smoothness": 0.12132016569375992,
+  "size": 1024,
+  "kind": "courses",
+  "cutout": false,
+  "view": 8.4,
+  "mean": "#6A6E77",
+  "sheet": "#696D76",
+  "seam": 0.45
+ },
+ "AL_WallSilver": {
+  "tile": 8.4,
+  "metallic": 0.0,
+  "smoothness": 0.1825547218322754,
+  "size": 1024,
+  "kind": "courses",
+  "cutout": false,
+  "view": 8.4,
+  "mean": "#A3A9B3",
+  "sheet": "#A2A8B1",
+  "seam": 0.37
+ },
+ "AL_WallRed": {
+  "tile": 8.4,
+  "metallic": 0.0,
+  "smoothness": 0.12142331153154373,
+  "size": 1024,
+  "kind": "courses",
+  "cutout": false,
+  "view": 8.4,
+  "mean": "#8E6B64",
+  "sheet": "#8D6A63",
+  "seam": 0.34
+ },
+ "AL_WallGold": {
+  "tile": 8.4,
+  "metallic": 0.35,
+  "smoothness": 0.42728230357170105,
+  "size": 1024,
+  "kind": "courses",
+  "cutout": false,
+  "view": 8.4,
+  "mean": "#D0A24C",
+  "sheet": "#CEA14B",
+  "seam": 0.39
+ },
+ "AL_Walkway": {
+  "tile": 4.8,
+  "metallic": 0.0,
+  "smoothness": 0.15996593236923218,
+  "size": 1024,
+  "kind": "courses",
+  "cutout": false,
+  "view": 4.8,
+  "mean": "#3A3C41",
+  "sheet": "#3A393E",
+  "seam": 0.54
+ },
+ "AL_Iron": {
+  "tile": 2.0,
+  "metallic": 0.85,
+  "smoothness": 0.41999807953834534,
+  "size": 1024,
+  "kind": "tile",
+  "cutout": false,
+  "view": 2.0,
+  "mean": "#5D5A5F",
+  "sheet": "#5B585C",
+  "seam": 1.32
+ },
+ "AL_LeadGold": {
+  "tile": 3.0,
+  "metallic": 0.6,
+  "smoothness": 0.399572491645813,
+  "size": 1024,
+  "kind": "tile",
+  "cutout": false,
+  "view": 3.0,
+  "mean": "#5A585D",
+  "sheet": "#58565B",
+  "seam": 1.42
+ },
+ "AL_Copper": {
+  "tile": 1.8,
+  "metallic": 1.0,
+  "smoothness": 0.6199935674667358,
+  "size": 1024,
+  "kind": "tile",
+  "cutout": false,
+  "view": 1.8,
+  "mean": "#99644E",
+  "sheet": "#96624C",
+  "seam": 1.01
+ },
+ "AL_Gold": {
+  "tile": 2.0,
+  "metallic": 1.0,
+  "smoothness": 0.7400000095367432,
+  "size": 1024,
+  "kind": "tile",
+  "cutout": false,
+  "view": 2.0,
+  "mean": "#D19A3D",
+  "sheet": "#CC953A",
+  "seam": 1.09
+ }
+}

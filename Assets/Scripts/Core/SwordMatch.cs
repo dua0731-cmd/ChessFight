@@ -828,10 +828,22 @@ namespace ChessFight.Network
 
         /// <summary>The respawn square (spec §5): not erased, 1.2 m from every other piece, then the one farthest from its
         /// nearest enemy. Positions are board metres (x, z) like <see cref="Centre"/>. Falls back to the farthest square
-        /// from any piece when every square is crowded.</summary>
+        /// from any piece when every square is crowded. R1234 (user 12-30: "리스폰 되는 플레이어가 2명 이상이면 리스폰 생성 장소가
+        /// 같아져서 뭉쳐서 살아나서"): <paramref name="promised"/>, the squares the others waiting are already about to come back
+        /// on, count as pieces standing there - two that fell together had the same best square and burst apart on it.</summary>
         public static int ChooseSpawn(int team, bool[] erased, bool queenDone, double cellSize, double[] othersX, double[] othersZ,
-                                      double[] enemiesX, double[] enemiesZ)
+                                      double[] enemiesX, double[] enemiesZ, IList<int> promised = null)
         {
+            if (promised != null && promised.Count > 0)
+            {
+                int had = Math.Min(othersX != null ? othersX.Length : 0, othersZ != null ? othersZ.Length : 0);
+                var xs = new double[had + promised.Count];
+                var zs = new double[had + promised.Count];
+                for (int i = 0; i < had; i++) { xs[i] = othersX[i]; zs[i] = othersZ[i]; }
+                for (int i = 0; i < promised.Count; i++) Centre(promised[i], cellSize, out xs[had + i], out zs[had + i]);
+                othersX = xs;
+                othersZ = zs;
+            }
             var cells = SpawnCells(team, erased, queenDone);
             if (cells.Count == 0)
                 for (int c = 0; c < Count; c++) if ((erased == null || !erased[c]) && !Obstacle(c)) cells.Add(c);

@@ -168,18 +168,19 @@ namespace ChessFight.Gameplay
             HudGlass.Image(new Rect(m.x, m.y + 2f * s, m.width, m.height), mouse, 0f, .8f, 0f, ScaleMode.StretchToFill);
             HudGlass.Image(m, mouse, 1f, 1f, 0f, ScaleMode.StretchToFill);
             GUI.matrix = matrix;
-            HudGlass.Text(new Rect(x + mouseW + gap, rowY - 3f * s * press, wordW + 4f, rowH), word, face, size, Color.Lerp(HudGlass.GoldText, Hot, heat * .6f), TextAnchor.MiddleLeft, false, 2f * s);
-            // the way-out bar: a dark track in a thin brass line, the gold fill
+            HudGlass.Edged(new Rect(x + mouseW + gap, rowY - 3f * s * press, wordW + 4f, rowH), word, face, size, Color.Lerp(Color.white, Hot, heat * .6f), TextAnchor.MiddleLeft, 2.2f * s);
+            // the way-out bar (R1185: the HUD's leaning gauge): what the last clicks gained ivory, the gold catching up over it
             float swell = 3f * s * press;
             var bar = new Rect(centre - barW * .5f - swell, barY - swell * .5f, barW + 2f * swell, barH + swell);
-            barH = bar.height;
             cueAt = bar.center;
-            HudGlass.Round(new Rect(bar.x, bar.y + 2f * s, bar.width, bar.height), new Color(0f, 0f, 0f, .5f), barH * .5f);
-            HudGlass.Round(bar, new Color(14 / 255f, 12 / 255f, 10 / 255f, .75f), barH * .5f);
-            // what the last clicks gained, ivory, with the gold catching up over it
-            if (escape > 0f) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * escape, bar.height), Ivory, barH * .5f);
-            if (gold > 0f) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * Mathf.Min(gold, escape), bar.height), warm, barH * .5f);
-            HudGlass.Round(new Rect(bar.x - 1f, bar.y - 1f, bar.width + 2f, bar.height + 2f), new Color(Brass.r, Brass.g, Brass.b, .7f), barH * .5f + 1f, 1f);
+            HudGlass.Gauge(bar, escape, Ivory, s);
+            float caught = Mathf.Min(gold, escape);
+            if (caught > 0f)
+            {
+                var on = new Rect(bar.x, bar.y, bar.width * caught, bar.height);
+                HudGlass.Slant(on, bar, HudGlass.GaugeLean, warm);
+                HudGlass.Slant(new Rect(on.x, on.y, on.width, Mathf.Max(1f, on.height * .2f)), bar, HudGlass.GaugeLean, new Color(1f, 1f, 1f, .5f));
+            }
         }
 
         // Off the mouse at each click: a thin ring growing and six sparks flying out, turned a little every click.

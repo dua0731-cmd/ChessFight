@@ -29,7 +29,7 @@ namespace ChessFight.PawnRush
     // lane on top, sky, the other's under it, rose, each marked with its side's pawn; the section names under the lanes,
     // the mini-games' in gold; the crown and each side's count on the platform. The list: a gold kicker, then a line a
     // racer - rank, a tick of the side's colour, the piece's icon, the name - mine on gold with a "나" tag, a "⋮" over it
-    // when racers are skipped.
+    // when racers are skipped. (R1185: all of its look is HudCourse's now; the list is the first three and me.)
     [DisallowMultipleComponent]
     public sealed class PawnRushStandingsHud : MonoBehaviour
     {
@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Watched = null;
 
-        const int MaxRacers = 24, ListLines = 6;
+        const int MaxRacers = 24, ListLines = 4;
         const float Refresh = .1f, DotSpeed = .7f;
 
         sealed class Segment
@@ -140,7 +140,7 @@ namespace ChessFight.PawnRush
                     weights[i] = PawnRushStandings.Weight(mini, s.Length[0]);
                     segments.Add(s);
                 }
-                PawnRushStandings.Layout(weights, built.Count, Gap / TrackW, start, width);
+                PawnRushStandings.Layout(weights, built.Count, 0, start, width);
             }
             // each team's progress in each mini-game (1 once its gate is open)
             foreach (var s in segments)
@@ -209,200 +209,99 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the picture
 
-        // R1010 (the HUD canvas "A안 3차", user 12-05: "유니티에 넣어줘"): the lobby's glass, square boxes. Colour tells the
-        // side by who is whose - my team sky, the other rose (as Sword Fight's HUD) - and my team's lane is always on top.
-        const float TrackX = 436f, TrackW = 428f, LaneMineY = 30f, LaneTheirsY = 44f, LaneH = 6f, Gap = 4f;
-        static readonly Color Ink = new Color(14 / 255f, 12 / 255f, 10 / 255f);
+        // R1185 (the user 12-28, the look "비스듬한 호두나무"): HudCourse draws it - the course as one row of a chess board with everyone on
+        // it, in the throne room the crown platform's count in its place, and my place with the short list at the top right.
+        const float HereSeconds = 5f;       // how long a course's name stays under my piece after I come into it
 
-        float unit, stripLeft, stripTop, listLeft, listTop;
-        int myTeam;
-
-        Rect S(float x, float y, float w, float h) => new Rect(stripLeft + x * unit, stripTop + y * unit, w * unit, h * unit);  // the strip's frame
-        Rect L(float x, float y, float w, float h) => new Rect(listLeft + x * unit, listTop + y * unit, w * unit, h * unit);  // the list's
-
-        Color Side(int team) => team == myTeam ? HudGlass.Ours : HudGlass.Theirs;
+        readonly List<HudCourse.Part> parts = new List<HudCourse.Part>();
+        readonly List<HudCourse.Runner> runners = new List<HudCourse.Runner>();
+        readonly List<HudCourse.Line> shown = new List<HudCourse.Line>();
+        int here = -1;
+        float hereAt = -100f;
 
         void OnGUI()
         {
             if (!Showing || Event.current.type != EventType.Repaint || segments.Count == 0) return;
             // the settings window is uGUI, and OnGUI draws over every canvas: nothing of the standings over it (user 11-23)
             if (SettingsWindow.IsOpen) return;
-            unit = Mathf.Clamp(Screen.height / 720f, .75f, 2.4f);
-            if (688f * unit > Screen.width - 16f) unit = (Screen.width - 16f) / 688f;
-            stripLeft = Screen.width * .5f - 640f * unit;       // the canvas's 1280 frame about the middle
-            // R1100: the performance line top right (PerfLine, only for who switched it on): the strip stays where it is
-            // unless the screen is narrow enough (4:3, 5:4) for the line to reach its right end; then it moves down too.
-            stripTop = PerfLine.Shown && PerfLine.Left < stripLeft + 984f * unit ? PerfLine.Drop : 0f;
-            Bottom = stripTop + 74f * unit;
-            HudRows.Down("strip", HudRows.Strip, 0f, Bottom + 2f * unit);   // R1174: the notices under it stand off it
-            myTeam = self >= 0 ? racers[self].Runner.Team : MissionStation.LocalTeam == Teams.Black ? Teams.Black : Teams.White;
+            float unit = Mathf.Clamp(Screen.height / 720f, .75f, 2.4f), wide = HudCourse.Wide + 2f * 200f;
+            if (wide * unit > Screen.width) unit = Screen.width / wide;     // a narrow screen: the row and the list side by side, smaller
+            var me = marked >= 0 ? racers[marked] : null;
+            int myTeam = self >= 0 ? racers[self].Runner.Team : MissionStation.LocalTeam == Teams.Black ? Teams.Black : Teams.White;
             var old = GUI.color;
-            Strip();
-            // the list: on the right edge, and under the strip where the screen is too narrow to hold both side by side
-            listLeft = Screen.width - 1280f * unit;
-            listTop = listLeft + 1066f * unit < stripLeft + 992f * unit ? Bottom - 4f * unit : 0f;
-            // R1100: and under the performance line (12 → 44 in the 1280 x 720 frame).
-            listTop = Mathf.Max(listTop, PerfLine.Drop);
-            List();
+            GUI.color = Color.white;
+            // R1100: the performance line top right (PerfLine, only for who switched it on) moves the list down.
+            float left = HudCourse.Places(me != null ? ranks[marked] : 0, racers.Count, me != null ? Ordinal(ranks[marked]) : "", Loc.T("관전"), Lines(), unit, PerfLine.Drop);
+            HudRows.ListAt(left);   // R1174: a long notice under the row keeps off the list
+            Bottom = me != null && segments.Count > 1 && me.Section == segments.Count - 1 ? Throne(myTeam, unit) : Course(me, myTeam, unit);
+            HudKeys.Want(self >= 0 && me != null && me.Section == 0);    // the controls stay up through the first course
+            HudRows.Down("strip", HudRows.Strip, 0f, Bottom + 2f * unit);   // R1174: the notices under it stand off it
             GUI.color = old;
         }
 
-        void Strip()
+        float Course(Racer me, int myTeam, float unit)
         {
-            var finish = CrownFinish.Current;
-            var box = S(296, 12, 688, 62);
-            HudGlass.Shadow(box, unit);
-            HudGlass.Box(box, unit);
-            // the rank: big, gold at 1st; "위" and "/ 12" on its baseline
-            if (self >= 0)
-            {
-                string rank = ranks[self].ToString(), ordinal = Ordinal(ranks[self]);
-                var face = HudGlass.Display(rank);
-                float w = HudGlass.Width(rank, face, 42f * unit) / unit;
-                HudGlass.Text(S(326, 18, w + 4f, 46), rank, face, 42f * unit, ranks[self] == 1 ? HudGlass.GoldText : HudGlass.Ivory, TextAnchor.MiddleLeft);
-                var small = HudGlass.Display(ordinal);
-                float o = HudGlass.Width(ordinal, small, 17f * unit) / unit;
-                HudGlass.Text(S(326 + w + 3f, 42, o + 4f, 20), ordinal, small, 17f * unit, HudGlass.Ivory, TextAnchor.MiddleLeft);
-                HudGlass.Text(S(326 + w + o + 7f, 46, 60, 16), "/ " + racers.Count, HudGlass.Body, 12f * unit, HudGlass.Alpha(HudGlass.Ivory, .6f), TextAnchor.MiddleLeft, true);
-            }
-            else
-            {
-                string watch = Loc.T("관전");
-                HudGlass.Text(S(326, 18, 80, 46), watch, HudGlass.Display(watch), 20f * unit, HudGlass.Ivory, TextAnchor.MiddleLeft);
-            }
-            HudGlass.Round(S(410, 22, 1, 42), HudGlass.Alpha(HudGlass.Kick, .4f), 0f);
-            // the two lanes, each marked with its side's pawn: mine on top
-            HudGlass.Image(S(417, 25, 15, 15), HudGlass.ChessIcon(PieceKind.Pawn, myTeam));
-            HudGlass.Image(S(417, 39, 15, 15), HudGlass.ChessIcon(PieceKind.Pawn, 1 - myTeam));
+            parts.Clear();
             for (int i = 0; i < segments.Count; i++)
             {
                 var s = segments[i];
-                float x = TrackX + (float)start[i] * TrackW, w = (float)width[i] * TrackW;
-                bool mini = s.Mini != null;
-                for (int lane = 0; lane < 2; lane++)
+                parts.Add(new HudCourse.Part
                 {
-                    int team = lane == 0 ? myTeam : 1 - myTeam;
-                    var r = S(x, lane == 0 ? LaneMineY : LaneTheirsY, w, LaneH);
-                    float radius = 3f * unit;
-                    if (!mini) { HudGlass.Round(r, HudGlass.Alpha(HudGlass.Ivory, .2f), radius); continue; }
-                    HudGlass.Round(r, HudGlass.Alpha(HudGlass.Kick, .14f), radius);
-                    float done = Mathf.Clamp01(s.TeamProgress[team]);
-                    if (done > 0f) HudGlass.Round(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * done), r.height), Side(team), radius);
-                    HudGlass.Round(r, HudGlass.Alpha(HudGlass.Kick, .75f), radius, Mathf.Max(1f, unit));
-                }
-                HudGlass.Text(S(x - 20f, 52, w + 40f, 13), Short(s.Label, w), HudGlass.Body, 9f * unit,
-                              mini ? HudGlass.Kick : HudGlass.Alpha(HudGlass.Ivory, .62f), TextAnchor.MiddleCenter, true);
+                    Start = (float)start[i], Width = (float)width[i], Mini = s.Mini != null, Name = s.Label,
+                    Done = s.Mini != null && (s.TeamProgress[myTeam] >= 1f || me != null && me.Section > i)
+                });
             }
-            // a dot a racer; this PC's own last, over the others
-            for (int i = 0; i < racers.Count; i++)
-                if (i != self) Dot(racers[i], false);
-            if (self >= 0) Dot(racers[self], true);
-            // the crown platform: the crown, each side's count on it against what it needs, the kicker under
-            HudGlass.Image(S(880, 22, 20, 17), HudGlass.Crown(17f * unit), 1f, 1f, 0f, ScaleMode.StretchToFill);
-            if (finish != null)
+            runners.Clear();
+            foreach (var r in racers)
+                if (r != me) runners.Add(new HudCourse.Runner { At = Mathf.Clamp01(r.Shown), Ours = r.Runner.Team == myTeam, Piece = PieceOf(r) });
+            // the name of the course I have just come into (a mini-game says its own on its card)
+            int now = me != null ? me.Section : -1;
+            if (now != here)
             {
-                for (int lane = 0; lane < 2; lane++)
-                {
-                    int team = lane == 0 ? myTeam : 1 - myTeam;
-                    string on = finish.OnPlatform(team).ToString(), need = "/ " + PawnRushFinish.Needed(finish.Players(team));
-                    var face = HudGlass.Display(on);
-                    float w = HudGlass.Width(on, face, 13f * unit) / unit;
-                    float y = 20f + lane * 16f;
-                    HudGlass.Text(S(906, y, w + 2f, 15), on, face, 13f * unit, Side(team), TextAnchor.MiddleLeft);
-                    HudGlass.Text(S(906 + w + 3f, y + 1f, 40, 15), need, HudGlass.Display(need), 10f * unit, HudGlass.Alpha(HudGlass.Ivory, .55f), TextAnchor.MiddleLeft);
-                }
+                here = now;
+                hereAt = Time.unscaledTime;
             }
-            HudGlass.Kicker(S(878, 53, 90, 13), Loc.T("왕관 발판"), 9f * unit, HudGlass.Kick, 1f * unit);
+            float since = Time.unscaledTime - hereAt;
+            string name = now >= 0 && now < segments.Count && segments[now].Mini == null ? Bare(segments[now].Label) : null;
+            float alpha = Mathf.Clamp01(since / .25f) * Mathf.Clamp01((HereSeconds - since) / .4f);
+            var finish = CrownFinish.Current;
+            int other = 1 - myTeam;
+            return HudCourse.Course(parts, runners, me != null ? Mathf.Clamp01(me.Shown) : -1f, me != null ? PieceOf(me) : PieceKind.Pawn, me != null ? me.Runner.Team : myTeam, myTeam, name, alpha,
+                                    finish.OnPlatform(myTeam), PawnRushFinish.Needed(finish.Players(myTeam)), finish.OnPlatform(other), PawnRushFinish.Needed(finish.Players(other)), unit, 0f);
         }
 
-        void Dot(Racer r, bool own)
+        float Throne(int myTeam, float unit)
         {
-            float x = TrackX + Mathf.Clamp01(r.Shown) * TrackW;
-            bool mine = r.Runner.Team == myTeam;
-            float y = (mine ? LaneMineY : LaneTheirsY) + LaneH * .5f;
-            var at = S(x, y, 0, 0);
-            var colour = Side(r.Runner.Team);
-            if (own)
-            {
-                // larger, a gold ring and a glow, a gold arrow over it
-                HudGlass.Disc(at.x, at.y, 11f * unit, HudGlass.Alpha(HudGlass.Gold, .22f));
-                HudGlass.Disc(at.x, at.y, 8f * unit, HudGlass.Gold);
-                HudGlass.Disc(at.x, at.y, 6f * unit, colour);
-                HudGlass.Text(S(x - 6f, 14, 12, 10), "▼", HudGlass.Body, 9f * unit, HudGlass.Gold, TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                HudGlass.Disc(at.x, at.y, 5.5f * unit, Ink);
-                HudGlass.Disc(at.x, at.y, 4f * unit, colour);
-            }
+            var finish = CrownFinish.Current;
+            int other = 1 - myTeam, need = PawnRushFinish.Needed(finish.Players(myTeam));
+            string rule = PawnRushRules.Current.Hold == PawnRushRules.HoldOn
+                ? Loc.F("왕관 발판에서 {0}명이 {1}초 동안 버티면 이깁니다", need, PawnRushFinish.HoldSeconds.ToString("0.#"))
+                : Loc.F("왕관 발판에 {0}명이 함께 서면 이깁니다", need);
+            return HudCourse.Crown(finish.OnPlatform(myTeam), need, finish.OnPlatform(other), PawnRushFinish.Needed(finish.Players(other)), myTeam, rule, unit, 0f);
         }
 
-        void List()
+        // The first racers and this PC's own (or the one watched), a step between them where racers are left out.
+        List<HudCourse.Line> Lines()
         {
-            if (lineCount <= 0) return;
-            // the top racers and this PC's own; a "⋮" over its line when racers are skipped before it
+            shown.Clear();
             bool skipped = lineCount > 0 && lines[lineCount - 1] == marked && order[lineCount - 1] != marked;
-            float height = 8f + 20f + lineCount * 24f + (skipped ? 10f : 0f) + 6f;
-            var box = L(1066, 12, 198, height);
-            HudRows.ListAt(box.x);   // R1174: a long notice under the strip keeps off the list
-            HudGlass.Shadow(box, unit, 6f, 3f, .35f);
-            HudGlass.Box(box, unit);
-            HudGlass.Kicker(L(1079, 20, 170, 16), Loc.T("실시간 순위"), 11f * unit, HudGlass.Kick, 2f * unit);
-            float y = 42f;
             for (int i = 0; i < lineCount; i++)
             {
-                int racer = lines[i];
-                var r = racers[racer];
-                bool own = racer == marked;
-                if (own && skipped)
-                {
-                    HudGlass.Text(L(1085, y - 2f, 10, 10), "⋮", HudGlass.Body, 10f * unit, HudGlass.Alpha(HudGlass.Ivory, .45f), TextAnchor.MiddleLeft);
-                    y += 10f;
-                }
-                Row(r, ranks[racer], own, y);
-                y += 24f;
+                var r = racers[lines[i]];
+                bool own = lines[i] == marked;
+                shown.Add(new HudCourse.Line { Rank = ranks[lines[i]], Team = r.Runner.Team, Name = Name(r.Runner, own && self >= 0), Piece = PieceOf(r), Own = own, Skipped = own && skipped });
             }
+            return shown;
         }
 
-        // One line: the rank, the side's tick, the piece's icon, the name; mine on gold with a "나" tag.
-        void Row(Racer r, int rank, bool own, float y)
-        {
-            var colour = own ? HudGlass.GoldText : HudGlass.Ivory;
-            if (own)
-            {
-                var band = L(1071, y, 188, 22);
-                HudGlass.Round(band, HudGlass.Alpha(HudGlass.Gold, .16f), 0f);
-                HudGlass.Round(band, HudGlass.Alpha(HudGlass.Gold, .75f), 0f, Mathf.Max(1f, unit));
-            }
-            string number = rank.ToString();
-            HudGlass.Text(L(1079, y, 16, 22), number, HudGlass.Display(number), 14f * unit, colour, TextAnchor.MiddleCenter);
-            HudGlass.Round(L(1102, y + 5f, 3, 12), Side(r.Runner.Team), 0f);
-            var piece = r.Runner.Driver is IPromotable promotable && !(r.Runner.Driver is Object o && o == null) ? promotable.Piece : PieceKind.Pawn;
-            HudGlass.Image(L(1112, y + 3f, 16, 16), HudGlass.ChessIcon(piece, r.Runner.Team));
-            string me = own ? Loc.T(self >= 0 ? "나" : "관전 중") : null;
-            float pill = own ? HudGlass.Width(me, HudGlass.Body, 10f * unit, true) / unit + 10f : 0f;
-            float room = 1259f - 1135f - (own ? pill + 9f : 0f);
-            string name = Fit(Name(r.Runner, own && self >= 0), room * unit, 12f * unit);
-            HudGlass.Text(L(1135, y, room, 22), name, HudGlass.Body, 12f * unit, colour, TextAnchor.MiddleLeft, true);
-            if (own)
-            {
-                float w = HudGlass.Width(name, HudGlass.Body, 12f * unit, true) / unit;
-                var tag = L(1135 + w + 7f, y + 3.5f, pill, 15);
-                HudGlass.Pill(tag, HudGlass.Gold);
-                HudGlass.Text(tag, me, HudGlass.Body, 10f * unit, HudGlass.Dark, TextAnchor.MiddleCenter, true);
-            }
-        }
+        static PieceKind PieceOf(Racer r) =>
+            r.Runner.Driver is IPromotable promotable && !(r.Runner.Driver is Object o && o == null) ? promotable.Piece : PieceKind.Pawn;
 
-        // A name cut with "…" to the room it has (px).
-        static string Fit(string name, float room, float size)
+        // A bracketed part of a place's name is left off ("국왕 알현실 (임시)" -> "국왕 알현실"; R688).
+        static string Bare(string label)
         {
-            if (HudGlass.Width(name, HudGlass.Body, size, true) <= room) return name;
-            for (int n = name.Length - 1; n > 1; n--)
-            {
-                string cut = name.Substring(0, n).TrimEnd() + "…";
-                if (HudGlass.Width(cut, HudGlass.Body, size, true) <= room) return cut;
-            }
-            return name.Substring(0, 1) + "…";
+            int open = string.IsNullOrEmpty(label) ? -1 : label.IndexOf('(');
+            return open > 0 ? label.Substring(0, open).Trim() : label;
         }
 
         static string Name(CrownFinish.Runner runner, bool own)
@@ -420,27 +319,5 @@ namespace ChessFight.PawnRush
             if (tens >= 11 && tens <= 13) return "th";
             return ones == 1 ? "st" : ones == 2 ? "nd" : ones == 3 ? "rd" : "th";
         }
-
-        // A section's name under its segment: whole if it fits, else its last word ("왕실 수로 정원" -> "정원"). A
-        // bracketed part is left off ("국왕 알현실 (임시)" -> "국왕 알현실"; R688).
-        // R790: languages that put the head noun first ("Зал с парадной лестницей") would keep a dependent word
-        // ("лестницей"), so there the name is cut to the room with "…" instead ("Зал с пара…").
-        static string Short(string label, float room)
-        {
-            if (string.IsNullOrEmpty(label)) return "";
-            int open = label.IndexOf('(');
-            if (open > 0) label = label.Substring(0, open).Trim();
-            if (label.Length * 8f <= room + 24f) return label;
-            if (HeadFirst(Loc.Lang))
-            {
-                int fit = Mathf.Max(3, Mathf.FloorToInt((room + 24f) / 8f) - 1);
-                return fit < label.Length ? label.Substring(0, fit).TrimEnd() + "…" : label;
-            }
-            int space = label.LastIndexOf(' ');
-            return space >= 0 && space + 1 < label.Length ? label.Substring(space + 1) : label;
-        }
-
-        static bool HeadFirst(string lang) =>
-            lang == "ru" || lang == "es" || lang == "es-419" || lang == "pt-BR" || lang == "fr" || lang == "pl";
     }
 }

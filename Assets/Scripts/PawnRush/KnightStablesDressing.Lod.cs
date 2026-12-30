@@ -29,6 +29,7 @@ namespace ChessFight.PawnRush
 
         static bool NoLodArg()
         {
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return false;   // R1226
             foreach (var a in Environment.GetCommandLineArgs())
                 if (string.Equals(a, "-ksNoLod", StringComparison.OrdinalIgnoreCase)) return true;
             return false;

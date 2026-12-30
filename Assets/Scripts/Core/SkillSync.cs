@@ -28,6 +28,34 @@ namespace ChessFight.Network
     }
 
     /// <summary>
+    /// The mouse wheel as a player's input carries it (R1227, the bishop's rope): a running count like the presses', so a lost
+    /// packet loses no turn of it - in quarter notches, up counting up and down counting down, wrapping.
+    /// </summary>
+    public struct WheelCount
+    {
+        public const int PerNotch = 4;
+        float rest;
+        public byte Count;
+
+        public void Add(float notches)
+        {
+            if (float.IsNaN(notches) || float.IsInfinity(notches)) return;
+            rest += Math.Max(-16f, Math.Min(16f, notches)) * PerNotch;
+            int whole = (int)rest;   // toward zero: a touchpad's small turns add up
+            rest -= whole;
+            Count = unchecked((byte)(Count + whole));
+        }
+
+        /// <summary>The notches turned since <paramref name="consumed"/> (up more than 0), which then catches up.</summary>
+        public static float Take(byte count, ref byte consumed)
+        {
+            int n = unchecked((sbyte)(count - consumed));
+            consumed = count;
+            return n / (float)PerNotch;
+        }
+    }
+
+    /// <summary>
     /// R1134: a player's numbered inputs begun anew. The host takes only a number newer than the last (one overtaken on the way is
     /// stale), and a game that starts again counts from 1: a player whose game had died while Steam still listed it in the
     /// room, back in its seat, stood still until its numbers passed the old ones - as long as it had played.

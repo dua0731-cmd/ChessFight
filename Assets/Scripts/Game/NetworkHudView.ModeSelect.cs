@@ -98,15 +98,16 @@ namespace ChessFight.Game
             var card = new ModeCard { Key = mode.Key, Version = mode.Key, SummaryKey = mode.Key, Playable = mode.Playable };
             // The whole card is the button; its size and version buttons lie on it and take their own press.
             card.Root = Pressable("", "ms-card", null, () => PickCard(card));
-            // Down its middle, as R1009's: the crowned crest, the name, what kind of match it is, what one does in it, the sizes.
-            card.Root.Add(new CrestArt(card.Root, mode.Key));
+            // R1185, the user's design of 12-28: the mode's picture (Resources/ModeCards), and under it the name with what kind of match it is,
+            // what one does in it, the sizes.
+            var picture = Element("ms-picture", card.Root);
+            var art = Resources.Load<Texture2D>("ModeCards/" + (mode.Key == GameModes.SwordFight.Key ? "SwordFight" : "PawnRush"));
+            if (art != null) picture.style.backgroundImage = new StyleBackground(art);
             bool sized = MatchFormat.Fixed(mode.Key) == 0;
             var name = Text(Loc.T(mode.Name), "ms-name", card.Root, true);
             KeepIn(name, 270f, 27f, 16f);
-            var kind = Element("row ms-kind", card.Root);
-            Element("ms-kind-line", kind);
+            var kind = Element("ms-kind wn", card.Root);
             Text(Loc.T(mode.Tagline), "ms-kind-text", kind);
-            Element("ms-kind-line", kind);
             card.Summary = Text(EvenWrap(Loc.T(mode.Summary), CardLineUnits), "ms-summary", card.Root);
             if (sized)
             {
@@ -127,7 +128,7 @@ namespace ChessFight.Game
                     card.VersionButtons[v] = Pressable(Loc.T(GameModes.VersionName(key)), "ms-pick", card.Versions, () => PickVersion(card, key));
                 }
             }
-            card.Tag = Text("", "ms-tag", card.Root);
+            card.Tag = Text("", "ms-tag wn", card.Root);
             card.Ring = Element("ms-ring", card.Root);
             msCards.Add(card);
             return card.Root;

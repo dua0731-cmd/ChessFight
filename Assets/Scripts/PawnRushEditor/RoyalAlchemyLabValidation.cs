@@ -123,6 +123,11 @@ namespace ChessFight.PawnRush.Editor
             Count<PotStill>("pot stills", 3);
             Count<HelmetLid>("helmet lid", 1);
             Count<ForkPipes>("the pressure fork's draw", 1);
+            Count<SpoutBlast>("the exit's spout", 1);
+            Count<ThrowGuide>("throw guides (the balls along the arcs: 2 west, 2 east, on to the lid, on to the flask)", 6);
+            Check("E8 the 8 m rule covers the lab from the store to the ceiling", RoyalAlchemyLabSection.FallRuleArea.Contains(V(0f, B.L4, B.ExitZ))
+                  && RoyalAlchemyLabSection.FallRuleArea.Contains(V(0f, 0f, 0f)) && RoyalAlchemyLabSection.FallRuleArea.Contains(V(0f, B.Cellar, B.HallC.y)),
+                  Vs(RoyalAlchemyLabSection.FallRuleArea.min) + " - " + Vs(RoyalAlchemyLabSection.FallRuleArea.max));
             Count<CourseCheckpoint>("checkpoints", 12);
             Count<ProgressPath>("progress path", 1);
             Count<IntendedGap>("crossings in the air (the two steam jumps' throws, the pressure fork's two rows)", 4);
@@ -133,7 +138,7 @@ namespace ChessFight.PawnRush.Editor
                 kills.Add(k.name + " " + F(k.RespawnDelay) + " s");
                 if (Mathf.Abs(k.RespawnDelay - 1.5f) < .01f) slow++;
             }
-            Check("E4 the floors that end a run (deep; the store, the cauldron's dome and its rim at 1.5 s)", kills.Count == 4 && slow >= 3,
+            Check("E4 what ends a run (deep; the store, the cauldron's dome and its rim at 1.5 s; the open flask's gold and the four boxes on its shoulder at 1 s)", kills.Count == 9 && slow >= 3 && kills.FindAll(q => q.StartsWith("AL flask", StringComparison.Ordinal) && q.EndsWith(" 1 s", StringComparison.Ordinal)).Count == 5,
                   string.Join(", ", kills));
             int grabOnly = content.GetComponentsInChildren<GrabOnlySurface>(true).Length;
             Check("E5 nothing is grab-only (the worm is climbed: a GrabOnlySurface is held, never climbed)", grabOnly == 0, grabOnly + " grab-only");
@@ -150,7 +155,7 @@ namespace ChessFight.PawnRush.Editor
             Face("N3 the west athanor's bricks", B.Polar(B.WestT, B.TowerR + 2f, 0f, 2f), -Out(0f), false);
             Face("N4 the still's neck, from the neck ring", B.Polar(B.StillC, 9f, 80f, B.L2 + 1.5f), -Out(80f), false);
             Face("N5 the cauldron, from under the front plate", B.Polar(B.StillC, 12f, 250f, 0f), -Out(250f), false);
-            Face("N6 the cooling tank's side", V(8f, B.L4 - 1.5f, 66f), Vector3.right, false);
+            Face("N6 the cooling tank's side", B.OnAxis(B.TankR + 3f, 0f, B.L4 - 1.5f), B.OnAxis(0f, 0f, 0f) - B.OnAxis(1f, 0f, 0f), false);
             Face("N7 a bellows' board, from the stem", V(2.5f, B.StemY(14.5f) + 1.5f, 14.5f), Vector3.right, false);
             Face("N8 a wind shield, from its lee", V(1f, B.StemY(16.5f) + 1f, 16.5f), Vector3.right, false);
             Face("N9 an iron post, from the bellows' side", V(3.5f, B.StemY(16.5f) + 1f, 16.5f), Vector3.left, false);
@@ -214,7 +219,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var off in From(forks[k]))
                     Under("F22 where fork circle " + (k + 1) + " throws whoever stands " + Vs(off) + " from its middle when strong (" + (k < 4 ? "the tank's lid" : "the flask's landing") + ")",
                           forks[k].TargetFor(forks[k].FloorAt + off, false) + Vector3.up * 3f, B.L4);
-            for (int k = 0; k < forks.Count; k++)
+            for (int k = 0; k < 4; k++)     // (the lid's: M23, into the flask)
                 foreach (var off in From(forks[k]))
                     Under("F23 where fork circle " + (k + 1) + " throws whoever stands " + Vs(off) + " from its middle when weak, back at 17.6 m in the air: under it the store",
                           forks[k].TargetFor(forks[k].FloorAt + off, true), B.Cellar);
@@ -246,7 +251,7 @@ namespace ChessFight.PawnRush.Editor
             Check("M4 the steam jumps: the west ones throw at 0, 10, 20 s, the east ones at 5, 15 s; a gauge's needle reaches the red mark at the throw",
                   T.Fires(T.Beat, T.BeatPhase3, 9.99) == 0 && T.Fires(T.Beat, T.BeatPhase3, 10.01) == 1 && T.Fires(T.Beat, T.BeatPhase5, 4.99) == -1 && T.Fires(T.Beat, T.BeatPhase5, 5.01) == 0
                   && Mathf.Abs((float)(135.0 - 270.0 * T.SinceFire(T.Beat, 0, 9.999) / T.Beat) + 135f) < .2f, "ok");
-            Check("M5 the worm's window: a climber whose hands start 2 m up gets over the top without a slug at the hands",
+            Check("M5 the worm's window: a climber whose hands start 2 m up gets over the top without a slug touching any of it",
                   WormWindow(out string window), window);
             int foaming = int.MaxValue, most = 0;
             for (double t = 0; t < T.PotCycle; t += .01)
@@ -257,15 +262,16 @@ namespace ChessFight.PawnRush.Editor
                 most = Math.Max(most, n);
             }
             Check("M6 the pots boil over in turn (40, -25, -75 degrees), one at a time", foaming == 1 && most == 1, foaming + " - " + most + " foaming");
-            Check("M7 the foam stays off checkpoint 8 (between pots 1 and 2)", FoamOffCheckpoint(out string foam), foam);
+            Check("M7 every checkpoint's respawn spots lie a metre and more beyond every pot's foam", FoamOffCheckpoints(out string foam), foam);
             float r0 = T.Ring(0.01), r1 = T.Ring(.8);
             Check("M8 the steam ring leaves the neck and passes the deck's edge in under a second, every " + F(T.LidCycle) + " s, " + F(T.RingLow) + " - " + F(T.RingHigh) + " m up (a dive goes under)",
                   Mathf.Abs(r0 - B.NeckR) < .1f && r1 > B.DeckR1 && float.IsNaN(T.Ring(1.2)) && T.RingLow >= .9f,
                   "r " + F(r0) + " at 0 s, " + F(r1) + " at 0.8 s");
-            Check("M9 the pressure fork's draw over 400 seeds: each circle of a place about as often the strong one", Draws(forks, out string draws), draws);
-            Note("M10 the strong circles for seeds 1 - 5 (C#; landing circles 1 - 4 west to east, tank circles 1 - 3 at 210, 90, 330 degrees)", Seeds(forks));
+            Check("M9 the pressure fork's draw over 400 seeds: each of the landing's circles about as often the strong one; the lid's pressure goes round all three, never twice running to one",
+                  Draws(forks, out string draws), draws);
+            Note("M10 the strong circles for seeds 1 - 5 (C#; landing circles 1 - 4 west to east; the lid's 1 - 3 west to east at its first nine throws)", Seeds(forks));
             forks.Draw(1);
-            Check("M11 the pressure fork's circles: each place's strong one throws onto its gold ring (the tank's lid, the flask's landing), the others are weak; a row every " + F(T.Pulse) + " s, the lid's " + F(T.RowPhase2 - T.RowPhase1) + " s after the landing's",
+            Check("M11 the pressure fork's circles: the landing's strong one throws onto the lid's gold ring, the lid's of the moment (it shows itself " + F(T.TankTell) + " s before) onto the flask's, the others are weak; a row every " + F(T.Pulse) + " s, the lid's " + F(T.RowPhase2 - T.RowPhase1) + " s after the landing's",
                   Aims(forks, out string aims), aims);
             foreach (var j in jumps)
                 Check("M12 " + j.name + ": the throw from its middle and from 1.6 m out each way flies clear of everything and comes down on its floor",
@@ -282,10 +288,16 @@ namespace ChessFight.PawnRush.Editor
             // round floor without its trigger.
             Check("M16 checkpoint 4 covers the whole west athanor top (both ways round the flue)",
                   CoversRing(4, B.WestT, B.FlueR, B.TowerR, 0f, 360f, out string cp4), cp4);
-            Check("M17 checkpoint 8 spans the east athanor top from the flue to the rim (the fire wall stops the way back)",
-                  CoversRing(8, B.EastT, B.FlueR, B.TowerR, Bearing(B.EastT, B.CheckpointAt[8]), 0f, out string cp8), cp8);
+            Check("M17 checkpoint 8 covers the east pier and the whole of its head (nobody gets on to a steam jump past it)", CoversPier(out string cp8), cp8);
             Check("M18 checkpoint 5 spans the neck ring", CoversRing(5, B.StillC, B.RingR0, B.RingR1, Bearing(B.StillC, B.CheckpointAt[5]), 0f, out string cp5), cp5);
             Check("M19 checkpoint 9 spans the top deck", CoversRing(9, B.StillC, B.DeckR0, B.DeckR1, Bearing(B.StillC, B.CheckpointAt[9]), 0f, out string cp9), cp9);
+
+            Check("M20 checkpoint 10 covers the forked landing, 11 the tank's lid", CoversFork(out string cp10), cp10);
+            Check("M23 the open flask: who a circle of the lid without the pressure throws short drops through its mouth (from the two on the right, seven of ten and more), who walks or runs off the floor over it too", Mouth(forks, out string mouth), mouth);
+            Check("M21 the gaps of the pressure fork: over 6 m from the landing to the lid and from the lid to the flask's landing (a running dive goes 5)", Gaps(out string gaps), gaps);
+            // 12-29 (the user: "북쪽 출구에 도달하는 플레이어가 있으면 그때 10명중 7명 정도는 맞게끔")
+            Check("M22 the exit's spout: seven charges of any ten are full, it blows just after the lid's throw is down, over the ring and neither into the exit nor on a respawn spot",
+                  Spouts(forks, out string spout), spout);
 
             Log("");
             Log("== The way on screen (the game's camera)");
@@ -297,11 +309,12 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the clock's checks
 
-        // Over a pump cycle, the start times (every 0.01 s) from which a climber - hands 2 m over the worm's foot, up at
-        // 1.2 m/s, over when the hands are 0.3 m over the top - meets no slug at the hands.
+        // Over a pump cycle, the start times (every 0.01 s) from which a climber - hands 2 m over the worm's foot, feet Body m under them,
+        // up at 1.2 m/s, over when the hands are 0.3 m over the top - is touched by no slug, from its hands to its feet (12-30: the slug
+        // strikes with the shape that is drawn; before, only at the hands). The real pawn's: RoyalAlchemyLabWormCheck.
         static bool WormWindow(out string detail)
         {
-            const float start = 2f, climb = 1.2f;
+            const float start = 2f, climb = 1.2f, Body = 1f;
             float over = T.Worm + .3f;
             double span = (over - start) / climb;
             int ok = 0, all = 0;
@@ -314,7 +327,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     float s = T.Slug(t);
                     float hands = start + climb * (float)(t - t0);
-                    hit = !float.IsNaN(s) && Mathf.Abs(hands - s) <= CoolingWorm.AtHands;
+                    hit = !float.IsNaN(s) && s > hands - Body - CoolingWorm.SlugR && s < hands + CoolingWorm.SlugR;
                 }
                 if (!hit)
                 {
@@ -431,7 +444,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // ⑦ A weak circle's throws from From: as high as its strong throw; back at its floor's height at least 0.5 m past the
-        // floor's edge (the landing's box, the lid's rim); then on the way down nothing touched but the cooling tank's side or
+        // floor's edge (the landing's, the lid's rim); then on the way down nothing touched but the cooling tank's side or
         // the hall wall under 16.6 m (it slides down them) - never a floor - until it is over the store's floor (its kill
         // volume, 1.7 m up).
         static bool Short(SteamJump j, int k, out string detail)
@@ -448,7 +461,7 @@ namespace ChessFight.PawnRush.Editor
                 }
                 float back = 2f * v.y / g;
                 Vector3 there = from + new Vector3(v.x, 0f, v.z) * back;
-                float edge = k < 4 ? OutOfBox(there, B.ForkX0, B.ForkX1, B.ForkZ0, B.ForkZ1)
+                float edge = k < 4 ? OutOfFork(there)
                                    : new Vector2(there.x - B.TankC.x, there.z - B.TankC.y).magnitude - B.TankR;
                 past = Mathf.Min(past, edge);
                 if (edge < .5f) { ok = false; what = "from " + Vs(off) + ": back at " + F(from.y) + " m only " + F(edge) + " m past its floor's edge"; break; }
@@ -459,7 +472,7 @@ namespace ChessFight.PawnRush.Editor
                     if (p.y < B.Cellar + 1.7f) { seconds = Mathf.Max(seconds, t); break; }
                     if (Cast(last + Vector3.up * 1f, p + Vector3.up * 1f, .3f, out string hit) || Cast(last + Vector3.up * .3f, p + Vector3.up * .3f, .25f, out hit))
                     {
-                        if ((hit.Contains("cooling tank") || hit.Contains("hall wall")) && p.y < B.L4 - 1f) { touched = hit + " at " + F(p.y) + " m"; seconds = Mathf.Max(seconds, t); }
+                        if ((hit.Contains("cooling tank") || hit.Contains("hall wall") || hit.Contains("receiving flask")) && p.y < B.L4 - 1f) { touched = hit + " at " + F(p.y) + " m"; seconds = Mathf.Max(seconds, t); }
                         else { ok = false; what = "from " + Vs(off) + ": " + hit + " at " + Vs(p); }
                         break;
                     }
@@ -472,8 +485,42 @@ namespace ChessFight.PawnRush.Editor
             return ok;
         }
 
-        // How far `p` is outside the box x0 - x1, z0 - z1 (negative inside).
-        static float OutOfBox(Vector3 p, float x0, float x1, float z0, float z1) => Mathf.Max(Mathf.Max(x0 - p.x, p.x - x1), Mathf.Max(z0 - p.z, p.z - z1));
+        // Where they are as they come down past the flask's lip: inside its mouth, a pawn's half width clear of the glass.
+        static bool Mouth(ForkPipes forks, out string detail)
+        {
+            float g = -Physics.gravity.y;
+            var share = new float[3];
+            for (int k = 0; k < 3; k++)
+            {
+                int n = 0, inside = 0;
+                foreach (var off in From(forks[4 + k]))
+                {
+                    Vector3 from = forks[4 + k].FloorAt + off, v = forks[4 + k].ThrowFor(from, true);
+                    float t = (v.y + Mathf.Sqrt(v.y * v.y + 2f * g * (from.y - B.FlaskLip))) / g;
+                    n++;
+                    if (new Vector2(from.x + v.x * t - B.FlaskC.x, from.z + v.z * t - B.FlaskC.z).magnitude < B.FlaskMouth - .1f) inside++;
+                }
+                share[k] = inside / (float)n;
+            }
+            string walks = "";
+            bool all = true;
+            foreach (float speed in new[] { 1.5f, 3.6f, 4.6f })
+            {
+                float z = B.FlaskZ0 - speed * Mathf.Sqrt(2f * (B.L4 - B.FlaskLip) / g);
+                bool ok = Mathf.Abs(z - B.FlaskC.z) < B.FlaskMouth - .1f;
+                all &= ok;
+                walks += " " + F(speed) + " m/s z " + F(z) + (ok ? "" : " (beside)");
+            }
+            detail = "circles 5, 6, 7: " + F(share[0]) + ", " + F(share[1]) + ", " + F(share[2]) + " of the throws; off the floor at" + walks;
+            return share[1] >= .7f && share[2] >= .7f && all;
+        }
+
+        // How far `p` is outside the forked landing (negative inside), to 5 cm.
+        public static float OutOfFork(Vector3 p)
+        {
+            for (float s = -4f; s < 12f; s += .05f) if (B.OnForkLanding(p, s)) return s;
+            return 12f;
+        }
 
         // A ball of `radius` swept from `a` to `b` (the section's frame) hits a solid collider: its name.
         static bool Cast(Vector3 a, Vector3 b, float radius, out string hit)
@@ -513,40 +560,127 @@ namespace ChessFight.PawnRush.Editor
             return outside == 0;
         }
 
-        static bool FoamOffCheckpoint(out string detail)
+        static CourseCheckpoint Checkpoint(int number)
         {
-            Vector3 cp = B.CheckpointAt[8];
+            foreach (var each in frame.root.GetComponentsInChildren<CourseCheckpoint>(true)) if (each.Number == number) return each;
+            return null;
+        }
+
+        static bool InBox(CourseCheckpoint cp, Vector3 local)
+        {
+            var box = cp.GetComponent<BoxCollider>();
+            Vector3 p = cp.transform.InverseTransformPoint(frame.TransformPoint(local)) - box.center;
+            return Mathf.Abs(p.x) <= box.size.x * .5f && Mathf.Abs(p.y) <= box.size.y * .5f && Mathf.Abs(p.z) <= box.size.z * .5f;
+        }
+
+        // 12-28 (the user: "사진에서 죽으면 증류 단지 때문에 리스폰 되자마자 바로 죽어"): 8's spots were 13 cm out of the foam and this check
+        // was content with that. Now a metre, and every checkpoint on the pots' floor.
+        static bool FoamOffCheckpoints(out string detail)
+        {
             float nearest = float.PositiveInfinity;
-            for (int k = 0; k < 3; k++)
-            {
-                Vector3 pot = B.Polar(B.EastT, B.PotR, B.PotsDeg[k], B.L3);
-                // the respawn spots lie 0.25 m either side across the way (width 1.5)
-                for (int s = -1; s <= 1; s++)
+            int at = -1, spots = 0;
+            foreach (var cp in frame.root.GetComponentsInChildren<CourseCheckpoint>(true))
+                for (int i = 0; i < cp.SpotCount; i++)
                 {
-                    Vector3 spot = cp + Quaternion.Euler(0f, B.CheckpointYaw[8], 0f) * V(s * .25f, 0f, 0f);
-                    nearest = Mathf.Min(nearest, new Vector2(spot.x - pot.x, spot.z - pot.z).magnitude);
+                    Vector3 spot = frame.InverseTransformPoint(cp.SpotWorld(i));
+                    if (Mathf.Abs(spot.y - B.L3) > 2f) continue;
+                    spots++;
+                    for (int k = 0; k < B.PotsDeg.Length; k++)
+                    {
+                        Vector3 pot = B.Polar(B.EastT, B.PotR, B.PotsDeg[k], B.L3);
+                        // (less what the froth runs on towards the rim that way)
+                        float d = new Vector2(spot.x - pot.x, spot.z - pot.z).magnitude
+                                  - T.FoamReach * (T.FoamStretch(spot.x - pot.x, spot.z - pot.z, pot.x - B.EastT.x, pot.z - B.EastT.y, B.TowerR) - 1f);
+                        if (d < nearest) { nearest = d; at = cp.Number; }
+                    }
                 }
+            detail = "nearest of " + spots + " spots " + F(nearest) + " m from a pot's middle (checkpoint " + at + "; foam reach " + F(T.FoamReach) + " m)";
+            return spots >= 12 && nearest > T.FoamReach + 1f;
+        }
+
+        // Every 0.4 m of the pier's walk (2 m wide or as laid: its middle line and 0.8 m either side) and of its head.
+        static bool CoversPier(out string detail)
+        {
+            var cp = Checkpoint(8);
+            Vector3 way = Quaternion.Euler(0f, B.CheckpointYaw[8], 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, way);
+            int points = 0, outside = 0;
+            string first = null;
+            for (float a = -14f; a < 14f; a += .4f)
+                for (float s = -6f; s <= 6f; s += .4f)
+                {
+                    Vector3 p = B.EastPierB + way * a + side * s;
+                    if (!Physics.Raycast(frame.TransformPoint(p + Vector3.up), Vector3.down, out var under, 2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!under.collider.name.Contains("pier")) continue;
+                    if (new Vector2(p.x - B.EastT.x, p.z - B.EastT.y).magnitude < B.TowerR) continue;
+                    points++;
+                    if (InBox(cp, p + Vector3.up)) continue;
+                    outside++;
+                    first ??= Vs(p) + " on " + under.collider.name;
+                }
+            detail = outside + " of " + points + " points outside" + (first != null ? " (first " + first + ")" : "");
+            return points > 20 && outside == 0;
+        }
+
+        static bool CoversFork(out string detail)
+        {
+            int landing = 0, lid = 0, outside = 0;
+            string first = null;
+            for (float x = -20f; x <= 6f; x += .4f)
+                for (float z = 48f; z <= 72f; z += .4f)
+                {
+                    Vector3 p = V(x, B.L4, z);
+                    // (the neck back to the deck is before the checkpoint: whoever goes on goes through it)
+                    bool onLanding = B.OnForkLanding(p, -.2f) && B.AxisOf(p).magnitude < B.ForkR1, onLid = B.AxisOf(p).magnitude < B.TankR - .2f;
+                    if (onLanding) landing++;
+                    if (onLid) lid++;
+                    if (!onLanding && !onLid || InBox(Checkpoint(onLid ? 11 : 10), p + Vector3.up)) continue;
+                    outside++;
+                    first ??= Vs(p);
+                }
+            detail = outside + " of " + landing + " + " + lid + " points outside" + (first != null ? " (first " + first + ")" : "");
+            return landing > 50 && lid > 50 && outside == 0;
+        }
+
+        static bool Gaps(out string detail)
+        {
+            float toFlask = float.MaxValue;
+            for (float a = 0f; a < 360f; a += 1f)
+            {
+                Vector3 rim = B.Polar(B.TankC, B.TankR, a, B.L4);
+                float dx = Mathf.Max(0f, Mathf.Max(B.FlaskX0 - rim.x, rim.x - B.FlaskX1)), dz = B.FlaskZ0 - rim.z;
+                toFlask = Mathf.Min(toFlask, new Vector2(dx, dz).magnitude);
             }
-            detail = "nearest respawn spot " + F(nearest) + " m from a pot's middle (foam reach " + F(T.FoamReach) + " m)";
-            return nearest > T.FoamReach;
+            float toLid = B.ForkR0 - B.TankR;
+            detail = F(toLid) + " m and " + F(toFlask) + " m";
+            return toLid >= 6f && toFlask >= 6f;
         }
 
         static bool Draws(ForkPipes forks, out string detail)
         {
             var counts = new int[7];
+            int again = 0, throws = 0;
             for (int seed = 1; seed <= 400; seed++)
             {
                 forks.Draw(seed);
-                counts[forks.StrongOf(0)]++;
-                counts[4 + forks.StrongOf(1)]++;
+                counts[forks.Strong]++;
+                int before = -1;
+                for (long fire = -3 + seed * 100000L; fire < seed * 100000L + 9; fire++)
+                {
+                    int k = forks.LidStrong(fire);
+                    counts[4 + k]++;
+                    throws++;
+                    if (k == before) again++;
+                    before = k;
+                }
             }
-            bool ok = true;
+            bool ok = again == 0;
             for (int k = 0; k < 7; k++)
             {
-                float expect = k < 4 ? 100f : 400f / 3f;
+                float expect = k < 4 ? 100f : throws / 3f;
                 ok &= Mathf.Abs(counts[k] - expect) < expect * .3f;
             }
-            detail = "landing " + string.Join(" / ", new[] { counts[0], counts[1], counts[2], counts[3] }) + ", tank " + string.Join(" / ", new[] { counts[4], counts[5], counts[6] });
+            detail = "landing " + string.Join(" / ", new[] { counts[0], counts[1], counts[2], counts[3] }) + ", lid " + string.Join(" / ", new[] { counts[4], counts[5], counts[6] })
+                     + " of " + throws + " throws, " + again + " twice running";
             return ok;
         }
 
@@ -556,7 +690,9 @@ namespace ChessFight.PawnRush.Editor
             for (int seed = 1; seed <= 5; seed++)
             {
                 forks.Draw(seed);
-                parts.Add("seed " + seed + ": landing " + (forks.StrongOf(0) + 1) + ", tank " + (forks.StrongOf(1) + 1));
+                var lid = new List<string>();
+                for (long fire = 0; fire < 9; fire++) lid.Add((forks.LidStrong(fire) + 1).ToString());
+                parts.Add("seed " + seed + ": landing " + (forks.Strong + 1) + ", lid " + string.Join(" ", lid));
             }
             return string.Join("; ", parts);
         }
@@ -569,14 +705,16 @@ namespace ChessFight.PawnRush.Editor
             {
                 var c = forks[k];
                 int place = ForkPipes.PlaceOf(k);
-                bool strong = ForkPipes.CircleOf(place, forks.StrongOf(place)) == k;
+                bool strong = place == 0 && forks.Strong == k;
                 Vector3 ring = place == 0 ? B.TankLanding : B.FlaskLanding;
                 float clearance = place == 0 ? T.ForkClearance : T.TankClearance;
                 double phase = place == 0 ? T.RowPhase1 : T.RowPhase2;
-                bool fits = c.Weak == !strong && (c.Landing - ring).magnitude < .01f && (c.WeakTo - B.ShortTo(k)).magnitude < .01f
+                bool turns = place == 0 ? c.WeakAt == null : c.Tell == (float)T.TankTell;
+                for (long fire = 0; fire < 9; fire++) turns &= c.WeakOn(fire) == (place == 0 ? !strong : forks.LidStrong(fire) != k - 4);
+                bool fits = turns && c.Weak == !strong && (c.Landing - ring).magnitude < .01f && (c.WeakTo - B.ShortTo(k)).magnitude < .01f
                             && Mathf.Abs(c.Clearance - clearance) < .001f && Math.Abs(c.Period - T.Pulse) < .001 && Math.Abs(c.Phase - phase) < .001;
                 ok &= fits;
-                parts.Add((k + 1) + (strong ? " strong onto " + Vs(c.Landing) : " weak onto " + Vs(c.WeakTo)) + (fits ? "" : " BAD"));
+                parts.Add((k + 1) + (place == 1 ? " in turn onto " + Vs(c.Landing) + " or " + Vs(c.WeakTo) : strong ? " strong onto " + Vs(c.Landing) : " weak onto " + Vs(c.WeakTo)) + (fits ? "" : " BAD"));
             }
             detail = string.Join(", ", parts);
             return ok;
@@ -746,8 +884,8 @@ namespace ChessFight.PawnRush.Editor
             var marks = new[]
             {
                 ("the still's neck", V(0f, 12f, 42f)), ("the west athanor", V(-29f, 8f, 50f)), ("the west valve board and its circles", V(-21.67f, B.L1 + B.BoardUp + 1.2f, 56.32f)),
-                ("the cooling worm", V(26.5f, 11f, 49f)), ("the east valve board and its circles", V(20.25f, B.L3 + B.BoardUp + 1.2f, 37.4f)), ("the pressure fork's circles", V(-9.8f, 18.5f, 57f)),
-                ("the cooling tank's lid", V(14f, 18.5f, 66f)),
+                ("the cooling worm", V(26.5f, 11f, 49f)), ("the east valve board and its circles", V(20.25f, B.L3 + B.BoardUp + 1.2f, 37.4f)), ("the pressure fork's circles", B.OnAxis(0f, -B.ForkRow, B.L4 + .9f)),
+                ("the cooling tank's lid", B.OnAxis(0f, 0f, B.L4 + .9f)),
             };
             for (int k = 0; k < B.BeatStarts.Length; k++)
             {
@@ -765,10 +903,63 @@ namespace ChessFight.PawnRush.Editor
             {
                 // From the entry: the end (the receiving flask over the north door) on screen too.
                 PlaceCamera(eye, V(0f, 0f, .5f), Vector3.forward);
-                Vector3 vp = eye.WorldToViewportPoint(frame.TransformPoint(V(0f, B.L4 + 1f, 77f)));
+                Vector3 vp = eye.WorldToViewportPoint(frame.TransformPoint(V(0f, B.L4 + 1f, 78f)));
                 Note("V5 from the entry: the receiving flask's landing (the end)", "viewport " + F(vp.x) + ", " + F(vp.y) + (vp.z > .1f && vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f ? " - on screen" : " - off screen"));
             }
+            // ⑦ (12-28, the user: "냉각 통으로 가야 할 지 출구 쪽으로 가는 건지 명확하지 않아"): from where the deck goes over into the landing,
+            // from between its circles and from the lid - the camera along the fork's line - the lid's ring, the flask's and the exit's
+            // door are on screen one behind the other, about the middle, and nothing hides them.
+            {
+                Vector3 way = B.OnAxis(0f, 1f, 0f) - B.OnAxis(0f, 0f, 0f);
+                var goals = new[] { ("the lid's gold ring", B.TankLanding + Vector3.up * 1.2f), ("the flask's gold ring", B.FlaskLanding + Vector3.up * 1.2f), ("the exit's door", V(0f, B.L4 + 1.8f, B.ExitZ - .1f)) };
+                foreach (var (name, from, first) in new[] { ("over the neck", B.OnAxis(0f, -15.3f, B.L4), 0), ("between the landing's circles", B.OnAxis(0f, -B.ForkRow, B.L4), 0), ("on the lid", B.OnAxis(0f, .3f, B.L4), 1) })
+                {
+                    PlaceCamera(eye, from, way);
+                    bool ok = true;
+                    var parts = new List<string>();
+                    for (int g = first; g < goals.Length; g++)
+                    {
+                        Vector3 at = frame.TransformPoint(goals[g].Item2), vp = eye.WorldToViewportPoint(at), d = at - eye.transform.position;
+                        bool seen = vp.z > .1f && vp.x > .3f && vp.x < .7f && vp.y > .05f && vp.y < .97f;
+                        bool clear = !Physics.Raycast(eye.transform.position, d.normalized, out var hit, d.magnitude - .4f, ~0, QueryTriggerInteraction.Ignore);
+                        ok &= seen && clear;
+                        parts.Add(goals[g].Item1 + " at " + F(vp.x) + ", " + F(vp.y) + (clear ? "" : " hidden by " + hit.collider.name));
+                    }
+                    Check("V7 the pressure fork from " + name + ": where to go, in one line", ok, string.Join("; ", parts));
+                }
+            }
             Object.DestroyImmediate(eye.gameObject);
+        }
+
+        // ⑦ The exit's spout against the lid's throws, the floor it stands over and the respawn spots.
+        static bool Spouts(ForkPipes forks, out string said)
+        {
+            var spout = frame.GetComponentInChildren<SpoutBlast>();
+            bool ok = spout != null;
+            int least = 10, most = 0;
+            for (long n = -7; n < 40; n++)
+            {
+                int full = 0;
+                for (long k = 0; k < 10; k++) if (T.SpoutFull(n + k)) full++;
+                least = Mathf.Min(least, full); most = Mathf.Max(most, full);
+            }
+            ok &= least == 7 && most == 7;
+            double soon = 9.0, late = -9.0;
+            for (int k = 4; k < 7; k++)
+                foreach (var off in new[] { Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                {
+                    double down = T.RowPhase2 + forks[k].SecondsFor(forks[k].FloorAt + off * (forks[k].Radius - .3f));
+                    double wait = T.Mod(T.SpoutPhase - down, T.Pulse);
+                    soon = Math.Min(soon, wait); late = Math.Max(late, wait);
+                }
+            ok &= soon > .04 && late < SteamJump.HoldOnLanding;
+            float exit = B.ExitZ - (spout.Centre.z + SpoutBlast.Radius), near = float.MaxValue;
+            foreach (var cp in frame.GetComponentsInChildren<CourseCheckpoint>())
+                for (int i = 0; i < cp.SpotCount; i++) near = Mathf.Min(near, Vector3.Distance(frame.InverseTransformPoint(cp.SpotWorld(i)), spout.Centre) - SpoutBlast.Radius);
+            ok &= exit > 0f && near > 5f && (spout.Centre - B.FlaskLanding).magnitude < .01f;
+            said = least + " - " + most + " of ten full; it blows " + F(soon) + " - " + F(late) + " s after they are down (their legs wait " + F(SteamJump.HoldOnLanding) + "), for " + F(T.SpoutOn) + " s; its reach ends " + F(exit)
+                   + " m short of the exit, " + F(near) + " m from the nearest respawn spot";
+            return ok;
         }
 
         // ------------------------------------------------------------------ rays
@@ -841,7 +1032,7 @@ namespace ChessFight.PawnRush.Editor
             Log("== Pictures (each at a clock time: where the shared clock puts every device)");
             Shot("al_01_overview", .3, V(0f, 120f, 10f), V(0f, 0f, 42f), 52f);
             Shot("al_02_overview_from_the_southwest", .3, V(-62f, 62f, -18f), V(0f, 9f, 46f), 56f);
-            Shot("al_03_under_the_ceiling_from_the_door", .3, V(0f, 1.6f, 1f), V(0f, 14f, 46f), 64f, true);
+            Shot("al_03_from_the_door", .3, V(0f, 1.6f, 1f), V(0f, 14f, 46f), 64f);
             Shot("al_04_stem_bellows_blowing", .6, V(-7f, 9f, 3f), V(2f, 2f, 18f), 62f);
             double wave = First(t => T.JointOpenAt(2, t) && T.JointOpenAt(3, t));
             Shot("al_05_west_bridge_joints", wave, V(0f, 10f, 29f), V(-19f, 4f, 40f), 62f);
@@ -870,34 +1061,36 @@ namespace ChessFight.PawnRush.Editor
                  B.Polar(B.EastT, B.TowerR, B.WormDeg, 10.8f), 52f);
             Shot("al_09_east_athanor_pots_foaming", .5, B.Polar(B.EastT, 9.5f, -15f, 23f), B.Polar(B.EastT, 2f, 10f, B.L3), 70f);
             Shot("al_10_top_deck_steam_ring", .35, V(-13f, 23f, 34f), V(-3f, 17.6f, 46f), 62f);
-            // ⑦ The pressure fork throwing (row 1 at 5 s: the strong circle's column tall, the weak ones' half as tall), then
+            // ⑦ The pressure fork throwing (row 1 at 5 s: every column as tall until a weak one has burst), then
             // every circle's throw as beads: gold the strong ones, slate the weak ones (pictures made for these shots only).
-            Shot("al_16_pressure_fork_throwing", T.Pulse + .15, V(-24f, 25f, 47f), V(-6f, 17.6f, 58f), 62f);
+            Shot("al_16_pressure_fork_throwing", T.Pulse + .15, B.OnAxis(-13f, -17f, B.L4 + 8f), B.OnAxis(1f, -4f, B.L4), 62f);
             var forkBeads = new GameObject("Validation fork arcs");
             forkBeads.transform.SetParent(frame, false);
             for (int k = 0; k < forks.Count; k++)
             {
                 var j = forks[k];
                 float g = -Physics.gravity.y;
-                Vector3 v = j.ThrowFor(j.FloorAt);
-                float flight = j.Weak ? 2f * v.y / g + .9f : LaunchPad.ArcSeconds(0f, j.Clearance, g);
+                bool weak = j.WeakOn(j.NextFire(2.5));
+                Vector3 v = j.ThrowFor(j.FloorAt, weak);
+                float flight = weak ? 2f * v.y / g + .9f : LaunchPad.ArcSeconds(0f, j.Clearance, g);
                 for (int i = 0; i <= 30; i++)
                 {
                     float t = flight * i / 30f;
                     YardKit.Ball(forkBeads.transform, "Validation arc bead", j.FloorAt + v * t + Vector3.down * (.5f * g * t * t) + Vector3.up * .9f, .45f,
-                                 j.Weak ? RoyalClockTowerLook.NoClimb : YardKit.Gold, YardKit.Solid.None);
+                                 weak ? RoyalClockTowerLook.NoClimb : YardKit.Gold, YardKit.Solid.None);
                 }
             }
-            // (At 2.5 s no circle's column is up: they steam 1 s before a throw and 0.7 s after.)
-            Shot("al_17_pressure_fork_arcs", 2.5, V(-26f, 30f, 40f), V(2f, 13f, 62f), 66f);
-            Shot("al_18_tank_lid_arcs", 2.5, V(30f, 28f, 54f), V(7f, 15f, 71f), 64f);
+            // (At 2.5 s no circle's column is up: the lid's show themselves 1.4 s before 4.5 s.)
+            Shot("al_17_pressure_fork_arcs", 2.5, B.OnAxis(-22f, -14f, B.L4 + 11f), B.OnAxis(2f, -2f, B.L4 - 3f), 62f);
+            Shot("al_18_tank_lid_arcs", 2.5, B.OnAxis(18f, -5f, B.L4 + 10f), B.OnAxis(0f, 5f, B.L4 - 2f), 62f);
+            Shot("al_19_pressure_fork_top", 2.5, V(-3f, 62f, 62f), V(-3f, 0f, 64f), 46f);
             Object.DestroyImmediate(forkBeads);
             // The pressure fork as if a round had gone on: weak circles that threw someone burst (scorched, leaking steam),
             // the strong ones gilded.
-            for (int k = 0; k < forks.Count; k++) forks.PretendForPicture(k, forks[k].Weak && k % 2 == 0, !forks[k].Weak);
-            Shot("al_11_pressure_fork_traces", 2.5, V(-10f, 22.5f, 45.5f), V(-9f, 17.6f, 58f), 62f);
-            Shot("al_12_tank_and_flask", .3, V(23f, 24f, 58f), V(5f, 17.6f, 73f), 62f);
-            Shot("al_13_flask_to_the_exit", .3, V(9f, 21.5f, 66f), V(0f, 18f, 80f), 62f);
+            for (int k = 0; k < 4; k++) forks.PretendForPicture(k, forks[k].Weak && k % 2 == 0, !forks[k].Weak);
+            Shot("al_11_pressure_fork_traces", 2.5, B.OnAxis(3f, -20f, B.L4 + 5f), B.OnAxis(0f, -9f, B.L4), 62f);
+            Shot("al_12_tank_and_flask", 4.0, B.OnAxis(12f, -8f, B.L4 + 7f), B.OnAxis(-1f, 5f, B.L4), 62f);
+            Shot("al_13_flask_to_the_exit", .3, V(8f, 21.5f, 69f), V(-1f, 18f, 80f), 62f);
             for (int k = 0; k < forks.Count; k++) forks.PretendForPicture(k, false, false);
             // The game's camera at each beat's start.
             var walk = Walk(out _);
@@ -907,27 +1100,37 @@ namespace ChessFight.PawnRush.Editor
                 GameCamera(p, WayAt(on), out var eye, out var look);
                 ShotWorld("al_gc_" + (k + 1), .3, eye, look, 60f);
             }
+            // The game's camera where the user stood (12-28): on the west jump's circles, over the fork's neck with every column
+            // up, between its circles, and on the lid while a circle shows itself, as it throws.
+            void Game(string name, double time, Vector3 feet, Vector3 toward)
+            {
+                Vector3 way = toward - feet;
+                way.y = 0f;
+                GameCamera(feet, way.normalized, out var eye, out var look);
+                ShotWorld(name, time, eye, look, 60f);
+            }
+            Game("al_20_game_west_jumps", .3, B.Hop3From[0] + V(-2.6f, 0f, 0f), B.Hop3To[0]);
+            Game("al_21_game_east_jumps", .3, B.Hop5From[0] + V(2.6f, 0f, 0f), B.Hop5To[0]);
+            Game("al_22_game_fork_start", .5, B.CheckpointAt[10], B.TankLanding);
+            Game("al_23_game_fork_throwing", T.Pulse + .1, B.CheckpointAt[10], B.TankLanding);
+            Game("al_24_game_fork_circles", 2.5, B.OnAxis(0f, -B.ForkRow, B.L4), B.TankLanding);
+            Game("al_25_game_lid_waiting", 2.5, B.TankLanding, B.FlaskLanding);
+            Game("al_26_game_lid_telling", T.RowPhase2 - .5, B.TankLanding, B.FlaskLanding);
+            Game("al_27_game_lid_throwing", T.RowPhase2 + .1, B.TankLanding, B.FlaskLanding);
             Object.DestroyImmediate(camera.gameObject);
             Object.DestroyImmediate(sun.gameObject);
         }
 
-        static void Shot(string name, double time, Vector3 eye, Vector3 target, float fieldOfView, bool roof = false)
+        static void Shot(string name, double time, Vector3 eye, Vector3 target, float fieldOfView)
         {
             Vector3 e = frame.TransformPoint(eye);
-            ShotWorld(name, time, e, Quaternion.LookRotation(frame.TransformPoint(target) - e, Vector3.up), fieldOfView, roof);
+            ShotWorld(name, time, e, Quaternion.LookRotation(frame.TransformPoint(target) - e, Vector3.up), fieldOfView);
         }
 
-        static void ShotWorld(string name, double time, Vector3 eye, Quaternion look, float fieldOfView, bool roof = false)
-        {
-            var roofGroup = frame.Find(B.RoofName);
-            if (roofGroup != null) roofGroup.gameObject.SetActive(roof);
-            try { ShotTaken(name, time, eye, look, fieldOfView); }
-            finally { if (roofGroup != null) roofGroup.gameObject.SetActive(true); }
-        }
-
-        static void ShotTaken(string name, double time, Vector3 eye, Quaternion look, float fieldOfView)
+        static void ShotWorld(string name, double time, Vector3 eye, Quaternion look, float fieldOfView)
         {
             Pose(time);
+            foreach (var light in frame.GetComponentsInChildren<LandingLight>(true)) light.SeenFrom(eye);
             const int width = 1600, height = 900;
             camera.transform.SetPositionAndRotation(eye, look);
             camera.fieldOfView = fieldOfView;
@@ -963,7 +1166,8 @@ namespace ChessFight.PawnRush.Editor
     // can be driven, hit, thrown, blown and teleported) where each device should or should not reach them: on the stem in
     // the wind and in a shield's lee, on the west steam jumps (one, then four at once), on an east steam jump, hanging on the worm and standing at its foot, by a pot and on checkpoint 8, on the top deck
     // standing, lying (a dive) and on the vent-free side, on the pressure fork's strong and a weak circle of the landing and
-    // of the tank's lid. Also: the joints' floors against the clock. Still nobody runs it.
+    // of the tank's lid. Also: the joints' floors against the clock. Then (12-28) the real pawn on every super jump: where it
+    // comes down and how far it slides. Then (12-29) the real pawn running, jumping and diving at the east athanor's fire wall.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalAlchemyLabPlayCheck.RunPlayBatch -logFile <file>
     // Results: Logs/RoyalAlchemyLabValidation/play.txt.
     [InitializeOnLoad]
@@ -971,7 +1175,7 @@ namespace ChessFight.PawnRush.Editor
     {
         const string ActiveKey = "ChessFight.R1122.Lab.Play", ExitKey = "ChessFight.R1122.Lab.Exit", BadKey = "ChessFight.R1122.Lab.Bad";
         const string Folder = "Logs/RoyalAlchemyLabValidation", Report = "play.txt";
-        const double Watch = 16.0, Limit = 300.0;
+        const double Watch = 16.0, Limit = 540.0;
 
         static readonly List<string> errors = new List<string>();
         static readonly List<string> failures = new List<string>();
@@ -979,10 +1183,57 @@ namespace ChessFight.PawnRush.Editor
         static Transform lab;
         static double began, placedAt;
         static int steps, jointMismatch;
-        static StandIn windIn, windLee, westOne, eastOne, climber, atFoot, byPot, onCp8, lidStand, lidDive, lidFree, forkStrong, forkWeak, tankStrong, tankWeak;
+        static StandIn windIn, windLee, westOne, eastOne, climber, atFoot, byPot, rimPot, overPot, onCp8, lidStand, lidDive, lidFree, forkStrong, forkWeak, tankStrong, tankWeak;
         static readonly List<StandIn> crowd = new List<StandIn>();
         static readonly List<(int checkpoint, StandIn s)> respawned = new List<(int, StandIn)>();
         static int forkStrongCircle, forkWeakCircle, tankStrongCircle, tankWeakCircle;
+
+        // The second part (12-28, the user: "슈퍼 점프를 한 후 착지를 해야 하는데 미끄러져서 낙하 되는 경우가 많아 딱 착지 하게 해줘"): the real pawn
+        // (the RagdollPawn prefab) on every super jump, standing or running at the ring all the way.
+        const string PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
+        const double RealWatch = 28.0;
+
+        sealed class Real
+        {
+            public string name;
+            public SteamJump jump;
+            public Vector3 off, start, to, landed, after;
+            public long fire;
+            public double at;
+            public bool runs, placed, flew, down;
+            public int together = 3;   // how many the throw takes
+            public float free = .35f;  // m off its place it may come down and slide (a pack jostles)
+            public GameObject go;
+            public ICharacterDriver driver;
+            public IMiniGamePawn pawn;
+            public double downAt;
+            public float speedAfter = -1f, slid = -1f, high, low = float.MaxValue, top, tip;
+            public float front, back;   // degrees the hips bend the way it flew, and back, as it reels
+            public bool fell, beside;   // knocked down by the landing; another landed next to it (0.9 m); the hips over the floor and off upright, .6 s from the touch on
+            public Vector3 Feet => lab.InverseTransformPoint(((ILaunchable)driver).LaunchFrom);
+        }
+
+        static readonly List<Real> reals = new List<Real>();
+        static readonly List<GameObject> standIns = new List<GameObject>();
+        static bool judged, realsJudged;
+        static double realFrom;
+
+        // Third part (12-29): whom the exit's spout strikes.
+        sealed class Comer
+        {
+            public long fire;
+            public int kind;
+            public SteamJump jump;
+            public double at, downAt = -1.0, struckAt = -1.0, outAt = -1.0;
+            public Vector3 off, struckFrom;
+            public float wide, flung;
+            public bool done, fell;
+            public GameObject go;
+            public ICharacterDriver driver;
+            public Vector3 Feet => lab.InverseTransformPoint(((ILaunchable)driver).LaunchFrom);
+        }
+
+        static readonly List<Comer> comers = new List<Comer>();
 
         sealed class StandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable, IWindReceiver
         {
@@ -1013,6 +1264,7 @@ namespace ChessFight.PawnRush.Editor
             go.AddComponent<BoxCollider>().size = new Vector3(.4f, height, .4f);
             var s = go.AddComponent<StandIn>();
             s.feet = height * .5f;
+            standIns.Add(go);
             return s;
         }
 
@@ -1058,11 +1310,13 @@ namespace ChessFight.PawnRush.Editor
         {
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
-                errors.Clear(); failures.Clear(); crowd.Clear(); respawned.Clear();
+                errors.Clear(); failures.Clear(); crowd.Clear(); respawned.Clear(); reals.Clear(); standIns.Clear(); comers.Clear(); comersJudged = false;
+                judged = realsJudged = dipsJudged = false;
+                fireWall = null;
                 editorSearch = 0;
                 placed = null; lab = null;
                 steps = jointMismatch = 0;
-                windIn = windLee = westOne = eastOne = climber = atFoot = byPot = onCp8 = lidStand = lidDive = lidFree = forkStrong = forkWeak = tankStrong = tankWeak = null;
+                windIn = windLee = westOne = eastOne = climber = atFoot = byPot = rimPot = overPot = onCp8 = lidStand = lidDive = lidFree = forkStrong = forkWeak = tankStrong = tankWeak = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -1102,16 +1356,20 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = 0; i < 4; i++) crowd.Add(Place("on west steam jump 2 (" + (i + 1) + ")", B.Hop3From[1] + V(-.9f + .6f * i, 0f, .5f * (i % 2) - .25f)));
                     // ⑤ On east steam jump 2 (throws at 5, 15 s).
                     eastOne = Place("on east steam jump 2", B.Hop5From[1]);
-                    // ④ Hanging on the worm (hands 3.3 m over its foot: the slug there at 1.53 s of each 3) and standing at its foot.
+                    // ④ Hanging on the worm (feet 1.7 m over its foot, hands 3.3: the slug's top at the feet at 0.87 s of each 3) and standing at its foot.
                     Vector3 worm = new Vector3(Mathf.Cos(B.WormDeg * Mathf.Deg2Rad), 0f, Mathf.Sin(B.WormDeg * Mathf.Deg2Rad));
                     Vector3 foot = B.Polar(B.EastT, B.TowerR + B.WormDepth, B.WormDeg, B.L2);
                     // (The one standing is 0.9 m round from the climber: under its feet it would be the climber's ground.)
                     Vector3 round = new Vector3(-worm.z, 0f, worm.x);
                     climber = Place("hanging on the worm", foot + worm * .35f + Vector3.up * 1.7f);
                     atFoot = Place("standing at the worm's foot", foot + worm * .6f + round * .9f);
-                    // ⑤ By pot 3 on the walk (it boils over at 4 - 6 s, 10 - 12 s), and on checkpoint 8.
+                    // ⑤ By pot 3 on the walk (it boils over at 4 - 6 s, 10 - 12 s), and on checkpoint 8, past them.
                     byPot = Place("by pot 3 on the walk", B.Polar(B.EastT, 6f, -75f, B.L3));
-                    onCp8 = Place("on checkpoint 8", B.CheckpointAt[8]);
+                    // (the outer edge of the walk past it, where nothing reached till 12-30)
+                    rimPot = Place("at the rim past pot 3", B.Polar(B.EastT, B.TowerR - .3f, -62f, B.L3));
+                    // (in the air over the froth's outer tongue there, .95 m up: the picture passes under)
+                    overPot = Place("over pot 3's froth, feet .95 m up", B.Polar(B.EastT, 6.4f, -75f, B.L3 + .95f));
+                    onCp8 = Place("on checkpoint 8 (the pier past the pots)", B.CheckpointAt[8]);
                     // ⑥ On the top deck: standing at 200 degrees (the ring passes 6 m at 0.33 s of each 2.5), lying there, and
                     // standing at 125 degrees (no vents).
                     lidStand = Place("standing on the deck in the steam", B.Polar(B.StillC, 6f, 200f, B.L4));
@@ -1119,19 +1377,19 @@ namespace ChessFight.PawnRush.Editor
                     lidFree = Place("standing on the deck's vent-free side", B.Polar(B.StillC, 6f, 125f, B.L4));
                     return;
                 }
-                if (forkStrong == null)
+                if (!judged && forkStrong == null)
                 {
-                    // After the section's Start (the seed's strong circles): ⑦ on the landing's strong circle and a weak one
-                    // (throws at 5, 10, 15 s), on the tank lid's strong circle and a weak one (1, 6, 11 s).
+                    // After the section's Start (the seed's strong circle, the lid's at each throw): ⑦ on the landing's strong circle
+                    // and a weak one (throws at 5, 10, 15 s), on two of the tank lid's (4.5, 9.5, 14.5 s: strong in turn).
                     var forks = placed.GetComponentInChildren<ForkPipes>();
-                    forkStrongCircle = ForkPipes.CircleOf(0, forks.StrongOf(0));
-                    forkWeakCircle = ForkPipes.CircleOf(0, (forks.StrongOf(0) + 1) % 4);
-                    tankStrongCircle = ForkPipes.CircleOf(1, forks.StrongOf(1));
-                    tankWeakCircle = ForkPipes.CircleOf(1, (forks.StrongOf(1) + 1) % 3);
+                    forkStrongCircle = ForkPipes.CircleOf(0, forks.Strong);
+                    forkWeakCircle = ForkPipes.CircleOf(0, (forks.Strong + 1) % 4);
+                    tankStrongCircle = ForkPipes.CircleOf(1, forks.LidStrong(0));
+                    tankWeakCircle = ForkPipes.CircleOf(1, (forks.LidStrong(0) + 1) % 3);
                     forkStrong = Place("on the landing's strong circle", forks[forkStrongCircle].FloorAt);
                     forkWeak = Place("on a weak landing circle", forks[forkWeakCircle].FloorAt);
-                    tankStrong = Place("on the tank lid's strong circle", forks[tankStrongCircle].FloorAt);
-                    tankWeak = Place("on a weak tank-lid circle", forks[tankWeakCircle].FloorAt);
+                    tankStrong = Place("on the tank lid's first strong circle", forks[tankStrongCircle].FloorAt);
+                    tankWeak = Place("on another of the lid's", forks[tankWeakCircle].FloorAt);
                     // Whoever comes back: one on every respawn spot of every checkpoint (12-20: checkpoint 9 stood in the
                     // steam ring, and the user died there again at once).
                     foreach (var cp in placed.GetComponentsInChildren<CourseCheckpoint>())
@@ -1139,9 +1397,49 @@ namespace ChessFight.PawnRush.Editor
                             respawned.Add((cp.Number, Place("back at checkpoint " + cp.Number + " (" + (i + 1) + ")", Local(cp.SpotWorld(i)))));
                     return;
                 }
-                Sample();
-                if (Time.timeAsDouble - placedAt < Watch) return;
-                Judge();
+                if (!judged)
+                {
+                    Sample();
+                    if (Time.timeAsDouble - placedAt < Watch) return;
+                    Judge();
+                    judged = true;
+                    // (they are solid and stand on the lab, not under the prefab: one left on a circle stops the real pawns' take-off)
+                    foreach (var go in standIns) Object.Destroy(go);
+                    standIns.Clear();
+                    realFrom = ObstacleClock.Now;
+                    placed.GetComponentInChildren<SpoutBlast>().Off = true;   // (first where the throws come down by themselves)
+                    PlanReals();
+                    return;
+                }
+                if (!realsJudged)
+                {
+                    RunReals();
+                    if (ObstacleClock.Now - realFrom < RealWatch) return;
+                    JudgeReals();
+                    realsJudged = true;
+                    PlanComers();
+                    return;
+                }
+                if (!comersJudged)
+                {
+                    if (!RunComers()) return;
+                    JudgeComers();
+                    comersJudged = true;
+                    PlanDips();
+                }
+                if (!dipsJudged)
+                {
+                    if (!RunDips()) return;
+                    JudgeDips();
+                    dipsJudged = true;
+                    PlanWall(0);
+                    return;
+                }
+                if (!RunWall()) return;
+                JudgeWall();
+                if (wallPass == 0) { PlanWall(1); return; }
+                foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
+                Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
             }
             catch (Exception e)
             {
@@ -1191,36 +1489,52 @@ namespace ChessFight.PawnRush.Editor
                   spread, "farthest " + F(far) + " m from the spot, nearest two " + F(near) + " m apart");
             Check("P15 east steam jump 2 throws whoever stands on it at 5 s (and 15 s: a stand-in stays), onto the top deck's spot",
                   eastOne.Launches.Count >= 1 && Math.Abs(eastOne.Launches[0].at - 5.0) < .2 && (Lands(eastOne, 0, B.L4) - B.Hop5To[1]).magnitude < .15f, Launches(eastOne, B.L4));
-            Check("P16 the slug lets go whoever hangs on the worm with their hands at it (1.53 s of each 3), once a slug",
-                  climber.Hits.Count >= 4 && climber.Hits.TrueForAll(h => h.drop && Math.Abs(T.Mod(h.at, T.PumpCycle) - 1.55) < .25) && Distinct(climber, t => (long)Math.Floor(t / T.PumpCycle)),
+            Check("P16 the slug knocks off whoever hangs on the worm as it touches their feet (0.87 s of each 3), once a slug",
+                  climber.Hits.Count >= 4 && climber.Hits.TrueForAll(h => h.drop && Math.Abs(T.Mod(h.at, T.PumpCycle) - .87) < .12) && Distinct(climber, t => (long)Math.Floor(t / T.PumpCycle)),
                   Hits(climber));
-            Check("P17 standing at the worm's foot: nothing", atFoot.Hits.Count == 0, Hits(atFoot));
+            Check("P17 standing 0.6 m from the worm's foot, clear of the slug: nothing", atFoot.Hits.Count == 0, Hits(atFoot));
             Check("P18 pot 3's foam throws whoever is by it off the athanor (4 s, 10 s), once a foam",
-                  byPot.Hits.Count == 2 && byPot.Hits.TrueForAll(h => h.down > 0f && h.push.y > 1f) && Math.Abs(byPot.Hits[0].at - 4.0) < .2 && Math.Abs(byPot.Hits[1].at - 10.0) < .2,
+                  byPot.Hits.Count == 2 && byPot.Hits.TrueForAll(h => h.down > 0f && h.push.y > 1f) && Math.Abs(byPot.Hits[0].at - 4.2) < .2 && Math.Abs(byPot.Hits[1].at - 10.2) < .2,
                   Hits(byPot));
             Check("P19 on checkpoint 8 no foam reaches", onCp8.Hits.Count == 0, Hits(onCp8));
+            Check("P39 pot 3's froth reaches the walk's outer edge: whoever is .3 m inside the rim past it is thrown, each foam",
+                  rimPot.Hits.Count == 2 && Math.Abs(rimPot.Hits[0].at - 4.25) < .3 && Math.Abs(rimPot.Hits[1].at - 10.25) < .3, Hits(rimPot));
+            Check("P37 pot 3's froth passes under whoever is .95 m up over its tongue", overPot.Hits.Count == 0, Hits(overPot));
             Check("P20 the steam ring knocks whoever stands on the deck in the steam (6 m: 0.33 s of each 2.5), once a ring",
                   lidStand.Hits.Count >= 5 && lidStand.Hits.TrueForAll(h => h.down > 0f) && Distinct(lidStand, t => T.RingIndex(t)), Hits(lidStand));
             Check("P21 lying down (a dive) the ring passes over", lidDive.Hits.Count == 0, Hits(lidDive));
             Check("P22 on the deck's vent-free side: nothing", lidFree.Hits.Count == 0, Hits(lidFree));
             var forks = placed.GetComponentInChildren<ForkPipes>();
-            // (A stand-in is not thrown, so it stays on its circle and is thrown at every pulse: 5, 10, 15 s and 1, 6, 11 s.)
+            // (A stand-in is not thrown, so it stays on its circle and is thrown at every pulse: 5, 10, 15 s and 4.5, 9.5, 14.5 s.)
             Check("P23 the landing's strong circle throws whoever stands on it at 5 s onto the tank lid's gold ring; its rim turns gold, nothing bursts",
                   forkStrong.Launches.Count >= 1 && Math.Abs(forkStrong.Launches[0].at - 5.0) < .2 && (Lands(forkStrong, 0, B.L4) - B.TankLanding).magnitude < .15f
                   && forks.Gold(forkStrongCircle) && !forks.Burst(forkStrongCircle), Launches(forkStrong, B.L4) + ", gold " + forks.Gold(forkStrongCircle));
-            bool weakPast = forkWeak.Launches.Count >= 1 && OutOfLanding(Lands(forkWeak, 0, B.L4)) > .5f;
+            bool weakPast = forkWeak.Launches.Count >= 1 && RoyalAlchemyLabValidation.OutOfFork(Lands(forkWeak, 0, B.L4)) > .5f;
             Check("P24 a weak landing circle throws whoever stands on it at 5 s as high but short: back at 17.6 m in the air past the landing's edge, where it aims; it bursts (scorched, leaking)",
                   forkWeak.Launches.Count >= 1 && Math.Abs(forkWeak.Launches[0].at - 5.0) < .2 && (Lands(forkWeak, 0, B.L4) - B.ShortTo(forkWeakCircle)).magnitude < .15f && weakPast
                   && forkStrong.Launches.Count >= 1 && Mathf.Abs(forkWeak.Launches[0].velocity.y - forkStrong.Launches[0].velocity.y) < .05f
                   && forks.Burst(forkWeakCircle) && !forks.Gold(forkWeakCircle), Launches(forkWeak, B.L4) + ", burst " + forks.Burst(forkWeakCircle));
-            Check("P25 the tank lid's strong circle throws whoever stands on it at 1 s onto the receiving flask's gold ring",
-                  tankStrong.Launches.Count >= 1 && Math.Abs(tankStrong.Launches[0].at - 1.0) < .2 && (Lands(tankStrong, 0, B.L4) - B.FlaskLanding).magnitude < .15f
-                  && forks.Gold(tankStrongCircle), Launches(tankStrong, B.L4));
-            Vector3 lidOff = tankWeak.Launches.Count >= 1 ? Lands(tankWeak, 0, B.L4) : Vector3.zero;
-            Check("P26 a weak tank-lid circle throws whoever stands on it at 1 s off the lid: back at 17.6 m past its rim; it bursts",
-                  tankWeak.Launches.Count >= 1 && Math.Abs(tankWeak.Launches[0].at - 1.0) < .2 && (lidOff - B.ShortTo(tankWeakCircle)).magnitude < .15f
-                  && new Vector2(lidOff.x - B.TankC.x, lidOff.z - B.TankC.y).magnitude > B.TankR + .5f && forks.Burst(tankWeakCircle),
-                  Launches(tankWeak, B.L4) + ", burst " + forks.Burst(tankWeakCircle));
+            bool Turns(StandIn s, int circle, out string how)
+            {
+                var parts = new List<string>();
+                bool ok = s.Launches.Count == 3;
+                int over = 0;
+                for (int i = 0; i < s.Launches.Count; i++)
+                {
+                    long fire = T.Fires(T.Pulse, T.RowPhase2, s.Launches[i].at + .02);
+                    bool strong = forks.LidStrong(fire) == circle - 4;
+                    Vector3 down = Lands(s, i, B.L4);
+                    ok &= Math.Abs(s.Launches[i].at - (T.RowPhase2 + i * T.Pulse)) < .2 && (down - (strong ? B.FlaskLanding : B.ShortTo(circle))).magnitude < .15f
+                          && (strong || new Vector2(down.x - B.TankC.x, down.z - B.TankC.y).magnitude > B.TankR + .5f);
+                    if (strong) over++;
+                    parts.Add(F(s.Launches[i].at) + " s " + (strong ? "over" : "short") + " at " + down.ToString("0.00"));
+                }
+                how = string.Join(", ", parts);
+                return ok && over < 3;
+            }
+            Check("P25 a tank-lid circle throws at 4.5, 9.5, 14.5 s: onto the flask's gold ring when the pressure is on it, else off the lid", Turns(tankStrong, tankStrongCircle, out string turnsA), turnsA);
+            Check("P26 so does another; nothing on the lid bursts or stays gold", Turns(tankWeak, tankWeakCircle, out string turnsB)
+                  && !forks.Burst(tankStrongCircle) && !forks.Burst(tankWeakCircle) && !forks.Gold(tankStrongCircle) && !forks.Gold(tankWeakCircle), turnsB);
             var stillAt = new SortedDictionary<int, (int spots, int hit, int thrown, int blown)>();
             foreach (var (number, s) in respawned)
             {
@@ -1232,14 +1546,454 @@ namespace ChessFight.PawnRush.Editor
                       pair.Value.spots > 0 && pair.Value.hit == 0 && pair.Value.thrown == 0 && pair.Value.blown == 0,
                       pair.Value.hit + " hit(s), " + pair.Value.thrown + " throw(s), " + pair.Value.blown + " step(s) in the bellows' wind");
             if (editorSearch > 0) Log("NOTE  not counted: " + editorSearch + " error(s) from Unity's own search index starting up (UnityEditor.Search.SearchInit)");
-            foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
-            Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
         }
 
         static Vector3 Local(Vector3 world) => lab.InverseTransformPoint(world);
 
-        // How far a point (the section's frame) is outside the forked-pipe landing (negative inside).
-        static float OutOfLanding(Vector3 p) => Mathf.Max(Mathf.Max(B.ForkX0 - p.x, p.x - B.ForkX1), Mathf.Max(B.ForkZ0 - p.z, p.z - B.ForkZ1));
+        // ------------------------------------------------------------------ the real pawn
+
+        // On every strong circle, each at its next throw but the one it takes to be put there: in its middle, and on its edges
+        // nearest and farthest from the ring, half of them with the stick held at the ring from before the throw until they are down.
+        static void PlanReals()
+        {
+            var forks = placed.GetComponentInChildren<ForkPipes>();
+            var all = new List<(string name, SteamJump jump)>();
+            foreach (var j in placed.GetComponentsInChildren<SteamJump>())
+                if (j.GetComponentInParent<ForkPipes>() == null) all.Add((j.name, j));
+            all.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            all.Add(("the landing's strong circle", forks[forks.Strong]));
+            double now = ObstacleClock.Now + 2.0;
+            void Plan(string name, SteamJump j, long fire)
+            {
+                Vector3 way = j.Landing - j.FloorAt;
+                way.y = 0f;
+                way = way.normalized;
+                Vector3 side = new Vector3(-way.z, 0f, way.x);
+                float r = j.Radius - .35f;
+                foreach (var (off, runs) in new[] { (way * r, true), (-way * r * .8f, false), (side * r, true) })
+                    reals.Add(new Real { name = name + (off.sqrMagnitude < .01f ? "" : " " + F(Vector3.Dot(off, way)) + " m on, " + F(Vector3.Dot(off, side)) + " m aside") + (runs ? ", running at the ring" : ", standing"),
+                                         jump = j, off = off, runs = runs, fire = fire, at = j.Phase + fire * (double)j.Period });
+            }
+            foreach (var (name, j) in all) Plan(name, j, j.NextFire(now));
+            // A team and a half on one circle: six in a ring, shoulder to shoulder, the throw after. (East 2: the least floor ahead.)
+            foreach (var j in new[] { all[1].jump, all[2].jump })
+                for (int i = 0; i < 6; i++)
+                    reals.Add(new Real { name = j.name + ", one of six at once (" + (i + 1) + ")", jump = j, off = Quaternion.Euler(0f, 60f * i, 0f) * new Vector3(0f, 0f, .9f), fire = j.NextFire(now) + 1,
+                                         at = j.Phase + (j.NextFire(now) + 1) * (double)j.Period, together = 6, free = .7f });
+            long first = forks[4].NextFire(now);
+            for (long f = first; f < first + 3; f++) Plan("the lid's circle " + (forks.LidStrong(f) + 1), forks[4 + forks.LidStrong(f)], f);
+        }
+
+        // m of floor from a landing on the way it flew, up to 6.
+        static float FloorAhead(Vector3 at, Vector3 way)
+        {
+            for (float d = 0f; d < 6f; d += .1f)
+                if (!Physics.Raycast(lab.TransformPoint(at + way * d + Vector3.up * .4f), -lab.up, .9f, ~0, QueryTriggerInteraction.Ignore)) return d;
+            return 6f;
+        }
+
+        static void RunReals()
+        {
+            double now = ObstacleClock.Now;
+            foreach (var r in reals)
+            {
+                if (!r.placed)
+                {
+                    if (now < r.at - 1.2) continue;
+                    r.placed = true;
+                    Vector3 way = r.jump.Landing - r.jump.FloorAt;
+                    way.y = 0f;
+                    r.go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), lab.TransformPoint(r.jump.FloorAt + r.off + Vector3.up * .05f), Quaternion.LookRotation(lab.TransformDirection(way)));
+                    r.driver = r.go.GetComponentInChildren<ICharacterDriver>();
+                    r.pawn = r.go.GetComponentInChildren<IMiniGamePawn>();
+                    PawnRushFeel(r.go);
+                    r.driver.SetCommand(default);
+                    continue;
+                }
+                if (r.go == null) continue;
+                Vector3 feet = r.Feet;
+                if (!r.flew && now < r.at) { r.start = feet; r.to = r.jump.TargetFor(feet, false); }
+                if (!r.flew && now >= r.at && r.jump.Riding == r.together) r.flew = true;
+                if (r.flew && !r.down)
+                {
+                    r.high = Mathf.Max(r.high, feet.y);
+                    if (r.jump.Riding == 0) { r.down = true; r.downAt = now; r.landed = feet; }
+                }
+                // (the stick at the ring from just before the throw: on the circle itself it would walk off it)
+                Vector3 to = r.to - feet;
+                to.y = 0f;
+                bool push = r.runs && now > r.at - .03 && !r.down;
+                r.driver.SetCommand(push && to.sqrMagnitude > .01f ? new CharacterCommand { Move = lab.TransformDirection(to.normalized), Sprint = true } : default);
+                if (!r.down) continue;
+                if (now < r.downAt + 1.5)
+                {
+                    Vector3 flown = Vector3.ProjectOnPlane(r.jump.Landing - r.jump.FloorAt, Vector3.up).normalized;
+                    float bent = Mathf.Asin(Mathf.Clamp(Vector3.Dot(lab.InverseTransformDirection(r.driver.FollowTarget.up), flown), -1f, 1f)) * Mathf.Rad2Deg;
+                    r.front = Mathf.Max(r.front, bent);
+                    r.back = Mathf.Min(r.back, bent);
+                }
+                if (now < r.downAt + 1.2)
+                {
+                    var hips = r.driver.FollowTarget;
+                    float over = lab.InverseTransformPoint(hips.position).y - r.to.y;
+                    r.fell |= r.pawn.Down;
+                    foreach (var o in reals)
+                        if (o != r && o.driver is MonoBehaviour live && live != null && o.driver.FollowTarget != null && Vector3.ProjectOnPlane(o.driver.FollowTarget.position - hips.position, Vector3.up).magnitude < .9f
+                            && Mathf.Abs(o.driver.FollowTarget.position.y - hips.position.y) < 1f) r.beside = true;
+                    r.low = Mathf.Min(r.low, over);
+                    if (now > r.downAt + .05) r.top = Mathf.Max(r.top, over);
+                    r.tip = Mathf.Max(r.tip, Vector3.Angle(hips.up, Vector3.up));
+                }
+                if (r.speedAfter < 0f && now > r.downAt + .5) r.speedAfter = new Vector2(r.pawn.HipsVelocity.x, r.pawn.HipsVelocity.z).magnitude;
+                if (r.slid < 0f && now > r.downAt + 1.5)
+                {
+                    r.after = feet;
+                    r.slid = new Vector2(feet.x - r.landed.x, feet.z - r.landed.z).magnitude;
+                    Object.Destroy(r.go);
+                }
+            }
+        }
+
+        static void JudgeReals()
+        {
+            Log("");
+            Log("== The real pawn on every super jump (the stick held at the ring from the throw to the landing where it says so)");
+            int bad = 0, stiff = 0, alone = 0, still = 0;
+            foreach (var r in reals)
+            {
+                float off = new Vector2(r.landed.x - r.to.x, r.landed.z - r.to.z).magnitude;
+                Vector3 way = Vector3.ProjectOnPlane(r.jump.Landing - r.jump.FloorAt, Vector3.up).normalized;
+                float skid = Vector3.Dot(r.after - r.landed, way), left = FloorAhead(r.after, way);
+                bool ok = r.flew && r.down && r.slid >= 0f && off < r.free && skid > (r.together == 6 ? .3f : .4f) && r.slid < 1.3f && left > .3f && Mathf.Abs(r.after.y - r.to.y) < .3f;
+                if (!ok) bad++;
+                Log((ok ? "      ok    " : "      BAD   ") + r.name + ": " + (!r.flew ? "never carried" : !r.down ? "never down" : "down " + F(off) + " m from its place at y " + F(r.landed.y) + ", slid " + F(r.slid) + " (" + F(skid) + " on, " + F(left) + " m of floor left)"
+                    + " m in 1.5 s, " + F(r.speedAfter) + " m/s 0.5 s after, then at " + r.after.ToString("0.00") + ", " + F(r.high - r.to.y) + " m over the ring at the most; hips " + F(r.low) + " .. " + F(r.top) + " m over the floor, " + F(r.tip) + " degrees off upright, reels " + F(r.front) + " on and " + F(-r.back) + " back" + (r.beside ? ", somebody beside it" : "") + (r.fell ? ", KNOCKED DOWN" : "")));
+                if (!r.beside) alone++;
+                if (!r.beside && (r.front < 18f || r.back > -8f)) still++;
+                if (r.fell || !(r.low < .21f && r.top > (r.beside ? .2f : .22f) && r.top < .36f && r.tip > 4f && r.tip < 60f)) stiff++;
+            }
+            Check("P30 the real pawn thrown by a super jump comes down on its feet where it is meant to (0.35 m; one of six on a circle 0.7), skids on the way it flew (0.4 m or more, one of six 0.3; 1.3 at the most) and stops with 0.3 m of floor or more before it", bad == 0 && reals.Count >= 36, bad + " of " + reals.Count + " do not");
+            // (The pawn's own physics lands it, loose for a moment. 12-29, the user: "여전히 슈퍼점프 착지 할 때 너무 딱딱해 물리 작용 적용 시킬 수 있게 해"; standing, the hips are .23 m over the floor)
+            Check("P31 its body gives as it lands and comes up again: the hips under .21 m, then over .22 (.2 with somebody beside it) and under .36, it bends between 4 and 60 degrees off upright and is not knocked down", stiff == 0 && alone >= 8,   // (how many slide clear of the others goes 9 or 10 from run to run)
+                stiff + " of " + reals.Count + " do not; " + alone + " landed with nobody beside them");
+            // (12-30, the user: "나는 좀 휘청거리고 그랬으면 좋겠어")
+            Check("P40 it reels on landing: the hips pitch 18 degrees or more the way it flew and 8 or more back within 1.5 s (those with nobody beside them)", still == 0 && alone >= 8,
+                still + " of " + alone + " do not");
+        }
+
+        // ------------------------------------------------------------------ the real pawn under the exit's spout
+
+        // Ten throws of the lid running (one round of the spout's charges), three pawns in each: one that runs for the exit as soon as
+        // its legs let it, one that looks round first, one that jumps for it.
+        static void PlanComers()
+        {
+            var forks = placed.GetComponentInChildren<ForkPipes>();
+            var spout = placed.GetComponentInChildren<SpoutBlast>();
+            spout.Off = false;
+            spout.Struck += (_, driver) =>
+            {
+                var c = comers.Find(q => q.driver == driver);
+                if (c != null && c.struckAt < 0.0) { c.struckAt = ObstacleClock.Now; c.struckFrom = c.Feet; }
+            };
+            long first = forks[4].NextFire(ObstacleClock.Now + 2.0);
+            for (long f = first; f < first + 10; f++)
+                for (int k = 0; k < 3; k++)
+                {
+                    var j = forks[4 + forks.LidStrong(f)];
+                    comers.Add(new Comer { fire = f, kind = k, jump = j, at = j.Phase + f * (double)j.Period, off = Quaternion.Euler(0f, 120f * k, 0f) * new Vector3(0f, 0f, .75f) });
+                }
+        }
+
+        static bool RunComers()
+        {
+            double now = ObstacleClock.Now;
+            bool all = true;
+            foreach (var c in comers)
+            {
+                if (c.done) continue;
+                all = false;
+                if (c.go == null)
+                {
+                    if (now < c.at - 1.2) continue;
+                    c.go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), lab.TransformPoint(c.jump.FloorAt + c.off + Vector3.up * .05f), Quaternion.LookRotation(lab.forward));
+                    c.driver = c.go.GetComponentInChildren<ICharacterDriver>();
+                    c.driver.SetCommand(default);
+                    continue;
+                }
+                Vector3 feet = c.Feet;
+                bool down = now > c.at + 1.0 && !c.jump.Carries(c.driver.FollowTarget);
+                if (down && c.downAt < 0.0) c.downAt = now;
+                c.wide = down ? Mathf.Max(c.wide, Mathf.Abs(feet.x)) : 0f;
+                // how far over the floor it gets in the second it is down
+                if (c.struckAt >= 0.0 && now <= c.struckAt + SpoutBlast.Down)
+                    c.flung = Mathf.Max(c.flung, new Vector2(feet.x - c.struckFrom.x, feet.z - c.struckFrom.z).magnitude);
+                bool goes = down && now > c.downAt + (c.kind == 1 ? .9 : 0.0);
+                Vector3 to = new Vector3(0f, 0f, B.ExitZ + 2f) - feet;
+                to.y = 0f;
+                c.driver.SetCommand(goes ? new CharacterCommand { Move = lab.TransformDirection(to.normalized), Sprint = true, Jump = c.kind == 2 && now > c.downAt + .3 && T.Mod(now, .5) < .03 } : default);
+                bool outNow = down && feet.z > B.ExitZ - .15f && feet.y > B.L4 - .3f && Mathf.Abs(feet.x) < B.FlaskX1, fell = down && feet.y < B.L4 - 1f;
+                if (!outNow && !fell && now < c.at + 14.0) continue;
+                c.outAt = outNow ? now : -1.0;
+                c.fell = fell;
+                c.done = true;
+                Object.Destroy(c.go);
+            }
+            return all;
+        }
+
+        static void JudgeComers()
+        {
+            Log("");
+            Log("== The real pawn at the exit: ten throws running, three in each");
+            int struck = 0, right = 0, fell = 0, stuck = 0;
+            var free = new List<double>();
+            var hit = new List<double>();
+            foreach (var c in comers)
+            {
+                bool full = T.SpoutFull(c.fire + 1);
+                if (c.struckAt >= 0.0) struck++;
+                if (c.struckAt >= 0.0 == full) right++;
+                if (c.fell) fell++;
+                else if (c.outAt < 0.0) stuck++;
+                else (c.struckAt >= 0.0 ? hit : free).Add(c.outAt - c.downAt);
+                Log("      throw " + c.fire + (full ? " (full)  " : " (spent) ") + new[] { "runs", "looks round", "jumps" }[c.kind] + ": " + (c.struckAt >= 0.0 ? "struck " + F(c.struckAt - c.downAt) + " s after it was down at "
+                    + c.struckFrom.ToString("0.0") + ", as far as x " + F(c.wide) : "not struck") + ", " + (c.fell ? "over the edge" : c.outAt < 0.0 ? "never out" : "out after " + F(c.outAt - c.downAt) + " s"));
+            }
+            free.Sort(); hit.Sort();
+            double Middle(List<double> l) => l.Count == 0 ? double.NaN : l[l.Count / 2];
+            Check("P32 seven of ten who come to the exit are struck by its spout, whatever they do", comers.Count == 30 && struck == 21 && right == 30, struck + " of " + comers.Count);
+            float flung = 0f;
+            foreach (var c in comers) flung = Mathf.Max(flung, c.flung);
+            Check("P38 the struck fall where they are: none gets 1.2 m over the floor while it is down", flung < 1.2f, "the farthest " + F(flung) + " m");
+            Check("P33 it costs them a fall and getting up, not the way back: none of the struck over the edge, everybody out", fell == 0 && stuck == 0 && Middle(hit) - Middle(free) < 4.0,
+                  "out after " + F(Middle(hit)) + " s (the middle one), " + F(Middle(free)) + " s with nothing in the way; " + fell + " over the edge, " + stuck + " never out");
+        }
+
+        // ------------------------------------------------------------------ the open flask, with the real pawn
+
+        sealed class Dip
+        {
+            public string how;
+            public Vector3 feet;                                  // where it starts
+            public double at;                                     // when the circle under it throws; 0: it walks off the floor
+            public bool sprint;
+            public GameObject go;
+            public ICharacterDriver driver;
+            public double killedAt = -1.0, fellAt = -1.0;
+            public string killedBy = "";
+            public float far, low = 99f, high = -99f;
+            public Vector3 end;
+            public bool done;
+        }
+
+        static readonly List<Dip> dips = new List<Dip>();
+        static double dipsFrom;
+        static bool comersJudged;
+
+        static void PlanDips()
+        {
+            var forks = placed.GetComponentInChildren<ForkPipes>();
+            var jumps = new List<SteamJump>(placed.GetComponentsInChildren<SteamJump>()).FindAll(j => j.WeakAt != null);
+            dips.Clear();
+            dipsFrom = ObstacleClock.Now;
+            foreach (var blast in placed.GetComponentsInChildren<SpoutBlast>()) blast.Off = true;
+            foreach (var (x, run) in new[] { (0f, false), (-.9f, false), (.6f, true), (0f, true) })
+                dips.Add(new Dip { how = (run ? "runs" : "walks") + " off the floor at x " + F(x), feet = new Vector3(x, B.L4, B.FlaskZ0 + 2.4f), sprint = run });
+            foreach (var j in jumps)
+            {
+                int k = Array.FindIndex(B.Row2, q => (q - j.FloorAt).magnitude < .1f);
+                if (k < 1) continue;                                                    // the left one's fall beside the mouth
+                int n = 0;
+                for (long f = j.NextFire(dipsFrom + 2.0); n < 2; f++)
+                {
+                    if (!j.WeakOn(f)) continue;
+                    dips.Add(new Dip { how = "circle " + (k + 5) + " without the pressure", feet = j.FloorAt + new Vector3(n * .5f - .25f, 0f, .2f), at = j.Phase + f * (double)j.Period });
+                    n++;
+                }
+            }
+            KillVolume.Entered += Caught;
+            FallDistanceRespawn.Fell += Dropped;
+        }
+
+        static void Caught(ICharacterDriver who, KillVolume by)
+        {
+            var d = dips.Find(q => q.driver == who);
+            if (d == null || d.killedAt >= 0.0) return;
+            d.killedAt = ObstacleClock.Now; d.killedBy = by.name;
+        }
+
+        static void Dropped(ICharacterDriver who, FallDistanceRespawn rule)
+        {
+            var d = dips.Find(q => q.driver == who);
+            if (d != null && d.killedAt < 0.0 && d.fellAt < 0.0) d.fellAt = ObstacleClock.Now;
+        }
+
+        static bool RunDips()
+        {
+            double now = ObstacleClock.Now;
+            bool all = true;
+            foreach (var d in dips)
+            {
+                if (d.done) continue;
+                all = false;
+                if (d.go == null)
+                {
+                    if (d.at > 0.0 && now < d.at - 1.2) continue;
+                    d.go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), lab.TransformPoint(d.feet + Vector3.up * .05f), Quaternion.LookRotation(d.at > 0.0 ? lab.forward : -lab.forward));
+                    d.driver = d.go.GetComponentInChildren<ICharacterDriver>();
+                    d.go.AddComponent<FallDistanceRespawn>();                           // as every pawn of a match
+                    d.driver.SetCommand(default);
+                    if (d.at <= 0.0) d.at = -now;                                       // (walks: the moment it was set down)
+                    continue;
+                }
+                Vector3 hips = lab.InverseTransformPoint(d.driver.FollowTarget.position);
+                d.driver.SetCommand(d.at < 0.0 && now > -d.at + .6 && hips.y > B.L4 - 1f ? new CharacterCommand { Move = -lab.forward, Sprint = d.sprint } : default);
+                if (d.killedAt >= 0.0)
+                {
+                    d.far = Mathf.Max(d.far, new Vector2(hips.x - B.FlaskC.x, hips.z - B.FlaskC.z).magnitude);
+                    d.low = Mathf.Min(d.low, hips.y); d.high = Mathf.Max(d.high, hips.y);
+                }
+                d.end = hips;
+                if ((d.killedAt < 0.0 || now < d.killedAt + B.FlaskTime) && d.fellAt < 0.0 && now < Math.Abs(d.at) + 9.0) continue;
+                d.done = true;
+                Object.Destroy(d.go);
+            }
+            return all;
+        }
+
+        static void JudgeDips()
+        {
+            KillVolume.Entered -= Caught;
+            FallDistanceRespawn.Fell -= Dropped;
+            Log("");
+            Log("== The real pawn and the open flask");
+            int gold = 0, kept = 0, ended = 0;
+            foreach (var d in dips)
+            {
+                bool into = d.killedBy == "AL flask gold (1 s)";
+                if (into) gold++;
+                if (d.killedAt >= 0.0) ended++;
+                if (into && d.far < B.FlaskR - .2f && d.low > 1.8f && d.end.y > B.FlaskGold - .8f && d.end.y < B.FlaskGold + 1f) kept++;
+                Log("      " + d.how + ": " + (d.killedAt < 0.0 ? d.fellAt >= 0.0 ? "the 8 m rule at " + d.end.ToString("0.0") : "nothing took it, at " + d.end.ToString("0.0")
+                    : d.killedBy + "; in that second its hips between " + F(d.low) + " and " + F(d.high) + " m, at most " + F(d.far) + " m from the middle, at the end " + d.end.ToString("0.0")));
+            }
+            int splashes = placed.GetComponentInChildren<FlaskSplash>().Count;
+            Check("P34 off the exit's floor or thrown short by the lid's two right circles: into the flask's gold, not stopped by the 8 m rule (one of the eight may miss)", dips.Count == 8 && gold >= 7 && ended == 8, gold + " of " + dips.Count + ", " + splashes + " splashes");
+            Check("P35 it floats in there till its second is over, inside the glass", kept == gold && splashes >= gold, kept + " of " + gold);
+        }
+
+        // ------------------------------------------------------------------ the east athanor's fire wall, with the real pawn
+
+        // 12-29, the user: "점프 다이빙으로 넘어가 지니깐 높게 설정을 해". From both sides, 4.5 and 6.8 m from the chimney's
+        // middle, the real pawn runs at the wall, jumps .7, 1.2 or 1.8 m before it and dives .12 or .32 s after, or not at all:
+        // first over the 1.2 m it was (that these do get over a wall that low), then over the wall as it is built.
+        sealed class Climber
+        {
+            public float r, side, jumpAt, diveAfter, high;
+            public double at = -1.0, jumpedAt = -1.0;
+            public bool dived, over;
+            public GameObject go;
+            public ICharacterDriver driver;
+        }
+
+        static readonly List<Climber> climbers = new List<Climber>();
+        static Transform fireWall;
+        static Vector3 wallSize, wallAt;
+        static int wallPass, wallPair, lowOver;
+        static bool dipsJudged;
+        const float WallWas = 1.2f, WallRunUp = 2.6f;
+
+        // The pawn with Pawn Rush's own jump, gravity and dive, as a match gives it (PawnRushCourseSkills; by reflection, this
+        // assembly does not see the pawn's).
+        static void PawnRushFeel(GameObject go)
+        {
+            foreach (var m in go.GetComponentsInChildren<MonoBehaviour>())
+                if (m.GetType().Name == "RagdollPawn")
+                {
+                    var physics = m.GetType().GetProperty("PawnRushPhysics");
+                    physics.SetValue(m, Activator.CreateInstance(physics.PropertyType));
+                    return;
+                }
+            throw new InvalidOperationException("no pawn to give Pawn Rush's physics to");
+        }
+
+        static void PlanWall(int pass)
+        {
+            wallPass = pass;
+            wallPair = 0;
+            climbers.Clear();
+            if (fireWall == null)
+                foreach (var box in placed.GetComponentsInChildren<BoxCollider>(true))
+                    if (box.name == "AL east athanor fire wall") { fireWall = box.transform; wallSize = fireWall.localScale; wallAt = fireWall.localPosition; }
+            if (fireWall == null) throw new InvalidOperationException("no fire wall");
+            float high = pass == 0 ? WallWas : wallSize.y;
+            fireWall.localScale = new Vector3(wallSize.x, high, wallSize.z);
+            fireWall.localPosition = wallAt + Vector3.down * ((wallSize.y - high) * .5f);
+            Physics.SyncTransforms();
+            foreach (float side in new[] { -1f, 1f })
+                foreach (float jumpAt in new[] { .7f, 1.2f, 1.8f })
+                    foreach (float diveAfter in new[] { -1f, .12f, .32f })
+                        foreach (float r in new[] { 4.5f, 6.8f })
+                            climbers.Add(new Climber { r = r, side = side, jumpAt = jumpAt, diveAfter = diveAfter });
+        }
+
+        // Two at a time (alike but for how far out). True when all have run.
+        static bool RunWall()
+        {
+            double now = ObstacleClock.Now;
+            float a = B.FireWallDeg * Mathf.Deg2Rad;
+            Vector3 on = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a));     // across the wall, the way the angle grows
+            bool done = true;
+            for (int i = wallPair * 2; i < wallPair * 2 + 2; i++)
+            {
+                var c = climbers[i];
+                Vector3 wall = B.Polar(B.EastT, c.r, B.FireWallDeg, B.L3), way = on * -c.side;
+                if (c.at < 0.0)
+                {
+                    c.at = now;
+                    c.go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), lab.TransformPoint(wall - way * WallRunUp + Vector3.up * .05f), Quaternion.LookRotation(lab.TransformDirection(way)));
+                    c.driver = c.go.GetComponentInChildren<ICharacterDriver>();
+                    PawnRushFeel(c.go);
+                    c.driver.SetCommand(default);
+                    done = false;
+                    continue;
+                }
+                if (c.go == null) continue;
+                done = false;
+                if (now < c.at + .4) continue;                                  // (it settles first)
+                Vector3 hips = lab.InverseTransformPoint(c.driver.FollowTarget.position);
+                float before = Vector3.Dot(wall - hips, way);                   // + : the wall still ahead
+                var command = new CharacterCommand { Move = lab.TransformDirection(way), Sprint = true };
+                if (c.jumpedAt < 0.0 && before < c.jumpAt) { command.Jump = true; c.jumpedAt = now; }
+                if (!c.dived && c.jumpedAt >= 0.0 && c.diveAfter >= 0f && now >= c.jumpedAt + c.diveAfter) { command.Shove = true; c.dived = true; }
+                c.driver.SetCommand(command);
+                if (Mathf.Abs(before) < .4f) c.high = Mathf.Max(c.high, hips.y - B.L3);
+                if (before < -.45f && hips.y > B.L3 + .1f && Vector2.Distance(new Vector2(hips.x, hips.z), B.EastT) < B.TowerR + .2f) c.over = true;
+                if (now < c.at + 3.0) continue;
+                Object.Destroy(c.go);
+            }
+            if (done) wallPair++;
+            return wallPair * 2 >= climbers.Count;
+        }
+
+        static void JudgeWall()
+        {
+            int over = 0;
+            float high = 0f;
+            var how = new List<string>();
+            foreach (var c in climbers)
+            {
+                high = Mathf.Max(high, c.high);
+                if (!c.over) continue;
+                over++;
+                how.Add((c.side < 0f ? "with the way, " : "against it, ") + F(c.r) + " m out, jump " + F(c.jumpAt) + " m before" + (c.diveAfter < 0f ? ", no dive" : ", dive " + F(c.diveAfter) + " s after"));
+            }
+            Log("");
+            Log("== The real pawn at the fire wall, " + F(fireWall.localScale.y) + " m high");
+            Log("      " + over + " of " + climbers.Count + " get over; hips at most " + F(high) + " m over the floor at the wall" + (over > 0 ? ": " + string.Join("; ", how) : ""));
+            if (wallPass == 0) lowOver = over;
+            else Check("P36 the real pawn does not get over the east athanor's fire wall by running, jumping and diving at it (some do over the " + F(WallWas) + " m it was)", over == 0 && lowOver > 0 && climbers.Count == 36, over + " of " + climbers.Count + " get over; over the low one " + lowOver);
+        }
 
         static bool Distinct(StandIn s, Func<double, long> which)
         {

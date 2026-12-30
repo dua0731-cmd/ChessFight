@@ -167,7 +167,7 @@ namespace ChessFight.PawnRush
             foreach (float side in new[] { -1f, 1f })
             {
                 Wall(bodies, "Court wall", side, Half, Half + 1f, -1f, Depth);
-                Wall(bodies, "Court entry", side, 6f, Half, -1f, 0f, true);   // (as SectionCourtDock's EntryWall)
+                Wall(bodies, "Court entry", side, 6f, Half, -1f, 0f, true);   // (as MiniGameSectionBuilder's EntryWall: the camera looks past it)
                 Wall(bodies, "Court exit", side, 6f, Half, Depth, Depth + 1f);
                 Wall(bodies, "Court front", side, 14f, Half, 24f, 30f);
             }

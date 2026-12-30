@@ -38,6 +38,8 @@ namespace ChessFight.Gameplay
 
         static void Attach()
         {
+            // R1226 (42): the team's builds only, as F4's free camera.
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return;
             foreach (var d in FindObjectsByType<RoyalLibraryDressing>(FindObjectsSortMode.None))
                 if (d.GetComponent<RoyalLibraryFlyCam>() == null)
                     d.gameObject.AddComponent<RoyalLibraryFlyCam>();

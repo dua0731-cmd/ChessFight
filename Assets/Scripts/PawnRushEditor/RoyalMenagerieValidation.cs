@@ -549,6 +549,11 @@ namespace ChessFight.PawnRush.Editor
 
             // Faces: the net held; the elephant's flank, the tiers' walls, the bank, the steps' risers and the observatory not.
             Face("E5 the saddle net is held", V(30.6f, 2f, 58.6f), Vector3.right, true);
+            // 12-28: 0.35 m past the outer ropes too, and its ends are not (a climber went round them, into the elephant)
+            Face("E5 the net is held beside the south rope", V(30.6f, 2f, 57.1f), Vector3.right, true);
+            Face("E5 the net is held beside the north rope", V(30.6f, 2f, 60f), Vector3.right, true);
+            Face("E5 the net's south end", V(31.7f, 2f, 56.4f), Vector3.forward, false);
+            Face("E5 the net's north end", V(31.7f, 2f, 60.8f), Vector3.back, false);
             Face("E5 the wall elephant's flank beside the net is not", V(30.6f, 2f, 56.3f), Vector3.right, false);
             TopOut("E5 the net tops out on the saddle (4.4)", V(31.1f, T.L1 - .5f, 58.6f), Vector3.right, T.L1, .1f);
             Face("E5 the east tier's wall is not held", T.P(100f, 33f, 2f), T.Ahead(100f), false);
@@ -1213,6 +1218,7 @@ namespace ChessFight.PawnRush.Editor
                 eleRestSet = false;
                 HuntingElephant.CheckRestBeats = 0;
                 RealPawnGone();
+                RopeClear();
                 CrocRealGone();
                 caughtOne = dodger = null;
                 dropsSeen = 0;
@@ -1257,6 +1263,7 @@ namespace ChessFight.PawnRush.Editor
                     CrocodileMotion.Measure = true;           // and measured frame to frame (12-22, the user's video review)
                     ElephantMotion.PoseUnseen = true;         // the elephants and the giraffes too
                     GiraffeMotion.PoseUnseen = true;
+                    RoyalMenagerieDressing.WallRopes.RunUnseen = true;
                     placed = Object.Instantiate(prefab);
                     placedAt = Time.timeAsDouble;
                     placedClock = ObstacleClock.Now;
@@ -1266,11 +1273,12 @@ namespace ChessFight.PawnRush.Editor
                     // On tiger 1's line in the lane (its sprint down crosses it, its run back up too), and between lines 1 and 2.
                     onLine = Place("on tiger 1's line in the lane", at, T.P(T.LineB[0], 31f));
                     betweenLines = Place("between tiger lines 1 and 2, by the bank", at, T.P((T.LineB[0] + T.LineB[1]) * .5f, 33.3f));
-                    // 12-22 the elephants (four that follow and wind): one standing 7 m west of the south-west elephant
+                    // 12-22 the elephants (four that follow and wind): one standing 7 m south-west of the south-west elephant
                     // (followed, caught, carried, set down and staggered; caught again once it is spared no more), one 7.6 m
                     // north-east of the north-east elephant that sprints out of its red ring once (a miss); a corner out of
                     // every elephant's sight, and just out of the east gate.
-                    caughtOne = Walk("west of the south-west elephant", at, T.ElephantSpot(1) + V(-7f, 0f, 0f));
+                    // (12-28: V(-7, 0, 0) before; 11 m from the north-west one's home, which saw it from a stroll when SightR went to 10)
+                    caughtOne = Walk("south-west of the south-west elephant", at, T.ElephantSpot(1) + V(-6.5f, 0f, -3f));
                     dodger = Walk("north-east of the north-east elephant", at, T.ElephantSpot(2) + V(6f, 0f, 4.65f));
                     inHole = Place("in the board's south-west corner, out of every elephant's sight", at, V(T.BoardX0 + 1.3f, 0f, T.BoardZ0 + 1.3f));
                     dodger.dodgeFrom = Array.Find(placed.GetComponentsInChildren<HuntingElephant>(), x => x.Index == 2);
@@ -1673,6 +1681,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var smr in placed.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     if (smr.bones == null || smr.bones.Length == 0 || smr.name.Contains("LOD1")) continue;
+                    if (smr.bones[0] != null && smr.bones[0].name.StartsWith("rope ", StringComparison.Ordinal)) continue;   // the climbing ropes: no animal (P41)
                     var bones = Array.FindAll(smr.bones, b => b != null);
                     var one = new Still { name = smr.transform.parent != null ? smr.transform.parent.name + "/" + smr.name : smr.name, bones = bones, rot = new Quaternion[bones.Length], pos = new Vector3[bones.Length], since = now };
                     for (int i = 0; i < bones.Length; i++) { one.rot[i] = bones[i].localRotation; one.pos[i] = bones[i].position; }
@@ -1766,6 +1775,7 @@ namespace ChessFight.PawnRush.Editor
             CrabShots();
             TigerShots();
             CrocCalmSample();
+            RopeSample();                                // RoyalMenagerieRopeCheck.cs
             StillSample();
             OrangSample();
             RooSample();                                 // RoyalMenagerieKangarooCheck.cs
@@ -1778,6 +1788,7 @@ namespace ChessFight.PawnRush.Editor
             Log("");
             Log("== After " + F(Time.timeAsDouble - placedAt) + " s in Play (clock " + F(now) + " s, " + steps + " frames)");
             StillJudge();
+            RopeJudge();
             var movers = placed.GetComponentsInChildren<RampartMover>();
             int loose = 0;
             foreach (var m in movers) if (!m.GetComponent<Rigidbody>().isKinematic) loose++;
@@ -2759,6 +2770,8 @@ namespace ChessFight.PawnRush.Editor
             ElephantMotion.PoseUnseen = false;
             HuntingElephant.CheckRestBeats = 0;
             RealPawnGone();
+            RopeClear();
+            RoyalMenagerieDressing.WallRopes.RunUnseen = false;
             CrocRealGone();
             GiraffeMotion.PoseUnseen = false;
             GiraffeClear();

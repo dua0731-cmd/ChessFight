@@ -18,4 +18,14 @@ namespace ChessFight.Gameplay
         bool CarrySprint(float dt);
         bool CarryShove { get; }
     }
+
+    // A machine that lets a character go at a floor asks for a soft landing right after Drop (the alchemy lab's steam jumps,
+    // 12-29): for `seconds` the body is only `stiffness` (0..1) as stiff, so its knees give and it bends into what speed it
+    // has, and the floor does not knock it down. Looked up as IMachineCarry is.
+    public interface ISoftLanding
+    {
+        void LandSoft(float seconds, float stiffness);
+        // It reels on its feet for `seconds`: pitching to and fro along `way` (world), up to about `degrees`, dying down.
+        void Reel(Vector3 way, float seconds, float degrees);
+    }
 }

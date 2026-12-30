@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Rendering;
+using R = ChessFight.Network.RoyalWardrobeRules;
 
 namespace ChessFight.PawnRush
 {
@@ -14,7 +15,7 @@ namespace ChessFight.PawnRush
     //
     // The models are generated pieces (the map pipeline: concept picture, 3D by AI, made light), joined by rule into the walls'
     // wardrobes, the ceiling, the closets, the chests and the machines on the grey box's own numbers: ArtSource/PawnRush/
-    // RoyalWardrobe/join (unity.py wrote everything under Resources/RoyalWardrobe and Art/RoyalWardrobe). Where each stands is its
+    // RoyalWardrobe/join (unity.py wrote everything under Resources/RoyalWardrobe and Art/RoyalWardrobe but the book "meets", meets.py). Where each stands is its
     // table too, Resources/RoyalWardrobe/dressing.txt, read off the same grey box:
     //     model <name> <x> <y> <z> <yaw> <flip 0/1> <shadow 0/1> <path>    a model on a built object (its path under Content, "#n"
     //                                                                      behind it: the n-th of that path; "-": Content), in
@@ -41,7 +42,7 @@ namespace ChessFight.PawnRush
     public sealed class RoyalWardrobeDressing : MonoBehaviour
     {
         const string Folder = "RoyalWardrobe/", MaterialFolder = Folder + "Materials/RW_";
-        static readonly string[] Books = { "hall", "clothes", "course" };
+        static readonly string[] Books = { "hall", "clothes", "course", "meets" };
         // The model of a signal lamp's glass shade: it hangs on the cue ball it stands round.
         const string ShadeModel = "signal_shade";
         // The model of a scent bottle's squeeze bulb: beside the grey bulb it follows, not on it, so that it is squeezed about its own middle.
@@ -143,6 +144,9 @@ namespace ChessFight.PawnRush
             foreach (var bottle in GetComponentsInChildren<WardrobeSpray>(true))
                 if (water != null) RoyalWardrobeDrops.Hang(bottle, water);
                 else lacking.Add("drops");
+            foreach (var tray in GetComponentsInChildren<WardrobeScent>(true))
+                for (int i = 0; i < R.BottleCount && water != null; i++)
+                    if (RoyalWardrobeDrops.Hang(tray, i, water) == null) lacking.Add("tray drops");
             Missing = string.Join(", ", lacking);
             Debug.Log("[왕실 옷방 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
                       + ")" + (Missing.Length > 0 ? " · 없는 것: " + Missing : ""));

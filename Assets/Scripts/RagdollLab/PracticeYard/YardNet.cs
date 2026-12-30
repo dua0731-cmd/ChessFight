@@ -80,6 +80,8 @@ namespace ChessFight.RagdollLab
             public byte Jumps, Shoves, Skills, Abilities, Homes;
             public AskBudget EmoteAsks;   // R1183
             public int Jump, Shove, Skill, Ability, Home;
+            public byte Wheels;   // R1227: the wheel's count taken, and the notches waiting
+            public float Wheel;
             // R1043: the newest skill moment this player has all of up to (its input's eventAck).
             public ushort EventAck;
             public bool AckSet;
@@ -168,6 +170,7 @@ namespace ChessFight.RagdollLab
         uint lastPlayers, lastBots, lastEagles, inputSequence;
         float nextInput;
         byte myJumps, myShoves, mySkills, myAbilities, myHomes;
+        WheelCount myWheel;
 
         // R1043: the pieces' skills, as a match sends them (SteamPawnRushLink): the simulating PC's moments and what it
         // sends; every other PC's moments heard, waiting for their time, and the states applied.
@@ -434,6 +437,7 @@ namespace ChessFight.RagdollLab
             pawn.Team = spawner.Team >= 0 ? spawner.Team : Teams.White;
             pawn.IsSelf = false;
             MatchNameplate.Attach(pawn);
+            SpeakingPiece.Attach(pawn, id);
             driver.Teleport(at, facing);
             if (!Authority) pawn.SetNetworkPuppet(true);
             var r = new Runner { Id = id, Pawn = pawn, Driver = driver, Seat = course.AddSeat(id, pawn, at, facing) };
@@ -544,12 +548,13 @@ namespace ChessFight.RagdollLab
                 r.Sequence = 0;
                 r.Synced = r.AckSet = false;
                 r.Jump = r.Shove = r.Skill = r.Ability = r.Home = 0;
+                r.Wheel = 0f;
             }
             lastPlayers = lastBots = lastEagles = 0;
             playback = 0d;
             delay.Reset();
             nextSnapshot = nextInput = 0f;
-            if (Online) Debug.Log(mine ? "[PracticeYard] 이 PC가 연습장의 물리 계산을 맡습니다." : "[PracticeYard] 다른 PC가 연습장의 물리 계산을 맡습니다: " + (Carrier != null ? Carrier.Name(owner) : ""));
+            if (Online) Debug.Log(mine ? "[PracticeYard] 이 PC가 연습장의 물리 계산을 맡습니다." : "[PracticeYard] 다른 PC가 연습장의 물리 계산을 맡습니다: " + (Carrier != null ? PlayerLog.Who(owner, Carrier.Name(owner)) : ""));
         }
 
         void ApplyNewest(List<RagdollSnapshot> stream)
@@ -629,6 +634,7 @@ namespace ChessFight.RagdollLab
                 {
                     // On an eagle: the keys are the eagle's (a press that got it on is not the pawn's skill too).
                     r.Shove = r.Skill = r.Ability = 0;
+                    r.Wheel = 0f;
                     r.Pawn.SetInput(default);
                     continue;
                 }
@@ -643,8 +649,9 @@ namespace ChessFight.RagdollLab
                     move = Vector3.ClampMagnitude(move, 1f),
                     aim = Quaternion.Euler(i.camPitch, i.camYaw, 0f) * Vector3.forward,
                     jump = Take(ref r.Jump), shove = Take(ref r.Shove), shoveHeld = i.shoveHeld, grab = i.grab, sprint = i.sprint,
-                    ability = Take(ref r.Ability), skill = Take(ref r.Skill),
+                    ability = Take(ref r.Ability), skill = Take(ref r.Skill), reel = r.Wheel,
                 });
+                r.Wheel = 0f;
             }
         }
 
@@ -996,12 +1003,14 @@ namespace ChessFight.RagdollLab
             {
                 r.Synced = true;
                 r.Jumps = fresh.jumps; r.Shoves = fresh.shoves; r.Skills = fresh.skills; r.Abilities = fresh.abilities; r.Homes = fresh.homes;
+                r.Wheels = fresh.wheel;
             }
             r.Jump = Mathf.Min(4, r.Jump + PressCount.Take(fresh.jumps, ref r.Jumps));
             r.Shove = Mathf.Min(4, r.Shove + PressCount.Take(fresh.shoves, ref r.Shoves));
             r.Skill = Mathf.Min(4, r.Skill + PressCount.Take(fresh.skills, ref r.Skills));
             r.Ability = Mathf.Min(4, r.Ability + PressCount.Take(fresh.abilities, ref r.Abilities));
             r.Home = Mathf.Min(2, r.Home + PressCount.Take(fresh.homes, ref r.Homes));
+            r.Wheel = Mathf.Clamp(r.Wheel + WheelCount.Take(fresh.wheel, ref r.Wheels), -32f, 32f);
             SkillWire.TakeAck(fresh.eventAck, ref r.EventAck, ref r.AckSet);
             r.Input = fresh;
             r.ViewLag = YardPicture.Lag(YardTime(), picture);
@@ -1021,13 +1030,14 @@ namespace ChessFight.RagdollLab
             if (s.UsePressed) mySkills = PressCount.Add(mySkills);
             if (s.Ability) myAbilities = PressCount.Add(myAbilities);
             if (s.Home) myHomes = PressCount.Add(myHomes);
+            if (s.Pawn != null && s.Pawn.WheelOnSkill) myWheel.Add(s.Reel);
             if (now < nextInput) return;
             nextInput = Mathf.Max(nextInput + InputInterval, now - InputInterval);
             var i = new YardInput
             {
                 move = s.Move, camYaw = s.CamYaw, camPitch = Mathf.Asin(Mathf.Clamp(-s.Aim.y, -1f, 1f)) * Mathf.Rad2Deg,
                 grab = s.Cry, sprint = s.Sprint, shoveHeld = s.Talons, use = s.Use, chess = s.Safe, ride = s.RideRequest,
-                jumps = myJumps, shoves = myShoves, skills = mySkills, abilities = myAbilities, homes = myHomes,
+                jumps = myJumps, shoves = myShoves, skills = mySkills, abilities = myAbilities, homes = myHomes, wheel = myWheel.Count,
                 eventAck = inbox.Started ? inbox.Acked : (ushort)0,   // R1043
                 piece = s.Piece, black = s.Black, snow = s.Snow, aimPoint = s.AimPoint,   // R1159
             };

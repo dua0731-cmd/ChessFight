@@ -175,9 +175,9 @@ namespace ChessFight.PawnRush.Editor
             readonly StringBuilder notes = new StringBuilder(), times = new StringBuilder();
             readonly Dictionary<int, RenderTexture> targets = new Dictionary<int, RenderTexture>();
             Camera cam;
-            int width, height, pictures, failures, runMsaa, timed;
+            int width, height, pictures, failures, runMsaa, timed, timeFrames;
             string folder, tag;
-            RenderTexture tiny;
+            RenderTexture tiny, shown;
             Texture2D tinyRead;
 
             IEnumerator Start()
@@ -217,14 +217,12 @@ namespace ChessFight.PawnRush.Editor
                 var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 int msaa = SessionState.GetInt(MsaaKey, 0), msaa0 = pipe != null ? pipe.msaaSampleCount : 1;
                 if (pipe != null && msaa > 0) pipe.msaaSampleCount = msaa;
+                timeFrames = SessionState.GetInt(TimeKey, 0);
                 // A camera that draws into a texture takes its MSAA from the texture.
-                var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = pipe != null ? pipe.msaaSampleCount : 1 };
-                target.Create();
-                runMsaa = target.antiAliasing;
-                targets[runMsaa] = target;
+                runMsaa = pipe != null ? Mathf.Max(1, pipe.msaaSampleCount) : 1;
+                Target(runMsaa);
                 float shadows0 = pipe != null ? pipe.shadowDistance : 0f;
                 int cascades0 = pipe != null ? pipe.shadowCascadeCount : 1;
-                int timeFrames = SessionState.GetInt(TimeKey, 0);
                 if (timeFrames > 0)
                 {
                     tiny = new RenderTexture(4, 4, 0, RenderTextureFormat.ARGB32);
@@ -299,7 +297,12 @@ namespace ChessFight.PawnRush.Editor
                             // msaa=1, shd=40, casc=2: the pipeline's MSAA and shadows for this look (the game before the
                             // upgrade had MSAA off and 40 m of shadows in 2 cascades; the switch does not touch them).
                             int samples = settings.TryGetValue("msaa", out var ms) && int.TryParse(ms, out var m) ? Mathf.Max(1, m) : runMsaa;
-                            if (pipe != null)
+                            if (Graded(settings))
+                            {
+                                pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                                samples = pipe != null ? pipe.msaaSampleCount : 1;
+                            }
+                            else if (pipe != null)
                             {
                                 pipe.msaaSampleCount = samples;
                                 pipe.shadowDistance = settings.TryGetValue("shd", out var sd) && float.TryParse(sd, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : shadows0;
@@ -342,6 +345,8 @@ namespace ChessFight.PawnRush.Editor
                 }
                 // Everything a look changed back as the run found it (the renderer asset above all).
                 Look(new Dictionary<string, string>());
+                Ungraded();
+                pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 if (pipe != null)
                 {
                     pipe.msaaSampleCount = msaa0;
@@ -364,6 +369,7 @@ namespace ChessFight.PawnRush.Editor
                 Time.timeScale = 1f;
                 foreach (var rt in targets.Values) if (rt != null) rt.Release();
                 if (tiny != null) tiny.Release();
+                if (shown != null) shown.Release();
                 if (idTarget != null) idTarget.Release();
                 foreach (var id in idMaterialOf.Values) if (id != null) Destroy(id);
                 SessionState.SetInt(CodeKey, failures == 0 && pictures + timed + censused > 0 ? 0 : 1);
@@ -513,6 +519,48 @@ namespace ChessFight.PawnRush.Editor
             }
 
             static readonly Dictionary<string, float> baseline = new Dictionary<string, float>();
+
+            // grade=0: one of the settings window's grades (GameSettings.Presets) as a player picks it, with its own MSAA and
+            // shadows; set.shadow=1: one of its parts set by hand after that (GameSettings.Parts); level=0, filter=0: the
+            // project's quality level and upscaling filter under it. This PC's own choice is noted first and put back at the end.
+            static float[] own;
+            static readonly string[] gradeKeys = GameSettings.Parts.Select(p => p.Id).Concat(new[] { "preset", "renderscale" }).ToArray();
+
+            static bool Graded(Dictionary<string, string> s)
+            {
+                if (!s.TryGetValue("grade", out var text) || !int.TryParse(text, out var grade)) return false;
+                if (own == null) own = gradeKeys.Select(k => PlayerPrefs.HasKey("cf.s2." + k) ? PlayerPrefs.GetFloat("cf.s2." + k) : float.NaN).ToArray();
+                GameSettings.SetPreset(grade);
+                foreach (var pair in s)
+                    if (pair.Key.StartsWith("set.") && float.TryParse(pair.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                    {
+                        if (pair.Key == "set.renderscale") GameSettings.SetRenderScale(value);
+                        else GameSettings.SetGraphic(pair.Key.Substring(4), Mathf.RoundToInt(value));
+                    }
+                if (s.TryGetValue("level", out text) && int.TryParse(text, out var level))
+                {
+                    float lod = QualitySettings.lodBias;
+                    int mips = QualitySettings.globalTextureMipmapLimit;
+                    QualitySettings.SetQualityLevel(level, true);
+                    QualitySettings.lodBias = lod;
+                    QualitySettings.globalTextureMipmapLimit = mips;
+                    PipelineSettings.SetShadows(Mathf.Min(GameSettings.Shadows.Step, 4));
+                    PipelineSettings.SetMsaa(1);
+                    PipelineSettings.SetRenderScale(GameSettings.RenderScale);
+                }
+                GameLook.Smoothing = s.TryGetValue("smaa", out text) && int.TryParse(text, out var smooth) ? (AntialiasingQuality)smooth : AntialiasingQuality.High;
+                if (s.TryGetValue("filter", out text) && int.TryParse(text, out var filter) && PipelineSettings.Writable() is UniversalRenderPipelineAsset asset)
+                    asset.upscalingFilter = (UpscalingFilterSelection)filter;
+                return true;
+            }
+
+            static void Ungraded()
+            {
+                if (own == null) return;
+                GameSettings.ResetGraphics();
+                for (int i = 0; i < own.Length; i++) if (!float.IsNaN(own[i])) GameSettings.SetFloat(gradeKeys[i], own[i]);
+                own = null;
+            }
 
             // Sets one look: the grade (GameGrade), the sun, the sky and its light, the surface sets' strength. Keys not
             // given go back to how the run found them.
@@ -1200,12 +1248,17 @@ namespace ChessFight.PawnRush.Editor
                 File.WriteAllText(Path.Combine(folder, $"floors_all_{tag}.txt"), sb.ToString());
             }
 
-            // The texture a look draws into: one per MSAA sample count.
+            // The texture a look draws into: one per MSAA sample count. A float one for pictures (ToolPicture); to be timed the camera draws into
+            // 32 bits a pixel, as much as the game's own buffer has.
             RenderTexture Target(int samples)
             {
                 if (targets.TryGetValue(samples, out var rt) && rt != null) return rt;
-                rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = samples };
-                rt.Create();
+                if (timeFrames > 0)
+                {
+                    rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = samples };
+                    rt.Create();
+                }
+                else rt = ToolPicture.Drawn(width, height, samples);
                 targets[samples] = rt;
                 return rt;
             }
@@ -1382,11 +1435,8 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Draw(target);
                     var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
-                    var active = RenderTexture.active;
-                    RenderTexture.active = target;
-                    picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
-                    picture.Apply();
-                    RenderTexture.active = active;
+                    if (shown == null) shown = ToolPicture.Shown(width, height);
+                    ToolPicture.Read(target, shown, picture);
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
                     Destroy(picture);
                     pictures++;

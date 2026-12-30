@@ -722,6 +722,8 @@ namespace ChessFight.RagdollLab
             fx.ViewerOverride = () => me != null ? me.pawn : null;
             fx.OnlineOverride = true;   // no hit stop: the lobby's time goes on
             fx.NoGui = fx.NoWords = true;
+            fx.RealSet = true;   // R1227: as a match's (PawnRushCourseSkills)
+            fx.NoAim = true;     // but no aim marks: nobody aims here
             Sounds(false);
             var marks = kit.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = fx.ViewerOverride;

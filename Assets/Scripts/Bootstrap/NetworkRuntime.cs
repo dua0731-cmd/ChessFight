@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using Steamworks;
@@ -61,6 +62,12 @@ namespace ChessFight.Game
         // The voice chat's sound and its match HUD (talkers top left, the P sheet).
         VoicePlayback speakers;
         VoiceHud voiceHud;
+        // R1193: what is said, over the pieces: my own words are read on this PC.
+        SpeechBubbles bubbles;
+        SpeechToText speech;
+        bool speechTried, speechTold;
+        string speechLang;
+        ushort toldNumber;
         readonly List<(ulong id, VoiceChannel channel)> talkers = new List<(ulong id, VoiceChannel channel)>();
         readonly SheetData sheet = new SheetData();
 
@@ -87,7 +94,8 @@ namespace ChessFight.Game
         // start with fewer. The three never meet, neither in a search nor in a party.
         // Raise the version for every build handed to testers, so stale copies
         // are told to update instead of desyncing.
-        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : TeamBuild ? "-test" : "");
+        // R1226: nor do the two branches' editors and development builds: their course maps are not numbered alike.
+        public static string BuildTag => Application.version + (Debug.isDebugBuild ? (SteamEdition.On ? "-steamdev" : "-dev") : TeamBuild ? "-test" : "");
         public static bool TeamBuild => TestSwitch.TeamBuild(Debug.isDebugBuild);
         // R540 (user 11-10: "지금 빌드 파일에서는 AI봇 추가나 1대1일 경우에 게임을 시작하지 못해서 테스트가 불가능해. 나중에 제거하면
         // 되니까 우선 1대1이상인 경우에도 게임이 가능하도록"): TEMPORARY. The team tests with plain (release) builds, where a
@@ -136,7 +144,8 @@ namespace ChessFight.Game
             // R538: the started match this player may come back to, kept between runs (a crash, a closed game).
             Session.LoadRejoin = () => PlayerPrefs.GetString(RejoinKey, "");
             Session.SaveRejoin = text => { PlayerPrefs.SetString(RejoinKey, text); PlayerPrefs.Save(); };
-            Session.LeavePenaltyOn = !Application.isEditor;
+            // R1224 (the user 12-28): the team's test builds count no desertions; a build with TestSwitch.InEveryBuild off does.
+            Session.LeavePenaltyOn = !Application.isEditor && !TestSwitch.InEveryBuild;
             // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
             GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
             // R1157: and which match it is. (Sword Fight's one size is written nowhere.)
@@ -154,7 +163,8 @@ namespace ChessFight.Game
             // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
             Session.TakesInviteFrom = from => GameSettings.InvitesFrom == 0 || (GameSettings.InvitesFrom == 1 && Session.IsFriend(from));
             PlayerProfile.Changed += OnNameChanged;
-            Session.Initialize();
+            // R1226: a copy on its way out, started again by Steam (SteamRelaunch), does not go online for its last frames.
+            if (!SteamRelaunch.Leaving) Session.Initialize();
             if (Session.Online) Motion = new SteamMotion(Session);
             // R747: Steam's language for this game (the one the player set in its Properties), followed until the player
             // picks one in the settings window - only a language the string table marks ready (GameLanguage).
@@ -210,6 +220,8 @@ namespace ChessFight.Game
                 var voiceHost = new GameObject("Voice");
                 voiceHost.transform.SetParent(transform, false);
                 speakers = voiceHost.AddComponent<VoicePlayback>();
+                speakers.PieceOf = id => id == Session.Self ? GameSettings.EchoKind : SpeakingPieces.Of(id)?.Kind ?? PieceKind.Pawn;
+                bubbles = voiceHost.AddComponent<SpeechBubbles>();
                 var hudHost = new GameObject("Voice HUD");
                 hudHost.transform.SetParent(transform, false);
                 voiceHud = hudHost.AddComponent<VoiceHud>();
@@ -224,8 +236,8 @@ namespace ChessFight.Game
             Attach(SceneManager.GetActiveScene());
         }
 
-        string LeavesKey => "ChessFight.Leaves." + (Session != null ? Session.Self : 0);
-        string RejoinKey => "ChessFight.Rejoin." + (Session != null ? Session.Self : 0);
+        string LeavesKey => SteamEdition.SavedKey("ChessFight.Leaves.") + (Session != null ? Session.Self : 0);
+        string RejoinKey => SteamEdition.SavedKey("ChessFight.Rejoin.") + (Session != null ? Session.Self : 0);
 
         // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
         // under way; the menu's warning says first what this one would cost.
@@ -350,7 +362,8 @@ namespace ChessFight.Game
             // A leaderboard that fails must not take the session down with it.
             try
             {
-                if (leaderboards == null && Session.Online) leaderboards = new SteamLeaderboards(Session);
+                if (leaderboards == null && Session.Online && SteamEdition.KeepsCount(SteamUtils.GetAppID().m_AppId, SteamSession.DevAppId))
+                    leaderboards = new SteamLeaderboards(Session);
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
@@ -429,8 +442,21 @@ namespace ChessFight.Game
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
-            Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
+            if (GameSettings.MicUsual < 0f) Voice.Mic.Recall(GameSettings.MicUsual);
+            Voice.Sink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Real(id, bytes, Voice.SampleRate); if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
             Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
+            Voice.PieceSink = (id, talk, count) => { if (id != Session.Self) tally.Piece(id, count); if (speakers != null) speakers.PushPiece(id, talk, count); };
+            Voice.PieceMissed = (id, count) => { tally.Lost(count); if (speakers != null) speakers.PieceMissing(id, count); };
+            Voice.Mine = (pcm, bytes, gain, talking) =>
+            {
+                if (GameSettings.Bubbles) speech?.Hear(pcm, bytes, Voice.SampleRate, gain, talking, Time.realtimeSinceStartupAsDouble);
+            };
+            // Covered once more here: another player's game is not to be trusted with it.
+            Voice.Said = (id, number, last, shout, text) =>
+            {
+                if (last) tally.Bubble(id);
+                if (bubbles != null) bubbles.Say(id, number, last, shout, SpeechFilter.Cover(text));
+            };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -438,6 +464,7 @@ namespace ChessFight.Game
         // Settings and keys into the voice, the voice into the board the HUDs read.
         void UpdateVoice()
         {
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
             if (Voice != null)
             {
                 Voice.Enabled = GameSettings.VoiceOn;
@@ -452,13 +479,27 @@ namespace ChessFight.Game
                 if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
                 Voice.Threshold = GameSettings.VoiceThreshold;
                 Voice.GainPercent = Mathf.RoundToInt(GameSettings.MicGain * 100f);
+                Voice.AutoLevel = GameSettings.MicAuto;
                 // The sheet's pick lasts for one match; the next one starts from the rule again.
                 if (Session.Match != voiceMatch) { voiceMatch = Session.Match; VoiceBoard.Picked = null; }
                 Voice.Picked = VoiceBoard.Picked;
                 Voice.Testing = SettingsWindow.VoicePageOpen;
                 Voice.Echo = SettingsWindow.VoiceEcho;
+                Voice.AllOn = GameSettings.VoiceAll;
+                Voice.Stage = SpeakingPieces.Any;
+                Voice.MatesAsPieces = GameSettings.MatesAsPieces;
+                Voice.EchoPiece = GameSettings.EchoPiece;
+                if (speakers != null) { speakers.PieceVoice = GameSettings.PieceVoice; speakers.Reach = GameSettings.PieceReach; }
                 Voice.Tick();
                 Voice.Talkers(talkers);
+                Words();
+                long drawn = bubbles != null ? bubbles.Spent() : 0;
+                if (!Covered) tally.Frame(System.Diagnostics.Stopwatch.GetTimestamp() - from + drawn);
+                if (tally.Ended(SpeakingPieces.Any, out string told))
+                {
+                    Debug.Log(told + (Voice.Mic.Known ? $", 내 마이크 평소 {Voice.Mic.Usual:0} dB(맞춤 {(Voice.AutoLevel ? 20 * Mathf.Log10(Voice.Mic.Gain) : 0f):+0;-0;0} dB)" : ""));
+                    KeepMic();
+                }
             }
             else talkers.Clear();
             VoiceBoard.Running = Voice != null && GameSettings.VoiceOn;
@@ -466,12 +507,123 @@ namespace ChessFight.Game
             VoiceBoard.Target = Voice?.Target;
             VoiceBoard.PartyUsable = Voice != null && Voice.PartyUsable;
             VoiceBoard.TeamUsable = Voice != null && Voice.TeamUsable;
+            VoiceBoard.AllUsable = Voice != null && Voice.AllUsable;
             VoiceBoard.PartyOthers = Voice != null ? Voice.PartyOthers : 0;
             VoiceBoard.TeamOthers = Voice != null ? Voice.TeamOthers : 0;
             VoiceBoard.Problem = Voice != null ? Voice.Problem : "";
             VoiceBoard.SetTalking(talkers);
             if (speakers != null) speakers.Volume = GameSettings.Voice;
             if (Session.Match == 0) MatchPieces.Clear();
+        }
+
+        // A loading screen, or the way into or out of the practice yard, stands before the scene.
+        static bool Covered => LoadingScreenView.Showing || SceneTransition.Busy;
+
+        // R1193: my own talk into words, over my piece and to everyone who hears me here. The recogniser's files are beside the
+        // built game (SpeechReader); it is read in when pieces first stand somewhere, two seconds on a thread of its own.
+        void Words()
+        {
+            bool want = GameSettings.VoiceOn && GameSettings.Bubbles;
+            if (bubbles != null) { bubbles.On = want; bubbles.Covered = Covered; }
+            // What the first word would make in the middle of a match is made while a screen still covers it, a thing a frame.
+            if (GameSettings.VoiceOn && Covered && (speakers == null || !speakers.Warm()) && want && bubbles != null) bubbles.Warm();
+            if (speech != null && speechLang != Loc.Lang)
+            {
+                // Another language was picked: the recogniser is opened anew and listens for that one.
+                speech.Close();
+                speech = null;
+                speechTried = speechTold = false;
+            }
+            if (want && !speechTried && SpeakingPieces.Any)
+            {
+                speechTried = true;
+                speechLang = Loc.Lang;
+                string folder = System.IO.Path.Combine(Application.streamingAssetsPath, "Speech");
+                if (SpeechReader.Present(folder))
+                {
+                    speech = new SpeechToText(folder, Loc.Lang == "ko" ? "ko" : Loc.Lang == "en" ? "en" : Loc.Lang.StartsWith("zh") ? "zh" : "none");
+                    speech.Start();
+                }
+                else Debug.Log("[ChessFight] 말풍선: 음성 인식 파일이 없어 글자 없이 점 세 개만 보임 (" + folder + ")");
+            }
+            if (speech == null) return;
+            if (!speechTold && (speech.Ready || speech.Problem != ""))
+            {
+                speechTold = true;
+                if (speech.Ready) Debug.Log("[ChessFight] 말풍선: 음성 인식 준비됨");
+                else Debug.LogWarning("[ChessFight] 말풍선: 음성 인식을 켜지 못함 - " + speech.Problem);
+            }
+            speech.Tick(Time.realtimeSinceStartupAsDouble);
+            while (speech.Next(out var saying))
+            {
+                string text = saying.Text != "" ? SpeechFilter.Cover(saying.Text) : saying.Cry == Cry.Laugh ? Loc.T("ㅋㅋㅋㅋ") : saying.Cry == Cry.Scream ? Loc.T("으아아아!") : "";
+                bool shout = saying.Shout || saying.Cry == Cry.Scream;
+                if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number, saying);
+                // Nothing said in it (a cough, a key): nothing to end either.
+                if (!want || (text == "" && toldNumber != saying.Number)) continue;
+                toldNumber = saying.Number;
+                if (bubbles != null) bubbles.Say(Session.Self, saying.Number, saying.Last, shout, text);
+                Voice.Say(saying.Number, saying.Last, shout, text);
+            }
+        }
+
+        // How much was said and heard while pieces stood together, one line in the log when they are gone. Only numbers: no
+        // word and no name.
+        readonly VoiceTally tally = new VoiceTally();
+
+        sealed class VoiceTally
+        {
+            readonly HashSet<ulong> bubbled = new HashSet<ulong>(), pieced = new HashSet<ulong>(), real = new HashSet<ulong>();
+            readonly StringBuilder unread = new StringBuilder();
+            int said, read, silent, bubbles, frames;
+            double pieceSeconds, lostSeconds, realSeconds;
+            long ticks, longest;
+            bool on;
+
+            // One of my utterances is over. Without words: somebody not understood where a tenth of a second or more had a tone,
+            // else the talk key held down in silence, or a noise.
+            public void Mine(bool words, SpeechToText.Saying saying)
+            {
+                if (!words && saying.Tone < .1f) { silent++; return; }
+                said++;
+                if (words) read++;
+                else if (said - read <= 8) unread.Append(unread.Length > 0 ? ", " : "").Append($"{saying.Seconds:0.0}초(소리 {saying.Tone:0.0}초)");
+            }
+            public void Bubble(ulong id) { bubbles++; bubbled.Add(id); }
+            public void Piece(ulong id, int readings) { pieceSeconds += readings * .01; pieced.Add(id); }
+            public void Lost(int readings) => lostSeconds += readings * .01;
+            public void Real(ulong id, int bytes, int rate) { realSeconds += bytes / 2.0 / Mathf.Max(1, rate); real.Add(id); }
+            // What all of it took of this frame, the bubbles' drawing with it.
+            public void Frame(long took) { frames++; ticks += took; longest = Math.Max(longest, took); }
+
+            // True once, when the pieces are gone and there is something to tell.
+            public bool Ended(bool stage, out string told)
+            {
+                told = "";
+                if (on == stage) return false;
+                on = stage;
+                bool any = said + silent + bubbles + pieced.Count + real.Count > 0;
+                if (!stage && any)
+                    told = $"[ChessFight] 음성 정리: 내 말 {said}번(글자로 {read}번{(unread.Length > 0 ? "; 못 읽은 것 " + unread : "")}), 말소리 없이 지나감 {silent}번, 받은 말풍선 {bubbles}번({bubbled.Count}명), " +
+                           $"기물 목소리 {pieceSeconds:0.0}초({pieced.Count}명, 빠진 소리 {lostSeconds:0.0}초), 원래 목소리 {realSeconds:0.0}초({real.Count}명), " +
+                           $"한 프레임에 든 시간 평균 {Ms(ticks) / Math.Max(1, frames):0.00} ms, 가장 길 때 {Ms(longest):0.0} ms";
+                said = read = silent = bubbles = frames = 0;
+                unread.Clear();
+                ticks = longest = 0;
+                pieceSeconds = lostSeconds = realSeconds = 0;
+                bubbled.Clear();
+                pieced.Clear();
+                real.Clear();
+                return told != "";
+            }
+
+            static double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+
+        // How loud this player comes out of their microphone, for the next game's first word.
+        void KeepMic()
+        {
+            if (Voice != null && Voice.Mic.Known && Mathf.Abs((float)Voice.Mic.Usual - GameSettings.MicUsual) > .5f) GameSettings.MicUsual = (float)Voice.Mic.Usual;
         }
 
         // The match sheet's two columns: my team (me, then my party, then the rest) and the other team.
@@ -551,7 +703,7 @@ namespace ChessFight.Game
         // Shared by the lobby and the match HUD.
         public static string MatchRoster(SteamSession session) =>
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
-                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
+                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(SteamEdition.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
 
         // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
         // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams
@@ -587,8 +739,11 @@ namespace ChessFight.Game
             PlaytestSpawner.NetworkDriven = false;
             Controls?.Disable();
             // The voice stops recording while Steam is still up.
+            KeepMic();
             Voice?.Dispose();
             Voice = null;
+            speech?.Dispose();
+            speech = null;
             VoiceBoard.Running = false;
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;

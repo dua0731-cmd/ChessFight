@@ -172,6 +172,46 @@ namespace ChessFight.RagdollLab
                         P1.Teleport(ground + Vector3.up * (high + P1.standHeight + 0.05f), face);
                         break;
                     }
+                    case 'H':
+                    {
+                        // R1227: a hill to build over: "H20" - 2 m ahead a ramp of 20 degrees up 6 m, 3 m level, stairs down
+                        // (0.2 m steps); 9 m wide to its left, 5 m to its right. Gone at the next shot.
+                        if (!float.TryParse(rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float steep)) break;
+                        const float run = 6f, wide = 14f;
+                        float tall = run * Mathf.Tan(steep * Mathf.Deg2Rad), length = run / Mathf.Cos(steep * Mathf.Deg2Rad);
+                        void Lay(Vector3 at, Vector3 big, float tilt)
+                        {
+                            var stone = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                            stone.name = "Probe hill";
+                            stone.transform.SetPositionAndRotation(ground + face * at.z + right * -2f + Vector3.up * at.y, Quaternion.LookRotation(face) * Quaternion.Euler(-tilt, 0f, 0f));
+                            stone.transform.localScale = big;
+                            stone.GetComponent<Renderer>().sharedMaterial = ChessFight.Game.LitMaterials.NewLit(new Color(0.45f, 0.42f, 0.38f), 0.2f);
+                            ledges.Add(stone);
+                        }
+                        Vector3 down = new Vector3(0f, -Mathf.Cos(steep * Mathf.Deg2Rad), Mathf.Sin(steep * Mathf.Deg2Rad)) * 0.25f;
+                        Lay(new Vector3(0f, tall * 0.5f, 2f + run * 0.5f) + down, new Vector3(wide, 0.5f, length), steep);
+                        Lay(new Vector3(0f, tall * 0.5f, 9.5f), new Vector3(wide, tall, 3f), 0f);
+                        int steps = Mathf.Max(1, Mathf.RoundToInt(tall / 0.2f));
+                        for (int i = 1; i < steps; i++)
+                        {
+                            float h = tall * (1f - i / (float)steps);
+                            Lay(new Vector3(0f, h * 0.5f, 11f + (i - 0.5f) * 0.36f), new Vector3(wide, h, 0.36f), 0f);
+                        }
+                        // Whoever stood there stands on it.
+                        Physics.SyncTransforms();
+                        foreach (var d in game.dummies)
+                            if (d.WallFloor(d.FeetPoint + Vector3.up * 8f, 9f, out float on))
+                                d.Teleport(new Vector3(d.FeetPoint.x, on + d.standHeight + 0.02f, d.FeetPoint.z), -face);
+                        break;
+                    }
+                    case 'T':
+                    {
+                        // "T9": P1 set down 9 m ahead, on whatever stands there (after an "H").
+                        if (!float.TryParse(rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ahead)) break;
+                        Vector3 spot = ground + face * ahead;
+                        if (P1.WallFloor(spot + Vector3.up * 8f, 9f, out float stand)) P1.Teleport(new Vector3(spot.x, stand + P1.standHeight + 0.02f, spot.z), face);
+                        break;
+                    }
                     case 'g':
                         grab = rest != "-";
                         if (grab) Say("우클릭");

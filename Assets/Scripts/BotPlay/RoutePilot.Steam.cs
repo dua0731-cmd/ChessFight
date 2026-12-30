@@ -19,8 +19,9 @@ namespace ChessFight.BotPlay
         const float BlastSlides = 4.2f;               // m/s over the floor as it comes down (12 of them): so fast it goes nowhere yet, it stops
         const double BlastLasts = 3.0;                // s after which it has come down somewhere, whatever became of it
         // s since the pump's stroke: whoever leaps at the worm then has the slug out of his reach over him, and is over it before the next one
-        // is at his hands (the last only with all his breath)
-        const double WormFrom = 1.2, WormTill = 2.15, WormLast = 2.5;
+        // touches his feet (the last only with all his breath). Measured with real pawns, 12-30 (RoyalAlchemyLabWormCheck): a leap at the
+        // worm 0.8 to 1.6 s after the stroke gets over by climbing alone, till 2.6 s with leaps up it
+        const double WormFrom = 1.0, WormTill = 1.9, WormLast = 2.3;
         const float WormNear = 1.5f;                  // m the slug has to be over its hands for a leap up the worm
         const float RingDuck = .24f, RingStands = .13f;   // s before the ring is there that it throws itself down: out of a run, off its feet as it stands
         int blastPlace = -1, blastCircle = -1, blastSpot = -1, wormAt = -1;
@@ -67,11 +68,13 @@ namespace ChessFight.BotPlay
             return OnBlasts(ref input, s, p, feet, T) || OnWorm(ref input, s, pawn, p, feet, T, ref jumped) || OnRings(ref input, p, feet, T, ref dived);
         }
 
-        // As the steam has thrown it, still: it comes down where it is meant to. (Somebody thrown with it under its feet, or against it,
-        // and it is a throw no more: then it steers for that place itself.) Down, at twelve metres a second, it stops before anything else.
+        // As the steam has thrown it, still: it comes down where it is meant to - since 12-28 the steam carries it there the whole way and
+        // stands it on its feet. (Where it is only thrown, somebody under its feet or against it and it is a throw no more: then it steers
+        // for that place itself; and down, at twelve metres a second, it stops before anything else.)
         bool Thrown(ref PawnInput input, Steam s, RagdollPawn pawn, Vector3 p, float feet, double T)
         {
-            if (pawn.Launched && !blastFlies)
+            bool carried = pawn.OuterFlying, flies = pawn.Launched || carried;
+            if ((pawn.Launched || carried && s.Rises(p, feet)) && !blastFlies)
             {
                 blastFlies = true;
                 blastFrom = T;
@@ -81,7 +84,7 @@ namespace ChessFight.BotPlay
                 if (clip != null) Drop("device");
             }
             if (blastFlies && (T - blastFrom > BlastLasts || T < blastFrom)) blastFlies = false;
-            if (blastFlies && !pawn.Launched && ground && T - blastFrom > .5 && Mathf.Abs(feet - blastTo.y) < .5f)
+            if (blastFlies && !flies && ground && T - blastFrom > .5 && Mathf.Abs(feet - blastTo.y) < .5f)
             {
                 blastFlies = false;
                 blastDown = T;
@@ -96,7 +99,7 @@ namespace ChessFight.BotPlay
             input.move = Vector3.zero;
             if (slides) return true;
             if (T - blastFrom < .12) blastV = Flat(vel);
-            else if (!pawn.Launched)
+            else if (!flies)
             {
                 float up = feet - blastTo.y, g = -Physics.gravity.y, falls = (vel.y + Mathf.Sqrt(Mathf.Max(0f, vel.y * vel.y + 2f * g * up))) / g;
                 var own = Flat(blastTo - p) / Mathf.Max(.15f, falls) - blastV;
@@ -124,7 +127,14 @@ namespace ChessFight.BotPlay
             Intent = "증기 원에 올라서기";
             Waiting = true;
             if (blastCircle < 0 || T >= blastAsk) { blastAsk = T + .3; ToCircle(s, p, T); }
-            if (blastCircle < 0) { loose = true; StandBy(ref input, Spaced(hips), Vector3.forward); return true; }
+            if (blastCircle < 0)
+            {
+                // (on the lid: in the middle, off the circles, till one shows itself)
+                bool lid = blastPlace == Steam.Places - 1;
+                loose = !lid;
+                StandBy(ref input, lid ? course.Origin + AtHeight(Steam.Between(seed), p.y) : Spaced(hips), Vector3.forward, 2.4f, .35f);
+                return true;
+            }
             s.Seats.Take(blastCircle, blastSpot, this, T);
             float till = s.Till(blastCircle, T);
             var to = course.Origin + AtHeight(s.Toward(blastCircle, blastSpot, p), p.y);
@@ -141,8 +151,10 @@ namespace ChessFight.BotPlay
             float least = float.MaxValue;
             for (int k = Steam.First(blastPlace); k < Steam.End(blastPlace); k++)
             {
-                int tells = s.Tells(k);
+                int tells = s.Tells(k, T);
                 if (tells < 0) continue;
+                // On the lid nobody stands on one that has not shown itself, nor starts for one it cannot be on in time.
+                if (blastPlace == Steam.Places - 1 && (tells == 0 || (Flat(s.Spot(k, Steam.Spots - 1) - p).magnitude - s.Radius(k) * .7f) / 3.2f > s.Till(k, T))) continue;
                 int near = -1, taken = 0;
                 float far = float.MaxValue;
                 for (int i = 0; i < Steam.Spots; i++)

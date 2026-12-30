@@ -38,7 +38,7 @@ namespace ChessFight.PawnRush
             public int Team;
             public string Name = "";
             public byte Seat = SkillWireNone;   // the roster place (SkillWire.Ref), online
-            public bool Counts = true;          // a player (a bot does not count toward the majority)
+            public bool Counts = true;          // a person; a bot counts toward the majority only by the room's rule (Judged)
             public bool Self, Host;
             public float FirstOn = -1f;         // the race clock when it first stood on the platform
             public bool On;
@@ -62,7 +62,6 @@ namespace ChessFight.PawnRush
         float raceStart;
         float decidedAt = -1f;
         bool shown;
-        GUIStyle banner, line;
         // R538: what each team needed last (-1: not looked at yet), and the line that says it has changed.
         const float NeedNoteSeconds = 6f, NeedQuietSeconds = 3f;
         int neededWhite = -1, neededBlack = -1;
@@ -254,7 +253,7 @@ namespace ChessFight.PawnRush
                 if (r.Self) HearSelfOn(r.On);   // R1020: this PC's pawn up on the platform (CrownFinish.Sound.cs)
                 if (!Authority) continue;
                 if (r.On && r.FirstOn < 0f && Winner == PawnRushFinish.None) r.FirstOn = Clock;
-                if (!r.Counts) continue;
+                if (!Judged(r)) continue;
                 if (r.Team == Teams.White) { whitePlayers++; if (r.On) whiteOn++; }
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
@@ -301,18 +300,23 @@ namespace ChessFight.PawnRush
             if (Winner == PawnRushFinish.None && (winner == 0 || winner == 1)) Decide(winner, clock);
         }
 
+        // R1214: whom the majority is taken from - the people, and the bots too unless the room waits for the people. The
+        // rule is the room's, so every PC shows the numbers its host judges by. (Counts itself stays "a person": the
+        // gold pad and the play log read it.)
+        static bool Judged(Runner r) => PawnRushRules.Current.CountsToFinish(r.Counts);
+
         // Counts for the HUD and the course state.
         public int OnPlatform(int team)
         {
             int n = 0;
-            foreach (var r in runners) if (r.Counts && r.Team == team && r.On) n++;
+            foreach (var r in runners) if (Judged(r) && r.Team == team && r.On) n++;
             return n;
         }
 
         public int Players(int team)
         {
             int n = 0;
-            foreach (var r in runners) if (r.Counts && r.Team == team) n++;
+            foreach (var r in runners) if (Judged(r) && r.Team == team) n++;
             return n;
         }
 
@@ -359,7 +363,7 @@ namespace ChessFight.PawnRush
             {
                 var player = new ResultPlayer
                 {
-                    Name = r.Name, Team = r.Team == Teams.Black ? 1 : 0, Self = r.Self, Host = r.Host,
+                    Name = r.Name, Team = r.Team == Teams.Black ? 1 : 0, Self = r.Self, Host = r.Host, Counted = Judged(r),
                     Piece = r.Driver is IPromotable p ? p.Piece : PieceKind.Pawn,
                     FinishSeconds = r.FirstOn >= 0f ? r.FirstOn : -1,
                 };
@@ -396,11 +400,8 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (!found) return;
-            if (banner == null)
-            {
-                banner = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 40, alignment = TextAnchor.MiddleCenter, richText = true };
-                line = new GUIStyle(banner) { fontSize = 15 };
-            }
+            if (Event.current.type != EventType.Repaint) return;
+            float s = HudGlass.Scale;
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;
             string count = Loc.F("왕관 발판    백 {1}명 중 {0}명    흑 {3}명 중 {2}명", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
@@ -413,28 +414,30 @@ namespace ChessFight.PawnRush
             bool strip = PawnRushStandingsHud.Showing;
             if (!strip)
             {
-                var box = new Rect((Screen.width - 520) * .5f, 10, 520, 26);
+                // (a course on its own, without the match's row at the top)
+                float size = 11.4f * s, wide = HudGlass.Width(count, HudGlass.Body, size, true) + 30f * s;
+                var box = new Rect((Screen.width - wide) * .5f, 8f * s, wide, 23f * s);
                 HudRows.Down("strip", HudRows.Strip, 0f, box.yMax);
-                GUI.Box(box, GUIContent.none);
-                GUI.Label(box, count, line);
+                HudGlass.Plate(box, HudGlass.Wood.Ebony, s);
+                HudGlass.Text(box, count, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
             }
             NoteNeeded(w, b);
+            float room = HudRows.TopRoom;
             if (Winner == PawnRushFinish.None && Time.time < needNoteUntil)
             {
-                float noteWide = Mathf.Max(520f, line.CalcSize(new GUIContent(needNote)).x + 24f);
-                var under = new Rect((Screen.width - noteWide) * .5f, HudRows.Down("crown", HudRows.Crown, 38f, 24f), noteWide, 24);
-                GUI.Box(under, GUIContent.none);
-                GUI.Label(under, needNote, line);
+                var note = new HudGlass.Said { Crowned = true };
+                if (HudGlass.Split(needNote, out string first, out string second)) { note.Title = first; note.Line = second; }
+                else note.Title = first;
+                var size = HudGlass.NoticeSize(note, s, room);
+                HudGlass.Notice(note, new Rect((Screen.width - size.x) * .5f, HudRows.Down("crown", HudRows.Crown, 92f * s, size.y), size.x, size.y), s, room);
             }
             if (Winner == PawnRushFinish.None) return;
             var self = Self;
             bool won = self != null && self.Team == Winner;
-            string title = "<b>" + Loc.T(Teams.Name(Winner) + "팀 승리!") + "</b>";
             string sub = self == null ? "" : Loc.T(won ? "우리 팀이 왕관 발판을 차지했습니다" : "상대 팀이 왕관 발판을 차지했습니다");
-            var area = new Rect(0, Screen.height * .32f, Screen.width, 120);
-            GUI.Box(new Rect(area.x, area.y, area.width, area.height), GUIContent.none);
-            GUI.Label(new Rect(area.x, area.y + 8, area.width, 60), title, banner);
-            GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), Loc.F("{0}, 곧 결과 화면이 나와요", sub), line);
+            var said = new HudGlass.Said { Crowned = true, Bright = won, Title = Loc.T(Teams.Name(Winner) + "팀 승리!"), Line = Loc.F("{0}, 곧 결과 화면이 나와요", sub).TrimStart(',', ' ') };
+            var area = HudGlass.NoticeSize(said, s * 1.35f, room);
+            HudGlass.Notice(said, new Rect((Screen.width - area.x) * .5f, Screen.height * .3f, area.x, area.y), s * 1.35f, room);
         }
     }
 }

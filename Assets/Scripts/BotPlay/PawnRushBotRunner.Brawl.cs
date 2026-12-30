@@ -629,6 +629,8 @@ namespace ChessFight.BotPlay
                 else if (clock - t.RodeAt < 7f && (pawn.Hips.position - t.RodeFrom).sqrMagnitude < 12f * 12f) t.EagleRest = clock + 9f;
             }
             if (clock < t.EagleRest || pawn.State != PawnState.Active || b.RouteLength - b.Along < EagleLate || !flights.HasEagle(me)) { t.EagleSince = -1f; return false; }
+            // (R1234: its eagle lets another by first, a few metres off: on foot meanwhile, not standing the 7 s out)
+            if (flights.WaitsTurn(me)) { t.EagleSince = -1f; return false; }
             var at = flights.EagleAt(me, out _, out _) - pawn.Hips.position;
             float up = at.y;
             at.y = 0f;

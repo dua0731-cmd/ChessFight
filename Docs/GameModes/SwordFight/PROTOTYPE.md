@@ -24,7 +24,7 @@
 | 명세 | 구현 |
 |---|---|
 | §4 상태 기계 | (R624) **로비 경기는 입장 화면에서 기물을 고른다**(`Game/LoadingScreenView.SwordPick.cs`: ① 매칭 완료 3초 → ② 기물을 선택하십시오 15초 → ③ 우리 팀이 선택한 기물 3초 → ④ A 갈라지는 결투 3.5초, Core `SwordPickDraft`, [P50](../../Project/DECISIONS.md)) — 씬의 Pick은 공유 시작 시각까지 멈췄다가 그 기물로 바로 Countdown(`SwordFightMatch.PresetPicks`), 아래 카드는 오프라인 · 랩 · 스킬 시험 장면에서만. `Core/SwordMatch.cs` `SwordMatchRules`: Pick 15초 → Countdown 3초 → Playing 4:00 / 10점 → SuddenDeath(다음 1점, 60초 넘으면 무승부) → Result. 방장만 진행, 수치는 `SwordMatchSettings` 한 곳 |
-| §5 경기장 | 판 8×8, 칸 2 m(한 팀 4명 이상이면 2.5 m) — 씬의 바닥 상자를 Play 때 키우고 `ChessFight/Skill Ground` 체스판 셰이더를 입힘(`SwordFightMatch.Board.cs`). 출발 칸 = 1·2랭크(흑 7·8) 가운데부터 한 명씩(`SwordBoard.StartCell`). 부활 칸 = 2·3랭크, 1.2 m 비어 있고 가장 가까운 적이 가장 먼 칸(`ChooseSpawn`) |
+| §5 경기장 | 판 8×8, 칸 2 m(한 팀 4명 이상이면 2.5 m) — 씬의 바닥 상자를 Play 때 키우고 `ChessFight/Skill Ground` 체스판 셰이더를 입힘(`SwordFightMatch.Board.cs`). 출발 칸 = 1·2랭크(흑 7·8) 가운데부터 한 명씩(`SwordBoard.StartCell`). 부활 칸 = 2·3랭크, 1.2 m 비어 있고 가장 가까운 적이 가장 먼 칸(`ChooseSpawn`). R1234(12-30, 사용자 Unity 확인 전): 같이 떨어진 사람들이 같은 칸을 골라 뭉쳐 살아나던 것을 고침. 먼저 정해진 부활 칸은 이미 누가 서 있는 칸으로 셈한다(자리 고르기만, 경기 규칙은 그대로) |
 | §6 조작 | F 기물 스킬(조준형은 F 조준 → F 한 번 더 발동, 좌·우클릭 취소 — R702), E 가장자리 스킬, 좌클릭 클릭 베기. 고르기 화면에서 1~5·클릭 |
 | §7.1 칼 | 기존 클릭 베기 그대로(README 값). 판정은 기존 칼 캡슐(명세의 "원뿔 ±45°·1.45 m"와 모양이 다름 → §5 미정) |
 | §7.2 폰 F | `SwordFightSkills.Match.cs`: 1.5 m/0.2초 ×2, 간격 0.22초, 둘째 걸음은 그때 누른 방향, 0.84 m 안의 적: 25~75° 넘어뜨림(4.5+1.2 m/s), 25° 미만 둘 다 2 m/s 튕김·폰 휘청·남은 걸음 취소, 쿨 5초 |

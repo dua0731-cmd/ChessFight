@@ -42,6 +42,22 @@ namespace ChessFight.PawnRush.Editor
         static readonly (string name, Action show)[] Shots =
         {
             ("1_play", () => hud.SetTab(LobbyTab.Play)),
+            // R1185: the lobby's chat (ChatBox, a panel of the runtime's) with a few lines of the party's.
+            ("1c_play_chat", () => Over(() =>
+            {
+                var host = new GameObject("Lobby chat");
+                var chat = host.AddComponent<ChatBox>();
+                chat.Build();
+                var log = new ChatLog();
+                double now = Time.realtimeSinceStartupAsDouble;
+                log.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티에 들어왔어요", "캐슬링"), true, false, now - 60);
+                log.Add(ChatChannel.Party, 12, "캐슬링", "방금 판 진짜 아깝다", false, false, now - 40);
+                log.Add(ChatChannel.Party, 1, "나이트메어", "마지막 계단에서 잡힐 줄은 몰랐어", false, true, now - 30);
+                log.Add(ChatChannel.Party, 12, "캐슬링", "한 판 더 하자", false, false, now - 10);
+                chat.Connect(log, c => c == ChatChannel.Party, (_, __) => "");
+                chat.Where = ChatBox.Layout.Lobby;
+                return host;
+            })),
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
@@ -338,8 +354,8 @@ namespace ChessFight.PawnRush.Editor
             ("20h_key_settings", () => { Is("Esc: the settings", SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
             ("20i_key_card", () => { Is("Esc: the settings shut", !SettingsWindow.IsOpen); hud.SetTab(LobbyTab.Dress); hud.PreviewDress(Peek<List<int>>("dsShown")[0]); Key(KeyCode.RightArrow); }),
             ("20j_key_row", () => { Is("→: the next card", Card() == 1); Key(KeyCode.DownArrow); }),
-            ("20k_key_left", () => { Is("↓: the row below", Card() == 4); Key(KeyCode.LeftArrow); }),
-            ("20l_key_up", () => { Is("←: the one before", Card() == 3); Key(KeyCode.UpArrow); }),
+            ("20k_key_left", () => { Is("↓: the row below", Card() == 1 + CourtInventory.SwordPieces); Key(KeyCode.LeftArrow); }),
+            ("20l_key_up", () => { Is("←: the one before", Card() == CourtInventory.SwordPieces); Key(KeyCode.UpArrow); }),
             ("20m_key_stop", () => { Is("↑: the row above", Card() == 0); hud.OpenNear(); Key(KeyCode.Space); }),
             ("20n_key_turn", () => { Is("Space on 크게 보기: it stands", hud.NearOpen && stage.GoodStill); Key(KeyCode.Space); }),
             ("20o_key_next", () => { Is("Space: it turns", !stage.GoodStill); Key(KeyCode.RightArrow); }),
@@ -354,9 +370,10 @@ namespace ChessFight.PawnRush.Editor
             ("20w_key_type", () => { Is("→: the next piece", hud.CodexKind == PieceKind.Rook); hud.SetTab(LobbyTab.Play); Ask("OpenCode", false); Key(KeyCode.M); }),
             ("20x_key_typed", () => { Is("M while typing is a letter", !hud.ModeSelectOpen && hud.IsTyping); Key(KeyCode.Escape); }),
             ("20y_key_start", () => { Is("Esc: the code window shut", !hud.IsTyping && !SettingsWindow.IsOpen); sent.Clear(); Key(KeyCode.Return); }),
-            ("20z_key_match", () => { Sent("Enter: 매칭 시작", "play"); hold = Time.unscaledTime; }),
-            ("20za_key_match", () => { Is("(0.6 s of the double press guard gone)", Time.unscaledTime - hold > .6f); Key(KeyCode.Return); }),
-            ("20zb_key_stay", () => { Is("Enter while matching: the mode screen", hud.ModeSelectOpen); Key(KeyCode.Return); }),
+            // R1234: Enter in the lobby is the chat's (ChatTypingCheck opens it there); it starts nothing.
+            ("20z_key_match", () => { Sent("Enter in the lobby: no matching", ""); Press("play"); hold = Time.unscaledTime; }),
+            ("20za_key_match", () => { Is("(0.6 s of the double press guard gone)", Time.unscaledTime - hold > .6f); Sent("매칭 시작 pressed", "play"); sent.Clear(); Key(KeyCode.M); }),
+            ("20zb_key_stay", () => { Is("M while matching: the mode screen", hud.ModeSelectOpen); Key(KeyCode.Return); }),
             ("20zc_key_out", () => { Is("Enter there calls nothing off", hud.ModeSelectOpen); Sent("nothing", ""); Key(KeyCode.Escape); }),
             ("20zd_key_end", () => { Is("Esc: the lobby, still matching", !hud.ModeSelectOpen && partyBusy); partyBusy = false; hud.Render(Party()); PartyEnd(); }),
             // R1135: a double click is one press of what it is on, not a second one of what comes there (NetworkHudView.SecondHalf).
@@ -434,9 +451,61 @@ namespace ChessFight.PawnRush.Editor
             ("31h_pressed", () => { Click("goal-banner"); Is("pressed: 꾸미기 on its prize, no dot", hud.Tab == LobbyTab.Dress && Peek<int>("dressItem") == CourtInventory.Prize(1)); }),
             ("31i_back", () => { Is("and it is told", !CourtCloset.UnseenNews); hud.SetTab(LobbyTab.Play); Ahead(1.2f); Is("then only what came on", !Up("goal-banner") && Up("next-goal") && Peek<int>("goalShown") == 2); }),
             ("31j_end", () => { Ahead(6f); MatchRecords.Preview(Example()); Ahead(1f); Is("another's book: nothing to tell", !Up("next-goal") && !Up("goal-banner")); }),
+            // 12-30, the user: a chat out on the screen goes in at the first Esc, typing in it or not, and only the next Esc is the
+            // settings' - in the lobby, in a room and with a friend's 1:1 window open; the real lobby under the real chat.
+            ("42a_esc", () => { SettingsWindow.Close(); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); EscChat(); }),
+            ("42b_esc", () => { Is("the lobby's chat stands out", !EscIn() && !escChat.IsOpen); Key(KeyCode.Escape); }),
+            ("42c_esc", () => { Is("Esc: the chat goes in, no settings", EscIn() && !SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
+            ("42d_esc", () => { Is("Esc again: the settings", SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
+            ("42e_esc", () => { Is("Esc: the settings shut", !SettingsWindow.IsOpen); Key(KeyCode.Return); }),
+            ("42f_esc", () => { Is("Enter: the chat out and typing", !EscIn() && escChat.IsOpen); Key(KeyCode.Escape); }),
+            ("42g_esc", () => { Is("Esc while typing: the chat goes in, no settings", EscIn() && !escChat.IsOpen && !SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
+            ("42h_esc", () => { Is("Esc again: the settings", SettingsWindow.IsOpen); SettingsWindow.Close(); escChat.Where = ChatBox.Layout.Room; }),
+            ("42i_esc", () => { Is("a room's chat stands out", !EscIn()); Key(KeyCode.Escape); }),
+            ("42j_esc", () => { Is("Esc in a room: the chat goes in, no settings", EscIn() && !SettingsWindow.IsOpen); Key(KeyCode.Return); }),
+            ("42k_esc", () => { Is("Enter in a room: out and typing", !EscIn() && escChat.IsOpen); Key(KeyCode.Escape); }),
+            ("42l_esc", () => { Is("Esc while typing in a room: in, no settings", EscIn() && !escChat.IsOpen && !SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
+            ("42m_esc", () => { Is("Esc again in a room: the settings", SettingsWindow.IsOpen); SettingsWindow.Close(); escChat.Where = ChatBox.Layout.Lobby; EscFold(false); escFriend.Open(12); }),
+            ("42n_esc", () => { Is("the friend window and the chat are out", escFriend.IsOpen && !EscIn()); Key(KeyCode.Escape); }),
+            ("42o_esc", () => { Is("Esc: both go in, no settings", !escFriend.IsOpen && EscIn() && !SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
+            ("42p_esc", () => { Is("Esc again: the settings", SettingsWindow.IsOpen); SettingsWindow.Close(); EscFold(false); Key(KeyCode.F); }),
+            ("42q_esc", () => { Is("F: the friends' card, the chat out", hud.FriendsOpen && !EscIn()); Key(KeyCode.Escape); }),
+            ("42r_esc", () => { Is("Esc: the card alone", !hud.FriendsOpen && !EscIn() && !SettingsWindow.IsOpen); PlayerPrefs.SetInt(EscKey, escSaved); PartyEnd(); }),
         };
+        // 42*: the chat and a friend's window over the lobby. What the lobby's chat was left as is put back at the end.
+        static ChatBox escChat;
+        static FriendChatWindow escFriend;
+        static int escSaved;
+        const System.Reflection.BindingFlags EscAny = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+        static string EscKey => (string)typeof(ChatBox).GetField("FoldKey", EscAny).GetValue(null);
+        static bool EscIn() => (bool)typeof(ChatBox).GetProperty("Folded", EscAny).GetValue(escChat);
+        static void EscFold(bool up) => typeof(ChatBox).GetMethod("Fold", EscAny).Invoke(escChat, new object[] { up, false });
+        static void EscChat()
+        {
+            escSaved = PlayerPrefs.GetInt(EscKey, 0);
+            Over(() =>
+            {
+                var host = new GameObject("Esc chat");
+                // Each on an object of its own: a panel under another's object would join it.
+                var own = new GameObject("Chat");
+                own.transform.SetParent(host.transform, false);
+                escChat = own.AddComponent<ChatBox>();
+                escChat.Build();
+                var log = new ChatLog();
+                log.Add(ChatChannel.Party, 12, "캐슬링", "한 판 더 하자", false, false, Time.realtimeSinceStartupAsDouble - 10);
+                escChat.Connect(log, c => c == ChatChannel.Party || c == ChatChannel.All, (_, __) => "");
+                escChat.Where = ChatBox.Layout.Lobby;
+                EscFold(false);
+                var other = new GameObject("Esc friend");
+                other.transform.SetParent(host.transform, false);
+                escFriend = other.AddComponent<FriendChatWindow>();
+                escFriend.Build();
+                escFriend.Connect(new FriendChatBook(), _ => "캐슬링", _ => "", (_, __) => "", _ => FriendPresence.InGame);
+                return host;
+            });
+        }
         static bool worn;
-        static float hold;
+        static float hold, shownAt;
 
         // R1142: a match into the book on show, as MatchRecords.Finish does it (a book on show is never saved).
         static ulong playedMatch = 9000;
@@ -672,7 +741,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // A window with a panel of its own (over the lobby's), drawn into the settings window's picture and laid over the rest.
-        static readonly HashSet<string> OverShots = new HashSet<string> { "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
+        static readonly HashSet<string> OverShots = new HashSet<string> { "42a_esc", "42b_esc", "42c_esc", "42d_esc", "42e_esc", "42f_esc", "42g_esc", "42h_esc", "42i_esc", "42j_esc", "42k_esc", "42l_esc", "42m_esc", "42n_esc", "42o_esc", "42p_esc", "42q_esc", "42r_esc", "1c_play_chat", "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
         static GameObject over;
 
         // The party on the board; its empty spot is gone while the party is busy, as in the game (LobbyBootstrap.BuildLineup).
@@ -1343,7 +1412,9 @@ namespace ChessFight.PawnRush.Editor
                     switchTo = null;
                 }
                 if (held == 0) { DropOver(run[index].name); run[index].show(); hud.SettleStation(); if (!Filmed(run[index].name)) hud.PreviewPick(-1f); }
-                if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames)) return;
+                // (The keys' steps, 20*: past the guards against a double press too - 25 frames are 0.3 s on a quick PC.)
+                if (held == 0) shownAt = Time.unscaledTime;
+                if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames) || run[index].name.StartsWith("20") && Time.unscaledTime - shownAt < .7f) return;
                 held = 0;
                 if (Filmed(run[index].name)) { Save(run[index++].name); return; }
                 misfits.Clear();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
@@ -140,18 +141,43 @@ namespace ChessFight.Editor
         [MenuItem("ChessFight/Development/Network/Build Windows release test")]
         public static void BuildRelease() => BuildPlayer("Builds/ReleaseTest/ChessFight.exe", BuildOptions.None);
 
-        static void BuildPlayer(string path, BuildOptions options)
+        // R1226: whether this Unity has the IL2CPP players (Unity Hub's Windows Build Support (IL2CPP)).
+        internal static bool Il2CppInstalled
+        {
+            get
+            {
+                string engine = BuildPipeline.GetPlaybackEngineDirectory(BuildTarget.StandaloneWindows64, BuildOptions.None);
+                return !string.IsNullOrEmpty(engine) && Directory.Exists(Path.Combine(engine, "Variations", "win64_player_nondevelopment_il2cpp"));
+            }
+        }
+
+        // `il2cpp` (R1226) for this build alone: the project's own setting is put back.
+        internal static void BuildPlayer(string path, BuildOptions options, bool il2cpp = false)
         {
             if (!SteamworksInstalled) throw new InvalidOperationException("Install dependencies first from ChessFight > Development > Setup.");
             // Legacy input is the intended path while the Input System package stays out.
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // Direct3D 11 alone: this Unity's release builds crash under Direct3D 12 (PITFALLS 235).
+            Debug.Log("[ChessFight] Windows graphics APIs: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)));
+            var backend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone);
+            BuildReport report;
+            var quiet = QuietForUnity.Start();   // R1226: the submission's build alone, null in the team's
+            try
             {
-                scenes = ShippedScenes,
-                locationPathName = path,
-                target = BuildTarget.StandaloneWindows64,
-                options = options
-            });
+                if (il2cpp) PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = ShippedScenes,
+                    locationPathName = path,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = options
+                });
+            }
+            finally
+            {
+                if (il2cpp) PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, backend);
+                quiet?.Dispose();
+            }
             if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("Network test build failed.");
             // steam_appid.txt is copied next to the exe by SteamAppIdBuildStep, as for every player build (R523).
             Debug.Log("[ChessFight] " + (options.HasFlag(BuildOptions.Development) ? "Development" : "Release") + " build: " + Path.GetFullPath(path));

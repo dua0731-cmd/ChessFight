@@ -14,7 +14,8 @@ namespace ChessFight.PawnRush
     // each one is, is worked out from the clock (ObstacleClock, taken once round the bottle's period as a double), not simulated:
     // the same on every PC, and nothing is sent. One particle system a bottle, its particles set each frame (SetParticles), only
     // while drops are in the air. Hangs on the bottle's own object, whose frame has the nozzle's tip at its origin, +z toward the
-    // rail. Between the drops a thin haze flies the same way, too fine to see single drops in it, as in the concept art.
+    // rail. The two bottles on the dressing table's tray (R1202, WardrobeScent) puff the same drops when their bulb is dived onto,
+    // from the mouth of their model's nozzle over the stretch ScentReach. Between the drops a thin haze flies the same way, too fine to see single drops in it, as in the concept art.
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class RoyalWardrobeDrops : MonoBehaviour
     {
@@ -34,7 +35,12 @@ namespace ChessFight.PawnRush
 
         static Drop[] drops;
 
+        // A tray bottle's nozzle in its model (meets.py NOZZLE), in the bottle's frame; its puff flies this much farther than a maid's.
+        static readonly Vector3 TrayNozzle = new Vector3(0f, 1.06f, .62f);
+        const float TrayFar = 1.05f;
+
         int rail, side;
+        WardrobeScent scent;    // a tray bottle's: the `rail`-th of it; null: a maid's
         ParticleSystem system;
         ParticleSystem.Particle[] set;
         bool shown;
@@ -44,8 +50,32 @@ namespace ChessFight.PawnRush
         {
             var lines = bottle.transform.Find(RoyalWardrobeBuilder.Names.PerfumeMist);
             if (lines != null && lines.TryGetComponent<Renderer>(out var threads)) threads.enabled = false;
+            var d = Make(bottle.transform, Vector3.zero, 1f, water);
+            d.rail = bottle.Rail;
+            d.side = bottle.Side;
+            return d;
+        }
+
+        /// <summary>Hangs the drops on a bottle of the tray and stops drawing the grey box's balls.</summary>
+        public static RoyalWardrobeDrops Hang(WardrobeScent scent, int bottle, Material water)
+        {
+            var stand = scent.transform.Find(RoyalWardrobeBuilder.Names.Bottle(bottle));
+            if (stand == null) return null;
+            var mist = stand.Find(RoyalWardrobeBuilder.Names.ScentMist);
+            if (mist != null)
+                foreach (var ball in mist.GetComponentsInChildren<Renderer>(true)) ball.enabled = false;
+            var d = Make(stand, TrayNozzle, TrayFar, water);
+            d.scent = scent;
+            d.rail = bottle;
+            return d;
+        }
+
+        static RoyalWardrobeDrops Make(Transform bottle, Vector3 at, float size, Material water)
+        {
             var o = new GameObject("RW drops (model)");
-            o.transform.SetParent(bottle.transform, false);
+            o.transform.SetParent(bottle, false);
+            o.transform.localPosition = at;
+            o.transform.localScale = Vector3.one * size;
             var system = o.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
@@ -65,8 +95,6 @@ namespace ChessFight.PawnRush
             view.receiveShadows = false;
             view.maxParticleSize = .6f;
             var d = o.AddComponent<RoyalWardrobeDrops>();
-            d.rail = bottle.Rail;
-            d.side = bottle.Side;
             d.system = system;
             d.set = new ParticleSystem.Particle[Count + Haze];
             system.Pause();
@@ -95,11 +123,8 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (system == null) return;
-            double period = R.SprayPeriod[rail], lag = R.SprayLag[rail] + (side > 0 ? period / 2 : 0);
-            double wrapped = (ObstacleClock.Now - lag) % period;
-            if (wrapped < 0) wrapped += period;
-            float tau = (float)wrapped, lasts = (float)R.SprayLong[rail];
-            if (tau > lasts + LifeMax)
+            float tau = Since(out float lasts);
+            if (tau < 0f || tau > lasts + LifeMax)
             {
                 if (shown) system.Clear(false);
                 shown = false;
@@ -134,6 +159,21 @@ namespace ChessFight.PawnRush
             }
             system.SetParticles(set, n);
             shown = n > 0;
+        }
+
+        // Seconds since this puff began (negative: none), and how long one lasts.
+        float Since(out float lasts)
+        {
+            if (scent != null)
+            {
+                lasts = (float)R.ScentPuff;
+                double pressed = scent.Since(rail);
+                return pressed < 0 ? -1f : (float)(pressed - R.ScentSwell);
+            }
+            lasts = (float)R.SprayLong[rail];
+            double period = R.SprayPeriod[rail], lag = R.SprayLag[rail] + (side > 0 ? period / 2 : 0);
+            double wrapped = (ObstacleClock.Now - lag) % period;
+            return (float)(wrapped < 0 ? wrapped + period : wrapped);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

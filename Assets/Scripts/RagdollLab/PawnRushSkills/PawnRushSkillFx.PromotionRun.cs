@@ -575,6 +575,10 @@ namespace ChessFight.RagdollLab
             // under it (asked again every frame; FloorUnder only looks 3 m down, so a flier would jump as it came near).
             public Vector3 pivot;
             public bool pivotSet;
+            // R1227: the knight's kick (PawnRushSkillFx.KickPose.cs; asked again every frame).
+            public KickPose kick;
+            public bool kicking;
+            public KickSkin kickSkin;
         }
 
         /// <summary>R1034: this frame <paramref name="p"/> is drawn <paramref name="k"/> times smaller from its feet (쪼꼬미),
@@ -684,7 +688,9 @@ namespace ChessFight.RagdollLab
                 g.outline = null;
                 bool pivotSet = g.pivotSet;
                 g.pivotSet = false;
-                if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && outline == null)
+                bool kicking = g.kicking;
+                g.kicking = false;
+                if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && !kicking && outline == null)
                 {
                     skin.forceRenderingOff = false;
                     if (g.baked != null) Destroy(g.baked);
@@ -699,6 +705,11 @@ namespace ChessFight.RagdollLab
                 BakeSkin(skin, g.baked);
                 Vector3 feet = pivotSet ? g.pivot : FloorUnder(g.p);
                 Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+                if (kicking)
+                {
+                    if (g.kickSkin == null || !g.kickSkin.For(skin)) g.kickSkin = new KickSkin(g.p, skin);
+                    g.kickSkin.Bend(g.p, g.kick, g.baked, world);
+                }
                 Matrix4x4 big = Matrix4x4.Translate(feet) * Matrix4x4.Scale(Vector3.one * drawn) * Matrix4x4.Translate(-feet) * world;
                 if (stretched) big = Matrix4x4.Translate(feet) * Matrix4x4.Scale(g.stretch) * Matrix4x4.Translate(-feet) * big;
                 if (posed)

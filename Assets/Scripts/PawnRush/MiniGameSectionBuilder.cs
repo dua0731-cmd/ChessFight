@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -132,12 +133,25 @@ namespace ChessFight.PawnRush
             float height = zone == 0 ? 11f : zone == 1 ? 13f : 17f;
             Collision(b, "Palace wall W", new Vector3(-23f, -1f, -1f), new Vector3(-22f, height, 36f));
             Collision(b, "Palace wall E", new Vector3(22f, -1f, -1f), new Vector3(23f, height, 36f));
-            Collision(b, "Palace entry W", new Vector3(-22f, -1f, -1f), new Vector3(-6f, height, 0f));
-            Collision(b, "Palace entry E", new Vector3(6f, -1f, -1f), new Vector3(22f, height, 0f));
+            Collision(b, EntryWall + " W", new Vector3(-22f, -1f, -1f), new Vector3(-6f, height, 0f));
+            Collision(b, EntryWall + " E", new Vector3(6f, -1f, -1f), new Vector3(22f, height, 0f));
             foreach (var span in new[] { new Vector2(-22f, -14f), new Vector2(-10f, 10f), new Vector2(14f, 22f) })
                 Collision(b, "Palace north block", new Vector3(span.x, -1f, 24f), new Vector3(span.y, height, 30f));
             Collision(b, "Palace exit W", new Vector3(-22f, -1f, 36f), new Vector3(-6f, height, 37f));
             Collision(b, "Palace exit E", new Vector3(6f, -1f, 36f), new Vector3(22f, height, 37f));
+        }
+
+        // R1127 ⑦ (the user, 12-26: "프리팹과 프리팹 사이의 경계에서 발생하는 것 같아"): the bodies of the room's front wall. Where
+        // no wall is drawn there - in a court, whose front stands elsewhere (SectionCourtDock), and in the moat's own room,
+        // which is open in front (MiniGameModels.DrawbridgeV2) - the camera of a piece that came in from the section was
+        // pulled in before nothing. They stand on, the camera looks past them.
+        const string EntryWall = "Palace entry";
+
+        internal static void LookPastEntry(Transform content)
+        {
+            foreach (Transform child in content)
+                if (child.name.StartsWith(EntryWall, System.StringComparison.Ordinal) && !child.TryGetComponent<CameraSeeThrough>(out _))
+                    child.gameObject.AddComponent<CameraSeeThrough>();
         }
 
         static void Collision(CourseBuilder b, string name, Vector3 min, Vector3 max)

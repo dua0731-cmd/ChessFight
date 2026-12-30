@@ -330,14 +330,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ every frame
 
         // 0 low (the "Mobile" quality level or the 낮음 preset), 1 medium, 2 high; a custom preset by its shadow step.
-        void UpdateTier()
-        {
-            int q = QualitySettings.GetQualityLevel();
-            var names = QualitySettings.names;
-            if (q >= 0 && q < names.Length && names[q].Contains("Mobile")) { tier = 0; return; }
-            int preset = GameSettings.Preset, shadow = GameSettings.Shadow;
-            tier = preset <= 2 ? Mathf.Max(0, preset) : shadow >= 3 ? 2 : shadow >= 2 ? 1 : 0;
-        }
+        void UpdateTier() => tier = GameSettings.LightTier;   // R1221: its own line in the settings
 
         void LateUpdate()
         {

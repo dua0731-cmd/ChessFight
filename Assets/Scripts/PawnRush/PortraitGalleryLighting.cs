@@ -187,6 +187,7 @@ namespace ChessFight.PawnRush
             zone.SunScale = sunScale;
             zone.SoftShadows = softShadows;
             zone.AmbientScale = indoor;
+            zone.Roof = 1f;   // R1221
             zone.AmbientNeutral = bounce;
             zone.AmbientTint = bounceTint;
             zone.Fog = haze;

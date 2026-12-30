@@ -1,4 +1,5 @@
 using System.IO;
+using ChessFight.Network;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -12,7 +13,7 @@ namespace ChessFight.Editor
     // when started outside Steam: Steam refused it ("No appID found") while it was running and logged in, and only
     // the Editor, whose working folder is the project root, connected. SteamSession falls back to DevAppId at run time
     // as well; the file keeps a build on the same App ID as the Editor.
-    // A build uploaded to Steam under a real App ID should leave the file out of what it uploads.
+    // R1226: the submission under its own App ID ships without the file, which would let the game run outside Steam.
     sealed class SteamAppIdBuildStep : IPostprocessBuildWithReport
     {
         const string AppIdFile = "steam_appid.txt";
@@ -23,6 +24,7 @@ namespace ChessFight.Editor
         {
             var target = report.summary.platform;
             if (target != BuildTarget.StandaloneWindows64 && target != BuildTarget.StandaloneWindows && target != BuildTarget.StandaloneLinux64) return;
+            if (SteamEdition.ThroughSteam) return;
             string source = Path.GetFullPath(AppIdFile);
             // The output path is the exe; the file goes in the folder that holds it.
             string folder = Path.GetDirectoryName(Path.GetFullPath(report.summary.outputPath));

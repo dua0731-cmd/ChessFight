@@ -42,6 +42,8 @@ namespace ChessFight.Game
         float swordClosedAt = -1f;
         // The card marked (a click, 1~5) and the one sent, waiting for the session to show it as ours.
         PieceKind? swordMarked, swordAsked;
+        // The player has marked a piece (one is marked from the start).
+        bool pickTouched;
         int swordScreen = -1;
 
         readonly List<int> sideUs = new List<int>(), sideThem = new List<int>();
@@ -71,7 +73,8 @@ namespace ChessFight.Game
             sword = RLayer(screen);
             sword.name = "sword-pick";
             sword.style.display = DisplayStyle.None;
-            // the lobby's hall behind every one of them
+            swordStills = new SwordStills(swordModels);
+            // the lobby's hall behind the first and the third
             HallBehind(sword);
 
             swordBox = RBox(sword, 0f, 0f, StageWide, StageTall);
@@ -117,7 +120,7 @@ namespace ChessFight.Game
                 var hidden = on ? new StyleEnum<Visibility>(Visibility.Hidden) : new StyleEnum<Visibility>(StyleKeyword.Null);
                 foreach (var e in swordHides) e.style.visibility = hidden;
             }
-            if (!on) { swordClosedAt = -1f; swordScreen = -1; SyncSwordSound(-1f); return; }
+            if (!on) { swordClosedAt = -1f; swordScreen = -1; pickTouched = false; pickSeen.Clear(); SyncSwordSound(-1f); return; }
             FitBox(swordBox);
             Sides(sideUs, sideThem);
 
@@ -130,26 +133,44 @@ namespace ChessFight.Game
                 swordScreen = which;
                 foundGroup.style.display = which == 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 pickGroup.style.display = which == 1 ? DisplayStyle.Flex : DisplayStyle.None;
-                teamGroup.style.display = which == 2 ? DisplayStyle.Flex : DisplayStyle.None;
+                teamGroup.style.display = which == 2 || which == 3 && u < TeamSeconds + ClashMeet ? DisplayStyle.Flex : DisplayStyle.None;
                 clashGroup.style.display = which == 3 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (which > 1) pickStage.Dispose();   // (its figure and its large picture are not needed any more)
             }
             switch (which)
             {
                 case 0: SyncFound(t); break;
                 case 1: SyncPick(t - (float)SwordPickDraft.FoundSeconds, t); break;
                 case 2: SyncTeam(u); break;
-                default: SyncClash(u - TeamSeconds); break;
+                default:
+                    if (u < TeamSeconds + ClashMeet) SyncTeam(u);
+                    else Shown(teamGroup, false);
+                    SyncClash(u - TeamSeconds);
+                    break;
             }
-            // R977: the clash's 3D pieces drawn ahead, one a frame, while the earlier screens play (ours first: our picks
-            // are known; theirs are shown for the first time at the clash, so every piece they might hold)
-            if (which < 3 && t > .5f)
-            {
-                int myTeam = MyTeam();
-                if (clashModels.Warm(SwordMatchRules.Pickable, myTeam, true)) clashModels.Warm(SwordMatchRules.Pickable, 1 - myTeam, false);
-            }
+            WarmStills(which, t);
             // R631: the screen's sound (LoadingScreenView.SwordPickSound.cs)
             SyncSwordSound(t);
         }
+
+        // The pieces with their swords drawn ahead, one a frame: our side's five while the found screen plays, then whatever of both sides is
+        // chosen (theirs are first seen at the clash).
+        void WarmStills(int which, float t)
+        {
+            if (which == 3 || t < .4f) return;
+            int team = MyTeam();
+            if (which < 2)
+            {
+                foreach (var piece in SwordMatchRules.Pickable)
+                    if (Warm(piece, team, SwordOf(State.Me, piece))) return;
+            }
+            for (int side = 0; side < 2; side++)
+                foreach (int e in side == 0 ? sideUs : sideThem)
+                    if (Warm(PickOf(e), side == 0 ? team : 1 - team, SwordOf(e, PickOf(e)))) return;
+        }
+
+        // True when one was drawn now.
+        bool Warm(PieceKind piece, int team, int skin) => !swordStills.Has(piece, team, skin) && swordStills.Get(piece, team, skin) != null;
 
         // The hall covers everything behind these screens from their first frame (the study is not drawn meanwhile; R1148: it
         // faded in over the study's board, which showed for a moment).
@@ -200,7 +221,8 @@ namespace ChessFight.Game
             var pieces = SwordMatchRules.Pickable;
             for (int i = 0; i < pieces.Length; i++)
                 if (KeyDown(KeyCode.Alpha1 + i) || KeyDown(KeyCode.Keypad1 + i)) MarkPiece(pieces[i]);
-            if (swordMarked.HasValue && (KeyDown(KeyCode.Space) || KeyDown(KeyCode.Return) || KeyDown(KeyCode.KeypadEnter)))
+            // (until the player has marked one, a key pressed in passing chooses nothing)
+            if (pickTouched && swordMarked.HasValue && (KeyDown(KeyCode.Space) || KeyDown(KeyCode.Return) || KeyDown(KeyCode.KeypadEnter)))
                 ConfirmPiece(swordMarked.Value);
         }
 
@@ -217,6 +239,7 @@ namespace ChessFight.Game
             if (!PickOpen || Holder(piece) != null) return;
             if (swordMarked != piece) SwordMark(false);
             swordMarked = piece;
+            pickTouched = true;
         }
 
         void ConfirmPiece(PieceKind piece)
@@ -224,6 +247,7 @@ namespace ChessFight.Game
             if (!PickOpen || Holder(piece) != null) return;
             swordMarked = piece;
             swordAsked = piece;
+            PlayerPrefs.SetInt(LastPickKey, (int)piece);
             SwordMark(true);
             SwordPickRequested?.Invoke(piece);
         }
@@ -255,7 +279,9 @@ namespace ChessFight.Game
 
         void DisposeSword()
         {
-            clashModels.Dispose();
+            swordStills?.Dispose();
+            pickStage.Dispose();
+            swordModels.Clear();
         }
     }
 }

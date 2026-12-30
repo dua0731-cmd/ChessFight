@@ -288,7 +288,7 @@ namespace ChessFight.RagdollLab
                         // rises off the hands and comes down onto the piece (highest a third of the way, 0.9 m up for a
                         // 7 m throw), the rope trailing loose behind it. Drawn only: what it catches is the straight line.
                         var aimed = b.BishopLassoAim;
-                        float total = aimed != null ? Vector3.Distance(hands, aimed.LassoBelly) : s != null ? s.bishopRopeRange : 7f;
+                        float total = aimed != null ? Vector3.Distance(hands, aimed.LassoBelly) : b.BishopLassoThrown;
                         float u = Mathf.Clamp01(Vector3.Distance(hands, tip) / Mathf.Max(0.5f, total));
                         tip += Vector3.up * (2.4f * Mathf.Sqrt(u) * (1f - u) * Mathf.Clamp01(total / 3f));
                     }
@@ -414,7 +414,9 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- its aim
 
         /// <summary>While the bishop aims: the rope held ready in its hands (a coil in each, a loop between), and on its own
-        /// screen a thin red ring drawing tight round the enemy it would catch (no light: 승규 님 "불빛도 지워줘").</summary>
+        /// screen a thin red ring drawing tight round the enemy it would catch (no light: 승규 님 "불빛도 지워줘").
+        /// R1227 (the user 2026-12-29: "비숍도 네모 칸으로 해줘서 조준 표시 해줘"): drawn for real, a square as the rook's instead of the
+        /// ring - where the rope would end, and under the enemy it would catch, a little red.</summary>
         void BishopLassoAim(RagdollPawn b)
         {
             if (b.SkillStage != SkillStage.Windup) return;
@@ -446,6 +448,9 @@ namespace ChessFight.RagdollLab
                 var circle = new List<Vector3>();
                 RagdollPawn marked = null;
                 float markStart = 0f;
+                var cell = own && RealSet && !NoAim ? new FloorMarks(this, fx, 1, b) : null;
+                Vector3 cellAt = default, cellWay = default, cellUp = Vector3.up;
+                bool cellOn = false;
                 fx.step = (x, d) =>
                 {
                     if (b == null || !kit.Held(x)) return false;
@@ -472,6 +477,30 @@ namespace ChessFight.RagdollLab
                     var ring = x.strips[0];
                     var target = own ? b.BishopLassoAim : null;
                     if (target != marked) { marked = target; markStart = x.age; }
+                    if (RealSet)
+                    {
+                        ring.Hide();
+                        if (cell == null) return true;
+                        cell.taken = Taken(cell.taken, target != null, d);
+                        Vector3 at = default, up = Vector3.up;
+                        bool some = target != null || b.BishopLassoEnd(out at, out up);
+                        if (target != null) at = RealGround(target.FeetPoint + Vector3.up * 0.4f);
+                        if (!some)
+                        {
+                            cell.Hide(0);
+                            cellOn = false;
+                            return true;
+                        }
+                        // It slides from place to place (0.1 s or so); under one that walks it keeps up.
+                        Vector3 way = FlatDirOr(at - b.Hips.position);
+                        float ease = cellOn ? 1f - Mathf.Exp(-(target != null && x.age - markStart > 0.15f ? 60f : 24f) * d) : 1f;
+                        cellAt = Vector3.Lerp(cellAt, at, ease);
+                        cellWay = cellOn ? Vector3.Slerp(cellWay, way, ease) : way;
+                        cellUp = Vector3.Slerp(cellUp, up, ease);
+                        cellOn = true;
+                        cell.Draw(0, cellAt, FlatDirOr(cellWay), 1f, 0.75f, fade, 1f, cellUp);
+                        return true;
+                    }
                     if (target != null)
                     {
                         Vector3 feet = Kit.FloorUnder(target.Hips.position, 1.5f);

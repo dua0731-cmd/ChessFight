@@ -33,7 +33,7 @@ namespace ChessFight.Game
         static int[] Sorted(int kind) => Enumerable.Range(0, CourtInventory.Count).Where(i => CourtInventory.Kind(i) == kind)
             .OrderBy(i => kind == CourtInventory.Blade ? (i - CourtInventory.Swords) % CourtInventory.SwordPieces * 100 + i : kind == CourtInventory.Emote ? CourtInventory.Index(i) : i).ToArray();
         public const int Count = CourtInventory.Count, KindCount = CourtInventory.Kinds;
-        const string Prefix = "ChessFight.Closet.v1.";
+        static readonly string Prefix = SteamEdition.SavedKey("ChessFight.Closet.v1.");
         static string owner;
         static bool preview;
         static RecordBook capture;
@@ -61,11 +61,14 @@ namespace ChessFight.Game
         static CourtInventory Active { get { var real = Current; return sandbox ?? real; } }
         static int generation;
         static int earnedInSession;
+        static int lastEarned;
+        static float lastEarnedAt = -1000f;
+        const float EarnedStays = 90f;
         static string receiptOwner;
         // R1142: what the matches did for the challenges, until the lobby has told it, and which of those reached have not been looked
         // at since (a bit each; kept, so the menu's dot is there the next day too).
         static readonly GoalNews news = new GoalNews();
-        const string UnseenPrefix = "ChessFight.Closet.Unseen.v1.";
+        static readonly string UnseenPrefix = SteamEdition.SavedKey("ChessFight.Closet.Unseen.v1.");
         static int unseen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -74,7 +77,8 @@ namespace ChessFight.Game
             inventory = sandbox = null;
             generation = 0;
             receiptOwner = null;
-            earnedInSession = 0;
+            earnedInSession = lastEarned = 0;
+            lastEarnedAt = -1000f;
             news.Clear();
             unseen = 0;
             owner = null;
@@ -104,13 +108,18 @@ namespace ChessFight.Game
                 news.Clear();
                 receiptOwner = owner;
             }
-            earnedInSession += Mathf.Max(0, inv.Balance - before);
+            lastEarned = Mathf.Max(0, inv.Balance - before);
+            lastEarnedAt = Time.realtimeSinceStartup;
+            earnedInSession += lastEarned;
             news.Note(was, inv);
             int fresh = unseen;
             for (int i = 0; i < CourtInventory.Goals; i++)
                 if (was[i] < CourtInventory.Target(i) && inv.Progress(i) >= CourtInventory.Target(i)) fresh |= 1 << i;
             SetUnseen(fresh);
         }
+
+        /// <summary>The crowns the match that has just ended brought (0: none, or it was a while ago), for its result screen.</summary>
+        public static int EarnedNow => Time.realtimeSinceStartup - lastEarnedAt < EarnedStays ? lastEarned : 0;
 
         /// <summary>What the lobby has yet to tell of the challenges (NetworkHudView.GoalShow.cs); null: nothing.</summary>
         public static GoalNews News => receiptOwner != null && receiptOwner == MatchRecords.Owner ? news : null;
@@ -180,6 +189,7 @@ namespace ChessFight.Game
         public static bool Worn(int item) => Active.Wearing(item);
         public static int WornIn(int kind) => Active.Equipped(kind);
         public static int NativeKey(PieceKind piece, int key) => Active.NativeKey(piece, key);
+        public static int[] Wheel(PieceKind piece) => Active.Wheel(piece);
         public static int BoundTo(int item) => Active.BoundTo(item);
         public static int Slot(int item, int key) => CourtInventory.Show(CourtInventory.Page(item), NativeKey(CourtInventory.Performer(item), key));
         public static bool Assign(int item, int key)

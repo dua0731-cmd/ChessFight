@@ -181,7 +181,8 @@ namespace ChessFight.PawnRush
         {
             public Renderer renderer;
             public Mesh live;
-            public Vector3[] rest, restNormal, moved, movedNormal;
+            public Vector3[] rest, restNormal, moved, movedNormal;   // (the first two only until Prepare)
+            public Own[] own;
             public Matrix4x4 back;
             public Quaternion backTurn;
             public bool linen, runner;
@@ -255,7 +256,9 @@ namespace ChessFight.PawnRush
             var feet = new List<Vector2>();
             foreach (var w in ware)
                 feet.Add(new Vector2(w.foot.x - (GrandBanquetHallBuilder.TableX0 + GrandBanquetHallBuilder.TableX1) * .5f, w.foot.z - GrandBanquetHallBuilder.TableZ0));
+            feet.Sort((p, q) => p.y.CompareTo(q.y));   // (Clear looks only at those near)
             wareFeet = feet.ToArray();
+            foreach (var s in sheets) Prepare(s);
             SetUpCandles();
             magician = GrandBanquetHallDressing.ModelOn(frame, "bh_magician");
             magicianFoot = new Vector3(GrandBanquetHallBuilder.RunnerX, 0f, 15.2f);
@@ -717,10 +720,14 @@ namespace ChessFight.PawnRush
         float Clear(float x, float z)
         {
             float c = 1f;
-            foreach (var f in wareFeet)
+            var feet = wareFeet;
+            int low = 0, high = feet.Length;
+            while (low < high) { int mid = (low + high) >> 1; if (z - feet[mid].y > .8f) low = mid + 1; else high = mid; }
+            for (; low < feet.Length; low++)
             {
+                var f = feet[low];
                 float dz = z - f.y;
-                if (dz > .8f || dz < -.8f) continue;
+                if (dz < -.8f) break;
                 float dx = x - f.x;
                 if (dx > .8f || dx < -.8f) continue;
                 c = Mathf.Min(c, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dz * dz) - .3f) / .45f));
@@ -871,14 +878,14 @@ namespace ChessFight.PawnRush
             // 38 - 44 ms a frame while the cloth moved): every vertex stands alone (its rest place and normal in, its place
             // and normal out; the rest is read only), so runs of them are worked out on every core at once; the mesh is
             // given them here, on the main thread, as before.
-            int n = s.rest.Length;
-            int parts = n < ParallelFrom ? 1 : Mathf.Clamp(Environment.ProcessorCount, 1, 32);
+            int n = s.own.Length;
+            int parts = n < ParallelFrom ? 1 : Mathf.Clamp(Environment.ProcessorCount, 1, 8);   // (R1232: 12 - 32 runs were no faster, or slower)
             if (parts == 1) MoveRange(s, 0, n, slide, wave, u);
             else
             {
                 moving = s; movingSlide = slide; movingWave = wave; movingU = u; movingParts = parts;
-                movePart ??= c => MoveRange(moving, (int)((long)c * moving.rest.Length / movingParts),
-                    (int)((long)(c + 1) * moving.rest.Length / movingParts), movingSlide, movingWave, movingU);
+                movePart ??= c => MoveRange(moving, (int)((long)c * moving.own.Length / movingParts),
+                    (int)((long)(c + 1) * moving.own.Length / movingParts), movingSlide, movingWave, movingU);
                 Parallel.For(0, parts, movePart);
                 moving = null;
             }
@@ -894,72 +901,111 @@ namespace ChessFight.PawnRush
         int movingParts;
         Action<int> movePart;
 
+        // R1232 (the user 12-30: lighter, and looking just the same): the three sheets near the camera, 217,000 vertices,
+        // took 10 ms a frame while the cloth moved (the Editor, a 16-thread laptop), most of it the same exponentials,
+        // sines and arctangents of a vertex's rest place worked out anew every frame. They are worked out once, here; a
+        // sine of the place and the clock is put together from the two (sin(a - b) = sin a cos b - cos a sin b).
+        struct Own
+        {
+            public float x, y, z, nx, ny, nz;           // its rest place and normal
+            public float onTop, top;                     // how much the folds and the billow move it (0 .. 1)
+            public float creep, fan;                     // the tug: its creep, its fold's height
+            public float far5, far2, foldSin, foldCos;   // the pull: exp(-z / 5), exp(-z / 2), its long fold's phase
+            public float laid;                           // the soft folds it settles out of
+            public float billow, ripple, rippleSin, rippleCos;
+            public float drop, flapSin, flapCos;         // a skirt's flutter (drop: below 0 on the west side)
+        }
+
+        void Prepare(Sheet s)
+        {
+            Vector3[] rest = s.rest, normal = s.restNormal;
+            var own = new Own[rest.Length];
+            float length = run.Length, k = 2f * Mathf.PI / RippleWave, k2 = 2f * Mathf.PI / FoldPitch;
+            Parallel.For(0, rest.Length, i =>
+            {
+                float x = rest[i].x, y = rest[i].y, z = rest[i].z;
+                var o = new Own { x = x, y = y, z = z, nx = normal[i].x, ny = normal[i].y, nz = normal[i].z };
+                o.top = o.onTop = y > -.06f ? 1f : y > -.6f ? (y + .6f) / .54f : 0f;
+                if (runnerHalf > 0f) o.onTop *= BanquetShowKit.Smooth((Mathf.Abs(x) - runnerHalf - .05f) / .55f);
+                o.creep = TugCreep * Mathf.Exp(-z / TugReach);
+                o.fan = TugFold * Mathf.Exp(-z / 2.2f) * (.5f + .5f * Mathf.Sin(9f * Mathf.Atan2(x, z + 1f)));
+                float phase = k2 * x + .8f * Mathf.Sin(.7f * z);
+                o.far5 = Mathf.Exp(-z / 5f); o.far2 = Mathf.Exp(-z / 2f); o.foldSin = Mathf.Sin(phase); o.foldCos = Mathf.Cos(phase);
+                o.laid = SettleFold * (.5f + .5f * Mathf.Cos(k2 * .8f * x - 1.3f * Mathf.Sin(.45f * z + 1f)));
+                float behind = Mathf.Max(0f, length - z);
+                o.billow = Billow * Mathf.Exp(-behind / 1.4f); o.ripple = Ripple * Mathf.Exp(-behind / 9f);
+                o.rippleSin = Mathf.Sin(k * behind); o.rippleCos = Mathf.Cos(k * behind);
+                if (x > 5.9f || x < -5.9f) o.drop = (x > 0f ? 1f : -1f) * Flutter * Mathf.Clamp01(-y / 4.2f);
+                o.flapSin = Mathf.Sin(1.9f * z); o.flapCos = Mathf.Cos(1.9f * z);
+                own[i] = o;
+            });
+            s.own = own;
+            s.rest = s.restNormal = null;
+        }
+
         // Move's vertices from `from` up to `to`.
         void MoveRange(Sheet s, int from, int to, float slide, float wave, float u)
         {
-            Vector3[] rest = s.rest, restNormal = s.restNormal, moved = s.moved, movedNormal = s.movedNormal;
-            var back = s.back;
-            var backTurn = s.backTurn;
-            float length = run.Length, k = 2f * Mathf.PI / RippleWave, beat = 14f * u, flap = 9f * u;
+            Own[] own = s.own;
+            Vector3[] moved = s.moved, movedNormal = s.movedNormal;
+            Matrix4x4 b = s.back;
+            float b00 = b.m00, b01 = b.m01, b02 = b.m02, b03 = b.m03, b10 = b.m10, b11 = b.m11, b12 = b.m12, b13 = b.m13, b20 = b.m20, b21 = b.m21, b22 = b.m22, b23 = b.m23;
+            // the normals' turn, a quaternion, as the matrix Quaternion * Vector3 works out for every vertex
+            Quaternion q = s.backTurn;
+            float x2 = q.x * 2f, y2 = q.y * 2f, z2 = q.z * 2f;
+            float xx = q.x * x2, yy = q.y * y2, zz = q.z * z2, xy = q.x * y2, xz = q.x * z2, yz = q.y * z2, wx = q.w * x2, wy = q.w * y2, wz = q.w * z2;
+            float t00 = 1f - (yy + zz), t01 = xy - wz, t02 = xz + wy, t10 = xy + wz, t11 = 1f - (xx + zz), t12 = yz - wx, t20 = xz - wy, t21 = yz + wx, t22 = 1f - (xx + yy);
+            float k = 2f * Mathf.PI / RippleWave, k2 = 2f * Mathf.PI / FoldPitch, beat = 14f * u, flap = 9f * u;
+            float beatSin = Mathf.Sin(beat), beatCos = Mathf.Cos(beat), flutterSin = Mathf.Sin(flap), flutterCos = Mathf.Cos(flap);
             bool still = slide <= 0f && wave <= 0f && tug <= 0f && settle <= 0f;
-            float pulled = slide > 0f && slide < run.Away ? Mathf.Clamp01(slide / 1.5f) : 0f, k2 = 2f * Mathf.PI / FoldPitch;
+            float pulled = slide > 0f && slide < run.Away ? Mathf.Clamp01(slide / 1.5f) : 0f, pullFold = PullFold * pulled * Mathf.Max(wave, .35f);
+            float slide5 = Mathf.Exp(slide / 5f), slide2 = Mathf.Exp(slide / 2f);
+            bool folded = tug > 0f || pulled > 0f || settle > 0f;
             for (int i = from; i < to; i++)
             {
-                Vector3 p = rest[i], n = restNormal[i];
+                ref readonly Own o = ref own[i];
+                float px = o.x, py = o.y, pz = o.z, nx = o.nx, ny = o.ny, nz = o.nz;
                 if (!still)
                 {
-                    float x = p.x, y = p.y, z = p.z;
-                    float drawn = z - slide;
-                    float stop = Mathf.Max(drawn, Mathf.Min(z, 0f));   // it stops at the table's end (or where it hung over it)
+                    float x = o.x, y = o.y, z = o.z;
+                    float drawn = z - slide, end = z < 0f ? z : 0f;
+                    float stop = drawn > end ? drawn : end;             // it stops at the table's end (or where it hung over it)
                     float past = stop - drawn;                          // and this much of it has gone over
-                    float px = x, py = y, pz = stop;
-                    float onTop = y > -.06f ? 1f : y > -.6f ? (y + .6f) / .54f : 0f;
-                    if (runnerHalf > 0f) onTop *= BanquetShowKit.Smooth((Mathf.Abs(x) - runnerHalf - .05f) / .55f);
-                    if (onTop > 0f && (tug > 0f || pulled > 0f || settle > 0f)) onTop *= BanquetShowKit.Smooth(Clear(px, pz));
+                    pz = stop;
+                    float onTop = folded ? o.onTop : 0f;
+                    if (onTop > 0f) onTop *= BanquetShowKit.Smooth(Clear(px, pz));
                     if (onTop > 0f)
                     {
                         // the tug: the near end crept toward the hands, folds fanning out from them
                         if (tug > 0f)
                         {
-                            pz -= tug * TugCreep * Mathf.Exp(-z / TugReach);
-                            float fan = Mathf.Sin(9f * Mathf.Atan2(x, z + 1f));
-                            py += onTop * tug * TugFold * Mathf.Exp(-z / 2.2f) * (.5f + .5f * fan);
+                            pz -= tug * o.creep;
+                            py += onTop * tug * o.fan;
                         }
                         // the pull: long folds dragged along it, deepest where it is about to go over the end, the cloth
                         // drawn in a little toward the hands there
                         if (pulled > 0f)
                         {
-                            float end = Mathf.Exp(-Mathf.Max(0f, drawn) / 5f), phase = k2 * x + .8f * Mathf.Sin(.7f * z);
-                            float amp = PullFold * pulled * (.35f + .65f * end) * Mathf.Max(wave, .35f);
-                            py += onTop * amp * (.5f + .5f * Mathf.Cos(phase));
-                            px *= 1f - .07f * pulled * Mathf.Exp(-Mathf.Max(0f, drawn) / 2f);
-                            n = new Vector3(n.x + onTop * amp * .5f * k2 * Mathf.Sin(phase) * n.y, n.y, n.z).normalized;
+                            float amp = onTop * pullFold * (.35f + .65f * (drawn > 0f ? o.far5 * slide5 : 1f));
+                            py += amp * (.5f + .5f * o.foldCos);
+                            px *= 1f - .07f * pulled * (drawn > 0f ? o.far2 * slide2 : 1f);
+                            nx += amp * .5f * k2 * o.foldSin * ny;
+                            Unit(ref nx, ref ny, ref nz);
                         }
                         // laid again: soft folds it settles out of
-                        if (settle > 0f && slide <= 0f)
-                        {
-                            float phase = k2 * .8f * x - 1.3f * Mathf.Sin(.45f * z + 1f);
-                            py += onTop * SettleFold * settle * (.5f + .5f * Mathf.Cos(phase));
-                        }
+                        if (settle > 0f && slide <= 0f) py += onTop * settle * o.laid;
                     }
                     if (wave > 0f)
                     {
-                        float top = y > -.06f ? 1f : y > -.6f ? (y + .6f) / .54f : 0f;
-                        if (top > 0f)
+                        if (o.top > 0f)
                         {
-                            float behind = Mathf.Max(0f, length - z);
-                            float billow = Billow * Mathf.Exp(-behind / 1.4f), ripple = Ripple * Mathf.Exp(-behind / 9f);
-                            float swing = .5f + .5f * Mathf.Sin(k * behind - beat);
-                            py += wave * top * (billow + ripple * swing);
+                            float swing = .5f + .5f * (o.rippleSin * beatCos - o.rippleCos * beatSin);
+                            py += wave * o.top * (o.billow + o.ripple * swing);
                             // dy/dz (behind = length - z), to light the ripples
-                            float slope = wave * top * (billow / 1.4f - ripple * (.5f * k * Mathf.Cos(k * behind - beat) - swing / 9f));
-                            n = new Vector3(n.x, n.y, n.z - slope * n.y).normalized;
+                            nz -= wave * o.top * (o.billow / 1.4f - o.ripple * (.5f * k * (o.rippleCos * beatCos + o.rippleSin * beatSin) - swing / 9f)) * ny;
+                            Unit(ref nx, ref ny, ref nz);
                         }
-                        else if (x > 5.9f || x < -5.9f)
-                        {
-                            float drop = Mathf.Clamp01(-y / 4.2f);
-                            px += (x > 0f ? 1f : -1f) * wave * Flutter * drop * (.5f + .5f * Mathf.Sin(1.9f * z - flap));
-                        }
+                        else if (o.drop != 0f) px += wave * o.drop * (.5f + .5f * (o.flapSin * flutterCos - o.flapCos * flutterSin));
                     }
                     if (py > y && y > -.06f)
                     {
@@ -967,22 +1013,33 @@ namespace ChessFight.PawnRush
                         if (free < 1f)
                         {
                             py = y + (py - y) * free;
-                            n = Vector3.Lerp(restNormal[i], n, free);
+                            nx = o.nx + (nx - o.nx) * free; ny = o.ny + (ny - o.ny) * free; nz = o.nz + (nz - o.nz) * free;
                         }
                     }
                     if (past > 0f)
                     {
                         float f = past >= BanquetClothRun.Gather ? 1f : past / BanquetClothRun.Gather;
                         f = f * f * (3f - 2f * f);
-                        px = Mathf.LerpUnclamped(px, Hands.x + x * .06f, f);
-                        py = Mathf.LerpUnclamped(py, Hands.y + y * .04f, f);
-                        pz = Mathf.LerpUnclamped(pz, Hands.z, f);
+                        px += (Hands.x + x * .06f - px) * f;
+                        py += (Hands.y + y * .04f - py) * f;
+                        pz += (Hands.z - pz) * f;
                     }
-                    p = new Vector3(px, py, pz);
                 }
-                moved[i] = back.MultiplyPoint3x4(p);
-                movedNormal[i] = backTurn * n;
+                ref Vector3 at = ref moved[i], up = ref movedNormal[i];
+                at.x = b00 * px + b01 * py + b02 * pz + b03;
+                at.y = b10 * px + b11 * py + b12 * pz + b13;
+                at.z = b20 * px + b21 * py + b22 * pz + b23;
+                up.x = t00 * nx + t01 * ny + t02 * nz;
+                up.y = t10 * nx + t11 * ny + t12 * nz;
+                up.z = t20 * nx + t21 * ny + t22 * nz;
             }
+        }
+
+        // Vector3.normalized
+        static void Unit(ref float x, ref float y, ref float z)
+        {
+            float size = (float)Math.Sqrt(x * x + y * y + z * z);
+            if (size > 1e-5f) { x /= size; y /= size; z /= size; } else x = y = z = 0f;
         }
 
         // The ware: a plate's picture follows its collider; a goblet or a candelabrum is dragged south a little while

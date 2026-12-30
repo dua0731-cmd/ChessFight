@@ -334,7 +334,11 @@ namespace ChessFight.RagdollLab
         public static event Action<SkillFxEvent> SkillFx;
 
         /// <summary>Raise a skill's moment from outside a pawn: a tripwire's, or (R111) one a network client was sent.</summary>
-        public static void RaiseSkillFx(SkillFxEvent e) => SkillFx?.Invoke(e);
+        public static void RaiseSkillFx(SkillFxEvent e)
+        {
+            if (e.kind == SkillFxKind.BishopRopeThrow && e.by != null && e.by.NetworkPuppet) e.by.HearLassoThrown(e.size);   // (R1227)
+            SkillFx?.Invoke(e);
+        }
 
         void Fx(SkillFxKind kind, RagdollPawn target, Vector3 at, Vector3 dir, int count = 0, float size = 0f, Vector3 normal = default)
             => SkillFx?.Invoke(new SkillFxEvent { kind = kind, by = this, target = target, at = at, dir = dir, count = count, size = size, normal = normal });
@@ -1674,6 +1678,9 @@ namespace ChessFight.RagdollLab
                     }
                 }
                 if (dist > s.queenRadius) continue;
+                // R1195 (skill priority §4-2, R1034): the blast does not go through a wall; R1234: only a piece wholly behind it is
+                // spared (a kerb, a rail or a corner's edge between the chests used to spare one standing in the open).
+                if (!InSightBody4(other)) continue;
                 freed += ReleaseGripOnAllies(other);
                 Vector3 dir = d.magnitude > 0.05f ? d.normalized : Flat(facing).normalized;
                 string result;

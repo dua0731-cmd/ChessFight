@@ -9,7 +9,7 @@ namespace ChessFight.Game
     // the other players (Docs/Network/SESSION.md "nick").
     public static class PlayerProfile
     {
-        const string Key = "cf.name";
+        static readonly string Key = SteamEdition.SavedKey("cf.name");
 
         public static event Action Changed;
 

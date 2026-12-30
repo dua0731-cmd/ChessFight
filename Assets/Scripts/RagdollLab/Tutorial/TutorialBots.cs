@@ -19,6 +19,8 @@ namespace ChessFight.RagdollLab
     ///           (clicks with jumps, pulling away), so a hold must be kept up.
     ///   Hunt   (7-3 get free): the first bot reads where the player is going, sprints when far, takes hold with both
     ///           hands and hauls the player backwards; the other two stand off to the player's sides to cut the way out.
+    ///           Holding takes its breath (R1155, 12-28): with none left it lets go, steps back until it has some, and
+    ///           comes again. Where it gets nowhere (behind a climbing wall, on the player's head) it starts again from home.
     /// Held by the player in any mode, a bot struggles. A knocked-down bot gets up by itself; one off the map comes home.
     /// </summary>
     public sealed class TutorialBots : MonoBehaviour
@@ -32,6 +34,10 @@ namespace ChessFight.RagdollLab
         const float FleeRange = 3f, FleeReaction = 0.25f, FleeFor = 3f, FleeRest = 1.8f;
         const float StruggleDelay = 0.7f, TapEvery = 0.25f;
         const float GrabReach = 0.95f, LetGo = 0.25f, Lead = 0.35f, LeadMax = 1.5f, SprintFrom = 3f, Haul = 0.6f;
+        // Hands that wait 0.6 m off end a palm short of the player: from there on the grabber still walks, slowly, right up to it.
+        const float CloseIn = 0.6f, CloseInput = 0.5f, Touching = 0.3f, StepBack = 1.4f;
+        const float TryFor = 0.8f;                 // s with the grab key down and nothing in hand: up for a moment and down again
+        const float LostFor = 6f, LostMove = 1f;   // s without getting this far (m)
         const float FlankDistance = 2.4f, FlankAngle = 70f, BackOff = 1.5f;
         const float Spacing = 1.4f, Leash = 14f, StuckCheck = 0.8f, StuckMove = 0.12f, Inset = 0.8f;
 
@@ -41,6 +47,8 @@ namespace ChessFight.RagdollLab
             public Vector3 home, goal, lastPos, dodgeDir, pinFace;
             public float pauseUntil, letGoFor, dodgeAt = -1f, dodgeUntil = -1f, dodgeRestUntil, fleeSince = -1f, fleeRestUntil;
             public float heldSince = -1f, nextTap, stuckClock, pinnedUntil, backOffUntil;
+            public Vector3 lostAt;
+            public float lostSince, keyDownFor;
             public int taps;
             public bool jog;
         }
@@ -104,7 +112,7 @@ namespace ChessFight.RagdollLab
                 if (bot == null || bot.driver == null) continue;
                 var pawn = bot.driver.Pawn;
                 var hips = pawn.Hips.position;
-                if (hips.y < -4f || Flat(hips - YardCenter).magnitude > Leash + 10f)
+                if (hips.y < -4f || Flat(hips - YardCenter).magnitude > Leash + 10f || i == 0 && Lost(bot, pawn, hips, now))
                 {
                     bot.driver.Teleport(bot.home, Quaternion.identity);
                     bot.goal = bot.home;
@@ -248,13 +256,36 @@ namespace ChessFight.RagdollLab
             bot.letGoFor -= Time.deltaTime;
             if (me.GrabImmune) bot.backOffUntil = now + BackOff;
             if (now < bot.backOffUntil) { Watch(pawn, toMe); return; }
+            // No breath left to hold with (RagdollPawn.GrabHold, HoldTires): out of the player's face until there is.
+            if (pawn.Exhausted)
+            {
+                if (d < StepBack) move = -dir * WalkInput;
+                Watch(pawn, toMe);
+                return;
+            }
             // Where the player will be a moment from now, not where it is.
             var lead = Vector3.ClampMagnitude(Flat(me.Hips.linearVelocity) * Lead, LeadMax);
             var aim = Flat(me.Hips.position + (d > 1.5f ? lead : Vector3.zero) - pawn.Hips.position);
-            if (d > 0.6f) move = aim.normalized * ChaseInput;
+            if (d > Touching) move = aim.normalized * (d > CloseIn ? ChaseInput : CloseInput);
             sprint = d > SprintFrom && pawn.Stamina > 0.3f;
             grab = d < GrabReach && bot.letGoFor <= 0f;
+            // Up from a ledge a hand takes nothing until the key has been up once (RagdollPawn, climbGrabLatch).
+            bot.keyDownFor = grab ? bot.keyDownFor + Time.deltaTime : 0f;
+            if (bot.keyDownFor > TryFor) { bot.letGoFor = LetGo; grab = false; }
             if (d < 1.6f) { pawn.FaceHold = dir; pawn.FaceHoldRate = WatchTurn; }
+        }
+
+        // Lesson 7-3 cannot end without the grabber, and it goes straight for the player: at the back of a climbing wall (somebody
+        // dragged it round there, or it followed the player) it would run at the wall for good.
+        bool Lost(Bot bot, RagdollPawn pawn, Vector3 hips, float now)
+        {
+            if (Now != Mode.Hunt || Target == null || pawn.State != PawnState.Active || pawn.Exhausted || now < bot.backOffUntil
+                || pawn.HoldingPawn(out _) || Flat(hips - bot.lostAt).magnitude > LostMove)
+            {
+                bot.lostAt = hips;
+                bot.lostSince = now;
+            }
+            return now - bot.lostSince > LostFor;
         }
 
         // The other two: stand off to the player's sides, away from the grabber, to cut the way out.

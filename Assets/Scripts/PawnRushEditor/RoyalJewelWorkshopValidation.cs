@@ -626,13 +626,14 @@ namespace ChessFight.PawnRush.Editor
                     max = c + half;
                 }
             }
-            bool zoned = zone != null && zone.RespawnDelay == 0f && Mathf.Abs(max.y + T.PitKill) < .05f && min.y < at - .5f;
+            bool zoned = zone != null && zone.RespawnDelay == T.Respawn && Mathf.Abs(max.y + T.PitKill) < .05f && min.y < at - .5f;
             Check(name + ": deep ground under a dead zone", ground && zoned,
                   (hit ? floor.collider.name + " at y " + F(at) : "nothing under " + Vs(from)) + "; " +
                   (zone != null ? zone.name + " y " + F(min.y) + " .. " + F(max.y) + ", delay " + F(zone.RespawnDelay) + " s" : "no dead zone"));
         }
 
-        // R1123 (12-25, "물에 떨어지면 뚫고 들어가고"): water at (x, z) whose face is at `face` takes one just under it, at once, down to its bed.
+        // R1123 (12-25, "물에 떨어지면 뚫고 들어가고"): water at (x, z) whose face is at `face` takes one just under it, down to its bed,
+        // and (R1234) holds one up at its face for the while before the way back.
         static void Water(string name, float x, float z, float face)
         {
             bool hit = Physics.Raycast(frame.TransformPoint(V(x, face, z)), Vector3.down, out var floor, 10f, ~0, QueryTriggerInteraction.Ignore);
@@ -643,10 +644,17 @@ namespace ChessFight.PawnRush.Editor
             {
                 Zone(k, out var min, out var max);
                 if (x < min.x || x > max.x || z < min.z || z > max.z || max.y < bed || max.y > face + 1f) continue;
-                ok = hit && k.RespawnDelay == 0f && Mathf.Abs(face - T.WaterKill - max.y) < .02f && min.y < bed;
+                ok = hit && k.RespawnDelay == T.Respawn && Mathf.Abs(face - T.WaterKill - max.y) < .02f && min.y < bed;
                 found = k.name + " y " + F(min.y) + " .. " + F(max.y) + ", delay " + F(k.RespawnDelay) + " s";
             }
-            Check(name + ": taken as one goes under", ok, "the water's face " + F(face) + ", its bed " + F(bed) + "; " + found);
+            bool floats = false;
+            foreach (var w in frame.GetComponentsInChildren<WaterZone>(true))
+            {
+                var box = w.GetComponent<BoxCollider>();
+                Vector3 c = frame.InverseTransformPoint(w.transform.TransformPoint(box.center)), half = Vector3.Scale(box.size, w.transform.lossyScale) * .5f;
+                if (Mathf.Abs(c.x - x) <= half.x && Mathf.Abs(c.z - z) <= half.z && Mathf.Abs(c.y + half.y - face) < .02f && c.y - half.y < bed + .02f && !w.Report) floats = true;
+            }
+            Check(name + ": taken as one goes under, afloat meanwhile", ok && floats, (floats ? "" : "nothing holds one up; ") + "the water's face " + F(face) + ", its bed " + F(bed) + "; " + found);
         }
 
         static void Zone(KillVolume k, out Vector3 min, out Vector3 max)

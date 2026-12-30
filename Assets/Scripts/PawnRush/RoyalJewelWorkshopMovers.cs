@@ -34,7 +34,7 @@ namespace ChessFight.PawnRush
         // R1123 (the user, 12-21: "흔들체 바닥과 원석 집게 바닥 높이를 더 낮춰주고 _ 같은 평평한 바닥 말고 메시 구조로 해서 좀 지형이
         // 있게 다듬어 고데드존설치해 땅에 닿고 돌아가는 게 아니라 떨어지는 와중에 돌아가게끔"): the pits are PitD deep now (was
         // 1.5 m, walked out of by a ramp), their ground a mesh of dust drifts PitBump high that rises PitRise against the walls,
-        // and a dead zone PitKill under the yard catches a fall on the way down (no delay): back at the checkpoint before.
+        // and a dead zone PitKill under the yard catches a fall on the way down (R1234: back at the checkpoint before, Respawn later).
         public const float SieveL = 3f, SieveW = 5f, SieveT = 6f, SieveA = .45f, SieveGap = 1.6f, LipGap = 1.15f, SieveThick = .3f;
         // (12-21 again, "데드존이 좀 높아 약간만 아래로": PitKill 3 -> 4.5 m, a longer fall seen before it takes one.)
         public const float PitD = 8f, PitKill = 4.5f, PitBump = 1.1f, PitRise = 2.4f, PitCell = .8f;
@@ -171,6 +171,9 @@ namespace ChessFight.PawnRush
         // R1123 (12-25): how far under its face any water here (the troughs, the vats) takes one: in with a splash, not sunk
         // through; a foot between a stone and its step (0.17 m under the face at most) stays over it.
         public const float WaterKill = .3f;
+        // R1234 (12-30, the user: "세공실 리스폰 기능 없이 바로 부활됨"): how long a fall into any of its pits, vats and troughs waits before
+        // the way back, as every other map's does - long enough for the fall's notice and its count (PawnRushFallNotice). It was 0.
+        public const float Respawn = 1.5f;
         public const int StoneN = 10, RowSplit = 5;
         public static readonly int[] With = { 2, 7 };
 

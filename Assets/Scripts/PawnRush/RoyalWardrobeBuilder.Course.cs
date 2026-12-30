@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ checkpoints and kill volumes
 
-        // CP0..CP5 at RoyalWardrobeRules.Checkpoint's ground points, their respawn spots there, facing CheckpointYaw, all
+        // CP0..CP8 at RoyalWardrobeRules.Checkpoint's ground points, their respawn spots there, facing CheckpointYaw, all
         // shared. Each trigger covers the whole of the floor the Rules give it (CourseBuilder.CoverFloor: the yaws are
         // multiples of 90).
         static void Checkpoints(CourseBuilder b)
@@ -65,13 +65,13 @@ namespace ChessFight.PawnRush
         }
 
         // Where the route has no floor on purpose (IntendedGap: SectionValidator's 1.5 m rule does not apply there): down the
-        // middle between the two lanes, which nobody walks, over the two pairs of shears, which are the floor only while
+        // middle between the two lanes, where nobody walks but on the tray and the cushion, over the two pairs of shears, which are the floor only while
         // they are shut, and over the robe rails, where pawns hang on the robes.
         static void MeantGaps(CourseBuilder b)
         {
             float z0 = F(R.TopZ1) - .6f, z1 = F(R.LandZ0) + .1f, y = F(R.ChestY);
             Root(b, "RW meant gap (between the lanes)", V(0f, y, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(2f, 4f, z1 - z0), "진행 경로는 두 길의 한가운데를 잰다 — 실제로는 왼쪽이나 오른쪽 상자 길로 간다");
+                .Configure(V(2f, 4f, z1 - z0), "진행 경로는 두 길의 한가운데를 잰다 — 실제로는 왼쪽이나 오른쪽 상자로 가다가 가운데 쟁반과 방석에서 만난다");
             z0 = F(R.LandZ1) - .1f;
             z1 = F(R.TableZ0) + .1f;
             Root(b, "RW meant gap (shears)", V(0f, y, (z0 + z1) * .5f)).gameObject.AddComponent<IntendedGap>()

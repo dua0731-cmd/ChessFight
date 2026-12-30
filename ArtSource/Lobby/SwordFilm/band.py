@@ -1,7 +1,7 @@
 # The films of finish.py (out3 and ends, 1920 x 960) -> one that goes round through all four, in the band the lobby's mode card shows,
 # 1280 x 368 (its picture's place is 3.5 : 1): game/f of SWORDFILM_OUT. The first film is SWORDFILM_OUT's, the others SWORDFILM_OUT2's to OUT4's; the
 # last SEAM frames of each dissolve into the next one's first. The game may begin with any: their first frames are printed here (ModeFilm.Fights).
-# SWORDFILM_KEEP, if set: the ModeSword.mp4 whose first frames are taken as they are, so that the first two films need only their ends drawn again.
+# SWORDFILM_KEEP, if set: the film as it was (a copy of ModeSwordFights.mp4) whose first frames are taken as they are, so that the first two films need only their ends drawn again.
 # The mode's medallion stands over the card's film at MEDAL of its width: the band follows the two so that the white one is seen left of it
 # and the black one right of it; where the two change sides (films 3 and 4), whichever stands left (the fourth value: how high on him the band's middle is). It moves slowly and comes round with its own film.
 import os, sys, math, numpy as np

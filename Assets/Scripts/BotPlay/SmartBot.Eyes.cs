@@ -63,7 +63,7 @@ namespace ChessFight.BotPlay
                 return route.Step(pawn, routeTarget, routeWait, clock, dt);
             }
             if (StartWait(clock)) { Intent = "출발 신호에 반응하기"; return default; }
-            PawnInput input;
+            PawnInput input = default;
             bool dived, jumped;
             if (world.Way != null && RouteHelp(pawn, routeTarget, out input)) return input;   // (SmartBot.RouteHelp.cs)
             if (world.Way != null)
@@ -72,9 +72,13 @@ namespace ChessFight.BotPlay
                 long wsT0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 bool social = WaySocial(pawn, out input);
                 SocialTicks += System.Diagnostics.Stopwatch.GetTimestamp() - wsT0;
+                HostBotCost.Inside("social", wsT0);
                 if (social) { wayPilot.Track(pawn, T); return input; }
             }
-            if (world.Way != null && WayStep(pawn, dt, out input)) return input;
+            long inWay = HostBotCost.Now;
+            bool led = world.Way != null && WayStep(pawn, dt, out input);
+            HostBotCost.Inside("way", inWay);
+            if (led) return input;
             try { input = eyesPilot.Step(pawn, eyesRoute, eyesAlong, routeTarget, eyesSection, T, clock, dt, out dived, out jumped); }
             catch (System.Exception e)
             {
@@ -190,12 +194,13 @@ namespace ChessFight.BotPlay
         }
 
         // Held: as Struggle, in world space - away from the nearest opponent within 2 m (or against its facing), along the
-        // edge or back when away is no floor; clicks after the moment's surprise, every third with a jump.
+        // edge or back when away is no floor; clicks after the moment's surprise, every third with a jump. At a run as soon as that
+        // is over, and along with the hand when it has gone over (R1155: SmartBot.Grip.cs).
         PawnInput EyesStruggle(RagdollPawn pawn)
         {
             var input = default(PawnInput);
             Intent = "잡혀서 버둥대기";
-            if (heldSince < 0) { heldSince = T; heldDelay = .6 + 1.2 * rng.NextDouble(); }
+            if (heldSince < 0) { heldSince = T; heldDelay = .6 + 1.2 * rng.NextDouble(); heldOver = -1; }
             Vector3 hips = pawn.Hips.position;
             SmartBot by = null;
             float best = 2f;
@@ -218,7 +223,9 @@ namespace ChessFight.BotPlay
                 else pull = -away;
             }
             input.move = pull;
+            if (HeldGetsUp(pawn)) input.move = -away;
             if (T - heldSince < heldDelay) return input;
+            input.sprint = !Novice;
             if (T >= nextTap)
             {
                 nextTap = T + P.TapEvery * (.65 + .3 * rng.NextDouble());

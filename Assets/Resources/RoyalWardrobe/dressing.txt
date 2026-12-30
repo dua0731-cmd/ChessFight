@@ -515,7 +515,7 @@ model portal 0.0000 0.0000 186.4000 5.009e-06 0 1 -
 model under_gate 0.0000 0.0000 186.4000 5.009e-06 0 1 -
 model floor_thing_0 -1.2000 0.0000 23.0000 -180 0 1 -
 model floor_thing_1 1.6000 0.0000 31.0000 -180 0 1 -
-model floor_thing_2 -1.5000 0.0000 39.5000 -168 0 1 -
+model floor_thing_2 -1.5000 0.0000 35.5000 -168 0 1 -
 model floor_thing_3 1.7000 0.0000 47.0000 -160 0 1 -
 model floor_thing_0 1.2000 0.0000 55.0000 5.009e-06 0 1 -
 model floor_thing_5 -10.9000 0.0000 90.0000 5.009e-06 0 1 -
@@ -617,18 +617,17 @@ model pearl_wall -7.5000 7.2000 21.6000 0 0 1 -
 model pearl_wall -7.5000 7.2000 25.4000 0 1 1 -
 model pearl_wall -7.5000 7.2000 29.2000 0 0 1 -
 model pearl_wall -7.5000 7.2000 33.0000 0 1 1 -
-model hat_step -7.5000 0.0000 37.8000 0 0 1 -
-model hat_step -7.5000 0.0000 40.9000 0 0 1 -
-model hat_step -7.5000 0.0000 44.0000 0 0 1 -
-model hat_step -7.5000 0.0000 47.1000 0 0 1 -
-model hat_step 7.5000 0.0000 35.3000 0 0 1 -
-model hat_step 7.5000 0.0000 38.4000 0 0 1 -
-model hat_step 7.5000 0.0000 41.5000 0 0 1 -
-model hat_step 7.5000 0.0000 44.6000 0 0 1 -
+model hat_step -5.6000 0.0000 37.7000 0 0 1 -
+model hat_step 7.3000 0.0000 35.2000 0 0 1 -
+model hat_step 5.7500 0.0000 37.8500 0 0 1 -
+model hat_step -5.7500 0.0000 44.5500 0 0 1 -
+model hat_step -7.3000 0.0000 47.2000 0 0 1 -
+model hat_step 5.6000 0.0000 44.7000 0 0 1 -
+model hat_step -4.3600 0.0000 64.4900 0 0 1 -
+model hat_step -7.1000 0.0000 65.8000 0 0 1 -
+model hat_step 4.7200 0.0000 63.2500 0 0 1 -
 model staff 0.0000 0.0000 0.0000 0 0 1 RW staff
 model staff_pivot -7.5000 4.0000 53.6000 0 0 1 -
-model scepter_W 0.0000 0.0000 0.0000 0 0 1 RW scepter W
-model scepter_E 0.0000 0.0000 0.0000 0 0 1 RW scepter E
 model crown 0.0000 0.0000 0.0000 0 0 1 RW crown
 model tiara 0.0000 0.0000 0.0000 0 0 1 RW tiara 1
 model tiara 0.0000 0.0000 0.0000 0 0 1 RW tiara 2
@@ -649,7 +648,7 @@ model earring_chain 0.0000 0.0000 0.0000 0 0 1 RW earring chain 3
 model earring 0.0000 0.0000 0.0000 0 0 1 RW earring 4
 model earring_chain 0.0000 0.0000 0.0000 0 0 1 RW earring chain 4
 model trunk 0.0000 0.0000 0.0000 0 0 1 RW trunk shell
-model trunk_dividers 0.0000 0.0000 0.0000 0 0 1 RW trunk shell
+model trunk_dividers 0.0000 0.0000 0.0000 0 1 1 RW trunk shell
 model trunk_lid 0.0000 0.0000 0.0000 0 0 1 RW trunk lid
 model landing 0.0000 0.0000 83.5000 0 0 1 -
 model table 0.0000 0.0000 121.5000 0 0 1 -
@@ -747,13 +746,9 @@ model maid 0.0000 0.0000 0.0000 -180 0 1 RW hall/RW hall maids/RW hall maid#3
 model stool 0.0000 0.0000 0.0000 0 0 1 RW hall/RW hall maids/RW hall maid stool#0
 model stool 0.0000 0.0000 0.0000 0 0 1 RW hall/RW hall maids/RW hall maid stool#1
 model cue_cup_40 -8.8000 8.6500 58.2000 0 0 1 -
-model cue_cup_40 -9.0000 8.6500 68.1000 0 0 1 -
 model cue_cup_40 -6.2000 8.6500 58.2000 0 0 1 -
-model cue_cup_40 -6.0000 8.6500 68.1000 0 0 1 -
-model cue_post 6.2000 7.5500 56.7000 0 0 1 -
-model cue_cup_small 5.4500 9.6500 68.7000 0 0 1 -
+model cue_cup_40 6.2000 8.6500 56.7000 0 0 1 -
 model cue_post 8.8000 7.5500 56.7000 0 0 1 -
-model cue_cup_small 9.5500 9.6500 68.7000 0 0 1 -
 model cue_cup_50 -10.0000 8.7000 68.1000 0 0 1 -
 model cue_cup_50 -5.0000 8.7000 68.1000 0 0 1 -
 grey * RW hall
@@ -971,32 +966,34 @@ grey pearl_wall RW ring wall 4 post
 grey pearl_wall RW ring wall 4 wing E
 grey pearl_wall RW ring wall 4 wing W
 grey pearl_wall RW ring wall pearl
-grey hat_step RW hat box E#
-grey hat_step RW hat box E1 box
-grey hat_step RW hat box E1 foot
-grey hat_step RW hat box E1 stand
-grey hat_step RW hat box E2 box
-grey hat_step RW hat box E2 foot
-grey hat_step RW hat box E2 stand
-grey hat_step RW hat box E3 box
-grey hat_step RW hat box E3 foot
-grey hat_step RW hat box E3 stand
-grey hat_step RW hat box E4 box
-grey hat_step RW hat box E4 foot
-grey hat_step RW hat box E4 stand
-grey hat_step RW hat box W#
-grey hat_step RW hat box W1 box
-grey hat_step RW hat box W1 foot
-grey hat_step RW hat box W1 stand
-grey hat_step RW hat box W2 box
-grey hat_step RW hat box W2 foot
-grey hat_step RW hat box W2 stand
-grey hat_step RW hat box W3 box
-grey hat_step RW hat box W3 foot
-grey hat_step RW hat box W3 stand
-grey hat_step RW hat box W4 box
-grey hat_step RW hat box W4 foot
-grey hat_step RW hat box W4 stand
+grey hat_step RW hat box #
+grey hat_step RW hat box 1 box
+grey hat_step RW hat box 1 foot
+grey hat_step RW hat box 1 stand
+grey hat_step RW hat box 2 box
+grey hat_step RW hat box 2 foot
+grey hat_step RW hat box 2 stand
+grey hat_step RW hat box 3 box
+grey hat_step RW hat box 3 foot
+grey hat_step RW hat box 3 stand
+grey hat_step RW hat box 4 box
+grey hat_step RW hat box 4 foot
+grey hat_step RW hat box 4 stand
+grey hat_step RW hat box 5 box
+grey hat_step RW hat box 5 foot
+grey hat_step RW hat box 5 stand
+grey hat_step RW hat box 6 box
+grey hat_step RW hat box 6 foot
+grey hat_step RW hat box 6 stand
+grey hat_step RW hat box 7 box
+grey hat_step RW hat box 7 foot
+grey hat_step RW hat box 7 stand
+grey hat_step RW hat box 8 box
+grey hat_step RW hat box 8 foot
+grey hat_step RW hat box 8 stand
+grey hat_step RW hat box 9 box
+grey hat_step RW hat box 9 foot
+grey hat_step RW hat box 9 stand
 grey hat_step RW hat box bow
 grey hat_step RW hat box ribbon #
 grey hat_step RW hat box rim #
@@ -1015,18 +1012,6 @@ grey staff RW staff tassel
 grey staff RW staff tassel cord
 grey staff_pivot RW staff spindle
 grey staff_pivot RW staff spindle collar
-grey scepter_W RW scepter gem
-grey scepter_W RW scepter orb
-grey scepter_W RW scepter orb ring #
-grey scepter_W RW scepter rib
-grey scepter_W RW scepter ring #
-grey scepter_W RW scepter shaft
-grey scepter_E RW scepter gem
-grey scepter_E RW scepter orb
-grey scepter_E RW scepter orb ring #
-grey scepter_E RW scepter rib
-grey scepter_E RW scepter ring #
-grey scepter_E RW scepter shaft
 grey crown RW crown band #
 grey crown RW crown chain
 grey crown RW crown gem
@@ -1329,6 +1314,79 @@ grey maid RW hall maid
 grey stool RW hall maid stool
 move 0.0000 -0.1700 0.0000 Cue earrings
 move 0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SW
-move -0.5500 0.0000 0.0000 Cue scepter NEW
 move -0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SE
-move 0.5500 0.0000 0.0000 Cue scepter NEE
+# written by ArtSource/PawnRush/RoyalWardrobe/join/meets.py from here on
+model meet_tray 0.0000 0.0000 41.2000 0 0 1 -
+model meet_cushion 0.0000 0.0000 62.4000 0 0 1 -
+model meet_scent 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W/RW scent body
+model meet_scent_hose 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W
+model meet_scent_bulb 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W/RW scent bulb W
+model meet_scent 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E/RW scent body
+model meet_scent_hose 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E
+model meet_scent_bulb 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E/RW scent bulb E
+model meet_scepter_W 0.0000 0.0000 0.0000 0 0 1 RW scepter W
+model meet_porch_W -7.5000 7.2000 58.4000 0 0 1 -
+model meet_notch_2 -7.5000 7.2000 58.4000 0 0 1 -
+model meet_notch_3 -7.5000 7.2000 67.9000 0 0 1 -
+model meet_scepter_E 0.0000 0.0000 0.0000 0 0 1 RW scepter E
+model meet_porch_E 7.5000 7.2000 56.9000 0 0 1 -
+model meet_notch_2 7.5000 7.2000 56.9000 0 0 1 -
+model meet_notch_3 7.5000 7.2000 64.9000 0 0 1 -
+model meet_screen 7.5000 7.2000 56.9000 0 0 1 -
+grey meet_tray RW tray
+grey meet_tray RW tray rim #
+grey meet_tray RW tray bead
+grey meet_tray RW tray jar
+grey meet_tray RW tray jar lid
+grey meet_tray RW tray jar knob
+grey meet_tray RW tray foot
+grey meet_tray RW tray leg
+grey meet_tray RW tray leg knop
+grey meet_tray RW tray leg flare
+grey meet_cushion RW cushion
+grey meet_cushion RW cushion side #
+grey meet_cushion RW cushion cord #
+grey meet_cushion RW cushion tassel knot
+grey meet_cushion RW cushion tassel
+grey meet_cushion RW cushion foot
+grey meet_cushion RW cushion leg
+grey meet_cushion RW cushion leg knop
+grey meet_cushion RW cushion leg flare
+grey meet_cushion RW scepter lamp post
+grey meet_scent RW scent flask
+grey meet_scent RW scent flask shoulder
+grey meet_scent RW scent head
+grey meet_scent RW scent stopper
+grey meet_scent RW scent nozzle
+grey meet_scent RW scent nozzle ring #
+grey meet_scent_hose RW scent hose
+grey meet_scent_bulb RW scent bulb ball
+grey meet_scent_bulb RW scent bulb band #
+grey meet_scepter_W RW scepter shaft
+grey meet_scepter_W RW scepter orb
+grey meet_scepter_W RW scepter rib
+grey meet_scepter_W RW scepter gem
+grey meet_scepter_W RW scepter ring #
+grey meet_porch_W RW chest W2 porch
+grey meet_porch_W RW chest W2 porch rail side plinth
+grey meet_porch_W RW chest W2 porch rail side cap
+grey meet_porch_W RW chest W2 porch rail side baluster
+grey meet_porch_W RW chest W2 porch rail N plinth
+grey meet_porch_W RW chest W2 porch rail N cap
+grey meet_porch_W RW chest W2 porch rail N baluster
+grey meet_porch_W RW chest W2 porch bracket
+grey meet_porch_E RW chest E2 porch
+grey meet_porch_E RW chest E2 porch rail side plinth
+grey meet_porch_E RW chest E2 porch rail side cap
+grey meet_porch_E RW chest E2 porch rail side baluster
+grey meet_porch_E RW chest E2 porch rail N plinth
+grey meet_porch_E RW chest E2 porch rail N cap
+grey meet_porch_E RW chest E2 porch rail N baluster
+grey meet_porch_E RW chest E2 porch bracket
+grey meet_screen RW chest E2 screen side plinth
+grey meet_screen RW chest E2 screen side cap
+grey meet_screen RW chest E2 screen side baluster
+grey meet_screen RW chest E2 screen end plinth
+grey meet_screen RW chest E2 screen end cap
+grey meet_screen RW chest E2 screen end baluster
+grey meet_notch_2 RW notch cover

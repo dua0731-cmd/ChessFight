@@ -8,30 +8,32 @@ namespace ChessFight.Game
     // 꾸미기 (R1135, from JY-steam's design; the user 2026-12-23: "도전과제 꾸미기 다 넣어주고"): on the left the picked thing as the game
     // itself draws it, on the page's stand (LobbyStage.Goods.cs), with whose it is, its name and the page's one button -
     // 장착하기, 장착 해제, 구매하기 or 도전과제 보기 by how it stands; an emote also has its piece's four Ctrl keys, and a press on one
-    // puts it there. On the right every thing there is, three rows a page, by kind and if wanted only the player's own. A row is one
-    // piece's swords or emotes, or the rides, or the sprays, with whose it is on the plate before it (the user 2026-12-23: "칼 스킨과
-    // 감정표현을 기물마다 레이아웃이 배치 됐으면 ... 확실하게 구분을 해줘"). Each is pictured from its model (GoodsStudio); a double click on a card, or 크게 보기, shows that thing alone and big
+    // puts it there. On the right every thing there is, laid out as a chessboard is (R1185; the user 2026-12-28: "캐릭터랑 아이템들이 눈에
+    // 띄어야 해"): a page of swords and one of emotes, a column a piece with its name over it (2026-12-23: "기물마다 레이아웃이 배치
+    // 됐으면 ... 확실하게 구분을 해줘") and a row a set, then the rides and the sprays. 보유만 보기 leaves the others' squares empty, so each
+    // thing keeps its place. Each is pictured from its model (GoodsStudio); a double click on one, or 크게 보기, shows it alone and big
     // (NetworkHudView.Near.cs). What there is, costs and gives: CourtInventory; whose: CourtCloset.
     public sealed partial class NetworkHudView
     {
-        const int ShelfRows = 3, RowCards = CourtInventory.Buttons;   // a piece has as many emotes as keys
+        const int ShelfColumns = CourtInventory.SwordPieces, WideColumns = 3;
 
         sealed class GoodsCard
         {
             public Button Root;
-            public VisualElement Art, Picture, Coin;
+            public VisualElement Picture, Coin;
             public MenuMarks.CrownMark Crown;
             public MenuMarks.IconMark Mark;
             public Label Name, State;
-            public int Item = -1;
+            public int Item;
+            public bool Pictured;
         }
 
-        sealed class GoodsRow
+        // The things of one kind on their squares, row by row.
+        sealed class ShelfSection
         {
-            public VisualElement Root, Piece;
-            public Label Whose, Kind;
-            public bool Narrow;
-            public readonly GoodsCard[] Cards = new GoodsCard[RowCards];
+            public VisualElement Root;
+            public int Kind, Columns;
+            public readonly List<GoodsCard> Cards = new List<GoodsCard>();
         }
 
         // The picked thing in words and what can be done with it: the page's left side, and laid out round the thing itself on
@@ -48,26 +50,26 @@ namespace ChessFight.Game
 
         VisualElement dressPage, dsPager;
         GoodPanel dsPanel;
-        readonly GoodsRow[] dsRows = new GoodsRow[ShelfRows];
+        readonly List<ShelfSection> dsSections = new List<ShelfSection>();   // in KindOrder
         readonly Button[] dsKinds = new Button[CourtInventory.Kinds + 1];
-        readonly List<int> dsShown = new List<int>();
-        readonly List<List<int>> dsShelf = new List<List<int>>();   // the same, row by row
+        readonly List<int> dsShown = new List<int>();   // what may be picked, page after page
         Button dsOwned, dsPrev, dsNext, dsTest;
         Label dsPageText, dsEmpty, dsTestText;
         int dressItem = CourtCloset.Order[0], dressKind = -1, dressPageAt, dressSeen = -1;
         bool dressPlain, dressOwned, dressConfirm;
         int cardPressed = -1;
         float cardPressedAt;
-        const float DoubleClick = .42f;
+        const float DoubleClick = .42f, WheelRest = .25f;
+        float shelfWheeledAt = -1f;
 
         Vector3 DressStand()
         {
             switch (CourtCloset.Kind(dressItem))
             {
-                case CourtInventory.Emote: return StandAt(266f, 396f, 132f);
-                case CourtInventory.Ride: return StandAt(266f, 430f, 150f);
-                case CourtInventory.Spray: return StandAt(266f, 434f, 178f);
-                default: return StandAt(294f, 440f, 136f);   // its sword reaches out to the left
+                case CourtInventory.Emote: return StandAt(300f, 478f, 152f);
+                case CourtInventory.Ride: return StandAt(300f, 540f, 184f);
+                case CourtInventory.Spray: return StandAt(300f, 540f, 214f);
+                default: return StandAt(324f, 542f, 168f);   // its sword reaches out to the left
             }
         }
 
@@ -76,11 +78,9 @@ namespace ChessFight.Game
             var stage = Element("ds-stage", dressPage, PickingMode.Position);
             Turnable(stage);
             stage.RegisterCallback<PointerDownEvent>(e => { if (e.button == 0 && e.clickCount == 2) OpenNear(); });
-            var purse = Element("row ds-purse", dressPage);
-            Element("a-crown", purse).Add(new MenuMarks.CrownMark(PieceFigure.Hex(0xF0C766), Color.clear, 0f));
-            purseCount = Text("0", "ds-purse-count", purse);   // (NetworkHudView.Front.cs: with every change of the closet)
+            Element("ds-foot wn", dressPage);
             dsPanel = PanelOf(dressPage);
-            KeepIn(dsPanel.Name, 438f, 34f, 20f);
+            KeepIn(dsPanel.Name, () => dressConfirm ? 200f : 290f, 26f, 15f);
             var near = Pressable("", "fb fb-wood fb-sm ds-near", dressPage, OpenNear);
             Text(Loc.T("크게 보기"), "fb-text", near);
             AddIcon(near, MenuMarks.Icon.Expand);
@@ -97,25 +97,20 @@ namespace ChessFight.Game
             Element("ds-box", dsOwned).Add(new MenuMarks.IconMark(MenuMarks.Icon.Check, 3f));
             Text(Loc.T("보유만 보기"), "ds-owned-text", dsOwned);
 
-            var grid = Element("ds-grid", side);
-            for (int r = 0; r < dsRows.Length; r++)
+            var board = Element("ds-board", side, PickingMode.Position);
+            board.RegisterCallback<WheelEvent>(e =>
             {
-                var row = dsRows[r] = new GoodsRow();
-                row.Root = Element("ds-row", grid);
-                var plate = Element("ds-plate", row.Root);
-                row.Piece = Element("ds-plate-mark", plate);
-                row.Whose = Text("", "ds-plate-name", plate);
-                KeepIn(row.Whose, 78f, 18f, 11f);
-                row.Kind = Text("", "ds-plate-kind", plate);
-                KeepIn(row.Kind, 78f, 12f, 9f);
-                for (int i = 0; i < row.Cards.Length; i++) row.Cards[i] = CardOf(row);
-            }
-            dsEmpty = Text(Loc.T("보유한 아이템이 없습니다"), "ds-empty", side);
+                if (Mathf.Abs(e.delta.y) <= 0f || Time.unscaledTime - shelfWheeledAt < WheelRest) return;
+                shelfWheeledAt = Time.unscaledTime;
+                TurnDress(e.delta.y > 0f ? 1 : -1);
+                e.StopPropagation();
+            });
+            foreach (int kind in CourtCloset.KindOrder) dsSections.Add(SectionOf(kind, board));
+            dsEmpty = Text(Loc.T("보유한 아이템이 없습니다"), "ds-empty", board);
             dsPager = Element("row ds-pager", side);
             dsPrev = Pressable("‹", "ms-pick rc-page-btn", dsPager, () => TurnDress(-1));
             dsPageText = Text("", "rc-page", dsPager);
             dsNext = Pressable("›", "ms-pick rc-page-btn", dsPager, () => TurnDress(1));
-            Text(Loc.T("더블 클릭하면 크게 볼 수 있습니다"), "ds-tip", side);
             if (CourtCloset.TestingEnabled)
             {
                 // Editor and development builds: everything unlocked for a look, nothing saved.
@@ -126,21 +121,60 @@ namespace ChessFight.Game
             BuildNear();
         }
 
-        GoodsCard CardOf(GoodsRow row)
+        // A kind's squares under its name: the swords and the emotes a column a piece, the rides and the sprays three wide ones.
+        ShelfSection SectionOf(int kind, VisualElement board)
         {
-            var card = new GoodsCard();
-            card.Root = Pressable("", "pg-card ds-card", row.Root, () => PressCard(card.Item));
-            card.Art = Element("ds-art", card.Root);
-            Element("ds-glow", card.Art);
-            card.Picture = Element("ds-pic", card.Art);
-            card.Name = Text("", "ds-card-name", card.Root);
-            KeepIn(card.Name, () => row.Narrow ? 98f : 172f, 14f, 11f);
+            var section = new ShelfSection { Kind = kind, Columns = kind == CourtInventory.Blade || kind == CourtInventory.Emote ? ShelfColumns : WideColumns };
+            section.Root = Element("ds-section ds-of-" + kind, board);
+            Text(CourtCloset.KindName(kind), "ds-section-title", section.Root);
+            var items = Squares(kind);
+            if (section.Columns == ShelfColumns)
+            {
+                var heads = Element("row ds-heads", section.Root);
+                for (int c = 0; c < section.Columns; c++)
+                {
+                    CourtCloset.PieceOf(items[c], out var piece);
+                    var head = Element("row ds-of-piece", heads);
+                    SetIcon(Element("ds-of-mark", head), piece, 0);
+                    KeepIn(Text(Loc.T(ChessPieces.Name(piece)), "ds-of-name", head), 96f, 13f, 10f);
+                }
+            }
+            var squares = Element("ds-squares", section.Root);
+            for (int i = 0; i < items.Count; i++)
+                section.Cards.Add(CardOf(items[i], (i / section.Columns + i % section.Columns) % 2 == 1, section.Columns == WideColumns ? 196f : 118f, squares));
+            return section;
+        }
+
+        // Which thing is on which square, row by row: a set of swords or the emotes' first, second ... of every piece.
+        static List<int> Squares(int kind)
+        {
+            var shelf = CourtCloset.Shelf(kind);
+            var pieces = new List<PieceKind>();
+            foreach (int item in shelf) if (CourtCloset.PieceOf(item, out var piece) && !pieces.Contains(piece)) pieces.Add(piece);
+            if (pieces.Count < ShelfColumns) return new List<int>(shelf);
+            var squares = new List<int>();
+            for (int row = 0; squares.Count < shelf.Length; row++)
+                foreach (var piece in pieces)
+                {
+                    int seen = 0;
+                    foreach (int item in shelf) if (CourtCloset.PieceOf(item, out var whose) && whose == piece && seen++ == row) squares.Add(item);
+                }
+            return squares;
+        }
+
+        GoodsCard CardOf(int item, bool dark, float wide, VisualElement parent)
+        {
+            var card = new GoodsCard { Item = item };
+            card.Root = Pressable("", "pg-card ds-card" + (dark ? " ds-card-dark" : ""), parent, () => PressCard(card.Item));
+            card.Picture = Element("ds-pic", card.Root);
+            card.Name = Text(CourtCloset.Name(item), "ds-card-name", card.Root);
+            KeepIn(card.Name, wide, 13f, 10f);
             var state = Element("row ds-state", card.Root);
             card.Mark = new MenuMarks.IconMark(MenuMarks.Icon.Check, 2.6f);
             card.Mark.AddToClassList("ds-mark");
             state.Add(card.Mark);
             card.Coin = Element("ds-card-coin", state);
-            card.Crown = new MenuMarks.CrownMark(PieceFigure.Hex(0xF0C766), Color.clear, 0f);
+            card.Crown = new MenuMarks.CrownMark(PieceFigure.Hex(0xFFD95E), Color.clear, 0f);
             card.Coin.Add(card.Crown);
             card.State = Text("", "ds-state-text", state);
             return card;
@@ -211,34 +245,28 @@ namespace ChessFight.Game
             if (kind >= 0 && CourtCloset.Kind(dressItem) != kind && dsShown.Count > 0) PickGood(dsShown[0]);
         }
 
-        // What the kind and 보유만 보기 leave, and its rows: a new one for each piece, for each kind, and when one is full.
+        // What the kind and 보유만 보기 leave, page after page.
         void FillShelf()
         {
             dsShown.Clear();
-            dsShelf.Clear();
-            int kindAt = -1, most = 0;
-            var pieceAt = PieceKind.Pawn;
-            foreach (int item in CourtCloset.Shelf(dressKind))
+            foreach (var section in dsSections)
             {
-                if (dressOwned && !CourtCloset.Owned(item)) continue;
-                int kind = CourtCloset.Kind(item);
-                CourtCloset.PieceOf(item, out var piece);
-                if (dsShelf.Count == 0 || kind != kindAt || piece != pieceAt || dsShelf[dsShelf.Count - 1].Count == most)
-                    dsShelf.Add(new List<int>());
-                kindAt = kind;
-                pieceAt = piece;
-                most = kind == CourtInventory.Emote ? RowCards : 3;
-                dsShelf[dsShelf.Count - 1].Add(item);
-                dsShown.Add(item);
+                if (dressKind >= 0 && section.Kind != dressKind) continue;
+                foreach (var card in section.Cards) if (!dressOwned || CourtCloset.Owned(card.Item)) dsShown.Add(card.Item);
             }
         }
 
-        int RowOf(int item) => dsShelf.FindIndex(row => row.Contains(item));
-        int PageOf(int item) => Mathf.Max(0, RowOf(item)) / ShelfRows;
+        // 전체 is three pages: the swords, the emotes, the rides with the sprays. A kind alone is one.
+        static int PageOfKind(int kind) => kind == CourtInventory.Blade ? 0 : kind == CourtInventory.Emote ? 1 : 2;
+        int ShelfPages => dressKind < 0 ? 3 : 1;
+        int PageOf(int item) => dressKind < 0 ? PageOfKind(CourtCloset.Kind(item)) : 0;
+        bool OnPage(int kind) => dressKind < 0 ? PageOfKind(kind) == dressPageAt : kind == dressKind;
 
         void TurnDress(int by)
         {
-            dressPageAt += by;
+            int to = Mathf.Clamp(dressPageAt + by, 0, ShelfPages - 1);
+            if (to == dressPageAt) return;
+            dressPageAt = to;
             RefreshDress();
         }
 
@@ -330,19 +358,32 @@ namespace ChessFight.Game
             int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
             int down = LegacyKeys.Down(KeyCode.DownArrow) ? 1 : LegacyKeys.Down(KeyCode.UpArrow) ? -1 : 0;
             if ((by == 0 && down == 0) || dsShown.Count == 0) return;
-            int row = RowOf(dressItem), to;
-            if (row < 0) to = dsShelf[dressPageAt * ShelfRows][0];   // not among these: the first there is to see
+            int to = dsShown.IndexOf(dressItem);
+            if (to < 0) to = dsShown[0];   // not among these: the first there is to see
             else if (by != 0)
             {
-                int at = dsShown.IndexOf(dressItem) + by;
-                if (at < 0 || at >= dsShown.Count) return;
-                to = dsShown[at];
+                if (to + by < 0 || to + by >= dsShown.Count) return;
+                to = dsShown[to + by];
             }
             else
             {
-                if (row + down < 0 || row + down >= dsShelf.Count) return;
-                var next = dsShelf[row + down];
-                to = next[Mathf.Min(dsShelf[row].IndexOf(dressItem), next.Count - 1)];
+                // the next square of its column with something to pick, then the next section's
+                int s = dsSections.FindIndex(x => x.Kind == CourtCloset.Kind(dressItem)), at = dsSections[s].Cards.FindIndex(c => c.Item == dressItem), found = -1;
+                int column = at % dsSections[s].Columns;
+                for (int i = at + down * dsSections[s].Columns; found < 0; i += down * dsSections[s].Columns)
+                {
+                    while (i < 0 || i >= dsSections[s].Cards.Count)
+                    {
+                        s += down;
+                        if (s < 0 || s >= dsSections.Count || (dressKind >= 0 && dsSections[s].Kind != dressKind)) return;
+                        int columns = dsSections[s].Columns, count = dsSections[s].Cards.Count;
+                        column = Mathf.Min(column, columns - 1);
+                        i = down > 0 ? column : (count - 1) / columns * columns + column;
+                        if (i >= count) i -= columns;
+                    }
+                    if (dsShown.Contains(dsSections[s].Cards[i].Item)) found = dsSections[s].Cards[i].Item;
+                }
+                to = found;
             }
             dressPageAt = PageOf(to);
             MenuSound.Play(MenuSound.Kind.Item);
@@ -354,20 +395,17 @@ namespace ChessFight.Game
             if (dressPage == null) return;
             dressSeen = CourtCloset.Version;
             FillShelf();
-            int pages = Mathf.Max(1, (dsShelf.Count + ShelfRows - 1) / ShelfRows);
+            int pages = ShelfPages, here = 0;
             dressPageAt = Mathf.Clamp(dressPageAt, 0, pages - 1);
             for (int k = 0; k < dsKinds.Length; k++) Lit(dsKinds[k], (k == 0 ? -1 : CourtCloset.KindOrder[k - 1]) == dressKind);
             dsOwned.EnableInClassList("ds-owned-on", dressOwned);
-            for (int r = 0; r < dsRows.Length; r++)
+            foreach (var section in dsSections)
             {
-                int at = dressPageAt * ShelfRows + r;
-                Show(dsRows[r].Root, at < dsShelf.Count);
-                if (at < dsShelf.Count) Goods(dsRows[r], dsShelf[at]);
+                bool on = OnPage(section.Kind);
+                Show(section.Root, on);
+                if (on) foreach (var card in section.Cards) if (Good(card)) here++;
             }
-            // the next page's pictures while there is nothing else to do
-            for (int at = (dressPageAt + 1) * ShelfRows; at < Mathf.Min(dsShelf.Count, (dressPageAt + 2) * ShelfRows); at++)
-                foreach (int item in dsShelf[at]) GoodsPictures.Ahead(item);
-            Show(dsEmpty, dsShown.Count == 0);
+            Show(dsEmpty, here == 0);
             Show(dsPager, pages > 1);
             dsPageText.text = (dressPageAt + 1) + " / " + pages;
             Enable(dsPrev, dressPageAt > 0);
@@ -381,44 +419,25 @@ namespace ChessFight.Game
             }
         }
 
-        // A row: the plate says whose, a piece's or everyone's; what they are only on 전체, for the picked kind above says it already
-        // (the user 2026-12-23: "굳이 킹 밑에 칼 스킨이라고 표시 할 이유가 없고 감정 표현도 마찬가지").
-        void Goods(GoodsRow row, List<int> items)
+        // A square: false when it is left empty (보유만 보기, and this one is not the player's).
+        bool Good(GoodsCard card)
         {
-            int kind = CourtCloset.Kind(items[0]);
-            bool whose = CourtCloset.PieceOf(items[0], out var piece);
-            row.Narrow = kind == CourtInventory.Emote;
-            row.Root.EnableInClassList("ds-narrow", row.Narrow);
-            Show(row.Piece, whose);
-            if (whose) SetIcon(row.Piece, piece, 0);
-            row.Whose.text = whose ? Loc.T(ChessPieces.Name(piece)) : CourtCloset.KindName(kind);
-            bool both = whose && dressKind < 0;
-            Show(row.Kind, both);
-            if (both) row.Kind.text = CourtCloset.KindName(kind);
-            for (int i = 0; i < row.Cards.Length; i++)
-            {
-                var card = row.Cards[i];
-                card.Item = i < items.Count ? items[i] : -1;
-                Show(card.Root, card.Item >= 0);
-                if (card.Item >= 0) Good(card);
-            }
-        }
-
-        void Good(GoodsCard card)
-        {
-            int item = card.Item, kind = CourtCloset.Kind(item);
-            Lit(card.Root, item == dressItem);
-            for (int k = 0; k < CourtInventory.Kinds; k++) card.Art.EnableInClassList("ds-kind-" + k, k == kind);
-            GoodsPictures.Put(card.Picture, item);
+            int item = card.Item;
+            bool owned = CourtCloset.Owned(item), worn = owned && CourtCloset.Worn(item), goal = !owned && CourtInventory.GoalFor(item) >= 0, there = owned || !dressOwned;
+            card.Root.EnableInClassList("ds-card-out", !there);
+            Enable(card.Root, there);
+            Lit(card.Root, there && item == dressItem);
+            if (!there) return false;
+            if (!card.Pictured) { card.Pictured = true; GoodsPictures.Put(card.Picture, item); }
             card.Name.text = CourtCloset.Name(item);
-            bool owned = CourtCloset.Owned(item), worn = owned && CourtCloset.Worn(item), goal = !owned && CourtInventory.GoalFor(item) >= 0;
-            card.State.text = StateOf(item);
+            card.State.text = owned || goal ? StateOf(item) : CourtInventory.Cost(item).ToString();
             Show(card.Mark, worn || goal);
             card.Mark.Set(worn ? MenuMarks.Icon.Check : MenuMarks.Icon.Trophy);
             Show(card.Coin, !owned && !goal);
-            card.Crown.Set(PieceFigure.Hex(item == dressItem ? 0x9C6A1E : 0xF0C766), Color.clear);
+            card.Crown.Set(PieceFigure.Hex(item == dressItem ? 0x7A4300 : 0xFFD95E), Color.clear);
             card.Root.EnableInClassList("ds-worn", worn);
             card.Root.EnableInClassList("ds-have", owned && !worn);
+            return true;
         }
 
         // How it stands with the player: on, had, a challenge's prize, or its price.

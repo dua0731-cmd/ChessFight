@@ -899,11 +899,11 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
                           background-color: rgba(20, 13, 8, 0.92); }
 .chat-match .chat-entry.chat-line-party { border-color: rgb(95, 211, 163); }
 .chat-match .chat-entry.chat-line-all { border-color: rgb(239, 228, 210); }
-.chat-match .chat-chip { padding: 3px 9px; margin-right: 10px; border-radius: 4px; font-size: 13px; letter-spacing: 0; text-shadow: none; }
+.chat-match .chat-chip { padding: 3px 9px; margin-right: 10px; border-radius: 4px; font-size: 13px; letter-spacing: 0; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .chat-match .chat-chip-party { color: rgb(143, 240, 200); background-color: rgba(95, 211, 163, 0.2); }
 .chat-match .chat-chip-team { color: rgb(142, 197, 255); background-color: rgba(106, 168, 240, 0.2); }
 .chat-match .chat-chip-all { color: rgb(239, 228, 210); background-color: rgba(239, 228, 210, 0.14); }
-.chat-match .chat-hint { font-size: 12px; color: rgb(110, 93, 72); text-shadow: none; }
+.chat-match .chat-hint { font-size: 12px; color: rgb(110, 93, 72); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .chat-match .chat-hint.chat-note-error { color: rgb(255, 154, 138); }
 .chat-match .chat-tabs { height: 26px; margin-top: 6px; padding: 0 0 0 4px; border-width: 0; }
 .chat-match .chat-tab { min-height: 20px; margin: 0 14px 0 0; padding: 0; border-width: 0; }
@@ -1249,9 +1249,13 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-mode { margin-left: 29px; font-size: 22px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .rm-bar { width: 1px; height: 18px; margin: 0 12px; background-color: rgba(255, 247, 234, 0.35); }
 .rm-size { font-size: 16px; -unity-font-style: bold; color: rgb(233, 188, 99); }
-.rm-code-label { color: rgb(214, 196, 170); }
-.rm-code { margin-left: 12px; font-size: 24px; -unity-font-style: bold; letter-spacing: 1px; }
-.rm-copy { min-width: 58px; height: 32px; margin-left: 14px; padding: 0 14px; font-size: 14px; }
+/* R1214: the room's number in a frame of its own, in the middle of the top. */
+.rm-code-middle { position: absolute; left: 0; right: 0; top: 9px; height: 48px; flex-direction: row; justify-content: center; }
+.rm-code-box { height: 48px; padding: 0 7px 0 18px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 6px;
+               border-color: rgb(233, 188, 99); background-color: rgba(24, 15, 10, 0.94); }
+.rm-code-label { font-size: 15px; -unity-font-style: bold; color: rgb(233, 188, 99); }
+.rm-code { margin-left: 14px; font-size: 28px; -unity-font-style: bold; letter-spacing: 1px; }
+.rm-copy { min-width: 64px; height: 34px; margin-left: 16px; padding: 0 14px; font-size: 14px; }
 
 .rm-teams { position: absolute; left: 40px; top: 84px; width: 816px; height: 380px; flex-direction: row; justify-content: space-between; }
 .rm-team { width: 400px; height: 380px; }
@@ -1328,6 +1332,10 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-pick:disabled, .rm-chip:disabled { border-color: rgb(92, 69, 48); color: rgb(255, 247, 234); }
 .rm-pick.rm-on, .rm-pick.rm-on:hover:enabled, .rm-pick.rm-on:disabled, .rm-chip.rm-on, .rm-chip.rm-on:hover:enabled, .rm-chip.rm-on:disabled {
     border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.rm-chip.rm-cannot:disabled { border-color: rgba(92, 69, 48, 0.5); color: rgba(255, 247, 234, 0.35); }
+.rm-hint { margin-top: 12px; font-size: 13px; white-space: normal; color: rgb(202, 184, 158); }
+.rm-rules .rm-label { margin-top: 10px; }
+.rm-rules .rm-pick { height: 44px; margin-top: 5px; }
 .rm-on .rm-pick-text { color: rgb(98, 66, 38); }
 .rm-course { margin-top: 6px; }
 .rm-slot, .rm-bot-which { height: 58px; margin-top: 8px; padding-right: 5px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px; overflow: hidden;
@@ -1731,6 +1739,12 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rd-step-icon { width: 38px; height: 38px; -unity-background-scale-mode: scale-to-fit; }
 .rd-step-text { font-size: 13px; -unity-font-style: bold; color: rgb(255, 247, 234); }
 .rd-arrow { margin: 0 4px; font-size: 13px; -unity-font-style: bold; color: rgb(255, 220, 152); -unity-text-align: middle-center; }
+/* R1185: two promotions or more, the time under each name and an arrow alone between them. */
+.rd-step-at { margin-top: -2px; font-size: 13px; color: rgb(255, 220, 152); }
+.rd-journey-many { align-items: flex-start; }
+.rd-journey-many .rd-step { margin: 0 3px; }
+.rd-journey-many .rd-step-icon { width: 28px; height: 28px; }
+.rd-journey-many .rd-arrow { margin: 6px 3px 0 3px; }
 .rd-none { margin-top: 110px; }
 .rd-middle { flex-direction: row; flex-shrink: 0; margin: 0 26px; padding: 12px 0 0 0; border-top-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
 .rd-bottom { flex-direction: row; flex-shrink: 0; margin: auto 26px 0 26px; padding: 11px 0 16px 0; border-top-width: 1px; border-color: rgba(255, 239, 215, 0.12); }

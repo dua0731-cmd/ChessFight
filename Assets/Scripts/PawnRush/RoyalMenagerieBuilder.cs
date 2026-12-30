@@ -115,6 +115,7 @@ namespace ChessFight.PawnRush
             menagerie.GetComponent<PawnRushSection>().Describe(RoyalMenagerieSection.Id, RoyalMenagerieSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalMenagerieSection.Entry, RoyalMenagerieSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalMenagerieDressing>();   // R1121 (12-21): the Blender models over the graybox
+            if (Application.isPlaying) content.AddComponent<RoyalMenagerieSound>();      // R1121 (12-28): what it sounds like
             content.SetActive(true);   // the animals wake here with their pose on the clock
         }
 

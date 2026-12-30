@@ -1397,6 +1397,7 @@ namespace ChessFight.RagdollLab.Net
             }
             else line = Line("release", r, v);
             line.Append(" held=").Append(F1(held));
+            if (r.Pawn != null && r.Pawn.Exhausted) line.Append(" tired=1");   // R1155 (12-28): the holder ran out of breath
             if (why != null) line.Append(" why=").Append(why);
             r.Throwing = false;
             Emit();

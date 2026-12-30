@@ -35,6 +35,11 @@ namespace ChessFight.RagdollLab
         /// no hand feel, no edge guard. (Named for the skill test mode it came from, 11-26.)</summary>
         public static bool SkillTest => CourseSkills.SkillTree;
 
+        /// <summary>R1232 (the user 12-30: "둘 다 막아주고"): this build lets a loadout be changed at all, as the F2 window it is
+        /// changed in - a test build's. The Steam submission plays the game's loadout in every room: what a PC kept from the
+        /// team's builds is not read, and no change is made or taken, whoever asks for it.</summary>
+        public static bool LoadoutEdits => TestSwitch.Allowed(Debug.isDebugBuild);
+
         /// <summary>The course plays the skill system's skills and its skill bar: a Pawn Rush round (<see cref="SkillTest"/>),
         /// or the tutorial and the practice yard with the game's loadout and no skill tree (CourseSkills.MatchKit, R1043 -
         /// the user 12-09: "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘").</summary>
@@ -103,7 +108,7 @@ namespace ChessFight.RagdollLab
         /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
-            if (!SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
+            if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
             OnLoadoutChanged();
@@ -153,7 +158,7 @@ namespace ChessFight.RagdollLab
                 asker.SetPiece(kind);
                 asker.ResetSkill();
             }
-            Debug.Log($"[PawnRush] 스킬트리: {asker.DisplayName} → {ChessPieces.Name(kind)} (기물 변경)");
+            Debug.Log($"[PawnRush] 스킬트리: {PlayerLog.Pawn(asker.DisplayName, asker.Team)} → {ChessPieces.Name(kind)} (기물 변경)");
             return true;
         }
 
@@ -263,13 +268,15 @@ namespace ChessFight.RagdollLab
             fx = gameObject.AddComponent<PawnRushSkillFx>();
             fx.ParamsOverride = skills;
             fx.ViewerOverride = () => Viewer;
+            // R1227 (the user 2026-12-29: "지금이 좋아 이제 기물도감 인게임 모든 씬에서 적용 시켜줘"): the skills drawn and heard for real.
+            fx.RealSet = true;
+            PawnRushRealStone.Warm();   // (a tenth of a second's painting: here, not as the first wall goes up)
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees
             gameObject.AddComponent<PawnRushClimbSfx>();  // R1020: the climbing taps, between the climb's start and end
             // JY-skill-lab: the 2.0 skill plan prototypes' lines and rings (plan 1-나, RagdollPawn.SkillPlans.cs).
             var marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Viewer;
-            marks.KeyName = CourseKey;
             // JY-skill-lab: the developers' skill tree - under the skill system (R965: every Pawn Rush round) for the room's
             // manager alone (offline: the one playing), who changes everything in it for everyone; the match link carries it.
             window = gameObject.AddComponent<PawnRushSkillWindow>();
@@ -288,7 +295,7 @@ namespace ChessFight.RagdollLab
             window.ShowLock = () => false;
             window.Manager = () => Manager;
             // (R965: closed to everyone but the room's manager - "방장만 열 수 있고".)
-            window.Blocked = () => !SkillTest || !Manager || ChessFight.Game.LoadingScreenView.Showing;
+            window.Blocked = () => !SkillTest || !Manager || !LoadoutEdits || ChessFight.Game.LoadingScreenView.Showing;
             window.KeepsOwn = true;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;

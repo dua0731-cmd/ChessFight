@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -87,7 +88,6 @@ namespace ChessFight.RagdollLab
         /// <summary>The moves' colours: the rook's, the bishop's, the knight's (SwordMoveKind's order).</summary>
         static readonly string[] MoveHex = { "#8fd3ff", "#c9a2ff", "#ff9a66" };
         static readonly Color[] MoveTint = { SwordFightShapes.Hex("#8fd3ff"), SwordFightShapes.Hex("#c9a2ff"), SwordFightShapes.Hex("#ff9a66") };
-        static readonly string[] BannerKeys = { "board-move-0", "board-move-1", "board-move-2" };
 
         // ---------------------------------------------------------------- the plan
 
@@ -574,35 +574,27 @@ namespace ChessFight.RagdollLab
         /// from the move's warning until just after it happens. Nothing in Classic (no moves).</summary>
         public void DrawBoardBanner()
         {
-            if (!planMoves || moves == null || displayStyle == null || glassSliced == null || !Live(view.Phase)) return;
+            if (!planMoves || moves == null || !Live(view.Phase) || Event.current.type != EventType.Repaint) return;
             double clock = Clock;
             var m = SwordMoves.Current(moves, clock, movesBishopOut);
             if (m == null || clock >= m.ActAt + 0.3) return;
             if (m != bannerMove) { bannerMove = m; bannerText = BannerText(m); }
             float fade = Mathf.Min(Mathf.Clamp01((float)((clock - m.At) / 0.2)), Mathf.Clamp01((float)((m.ActAt + 0.3 - clock) / 0.3)));
             if (fade <= 0f || string.IsNullOrEmpty(bannerText)) return;
-            float s = HudScale(Screen.height), size = 15f * s, icon = 20f * s, pad = 12f * s;
-            int k = Mathf.Clamp((int)m.Kind, 0, 2);
-            float tw = Measure(displayStyle, bannerText, size);
-            int bh = Px(30, s), ends = Mathf.CeilToInt(9f * s) + 1;
-            float bw = Mathf.Round(tw + icon + pad * 2f + 6f * s);
-            var r = new Rect(Mathf.Round(Screen.width * 0.5f - bw / 2f), Mathf.Round(124f * s), bw, bh);
+            float s = HudScale(Screen.height), size = 15f * s, tall = Mathf.Round(32f * s), square = 21f * s;
+            var face = HudGlass.Display(bannerText);
+            float words = HudGlass.Width(bannerText, face, size), wide = words + square + 36f * s;
+            var r = new Rect(Mathf.Round((Screen.width - wide) * .5f), Mathf.Round(124f * s), wide, tall);
             float hurry = Mathf.Clamp01((float)((clock - m.At) / SwordMove.Warning));
             float pulse = 0.82f + 0.18f * Mathf.Sin(Time.unscaledTime * (6f + 10f * hurry));
-            if (!glass.TryGetValue(BannerKeys[k], out var plate) || plate == null) plate = BannerPlate(k, bh, ends, s);
+            var tint = MoveTint[Mathf.Clamp((int)m.Kind, 0, 2)];
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, fade * old.a);
-            Sliced(r, plate, ends);
-            Icon(new Rect(r.x + pad, r.center.y - icon / 2f, icon, icon), ChessIcon(m.Piece, 0), pulse);
-            Words(new Rect(r.x + pad + icon + 6f * s, r.y, tw + 4f * s, r.height), bannerText, displayStyle, size, HudIvory, TextAnchor.MiddleLeft);
+            HudGlass.Dusk(r, 6f * s, 3f * s, .45f);
+            HudGlass.Framed(r, HudGlass.Wood.Ebony, new Color(tint.r, tint.g, tint.b, 1f), 1.6f * s, s);
+            HudGlass.OnSquare(new Rect(r.x + 13f * s, r.center.y - square * .5f, square, square), m.Piece, 0, s, pulse);
+            HudGlass.Text(new Rect(r.x + 13f * s + square + 9f * s, r.y, words + 4f, tall), bannerText, face, size, HudIvory, TextAnchor.MiddleLeft);
             GUI.color = old;
-        }
-
-        /// <summary>The banner's plate, baked once per screen height and kind (dark glass, a rim in the move's colour).</summary>
-        Texture2D BannerPlate(int k, int bh, int ends, float s)
-        {
-            var tint = MoveTint[k];
-            return Baked(BannerKeys[k], () => Rounded(ends * 2 + 4, bh, 9f * s, HudGlass, new Color(tint.r, tint.g, tint.b, .85f), Mathf.Max(1f, 1.5f * s)));
         }
 
         static string BannerText(SwordMove m)

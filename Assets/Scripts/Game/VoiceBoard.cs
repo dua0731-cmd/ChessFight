@@ -22,6 +22,8 @@ namespace ChessFight.Game
         public static VoiceChannel? Target { get; set; }
         public static bool PartyUsable { get; set; }
         public static bool TeamUsable { get; set; }
+        // R1193: the whole match hears each other (as pieces): the other team can be talking, and be muted.
+        public static bool AllUsable { get; set; }
         public static int PartyOthers { get; set; }
         public static int TeamOthers { get; set; }
         // The match sheet's choice of channel (null: the default); the runtime hands it to the voice.
@@ -50,7 +52,7 @@ namespace ChessFight.Game
 
         // ---------- mutes (PlayerPrefs "cf.vc.mutes", Steam IDs) ----------
 
-        const string MuteKey = "cf.vc.mutes";
+        static readonly string MuteKey = SteamEdition.SavedKey("cf.vc.mutes");
         static VoiceMuteList mutes;
 
         // Bumped on every change, for views that redraw only then.
@@ -83,23 +85,26 @@ namespace ChessFight.Game
         public static readonly Color TeamColor = new Color(125 / 255f, 180 / 255f, 224 / 255f);
         public static readonly Color MutedColor = new Color(200 / 255f, 69 / 255f, 59 / 255f);
 
-        public static Color ColorOf(VoiceChannel channel) => channel == VoiceChannel.Party ? PartyColor : TeamColor;
+        // R1193: everybody else, who is heard through their piece.
+        public static readonly Color AllColor = new Color(236 / 255f, 200 / 255f, 118 / 255f);
+
+        public static Color ColorOf(VoiceChannel channel) =>
+            channel == VoiceChannel.Party ? PartyColor : channel == VoiceChannel.Team ? TeamColor : AllColor;
     }
 
     // Who has been promoted in the running match, and to what (R131, the match sheet's piece icons). The
     // match's own link writes it (Pawn Rush's promotion pads, SteamPawnRushLink), the sheet reads it.
-    // A pawn is not listed: the sheet shows no icon until a promotion really happens.
+    // R1185: a pawn is listed too, so the sheet shows the pawn's icon until a promotion; a match that says nothing has no icons.
     public static class MatchPieces
     {
         static readonly Dictionary<ulong, PieceKind> pieces = new Dictionary<ulong, PieceKind>();
 
         public static void Set(ulong id, PieceKind kind)
         {
-            if (kind == PieceKind.Pawn) pieces.Remove(id);
-            else pieces[id] = kind;
+            pieces[id] = kind;
         }
 
-        public static bool Promoted(ulong id, out PieceKind kind) => pieces.TryGetValue(id, out kind);
+        public static bool Of(ulong id, out PieceKind kind) => pieces.TryGetValue(id, out kind);
 
         public static void Clear() => pieces.Clear();
     }

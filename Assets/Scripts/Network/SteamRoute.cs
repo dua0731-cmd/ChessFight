@@ -159,7 +159,7 @@ namespace ChessFight.Network
             {
                 way.told = true;
                 way.relayed = relayed;
-                Debug.Log($"[ChessFight] Steam 연결: {session.Name(id)} ({id}) · {(relayed ? "중계 서버를 거침" : "직접 연결")} · 핑 {ping} ms" +
+                Debug.Log($"[ChessFight] Steam 연결: {PlayerLog.Who(id, session.Name(id), true)} · {(relayed ? "중계 서버를 거침" : "직접 연결")} · 핑 {ping} ms" +
                           (session.MayGoStraight(id) ? "" : relayed ? " · 모르는 사람" : " · 모르는 사람인데 직접 (파티나 방 생성 방에서 이미 이어져 있던 사람이 아니면 확인 필요)"));
             }
             ways[id] = way;

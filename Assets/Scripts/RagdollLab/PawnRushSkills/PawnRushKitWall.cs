@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     /// half clear); shaking its last second, then tumbling down from its head into dust and a few bouncing bricks (the
     /// effects draw those: OnCrumble). Not seen in Unity by anyone yet.
     /// </summary>
-    public class PawnRushKitWall : MonoBehaviour
+    public partial class PawnRushKitWall : MonoBehaviour
     {
         public static readonly List<PawnRushKitWall> All = new List<PawnRushKitWall>();
         static int nextId;
@@ -53,6 +53,9 @@ namespace ChessFight.RagdollLab
         /// no team (the test bed's), or with this off: the sand bricks and the teal or red band as before.
         /// </summary>
         public static bool TeamDressed;
+        /// <summary>R1227: real stone (PawnRushRealStone), no ink, a thread of light along its foot in place of the striped band. Set
+        /// with <see cref="TeamDressed"/> by the skill effects (PawnRushSkillFx.RealSet).</summary>
+        public static bool RealLook;
         /// <summary>A wall starts tumbling down (from, to: its line): the effects add the dust and the bouncing bricks.</summary>
         public static System.Action<PawnRushKitWall, Vector3, Vector3> OnCrumble;
 
@@ -61,6 +64,8 @@ namespace ChessFight.RagdollLab
             public Transform root, body, top, inkBody, inkTop, band;
             public Renderer bodyR, topR, bandR;
             public float born;
+            public Mesh bodyMesh, bandMesh, inkMesh;   // R1227 (PawnRushKitWall.Floor.cs)
+            public Vector4 key;
         }
         readonly List<Piece> pieces = new List<Piece>();
         // The wall as one once it has all risen (STAGING_REVIEW 3.1: its metres read as stakes in a row).
@@ -147,15 +152,15 @@ namespace ChessFight.RagdollLab
         /// it over the wall; one that came some other way goes off the nearer side as before.</summary>
         void SlideOffTop()
         {
-            if (box == null || !box.enabled || !Solid) return;
+            if (!SolidNow) return;
             Vector3 mid = (from + to) * 0.5f, line = to - from;
             line.y = 0f;
             float half = Mathf.Max(0.15f, line.magnitude * 0.5f);
             Vector3 along = line.sqrMagnitude > 1e-4f ? line.normalized : Vector3.forward, side = Vector3.Cross(Vector3.up, along);
-            float top = Mathf.Min(from.y, to.y) + height * Mathf.Clamp01(risen);
             foreach (var p in RagdollPawn.All)
             {
                 if (p == null || p.NetworkPuppet) continue;
+                float top = FootBy(p.FeetPoint) + height * Mathf.Clamp01(risen);
                 Vector3 f = p.FeetPoint - mid;
                 float a = Vector3.Dot(new Vector3(f.x, 0f, f.z), along), c = Vector3.Dot(new Vector3(f.x, 0f, f.z), side);
                 if (Mathf.Abs(a) > half + 0.25f) continue;
@@ -197,8 +202,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A wall from <paramref name="a"/> to <paramref name="b"/> (points on the floor), <paramref name="tall"/>
         /// high and <paramref name="thickness"/> thick, standing <paramref name="seconds"/> once risen over
-        /// <paramref name="riseTime"/>.</summary>
-        public static PawnRushKitWall Raise(int id, RagdollPawn owner, Vector3 a, Vector3 b, float tall, float thickness, float seconds, float riseTime, bool solid)
+        /// <paramref name="riseTime"/>. <paramref name="floor"/>: the floor's line it follows (R1227; null: level).</summary>
+        public static PawnRushKitWall Raise(int id, RagdollPawn owner, Vector3 a, Vector3 b, float tall, float thickness, float seconds, float riseTime, bool solid, FloorLine floor = null)
         {
             var old = Find(id);
             if (old != null) old.Break();   // (the number came round, or a moment told twice)
@@ -217,9 +222,12 @@ namespace ChessFight.RagdollLab
             w.picture = stones.transform;
             if (solid)
             {
-                w.box = go.AddComponent<BoxCollider>();
-                if (owner != null) owner.IgnoreBody(w.box, true);
+                if (floor == null) w.box = go.AddComponent<BoxCollider>();
+                w.LetPass(owner);
             }
+            w.from = a;
+            w.line = floor;
+            if (solid && floor != null) w.LayBlocks();
             w.SetLine(a, b);
             All.Add(w);
             return w;
@@ -357,6 +365,13 @@ namespace ChessFight.RagdollLab
         void WallMaterials(bool ours, out Material bodyMat, out Material bandMat)
         {
             int team = TeamDressed && Owner != null ? (int)Owner.Team : Teams.None;
+            if (RealLook)   // R1227
+            {
+                int side = Owner != null ? (int)Owner.Team : Teams.None;
+                bodyMat = PawnRushRealStone.Wall(side == Teams.Black, ours);
+                bandMat = PawnRushRealStone.Band(ViewerTeam >= 0 && ViewerTeam != side ? 2 : side == Teams.Black ? 1 : 0);
+                return;
+            }
             if (team != Teams.White && team != Teams.Black)
             {
                 bodyMat = ours ? brickClearMat : brickMat;
@@ -392,6 +407,7 @@ namespace ChessFight.RagdollLab
             if (col != null) DestroyImmediate(col);
             c.name = name;
             c.transform.SetParent(parent, false);
+            if (cubeMesh == null) cubeMesh = c.GetComponent<MeshFilter>().sharedMesh;
             r = c.GetComponent<Renderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = m == inkMat ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
@@ -404,6 +420,12 @@ namespace ChessFight.RagdollLab
         {
             if (picture == null || hidden) return;
             if (mpb == null) mpb = new MaterialPropertyBlock();
+            if (RealLook || line != null)   // R1227
+            {
+                FitStrips(length);
+                return;
+            }
+            if (stripped) Unstrip();
             int n = Mathf.Max(1, Mathf.CeilToInt(length / PieceLength - 0.01f));
             while (pieces.Count < n) pieces.Add(NewPiece(pieces.Count));
             firstFit = false;
@@ -411,9 +433,7 @@ namespace ChessFight.RagdollLab
             float now = Time.time;
             float shake = Standing && left < 1f ? 0.03f : 0f;
             // Settled: every piece up a while, none going down, no shaking - then one body.
-            bool settled = crumbleAt < 0f && shake <= 0f && (left > 0f || risen >= 1f);
-            for (int i = 0; i < n && settled; i++)
-                if (i >= pieces.Count || now - pieces[i].born < 0.35f) settled = false;
+            bool settled = Settled(n, now, shake);
             for (int i = 0; i < pieces.Count; i++)
             {
                 var p = pieces[i];
@@ -430,16 +450,7 @@ namespace ChessFight.RagdollLab
                     continue;
                 }
                 // Its own rise: to 110% in 0.18 s, back to 100% by 0.3 s; the wall's sinking or tumbling over it.
-                float t = now - p.born;
-                float k = t <= 0f ? 0f : t < 0.18f ? 1.1f * Mathf.Sin(t / 0.18f * Mathf.PI * 0.5f) : t < 0.3f ? Mathf.Lerp(1.1f, 1f, (t - 0.18f) / 0.12f) : 1f;
-                if (crumbleAt >= 0f)
-                {
-                    // From the head (the far end) back: each piece goes down in 0.25 s, 0.04 s after the one before.
-                    float order = (n - 1 - i) * 0.04f, c = Mathf.Clamp01((now - crumbleAt - order) / 0.25f);
-                    k *= 1f - c * c;
-                }
-                else if (left <= 0f) k *= Mathf.Clamp01(risen);
-                float h = height * k;
+                float h = height * PieceRise(p, i, n, now, 1.1f);
                 bool shown = h > 0.02f;
                 p.root.gameObject.SetActive(shown);
                 if (!shown) continue;
@@ -484,6 +495,37 @@ namespace ChessFight.RagdollLab
             FitWhole(settled, length, ours, now);
         }
 
+        bool Settled(int n, float now, float shake)
+        {
+            if (crumbleAt >= 0f || shake > 0f || left <= 0f && risen < 1f) return false;
+            for (int i = 0; i < n; i++)
+                if (i >= pieces.Count || now - pieces[i].born < 0.35f) return false;
+            return true;
+        }
+
+        /// <summary>How far piece <paramref name="i"/> of <paramref name="n"/> is up: risen to <paramref name="over"/>, back to one,
+        /// and down again as the wall goes.</summary>
+        float PieceRise(Piece p, int i, int n, float now, float over)
+        {
+            float t = now - p.born;
+            float k = t <= 0f ? 0f : t < 0.18f ? over * Mathf.Sin(t / 0.18f * Mathf.PI * 0.5f) : t < 0.3f ? Mathf.Lerp(over, 1f, (t - 0.18f) / 0.12f) : 1f;
+            if (crumbleAt >= 0f)
+            {
+                // From the head (the far end) back: each piece goes down in 0.25 s, 0.04 s after the one before.
+                float order = (n - 1 - i) * 0.04f, c = Mathf.Clamp01((now - crumbleAt - order) / 0.25f);
+                k *= 1f - c * c;
+            }
+            else if (left <= 0f) k *= Mathf.Clamp01(risen);
+            return k;
+        }
+
+        void MakeWhole()
+        {
+            wholeBody = Cube(picture, brickMat, "Wall bricks (whole)", out wholeBodyR);
+            wholeInk = Cube(picture, inkMat, "Wall ink (whole)", out _);
+            wholeBand = Cube(picture, bandRedMat, "Wall band (whole)", out wholeBandR);
+        }
+
         void FitWhole(bool on, float length, bool ours, float now)
         {
             if (!on)
@@ -496,12 +538,7 @@ namespace ChessFight.RagdollLab
                 }
                 return;
             }
-            if (wholeBody == null)
-            {
-                wholeBody = Cube(picture, brickMat, "Wall bricks (whole)", out wholeBodyR);
-                wholeInk = Cube(picture, inkMat, "Wall ink (whole)", out _);
-                wholeBand = Cube(picture, bandRedMat, "Wall band (whole)", out wholeBandR);
-            }
+            if (wholeBody == null) MakeWhole();
             wholeBody.gameObject.SetActive(true);
             wholeInk.gameObject.SetActive(true);
             wholeBand.gameObject.SetActive(true);
@@ -531,6 +568,11 @@ namespace ChessFight.RagdollLab
         {
             from = a;
             to = b;
+            if (line != null)
+            {
+                from.y = line.At(0f);
+                to.y = line.At(FlatLength);
+            }
             Fit();
         }
 
@@ -548,7 +590,7 @@ namespace ChessFight.RagdollLab
         public void Break()
         {
             left = 0f;
-            if (box != null) box.enabled = false;
+            NoLongerSolid();
         }
 
         void Fit()
@@ -564,10 +606,11 @@ namespace ChessFight.RagdollLab
                 body.MovePosition(at);
                 body.MoveRotation(turn);
             }
-            else transform.SetPositionAndRotation(at, turn);
+            else transform.SetPositionAndRotation(line != null ? from : at, turn);
             // Risen this much: its top at risen * height above the floor (the rest still under it).
             float top = height * Mathf.Clamp01(risen);
             FitLook(length);
+            if (blocks != null) FitBlocks(length);
             if (box != null)
             {
                 box.size = new Vector3(thick, height, length);
@@ -582,7 +625,7 @@ namespace ChessFight.RagdollLab
             {
                 left -= dt;
                 risen = Mathf.Min(1f, risen + dt / rise);
-                if (left <= 0f && box != null) box.enabled = false;
+                if (left <= 0f) NoLongerSolid();
             }
             else
             {
@@ -603,7 +646,11 @@ namespace ChessFight.RagdollLab
             Fit();
         }
 
-        void OnDestroy() => All.Remove(this);
+        void OnDestroy()
+        {
+            All.Remove(this);
+            DestroyStrips();
+        }
 
         /// <summary>R1034 (Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md §4-7, "편자 표시 · 웅덩이도 벽 위에 안 생긴다"): a point
         /// on its top, in it, or on the floor under it, along the floor no farther than <paramref name="margin"/> beyond its
@@ -611,7 +658,7 @@ namespace ChessFight.RagdollLab
         public bool Covers(Vector3 p, float margin)
         {
             if (!Standing && risen <= 0.05f) return false;
-            float foot = Mathf.Min(from.y, to.y);
+            float foot = FootBy(p);
             if (p.y < foot - 0.4f || p.y > foot + height * Mathf.Clamp01(risen) + 0.6f) return false;
             return FlatDistance(p) < thick * 0.5f + margin;
         }
@@ -635,7 +682,7 @@ namespace ChessFight.RagdollLab
                 var w = All[i];
                 if (w == null || !w.Solid || !w.Standing || w.Owner == null || w.Owner == rook || !Teams.AreEnemies(w.Owner.Team, rook.Team)) continue;
                 Vector3 ahead = chest + dir * reach;
-                if (Mathf.Abs(ahead.y - (w.from.y + w.height * 0.5f)) > w.height + 0.5f) continue;
+                if (Mathf.Abs(ahead.y - ((w.line != null ? w.FootBy(ahead) : w.from.y) + w.height * 0.5f)) > w.height + 0.5f) continue;
                 if (w.FlatDistance(ahead) > w.thick * 0.5f + 0.4f && w.FlatDistance(chest) > w.thick * 0.5f + 0.4f) continue;
                 w.Break();
                 rook.TellWallBroken(w);

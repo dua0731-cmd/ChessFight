@@ -56,7 +56,9 @@ namespace ChessFight.Gameplay
             if (fallsFromAbove && FromBelow(driver)) return;
             inside.TryGetValue(driver, out int count);
             inside[driver] = count + 1;
-            if (count == 0) Entered?.Invoke(driver, this);
+            if (count > 0) return;
+            Entered?.Invoke(driver, this);
+            ChessFight.Game.OrbitCamera.PutBackSoon(driver.FollowTarget, respawnDelay);   // R1127 ⑦: the camera does not follow it down
         }
 
         bool FromBelow(ICharacterDriver driver)

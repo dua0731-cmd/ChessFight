@@ -13,6 +13,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using WardrobeRules = ChessFight.Network.RoyalWardrobeRules;
 
 namespace ChessFight.PawnRush.Editor
 {
@@ -81,6 +82,13 @@ namespace ChessFight.PawnRush.Editor
             new Shot("run", V(-7.5f, 10.1f, 18.4f), V(-7.5f, 8.3f, 25f), 78f), new Shot("south", V(.4f, 15.4f, 157f), V(0f, 12.6f, 147f), 78f),
             // jewels and glass from near by
             new Shot("crown", V(-5.6f, 11.6f, 66.5f), V(-7.5f, 9.6f, 76.8f), 48f), new Shot("bottle", V(-6f, 11.2f, 125.4f), V(-12.2f, 9.9f, 131.4f), 40f),
+            // where the two lanes meet (R1202): the tray as one comes to it, its bottles puffing, the cushion between its scepters from both sides, the
+            // porch and the screen of the east lane, the board over a third chest's old notch, the tray from the hall's floor
+            new Shot("tray", V(0f, 11.8f, 32.8f), V(0f, 6.8f, 43f), 62f), new Shot("puff", V(-4.6f, 9.6f, 37.4f), V(-3f, 7.4f, 45f), 66f, 20f),
+            new Shot("cushion", V(-2f, 12f, 53f), V(-3f, 6.5f, 62f), 65f), new Shot("cushion_back", V(0f, 10.4f, 68.4f), V(2.6f, 6.6f, 59f), 65f),
+            new Shot("porch", V(9f, 11f, 54.6f), V(4.5f, 7f, 58.7f), 62f), new Shot("board", V(-7.5f, 9.8f, 63.6f), V(-7.5f, 7f, 69.5f), 60f),
+            new Shot("under_tray", V(1.5f, 1.8f, 33.5f), V(0f, 5.5f, 42f), 62f),
+            new Shot("joint", V(-5.6f, 9.6f, 59.2f), V(-2.3f, 7.1f, 61.6f), 50f), new Shot("joint_far", V(.6f, 9.4f, 63.6f), V(-2.2f, 7f, 61.5f), 50f),
         };
 
         // -rwPawns: in which picture, where (its foot is put on what lies under it), which way it looks (degrees from north), of which side.
@@ -204,6 +212,12 @@ namespace ChessFight.PawnRush.Editor
                         // The devices stand where the clock has them, in every try the same.
                         clock = shot.clock;
                         for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+                        // Both bottles of the tray pressed: the picture is of the middle of their puff.
+                        if (shot.name == "puff" && section.GetComponentInChildren<WardrobeScent>() is WardrobeScent scent)
+                        {
+                            for (int i = 0; i < WardrobeRules.BottleCount; i++) scent.Press(i);
+                            clock += WardrobeRules.ScentSwell + WardrobeRules.ScentPuff * .6;
+                        }
                         Look(shot);
                         var here = Args.Contains("-rwPawns") ? StandIns(shot.name) : null;
                         string name = "rw_" + shot.name + (one.name.Length > 0 ? "_" + one.name : "") + (grey ? "_grey" : "");

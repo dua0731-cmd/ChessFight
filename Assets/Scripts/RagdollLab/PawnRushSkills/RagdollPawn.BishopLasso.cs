@@ -71,6 +71,42 @@ namespace ChessFight.RagdollLab
         /// <summary>The enemy it would throw at while it aims (null: none near the aim).</summary>
         public RagdollPawn BishopLassoAim => lassoAim;
         public Vector3 BishopLassoTip => lassoTip;
+        /// <summary>How far the rope in the air now was thrown (m).</summary>
+        public float BishopLassoThrown => lassoThrown;
+        float lassoThrown = 7f;
+        /// <summary>A client is told of a throw: how far it goes.</summary>
+        public void HearLassoThrown(float metres)
+        {
+            if (metres > 0f) lassoThrown = metres;
+        }
+
+        /// <summary>R1227 (the user 2026-12-29: "조준이 항상 일정 거리에 고정 되어 있어 이걸 마우스에 따라서 조정"): how far a rope at nobody goes along
+        /// <paramref name="way"/> - as far as where the middle of the screen meets the floor or a wall, 1 m to its range: the mouse
+        /// down brings it nearer. From the camera's own pivot over the piece, not its head, which bobs as it runs.</summary>
+        float LassoReach(PawnRushSkillParams s, Vector3 way)
+        {
+            // (The floor is looked for here: a client's pieces do not sense theirs, SenseGround is the host's.)
+            Vector3 eye = bodies[0].position, aim = AimRay();
+            if (SolidRay(eye, Vector3.down, standHeight + 0.6f, out var under)) eye.y = under.point.y + standHeight;
+            eye.y += 0.6f;
+            if (!SolidRay(eye, aim, 40f, out var hit)) return s.bishopRopeRange;
+            return Mathf.Clamp(Vector3.Dot(hit.point - LassoHands, way), Mathf.Min(1f, s.bishopRopeRange), s.bishopRopeRange);
+        }
+
+        /// <summary>Where on the floor a rope thrown now at nobody would end: as far as it is aimed, or short of the wall in its
+        /// way. False: nothing under it there. (A client's own bishop goes by this PC's camera at once: ViewAim's bishopYaw.)</summary>
+        public bool BishopLassoEnd(out Vector3 floor, out Vector3 up)
+        {
+            floor = up = Vector3.up;
+            if (PawnRushSkills == null) return false;
+            Vector3 from = LassoHands, way = FlatDir(NetworkPuppet ? bishopYaw : lassoDir);
+            float reach = LassoReach(PawnRushSkills, way);
+            if (SolidRay(from, way, reach, out var wall)) reach = Mathf.Max(0.5f, wall.distance - 0.3f);
+            if (!SolidRay(from + way * reach + Vector3.up * 0.5f, Vector3.down, 4f, out var under)) return false;
+            floor = under.point;
+            up = under.normal;
+            return true;
+        }
         public Vector3 BishopLassoDir => lassoDir;
         public float BishopLassoTime => lassoT;
         /// <summary>The rope's own length now (m): pulled in it is shorter, let out longer.</summary>
@@ -89,8 +125,12 @@ namespace ChessFight.RagdollLab
         /// <summary>The middle of a piece's waist, where the rope goes round.</summary>
         public Vector3 LassoBelly => bodies[0].position + Vector3.up * 0.02f;
 
-        /// <summary>The mouse wheel's notches since the last physics step (up: looser), the local player's only.</summary>
-        public void AddSkillWheel(float notches) => lassoWheel += notches;
+        /// <summary>The mouse wheel's notches since the last physics step (up: looser), its player's: this PC's own, or as its
+        /// input brought them to the host. Turned while no skill takes the wheel, they were the camera's.</summary>
+        public void AddSkillWheel(float notches)
+        {
+            if (WheelOnSkill) lassoWheel += notches;
+        }
 
         void UpdateBishopLasso(PawnRushSkillParams s, bool press, bool confirm, bool cancel, float dt)
         {
@@ -193,9 +233,11 @@ namespace ChessFight.RagdollLab
             lassoTip = lassoFrom;
             lassoOn = null;
             lassoHoming = lassoAim;
+            // (At an enemy its whole range, as ever; at nobody as far as the square lay.)
+            lassoThrown = lassoHoming != null ? s.bishopRopeRange : LassoReach(s, FlatDir(lassoDir));
             facing = FlatDir(lassoDir);
             SkillDetail = Loc.T("밧줄이 날아감");
-            Fx(SkillFxKind.BishopRopeThrow, lassoHoming, lassoFrom, lassoDir, 0, s.bishopRopeRange);
+            Fx(SkillFxKind.BishopRopeThrow, lassoHoming, lassoFrom, lassoDir, 0, lassoThrown);
             Log($"비숍: 밧줄 던짐{(lassoHoming != null ? $" → {lassoHoming.DisplayName}" : "")}");
         }
 
@@ -214,7 +256,7 @@ namespace ChessFight.RagdollLab
                         if (to.sqrMagnitude > 1e-4f) lassoDir = Vector3.Slerp(lassoDir, to.normalized, Mathf.Clamp01(12f * dt)).normalized;
                     }
                     float step = s.bishopRopeSpeed * dt;
-                    float left = s.bishopRopeRange - lassoOut;
+                    float left = lassoThrown - lassoOut;
                     bool last = step >= left;
                     if (last) step = Mathf.Max(0f, left);
                     bool met = LassoSweep(lassoTip, lassoDir, step, out var at, out var other, out bool solid);

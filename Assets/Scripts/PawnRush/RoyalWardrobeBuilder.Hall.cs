@@ -245,7 +245,7 @@ namespace ChessFight.PawnRush
             Set(things, "RW hall runner", HallParts.RunnerMesh(lanes1 - lanes0), V(0f, 0f, (lanes0 + lanes1) * .5f), 0f, false);
             Set(things, "RW hall runner", HallParts.RunnerMesh(shears1 - shears0), V(0f, 0f, (shears0 + shears1) * .5f), 0f, false);
             // Between the lanes.
-            var low = new[] { (Thing.HatBoxes, -1.2f, 23f, 0f), (Thing.Pouf, 1.6f, 31f, 0f), (Thing.Folded, -1.5f, 39.5f, 12f), (Thing.Cushion, 1.7f, 47f, 20f), (Thing.HatBoxes, 1.2f, 55f, 180f) };
+            var low = new[] { (Thing.HatBoxes, -1.2f, 23f, 0f), (Thing.Pouf, 1.6f, 31f, 0f), (Thing.Folded, -1.5f, 35.5f, 12f), (Thing.Cushion, 1.7f, 47f, 20f), (Thing.HatBoxes, 1.2f, 55f, 180f) };
             foreach (var (kind, x, z, yaw) in low) Set(things, "RW hall floor thing", HallParts.ThingMesh(kind), V(x, 0f, z), yaw, false);
             // Under the shears.
             float mid = (shears0 + shears1) * .5f;

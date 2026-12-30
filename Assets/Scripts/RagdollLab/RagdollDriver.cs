@@ -23,7 +23,7 @@ namespace ChessFight.RagdollLab
             move = command.Move, jump = command.Jump, shove = command.Shove, grab = command.Grab,
             sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2, ability3 = command.Ability3,
             interact = command.Interact, aim = command.Aim, shoveHeld = command.ShoveHeld,
-            skill = command.Skill, emote = command.Emote,
+            skill = command.Skill, emote = command.Emote, reel = command.Reel,
         });
 
         public Transform FollowTarget => Pawn.Hips.transform;
@@ -38,6 +38,7 @@ namespace ChessFight.RagdollLab
             Pawn.DisplayName = string.IsNullOrEmpty(name) ? "나" : name;
             Pawn.IsSelf = true;
             MatchNameplate.Attach(Pawn);
+            SpeakingPiece.Attach(Pawn, 0);
         }
 
         public float Stamina01 => Pawn.Stamina;

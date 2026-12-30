@@ -161,6 +161,19 @@ namespace ChessFight.RagdollLab
             Pair(Copy(Named("ChessFight/Skill Air", "PawnRushSkillFx/SkillAir")), meshSphere);
             Pair(Copy(Named("ChessFight/Skill Dust", "PawnRushSkillFx/SkillDust")), meshQuad);
             Pair(Copy(Named("ChessFight/Skill Arc", "PawnRushSkillFx/SkillArc")), meshQuad);
+
+            // R1227: the real set's own - metal, glass, water, the streaks, the inlay, the tower's ghost, the cloth, the wall's stone.
+            if (!RealSet || kit == null) return;
+            foreach (var m in new[] { RealMetalMaterial(), RealPolishMaterial(), RealGlassMaterial(), RealSpiritMaterial(), RealClothMaterial() })
+            {
+                Pair(m, meshSphere);
+                Pair(m, meshCylinder);
+                foreach (var mesh in comic) Pair(m, mesh);
+            }
+            foreach (var m in new[] { RealWaterMaterial(), RealInlayMaterial(), RealWispMaterial(false), RealWispMaterial(true), RealWispMaterial(false, true), RealWispMaterial(true, true) })
+                Pair(m, meshQuad);
+            for (int i = 0; i < 4; i++) Pair(PawnRushRealStone.Wall((i & 1) != 0, (i & 2) != 0), meshBox);
+            for (int i = 0; i < 3; i++) Pair(PawnRushRealStone.Band(i), meshBox);
         }
 
         /// <summary>The layer's particle emitters' looks (sparks stretched, motes and smoke as billboards), for stand-in

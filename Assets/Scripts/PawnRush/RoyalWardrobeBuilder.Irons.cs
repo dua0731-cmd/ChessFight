@@ -9,7 +9,7 @@ namespace ChessFight.PawnRush
     // laid on it.
     //   the board      a slab from the first rail's upper tongue to its nose, where the second rail's lower tongue starts;
     //                  its long sides are open (an iron throws people off them), its south edge is railed but at the tongue.
-    //                  CP4 on its south strip, CP5 on its nose.
+    //                  CP6 on its south strip, CP7 on its nose.
     //   the wrinkles   RidgeRows ridges across the dress, each cut in RidgeCols cells: a cell is a low block to hop (a solid
     //                  you can stand on), pressed flat while an iron passes over it and a while after (a WardrobeMover by
     //                  RidgeTop). A cell no iron ever passes stands as it is.
@@ -58,6 +58,7 @@ namespace ChessFight.PawnRush
             // The gown laid on it to be pressed (pictures; RoyalWardrobeBuilder.Dress.cs - before R1064 five lines drawn on
             // the board).
             Dress(b);
+            RobeTrim(b);
             Ridges(b);
             Irons(b);
         }

@@ -9,9 +9,9 @@ namespace ChessFight.Game
     //   - The mode card: the mode and the size 매칭 시작 will look for. Pressed, or M, it opens the mode screen
     //     (NetworkHudView.ModeSelect.cs), where they are picked; 매칭 시작 itself no longer asks for anything.
     //   - 연습장: into the practice yard with the party, one press (LobbyBootstrap.YardOffered says when).
-    //   - 매칭 시작, or Enter: the party's random matching at once. Off, it always says why under it (WhyNotStart).
+    //   - 매칭 시작 (the button alone since R1234, Enter is the chat's): the party's random matching at once. Off, it always says why under it (WhyNotStart).
     //   - While matching the card says 상대를 찾는 중 with the time, and only 매칭 취소 is under it (the user 12-05: "상대를
-    //     찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"); the leader's card, Enter or M opens the mode screen over
+    //     찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"); the leader's card or M opens the mode screen over
     //     the matching ("매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해"), where the way into the yard is.
     //   - A party member sees the leader's pick on the card, not to be pressed, over one button that is off, "파티장이
     //     고르는 중" - or takes it to its party in the yard (연습장에서 파티 합류).
@@ -19,7 +19,7 @@ namespace ChessFight.Game
     // Keys work but no button writes its key, here or on any screen (the user 2026-12-23: "모드 변경 키 m,enter은 안보이게해야 하고", "버튼
     // 안에 키 레이어가 보이는데 이런 부분 있으면 다 지워").
     // While matching the block stands at the top centre (NetworkHudView.StationMove.cs).
-    // All of them lean as one block (R1140, SlantPlate.cs; the measures that keep them in line are in NetworkHud.uss).
+    // All of them lean as one block (R1140; plates of WalnutPlate.cs since R1185, the measures that keep them in line are in Walnut.uss).
     // Over it the way back into a left match (R538), under it the reason. The card's picture: LobbyArt.ModeEmblem.
     public sealed partial class NetworkHudView
     {
@@ -50,7 +50,6 @@ namespace ChessFight.Game
                 cardNext = new MenuMarks.IconMark(MenuMarks.Icon.Next, 2.6f);
                 cardNext.AddToClassList("lb-next");
                 modeCard.Add(cardNext);
-                SlantPlate.On(modeCard, true);
             }
             yardButton = Bind(root, "yard", () => BrowseYard?.Invoke());
             AddIcon(yardButton, MenuMarks.Icon.Rook);
@@ -58,11 +57,6 @@ namespace ChessFight.Game
             playText = play?.Q<Label>(className: "fb-text");
             start = Bind(root, "start", () => StartGame?.Invoke());
             cancel = Bind(root, "cancel", () => Cancel?.Invoke());
-            foreach (var button in new[] { yardButton, play, start, cancel })
-            {
-                var plate = SlantPlate.On(button);
-                if (plate != null && button == play) plate.Chequered = true;
-            }
             var row = root.Q("lb-row");
             if (row?.parent != null) 
             {
@@ -125,7 +119,7 @@ namespace ChessFight.Game
 
         static bool MemberToYard(in HudModel model) => model.Online && !model.Leader && !model.Busy && model.CanBrowseYard;
 
-        // 매칭 시작 (Enter too), or a member's 연습장에서 파티 합류.
+        // 매칭 시작, or a member's 연습장에서 파티 합류.
         void PressPlay()
         {
             if (MemberToYard(msModel)) { BrowseYard?.Invoke(); return; }

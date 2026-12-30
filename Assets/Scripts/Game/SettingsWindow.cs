@@ -166,7 +166,7 @@ namespace ChessFight.Game
         sealed class Page { public string Name; public Section[] Sections; }
         sealed class Tab { public string Name; public Page[] Pages; }
 
-        static readonly string[] OffOn = { "끔", "켬" };
+        static readonly string[] OffOn = GameSettings.OffOn;
 
         // A value saved under an id (GameSettings), which the game reads.
         static Choice Pick(string id, string label, string[] options, int fallback, string desc, bool drop = false,
@@ -224,7 +224,7 @@ namespace ChessFight.Game
 
         static Item[] VoiceItems(out string note)
         {
-            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 팀에서 Steam 음성 사용";
+            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 경기에서 Steam 음성 사용";
             return new Item[]
             {
                 Switch("vcon", "음성 채팅", true, "음성 채팅을 켜거나 끕니다."),
@@ -233,6 +233,27 @@ namespace ChessFight.Game
                        "경기가 시작되면 팀 음성 채팅에 자동으로 연결됩니다. 대화 대상은 경기 중 Tab 키로 바꿀 수 있습니다."),
             };
         }
+
+        // R1193 (user 12-26: "1번이랑 3번 둘 다 보고 싶어 … 이 기능도 설정에서 변경할 수 있게 해야 해").
+        static Item[] PieceVoiceItems() => new Item[]
+        {
+            Switch("vcall", "전체 음성 채팅", true,
+                   "경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다."),
+            Pick("vcpiece", "기물 목소리", new[] { "감정 옹알이", "체스 톡톡" }, 0,
+                 "다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다."),
+            Pick("vcfar", "기물 목소리가 들리는 거리", new[] { "가까이", "보통", "어디서나" }, 1,
+                 "다른 플레이어의 기물 목소리가 얼마나 멀리서도 들릴지 선택합니다. \"가까이\"는 곁에 있는 기물만 들리고, \"보통\"은 멀수록 작게, \"어디서나\"는 모두 같은 크기로 들립니다."),
+            Switch("vcmates", "우리 편도 기물 목소리로 듣기", false, "켜면 파티와 팀의 목소리도 기물 목소리로 들립니다."),
+            Switch("bubbles", "말풍선", true,
+                   "말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다."),
+        };
+
+        // R1221: one line of the graphics page, a part of the picture with its steps.
+        static Item Graphic(GameSettings.GraphicsPart part, string label, string desc) => new Choice
+        {
+            Label = label, Indent = true, Options = () => part.Steps, Desc = desc,
+            Get = () => part.Step, Set = v => GameSettings.SetGraphic(part.Id, v),   // "기본값 복원": 전체 품질 resets them all
+        };
 
         static Item[] TalkItems() => new Item[]
         {
@@ -253,6 +274,10 @@ namespace ChessFight.Game
                 Label = "마이크 테스트",
                 Desc = "마이크 입력을 확인합니다. \"들어 보기\"를 누르면 내 목소리를 들어 볼 수 있습니다.",
             },
+            Pick("vcecho", "들어 보기 목소리", new[] { "기물 목소리", "원래 목소리" }, 0,
+                 "\"들어 보기\"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다."),
+            ShownWhen(Pick("vcechokind", "들어 볼 기물", new[] { "폰", "나이트", "비숍", "룩", "퀸", "킹" }, 0,
+                           "\"들어 보기\"에서 내 목소리를 낼 기물을 선택합니다.", drop: true, indent: true), () => GameSettings.EchoPiece),
         };
 
         const string VoicePage = "음성 채팅";
@@ -304,48 +329,32 @@ namespace ChessFight.Game
                 Number("bright", "밝기", .5f, 1.5f, .05f, 1f, v => v.ToString("0.00"), "화면 밝기를 조절합니다."),
             };
 
-            string[] levels4 = { "끔", "낮음", "중간", "높음" };
+            // R1221: 전체 품질 sets every line under it at once (GameSettings.Parts); a line set on its own makes it 사용자 지정.
             var quality = new Item[]
             {
                 new Choice
                 {
                     Label = "전체 품질", Drop = true, Options = () => GameSettings.Presets,
-                    Desc = "그래픽 설정을 한 번에 조절합니다.",
+                    Desc = "아래의 그래픽 설정을 한 번에 바꿉니다. 밝기와 색감은 어느 등급에서나 같습니다.",
                     Get = () => GameSettings.PresetShown, Set = GameSettings.SetPreset, Reset = GameSettings.ResetGraphics,
                 },
-                new Choice
-                {
-                    Label = "그림자", Indent = true, Options = () => levels4, Desc = "그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.",
-                    Get = () => GameSettings.ShadowShown, Set = v => GameSettings.SetGraphic("shadow", v), Reset = GameSettings.ResetGraphics,
-                },
-                new Choice
-                {
-                    Label = "안티 에일리어싱", Indent = true, Options = () => new[] { "끔", "2x", "4x", "8x" },
-                    Desc = "물체 가장자리의 계단 현상을 줄입니다.",
-                    Get = () => GameSettings.AntialiasShown, Set = v => GameSettings.SetGraphic("aa", v), Reset = GameSettings.ResetGraphics,
-                },
-                new Choice
-                {
-                    Label = "배경 디테일", Indent = true, Options = () => new[] { "낮음", "중간", "높음" },
-                    Desc = "멀리 있는 배경의 디테일을 설정합니다.",
-                    Get = () => GameSettings.DetailShown, Set = v => GameSettings.SetGraphic("detail", v), Reset = GameSettings.ResetGraphics,
-                },
-                // JY 2026-12-02: on its own, not part of the presets (GameSettings.AmbientOcclusion).
-                new Choice
-                {
-                    Label = "주변 그림자", Indent = true, Options = () => OffOn,
-                    Desc = "물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.",
-                    Get = () => GameSettings.AmbientOcclusion ? 1 : 0, Set = v => GameSettings.SetAmbientOcclusion(v == 1),
-                    Reset = GameSettings.ResetAmbientOcclusion,
-                },
-                Switch("bloom", "빛 번짐", true, "밝은 빛 주변에 빛 번짐 효과를 적용합니다.", indent: true),
-                // R792: on its own, not part of the presets (GameSettings.RenderScale).
                 new Slide
                 {
-                    Label = "렌더 해상도", Min = GameSettings.MinRenderScale, Max = 1f, Step = .05f, Show = v => Mathf.RoundToInt(v * 100) + "%",
-                    Desc = "3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려질 수 있습니다.",
-                    Get = () => GameSettings.RenderScale, Set = GameSettings.SetRenderScale, Reset = GameSettings.ResetRenderScale,
+                    Label = "렌더 해상도", Min = GameSettings.MinRenderScale, Max = GameSettings.MaxRenderScale, Step = .05f, Show = v => Mathf.RoundToInt(v * 100) + "%",
+                    Desc = "3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려지고, 100%보다 높이면 더 크게 그린 뒤 줄여서 선명하고 매끄러워집니다.",
+                    Get = () => GameSettings.RenderScale, Set = GameSettings.SetRenderScale,
                 },
+                Graphic(GameSettings.Upscale, "선명하게 키우기", "렌더 해상도가 100%보다 낮을 때 화면을 FSR로 더 선명하게 키웁니다. 사양이 낮은 PC에서는 조금 무거워집니다."),
+                Graphic(GameSettings.Shadows, "그림자", "햇빛이 만드는 그림자가 얼마나 멀리까지, 얼마나 또렷하게 보일지 설정합니다. 성능에 큰 영향을 줍니다."),
+                Graphic(GameSettings.Occlusion, "주변 그림자", "물체가 맞닿는 구석과 기물의 발밑에 옅은 그늘을 넣습니다. 성능에 큰 영향을 줍니다."),
+                Graphic(GameSettings.Lights, "조명", "등불과 빛줄기를 얼마나 멀리까지, 얼마나 많이 보일지 설정합니다."),
+                Graphic(GameSettings.Reflections, "반사", "광택 있는 바닥과 금속에 비치는 모습을 얼마나 또렷하게 그릴지 설정합니다."),
+                Graphic(GameSettings.Waters, "물", "물결의 세밀함을 설정합니다."),
+                Graphic(GameSettings.Fx, "이펙트", "먼지와 파편의 양을 설정합니다."),
+                Graphic(GameSettings.Glow, "빛 번짐", "밝은 빛 주변에 빛 번짐 효과를 적용합니다."),
+                Graphic(GameSettings.Textures, "텍스처", "물체 표면 그림의 선명도를 설정합니다. 그래픽 메모리가 적으면 낮추세요."),
+                Graphic(GameSettings.Detail, "배경 디테일", "멀리 있는 물체를 얼마나 세밀하게 그릴지 설정합니다."),
+                Graphic(GameSettings.Antialias, "안티 에일리어싱", "물체 가장자리의 계단 현상을 더 줄입니다. 꺼도 가장자리를 가볍게 다듬습니다. 성능에 큰 영향을 줍니다."),
             };
 
             var schema = new List<Tab>
@@ -384,10 +393,13 @@ namespace ChessFight.Game
                     new Page { Name = VoicePage, Sections = new[]
                     {
                         new Section { Title = "음성 채팅", Note = voiceNote, Items = voiceItems },
+                        new Section { Title = "전체 음성 채팅", Items = PieceVoiceItems() },
                         new Section { Title = "말하는 방식", Items = TalkItems() },
                         // R786: the others' voice volume is on the 볼륨 page only (it was on both, one value).
                         new Section { Title = "볼륨", Items = new Item[]
                         {
+                            Switch("micauto", "마이크 볼륨 자동 맞춤", true,
+                                   "마이크마다 다른 소리 크기를 비슷하게 맞춰 다른 플레이어에게 전달합니다. 마이크 소리가 작은 사람의 목소리도 끊기지 않고 들립니다."),
                             Number("micgain", "마이크 볼륨", 0f, 2f, .05f, 1f, v => Mathf.RoundToInt(v * 100).ToString(),
                                    "다른 플레이어에게 전달되는 내 목소리 볼륨을 조절합니다."),
                         } },
@@ -431,10 +443,11 @@ namespace ChessFight.Game
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
+                            Bind(GameKey.EmoteWheel, "감정표현 휠", "누르고 있으면 감정표현 휠이 열립니다. 마우스로 고르고 키를 놓으면 실행되고, 좌클릭하면 연속으로 쓸 수 있습니다. Ctrl+1~5로는 상점에서 지정한 감정표현을 바로 씁니다."),
                             Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
                             Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
-                            Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
+                            Bind(GameKey.Sheet, "경기 명단", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
                         } },
                         new Section { Title = "튜토리얼", Items = new Item[]
@@ -656,6 +669,7 @@ namespace ChessFight.Game
                 // 10-30 design A: the chosen tab is underlined in gold (USS), no longer on a glass plate (10-27)
                 tab.clicked += () => { if (tabIndex != index) { tabIndex = index; pageIndex = 0; ShowTab(); } };
                 ChunkyButtons.Springy(tab);
+                WalnutPlate.On(tab);
                 tabsBox?.Add(tab);
             }
 
@@ -706,6 +720,7 @@ namespace ChessFight.Game
                 sub.EnableInClassList("s2-sub-on", i == pageIndex);
                 sub.clicked += () => { if (pageIndex != index) { pageIndex = index; ShowTab(); } };
                 ChunkyButtons.Springy(sub);
+                WalnutPlate.On(sub);
                 subsBox.Add(sub);
             }
             ShowPage();
@@ -737,6 +752,7 @@ namespace ChessFight.Game
             }
             RuntimePanels.ApplyDisplay(content);
             ChunkyButtons.Attach(content);
+            WalnutPlate.Attach(content);
             scroll = 0;
             ScrollTo(0);
             Refresh();
@@ -873,7 +889,7 @@ namespace ChessFight.Game
             var text = Add(val, "s2-toggle-text", "");
             var button = new Button { focusable = false };
             button.AddToClassList("s2-switch");
-            Add(button, "s2-switch-knob");
+            Add(button, "s2-switch-knob").AddToClassList(WalnutPlate.ClassName);
             val.Add(button);
             button.clicked += () => { c.Set(c.Get() == 1 ? 0 : 1); Changed(); };
             ChunkyButtons.Springy(button);

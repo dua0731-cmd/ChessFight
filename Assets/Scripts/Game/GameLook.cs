@@ -25,6 +25,8 @@ namespace ChessFight.Game
         {
             RenderPipelineManager.beginCameraRendering -= Prepare;
             RenderPipelineManager.beginCameraRendering += Prepare;
+            RenderPipelineManager.endCameraRendering -= Finish;
+            RenderPipelineManager.endCameraRendering += Finish;
             SceneManager.sceneLoaded -= Loaded;
             SceneManager.sceneLoaded += Loaded;
             GameSettings.Changed -= BloomSetting;
@@ -110,7 +112,48 @@ namespace ChessFight.Game
             colourMixer.blueOutBlueIn.Override(P(8));
         }
 
+        /// <summary>R1221: how finely the edges are smoothed after the picture is drawn (GfxShots smaa= compares).</summary>
+        public static AntialiasingQuality Smoothing = AntialiasingQuality.High;
+
+        // URP's screen space decals need the camera's own colour picture. A camera that draws straight into a texture (no
+        // post-processing, no copy of the opaque picture: the floor mirrors, the lobby's reflections, the name's pawn) has none, and
+        // the decal pass throws in every one of its frames (12-28, dy's Player.log: 888 errors in two runs) - the camera's whole
+        // picture is lost and the error written out each time. Such a camera is drawn without decals.
+        static readonly System.Collections.Generic.List<DecalRendererFeature> resting = new System.Collections.Generic.List<DecalRendererFeature>();
+
+        static void RestDecals(Camera camera)
+        {
+            WakeDecals();
+            if (!camera.TryGetComponent<UniversalAdditionalCameraData>(out var data) || data.renderPostProcessing || data.requiresColorTexture) return;
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            foreach (var renderer in urp.rendererDataList)
+            {
+                if (renderer == null) continue;
+                foreach (var feature in renderer.rendererFeatures)
+                    if (feature is DecalRendererFeature decals && decals.isActive)
+                    {
+                        decals.SetActive(false);
+                        resting.Add(decals);
+                    }
+            }
+        }
+
+        static void WakeDecals()
+        {
+            foreach (var decals in resting) if (decals != null) decals.SetActive(true);
+            resting.Clear();
+        }
+
+        static void Finish(ScriptableRenderContext context, Camera camera) => WakeDecals();
+
         static void Prepare(ScriptableRenderContext context, Camera camera)
+        {
+            Dress(camera);
+            RestDecals(camera);
+        }
+
+        static void Dress(Camera camera)
         {
             if (camera.cameraType != CameraType.Game || camera.targetTexture != null) return;
             var data = camera.GetComponent<UniversalAdditionalCameraData>();
@@ -118,7 +161,7 @@ namespace ChessFight.Game
             if (data.renderType != CameraRenderType.Base) return;
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            data.antialiasingQuality = AntialiasingQuality.High;
+            data.antialiasingQuality = Smoothing;
         }
 
         // 승규 10-17: past the title ("클릭하여 시작하기") the vivid contrast is too strong. Every other scene gets

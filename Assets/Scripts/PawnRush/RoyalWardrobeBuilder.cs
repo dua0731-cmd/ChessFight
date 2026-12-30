@@ -13,9 +13,10 @@ namespace ChessFight.PawnRush
     // from code, the way the vault is - one straight hall north:
     //   the doorway (CP0) -> 1 into the wardrobe: three storeys of wardrobes up the terraces (WardrobeDoors) to the top
     //   gallery, the fork (CP1) -> 2 two lanes of three open jewelry chests over a drop, the players' choice: west the rings,
-    //   the scepter and the crown, east the tiaras, the earrings and the big trunk -> the landing (CP2) -> 3 a rail of turning
-    //   robes and a rest platform a storey up, three times over (CP3, CP4, CP5) -> the gate.
-    //   Whoever falls comes back to the last checkpoint: from a chest to the fork, from a robe to the last rest platform.
+    //   the staff and the crown, east the tiaras, the earrings and the big trunk; between two chests the lanes meet, on the
+    //   tray (CP2) and on the cushion (CP3; Meets) -> the landing (CP4) -> 3 the shears, the cutting table (CP5), a rail of
+    //   turning robes, the ironing board (CP6, CP7), another rail and the last platform (CP8) -> the gate.
+    //   Whoever falls comes back to the last checkpoint.
     // Section frame: x across (east +), y up, +z the way on, metres; entry (RoyalWardrobeRules.EntryX, 0, 0) in the middle
     // of the 12 m threshold, exit (ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a machine, a validator or a bot
     // also reads is RoyalWardrobeRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes,
@@ -28,7 +29,9 @@ namespace ChessFight.PawnRush
     //       RW wardrobe doors      WardrobeDoors: every wardrobe's roof door and hat-box pile (kinematic bodies)
     //       RW garment rack 0 .. 2 WardrobeMover roots with their shells
     //       RW ring 1 .. 4         WardrobeMover roots turning over, each with a WardrobeTouch (no solids)
-    //       RW scepter             WardrobeMover root rolling: the shaft and the orb
+    //       RW tray, RW cushion    where the lanes meet, with RW hat box 1 .. 9 between them and the chests
+    //       RW scent               WardrobeScent: the tray's two scent bottles, which a dive onto their bulbs sets off
+    //       RW scepter W / E       WardrobeMover roots rolling: the shaft and its round end
     //       RW crown               WardrobeMover root going up and down, with a WardrobeTouch
     //       RW tiara 1 .. 4        WardrobeMover roots sliding, each with a WardrobeTouch
     //       RW earring 1 .. 4      WardrobeMover roots going round, each with its shell; their chains are movers too
@@ -39,11 +42,11 @@ namespace ChessFight.PawnRush
     //       RW ridge r-c, RW iron 1 .. 3   the ironing board's wrinkles and irons (WardrobeMovers; an iron with its shell)
     //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green)
     //       Label ...              the signs
-    //       CP0 .. CP5, RW kill volume ..., ProgressPath, RW meant gap ..., Start
+    //       CP0 .. CP8, RW kill volume ..., ProgressPath, RW meant gap ..., Start
     //
     // The partials: this file (Build, the names, the shell, the vocabulary), Hall and HallKit (the hall as a room: what is
     // drawn on its walls, ceiling and floor - pictures only, R1061), North (the doorway and course 1, the wardrobe
-    // terraces), Chests (course 2, the two lanes), Shears (the landing and course 3, the two pairs of shears), Robes (the
+    // terraces), Chests (course 2, the two lanes), Meets (where the lanes meet), Shears (the landing and course 3, the two pairs of shears), Robes (the
     // cutting table, the two robe rails, the last platform and the gate), Perfume (the maids' scent bottles beside the
     // rails), Irons (the ironing board between the rails) and Course
     // (checkpoints, kill volumes, the progress path, the beats, the signs).

@@ -33,13 +33,20 @@ namespace ChessFight.RagdollLab
             CourtTheatre.Create = (item, parent, ground, facing) => new CourtGoods(item, parent, ground, facing);
             CourtTheatre.Source = SourceOf;
             EmoteKeys.PlayerPiece = LocalPiece;
+            EmoteKeys.PlayerHere = () => LocalPawn() != null;
+        }
+
+        static RagdollPawn LocalPawn()
+        {
+            foreach (var actor in RagdollPawn.All)
+                if (actor != null && actor.IsSelf && actor.isActiveAndEnabled) return actor;
+            return null;
         }
 
         static PieceKind LocalPiece()
         {
-            foreach (var actor in RagdollPawn.All)
-                if (actor != null && actor.IsSelf && actor.isActiveAndEnabled) return actor.Piece;
-            return PieceKind.Pawn;
+            var mine = LocalPawn();
+            return mine != null ? mine.Piece : PieceKind.Pawn;
         }
 
         const float PieceTall = 1.55f, PawnTall = 1.2f;      // an emote's actor, metres (the pawn's has a size of its own)

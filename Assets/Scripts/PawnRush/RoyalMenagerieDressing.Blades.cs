@@ -281,7 +281,7 @@ namespace ChessFight.PawnRush
             {
                 if (frame == null || material == null || mask == null || cells.Count == 0) return;
                 if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
-                if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return;
+                if ((cam.cullingMask & (1 << gameObject.layer)) == 0 || !CourseVeil.Drawn(frame)) return;
                 Shader.SetGlobalTexture(MaskId, mask);
                 Shader.SetGlobalVector(RectId, rect);
                 Shader.SetGlobalVector(OriginId, frame.position);

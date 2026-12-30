@@ -95,6 +95,50 @@ namespace ChessFight.RagdollLab
         // Only a safety valve now (a throw off a cliff, a pile of pawns): escaping is the struggle
         // meter's job, and a grip that snapped at random made one click enough to get free.
         [Tunable(GroupAssist, "상대를 잡는 힘 breakForce")] [Range(200f, 20000f)] public float pawnGrabBreakForce = 20000f;
+        // R1155 (12-26): the one held turns about the place where the hand is on it; how hard the hand holds it as it was turned.
+        [Tunable(GroupAssist, "붙잡은 손이 상대 몸을 돌지 않게 쥐는 힘 (N·m/rad, 0=손에 매달려 돈다)")] [Range(0f, 600f)] public float gripTwist = 15f;
+        [Tunable(GroupAssist, "손 안에서 돌 때의 뻑뻑함 (N·m·s/rad)")] [Range(0f, 60f)] public float gripTwistDamp = 6f;
+        [Tunable(GroupAssist, "붙잡은 자리의 단단함 (N/m, 작을수록 늘어난다)")] [Range(2000f, 200000f)] public float gripStiff = 40000f;
+        // What a hold does (R1155, dy 12-26 17:47: RagdollPawn.GrabHold.cs). The one that holds is the stronger of the two; what the one held does
+        // against it makes it slower.
+        [Tunable(GroupAssist, "붙잡은 쪽이 끄는 힘 (혼자 걸을 때의 몇 배)")] [Range(0.2f, 3f)] public float holdPull = 0.9f;
+        [Tunable(GroupAssist, "붙잡은 쪽이 달리며 끌면 (걸을 때의 몇 배)")] [Range(1f, 3f)] public float holdSprintPull = 1.4f;
+        [Tunable(GroupAssist, "잡힌 쪽이 버티는 힘 (혼자 걸을 때의 몇 배, 붙잡은 쪽보다 작게)")] [Range(0f, 3f)] public float heldPull = 0.45f;
+        [Tunable(GroupAssist, "잡힌 쪽이 달리며 버티면 (걸을 때의 몇 배)")] [Range(1f, 3f)] public float heldSprintPull = 1.5f;
+        [Tunable(GroupAssist, "잡힌 쪽이 좌클릭으로 버둥거리는 동안 버티는 힘 (배)")] [Range(1f, 3f)] public float heldThrash = 1.25f;
+        [Tunable(GroupAssist, "가만히 버둥거릴 때 발로 버티는 정도 (/초, 작을수록 세게 버틴다)")] [Range(1f, 60f)] public float heldDigIn = 8f;
+        [Tunable(GroupAssist, "붙잡은 쪽도 잡힌 쪽도 몸을 꼿꼿이 버티는 정도 (혼자 설 때의 몇 배)")] [Range(1f, 10f)] public float holdFirm = 4f;
+        [Tunable(GroupAssist, "붙잡은 쪽이 몸을 뒤로 젖혀 끄는 각도 (도)")] [Range(0f, 40f)] public float holdBrace = 16f;
+        [Tunable(GroupAssist, "붙잡은 쪽이 가만히 서서 버티는 정도 (/초, 작을수록 세게 버틴다)")] [Range(1f, 60f)] public float holdDragFollow = 9f;
+        [Tunable(GroupAssist, "붙잡은 쪽이 점프하면 앞으로 치고 나가는 속도 (m/s, 서 있을 때; 빠를수록 적다)")] [Range(0f, 4f)] public float holdLeapPush = 2.6f;
+        [Tunable(GroupAssist, "그 점프에 딸려 뜬 상대가 발을 딛지 못하는 시간 (초)")] [Range(0f, 1f)] public float holdHopTime = 0.3f;
+        [Tunable(GroupAssist, "잡힌 쪽이 점프하면 앞으로 치고 나가는 속도 (m/s, 서 있을 때; 빠를수록 적다)")] [Range(0f, 4f)] public float heldLeapPush = 0.7f;
+        [Tunable(GroupAssist, "그 점프에 붙잡은 쪽이 발을 헛디디는 시간 (초)")] [Range(0f, 1f)] public float heldHopTime = 0.3f;
+        // The one held stands with its weight over its feet and has so much to hold itself up with. What turns it over is the pull at the hand, the
+        // more the higher up on it the hand is, and its own legs running out from under it. Let go of while it is over, it falls as it is.
+        [Tunable(GroupAssist, "잡힌 쪽이 가만히 버티고 서는 힘 (N·m, 당기는 힘이 넘으면 기운다)")] [Range(0f, 2000f)] public float heldBalance = 150f;
+        [Tunable(GroupAssist, "걸음을 옮기며 중심을 잡는 힘 (N·m)")] [Range(0f, 2000f)] public float heldStepBalance = 300f;
+        [Tunable(GroupAssist, "제 발이 바닥을 미는 힘이 몸을 돌리는 몫 (1 = 바닥 높이에서 민다)")] [Range(0f, 1f)] public float heldLegPush = 0.15f;
+        [Tunable(GroupAssist, "잡힌 쪽이 당기는 반대쪽으로 몸을 기울여 버티는 각도 (도)")] [Range(0f, 40f)] public float heldBrace = 14f;
+        [Tunable(GroupAssist, "가만히 끌려갈 때 이보다 빠르면 발이 못 따라가 앞으로 넘어간다 (m/s)")] [Range(0f, 5f)] public float heldIdleSpeed = 2.2f;
+        [Tunable(GroupAssist, "반대로 버틸 때 이보다 빨리 끌리면 발이 미끄러진다 (m/s)")] [Range(0f, 5f)] public float heldDigSpeed = 1.6f;
+        [Tunable(GroupAssist, "잡힌 쪽이 이만큼 기울면 넘어진 것 (도)")] [Range(20f, 90f)] public float heldFallTilt = 50f;
+        [Tunable(GroupAssist, "넘어진 채 가만히 있으면 이보다 느리게 끌릴 때 일어선다 (m/s)")] [Range(0f, 3f)] public float heldRiseSpeed = 0.8f;
+        [Tunable(GroupAssist, "그러기까지 (초)")] [Range(0f, 3f)] public float heldRiseAfter = 0.4f;
+        [Tunable(GroupAssist, "못 따라가는 발이 바닥에 끌리는 마찰")] [Range(0f, 1.5f)] public float heldFootFriction = 0.35f;
+        [Tunable(GroupAssist, "넘어진 채 끌려갈 때 바닥에 끌리는 마찰 (클수록 무겁다)")] [Range(0f, 3f)] public float heldFloorFriction = 1.3f;
+        [Tunable(GroupAssist, "잡힌 채 전력질주: 풀려난 뒤 달아날 스테미나로 남기는 몫 (초)")] [Range(0f, 8f)] public float heldReserve = 2f;
+        // What a hold takes of the stamina of the one that holds (R1155, dy 12-28 03:40: "적을 붙잡고 있는 동안 천천히 스태미나가 소모되고 적의 저항이
+        // 심하면 심할수록 그 소모도 좀 더 많이 되는 거지. 0이 되면 적이 풀리되"). At 0 its hands open, and it takes hold of nobody until it is back at
+        // sprintResume. A full bar of 8 s: 6 s of one that does nothing. Shared among all that hold the same one, but for the first.
+        [Tunable(GroupAssist, "적을 붙잡고 있는 동안 드는 스테미나 (/초, 0=붙잡기에 스테미나가 들지 않음)")] [Range(0f, 8f)] public float holdDrain = 1.33f;
+        [Tunable(GroupAssist, "붙잡힌 쪽이 반대로 걸으면 더 드는 스테미나 (/초, 달리면 그만큼 더)")] [Range(0f, 4f)] public float holdDrainPull = 0.5f;
+        [Tunable(GroupAssist, "붙잡힌 쪽이 뛰어오를 때마다 더 드는 스테미나 (초)")] [Range(0f, 2f)] public float holdDrainLeap = 0.3f;
+        [Tunable(GroupAssist, "붙잡힌 쪽이 버둥대는 반발력에 더 드는 스테미나 (초, 1000 N·s마다)")] [Range(0f, 8f)] public float holdDrainThrow = 1.7f;
+        // dy, 12-28 14:05, after playing it: "상대방이 저항할 때 붙잡은 쪽이 스태미너 소모되는 게 너무 심해. 너무 빠르고". So only this much of the three
+        // above counts: 1 is as it was that morning, 0 and holding out costs the captor no more than doing nothing. A full bar against one that runs
+        // and leaps the other way: about 3 s before, about 4.5 s now. The one place to make it dearer or cheaper.
+        [Tunable(GroupAssist, "붙잡힌 쪽이 저항할 때 더 드는 스테미나의 세기 (위 셋에 곱함, 1=12-28 아침, 0=가만히 있을 때와 같음)")] [Range(0f, 2f)] public float holdDrainResist = 0.4f;
         [Tunable(GroupAssist, "잡은 팔 강성 배율")] [Range(1f, 20f)] public float grabArmMultiplier = 6f;
         [Tunable(GroupAssist, "뻗는 팔 강성 배율")] [Range(1f, 20f)] public float reachArmMultiplier = 3f;
         [Tunable(GroupAssist, "밀치기 팔 배율")] [Range(1f, 20f)] public float shoveArmMultiplier = 5f;
@@ -170,10 +214,10 @@ namespace ChessFight.RagdollLab
         //      until it is more than the hands holding it can bear (struggleGripForce for one captor).
         //   0  by count: every click fills 1 / struggleTaps, times the bonuses, however hard the body is thrown (R1155).
         [Tunable(GroupAction, "버둥 탈출 방식 (1=반발력 누적, 0=연타 수)")] [Range(0f, 1f)] public float struggleByForce = 1f;
-        [Tunable(GroupAction, "반발력: 한 명이 버티는 힘 (N·s)")] [Range(200f, 6000f)] public float struggleGripForce = 1700f;
+        [Tunable(GroupAction, "반발력: 한 명이 버티는 힘 (N·s)")] [Range(200f, 6000f)] public float struggleGripForce = 1200f;
         [Tunable(GroupAction, "반발력: 클릭 한 번 최대 (N·s)")] [Range(20f, 400f)] public float struggleThrowMost = 140f;
         [Tunable(GroupAction, "반발력: 다시 웅크리는 시간 (초, 0=끔)")] [Range(0f, 0.5f)] public float struggleWindUp = 0.15f;
-        [Tunable(GroupAction, "반발력: 한 명에게서 가장 빨리 풀리는 시간 (초)")] [Range(0.5f, 8f)] public float struggleFastest = 3f;
+        [Tunable(GroupAction, "반발력: 한 명에게서 가장 빨리 풀리는 시간 (초)")] [Range(0.5f, 8f)] public float struggleFastest = 2f;
         [Tunable(GroupAction, "반발력: 여럿에게서 풀릴 때 튕겨 나가는 속도 상한 (m/s)")] [Range(0f, 8f)] public float struggleEscapePushMax = 5f;
         [Tunable(GroupAction, "연타 수: 버둥 탈출 연타 수 (가만히)")] [Range(2f, 60f)] public float struggleTaps = 24f;
         // R1155: each further piece holding the same pawn makes a click worth less: 1 + struggleCrowd per extra captor, up to the cap.
@@ -192,7 +236,9 @@ namespace ChessFight.RagdollLab
         [Tunable(GroupAction, "연타 보너스 상한 (흔들림과 반발력 배)")] [Range(1f, 4f)] public float struggleRushBonus = 1.5f;
         [Tunable(GroupAction, "반대로 당기며 연타 (배)")] [Range(1f, 3f)] public float struggleAwayBonus = 1.25f;
         [Tunable(GroupAction, "점프하며 연타 (배)")] [Range(1f, 3f)] public float struggleJumpBonus = 1.15f;
-        [Tunable(GroupAction, "버둥 1회 스테미나 (초)")] [Range(0f, 2f)] public float struggleStamina = 0.06f;
+        // 0 since 12-28 (R1155, dy): struggling takes nothing of one's own stamina, so that there is some left to run away with, and being out of breath
+        // does not weaken it. Above 0 a click costs that much and is worth half with none left.
+        [Tunable(GroupAction, "버둥 1회 스테미나 (초, 0=들지 않음)")] [Range(0f, 2f)] public float struggleStamina = 0f;
         [Tunable(GroupAction, "버둥 팔 진폭 (도)")] [Range(0f, 160f)] public float struggleSwing = 95f;
         [Tunable(GroupAction, "버둥 몸부림 흔들림 (N·s, 반발력의 바탕)")] [Range(0f, 120f)] public float struggleShake = 35f;
         [Tunable(GroupAction, "버둥 중 팔 강성 배율")] [Range(1f, 20f)] public float struggleArmMultiplier = 8f;

@@ -95,7 +95,8 @@ namespace ChessFight.Game
         {
             bool same = lastWeights.Count == Zones.Count;
             for (int i = 0; same && i < Zones.Count; i++) same = Mathf.Abs(lastWeights[i] - Zones[i].weight) < 1e-4f;
-            if (Followed()) same = false;
+            if (Followed() | ZoneLight.Relay) same = false;
+            ZoneLight.Relay = false;
             if (same && !Application.isEditor) return true;
             lastWeights.Clear();
             foreach (var z in Zones) lastWeights.Add(z.weight);
@@ -194,23 +195,23 @@ namespace ChessFight.Game
                 var colour = sunColor0 * rest;
                 float intensity = sunIntensity0 * rest, shadow = shadowStrength0 * rest, keepWay = rest;
                 var way = Vector4.zero;
-                bool turn = madeSun, soft = false;
+                bool turn = madeSun, soft = false, bare = GameSettings.Shadows.Step == 0;
                 foreach (var z in Zones)
                 {
                     if (z.weight <= Off) continue;
-                    float w = z.weight * share;
+                    float w = z.weight * share, shut = bare ? 1f - z.Roof : 1f;
                     soft |= z.SoftShadows;
                     if (z.KeepSun)
                     {
                         // JY-gfx: the scene's own sun for this share, exactly (one time of day everywhere).
                         colour += sunColor0 * w;
-                        intensity += sunIntensity0 * z.SunScale * w;   // R1052: a hall shut to the sun puts it out (ZoneLight.SunScale)
+                        intensity += sunIntensity0 * z.SunScale * shut * w;   // R1052: a hall shut to the sun puts it out (ZoneLight.SunScale)
                         shadow += shadowStrength0 * w;
                         keepWay += w;
                         continue;
                     }
                     colour += z.SunColor * w;
-                    intensity += z.SunIntensity * w;
+                    intensity += z.SunIntensity * shut * w;
                     shadow += z.ShadowStrength * w;
                     if (z.TurnSun) { way += Aligned(z.SunRotation, sunRotation0) * w; turn = true; }
                     else keepWay += w;

@@ -43,7 +43,8 @@ namespace ChessFight.PawnRush
                 if (list != null)
                     foreach (var prefab in list)
                     {
-                        if (prefab == null) continue;
+                        // R1226: the Steam submission's rounds draw its own maps only, as the course table lists them.
+                        if (prefab == null || !SteamEdition.Offers(s, prefab.name, false)) continue;
                         int id = prefabs.IndexOf(prefab);
                         if (id < 0)
                         {
@@ -61,15 +62,20 @@ namespace ChessFight.PawnRush
         // but not the ending slot's (R1042: hall E is the one ending; halls A-D are drafts kept for the course prefab test),
         // except the trials of its last stair (R1215, ThroneTrialSection), which are there to be played.
         // The course table (PawnRushCourseTableWriter) writes the same list, so the reveal and the round agree.
-        public List<GameObject> RoomList(int slot)
+        // R1226: the Steam submission leaves out what it does not ship, here and as it reads the table; the table itself is
+        // written whole on every branch (`everything`).
+        public List<GameObject> RoomList(int slot, bool everything = false)
         {
             var list = new List<GameObject>();
             var s = slot >= 0 && slot < slots.Length ? slots[slot] : null;
             if (s == null) return list;
-            if (s.prefabs != null) foreach (var p in s.prefabs) if (p != null && !list.Contains(p)) list.Add(p);
+            if (s.prefabs != null)
+                foreach (var p in s.prefabs)
+                    if (p != null && !list.Contains(p) && (everything || SteamEdition.Offers(slot, p.name, false))) list.Add(p);
             if (s.drafts != null)
                 foreach (var p in s.drafts)
-                    if (p != null && !list.Contains(p) && (s.kind != PawnRushSection.SlotKind.Final || p.GetComponent<ThroneTrialSection>() != null)) list.Add(p);
+                    if (p != null && !list.Contains(p) && (s.kind != PawnRushSection.SlotKind.Final || p.GetComponent<ThroneTrialSection>() != null)
+                        && (everything || SteamEdition.Offers(slot, p.name, true))) list.Add(p);
             return list;
         }
 

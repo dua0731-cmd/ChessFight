@@ -11,13 +11,18 @@ namespace ChessFight.Game
     // then "방 생성은 추천대로 해주고"): a screen of its own in the lobby's look, over the entrance screen - what a room can do
     // is what it was.
     //
-    //   - Top: the mode the room was made with (the card picked in 게임 모드 선택), its size, the room's number and "복사".
+    //   - Top: the mode the room was made with (the card picked in 게임 모드 선택), its size, in the middle the room's number and "복사" on a sign of its own, larger
+    //     (R1214, dy: "방 번호도 더 잘 보이게").
+    //     R1185 (the user 2026-12-28): the look of 12-20 with new places - ivory rows against ebony ones, VS between the lists, one
+    //     background for all; the pieces' faces in gold hexagons.
     //   - Left: the two teams side by side, a row a seat. An empty row is a button: a click moves this PC's player there
     //     (SeatRequested: 0 / 1 a side, 2 a spectator's seat) when State.CanSit says it may. On the manager's screen a
     //     row under the pointer shows 옮기기 (MoveRequested; the session picks where to), 방장 양도 and 강퇴 (both ask
-    //     twice), and each team's head puts bots in and out (TeamBotRequested). The spectators' seats are a row below.
+    //     twice), and each team's head puts bots in and out (TeamBotRequested). The spectators' seats are a line below: only
+    //     the taken ones and a "+", which opens one more place on this PC's screen (R1185, the user: "플러스 버튼 눌러가지고
+    //     필요할 때마다 공간 하나씩 추가"). Under them the chat (ChatBox) and what the room's course is (.RoomSettings.cs).
     //   - Right: the room's settings, always in view (.RoomSettings.cs, .RoomBots.cs).
-    //   - Bottom: 방 나가기, the chat (ChatBox, a panel over this one: RoomChatLeft..), what the start waits for, 게임 시작.
+    //   - Bottom: the chat (ChatBox, a panel over this one: RoomChatLeft..), 방 나가기, what the start waits for, 게임 시작.
     //
     // It is laid out on a 1280 x 720 stage scaled to fit (FitStage) by the "rm-" rules of NetworkHud.uss. Once the room
     // starts it fades and the entrance screen under it carries on.
@@ -33,26 +38,29 @@ namespace ChessFight.Game
         const int SpectatorSeat = 2;
         const float RoomFade = .25f, CopiedSeconds = 1.6f;
 
-        /// <summary>Where the chat stands on the room's stage (ChatBox): beside 방 나가기, this far up from the foot.</summary>
-        public const float RoomChatLeft = 162f, RoomChatBottom = 24f;
+        /// <summary>Where the chat stands on the room's stage (ChatBox): under the white team, this far up from the foot.</summary>
+        public const float RoomChatLeft = 40f, RoomChatBottom = 28f;
 
-        // The blurred hall behind the room, the course reveal and the piece pick (Resources/Loading/HallBackdrop.jpg: the
-        // lobby's hall as the menus blur it, with their dark top and foot baked in).
-        const string HallPicture = "Loading/HallBackdrop";
+        // What stands behind the room, the course reveal, the piece pick and the way back: R1185, one wall of leaning walnut planks
+        // (Tools/Generators/make_walnut_backdrops.py; was the lobby's hall, blurred).
+        const string HallPicture = "Backdrops/Walnut";
 
         sealed class RoomRow
         {
-            public VisualElement Root, Box, Icon, Actions, Gap;
+            public VisualElement Root, Actions, Gap;
+            public HexFace Face;
             public Label Name, Tag, Note;
             public Button Move, Give, Kick;
             public ulong Key;
-            public bool Over;
+            public bool Over, Dark;
             public float GiveArmedAt = -10, KickArmedAt = -10;
         }
 
         VisualElement roomLayer, roomStage, roomLogo;
-        Label roomMode, roomSize, roomCode, roomNote, specCount;
-        Button roomCopy, roomLeave, roomStart;
+        Label roomMode, roomSize, roomCode, roomNote;
+        Button roomCopy, roomLeave, roomStart, specAdd;
+        // The empty spectators' places opened with "+" on this PC, and how many seats were taken when last looked.
+        int specOpen, specTaken;
         readonly Label[] teamCounts = new Label[2], botCounts = new Label[2];
         readonly VisualElement[] botBoxes = new VisualElement[2];
         readonly Button[] botMore = new Button[2], botLess = new Button[2];
@@ -74,51 +82,47 @@ namespace ChessFight.Game
 
             var top = Box("rm-top");
             roomLogo = Box("rm-logo");
-            var logo = Resources.Load<Texture2D>("Menu/LobbyLogo");
-            if (logo != null) roomLogo.style.backgroundImage = new StyleBackground(logo);
             top.Add(roomLogo);
             roomMode = Text("", "rm-mode");
             top.Add(roomMode);
-            top.Add(Box("rm-bar"));
-            roomSize = Text("", "rm-size");
+            roomSize = Text("", "rm-size wn");
             top.Add(roomSize);
-            top.Add(Box("grow"));
-            top.Add(Text(Loc.T("방 번호"), "rm-code-label"));
+            var sign = Box("rm-sign wn");
+            sign.Add(Text(Loc.T("방 번호"), "rm-code-label"));
             roomCode = Text("", "rm-code");
-            top.Add(roomCode);
-            roomCopy = Press(Loc.T("복사"), "fb-wood rm-copy", () =>
+            sign.Add(roomCode);
+            roomCopy = Press(Loc.T("복사"), "rm-copy", () =>
             {
                 copiedAt = Time.unscaledTime;
                 CopyRoomRequested?.Invoke();
             });
-            top.Add(roomCopy);
+            sign.Add(roomCopy);
+            var middle = Box("rm-code-middle");
+            middle.Add(sign);
+            top.Add(middle);
             roomStage.Add(top);
 
             var teams = Box("rm-teams");
             for (int team = 0; team < 2; team++) teams.Add(BuildTeam(team));
+            teams.Add(Text("VS", "rm-vs"));
             roomStage.Add(teams);
 
             var spec = Box("rm-spec");
-            var head = Box("rm-spec-head");
-            head.Add(Text(Loc.T("관전석"), "rm-spec-title"));
-            specCount = Text("", "rm-spec-count");
-            head.Add(specCount);
-            spec.Add(head);
-            var row = Box("rm-spec-row");
+            spec.Add(Text(Loc.T("관전석"), "rm-spec-title"));
             for (int i = 0; i < SpectatorCards; i++)
             {
                 var seat = NewRoomRow(SpectatorSeat);
                 seat.Root.AddToClassList("rm-spec-seat");
-                if (i == 0) seat.Root.style.marginLeft = 0;
                 specRows.Add(seat);
-                row.Add(seat.Root);
+                spec.Add(seat.Root);
             }
-            spec.Add(row);
+            specAdd = Stepper(MenuMarks.Icon.Plus, () => specOpen++, "rm-spec-add", "rm-spec-add-mark");
+            spec.Add(specAdd);
             roomStage.Add(spec);
 
             BuildRoomSettings();
 
-            roomLeave = Press(Loc.T("방 나가기"), "fb-wood rm-leave", () => { if (State.CanCancel) CancelRequested?.Invoke(); });
+            roomLeave = Press(Loc.T("방 나가기"), "rm-leave", () => { if (State.CanCancel) CancelRequested?.Invoke(); });
             roomStage.Add(roomLeave);
             roomNote = Text("", "rm-note");
             roomStage.Add(roomNote);
@@ -133,7 +137,7 @@ namespace ChessFight.Game
         {
             var column = Box("rm-team");
             if (team == 1) column.AddToClassList("rm-team-black");
-            var head = Box("rm-team-head");
+            var head = Box("rm-team-head wn");
             var name = Text(Loc.T(team == 0 ? "백팀" : "흑팀"), "rm-team-name");
             head.Add(name);
             teamCounts[team] = Text("", "rm-team-count");
@@ -166,20 +170,17 @@ namespace ChessFight.Game
             var row = new RoomRow();
             var root = new Button { text = "", focusable = false };
             root.AddToClassList("rm-row");
+            root.AddToClassList(seat == SpectatorSeat ? "rm-row-watch" : seat == 0 ? "rm-row-white" : "rm-row-black");
+            WalnutPlate.On(root);
             root.clicked += () => { if (row.Key == 0 && State.CanSit[seat]) SeatRequested?.Invoke(seat); };
             row.Root = root;
-            row.Box = Box("rm-row-box");
-            row.Icon = Box("rm-row-icon");
-            row.Box.Add(row.Icon);
-            if (seat != SpectatorSeat)
-            {
-                var icon = Icon(seat == 0 ? "Pawn_White" : "Pawn_Black");
-                if (icon != null) row.Icon.style.backgroundImage = new StyleBackground(icon);
-                root.Add(row.Box);
-            }
+            row.Dark = seat != 0;
+            row.Face = new HexFace();
+            row.Face.AddToClassList("rm-row-face");
+            root.Add(row.Face);
             row.Name = Text("", "rm-row-name");
             root.Add(row.Name);
-            row.Tag = Text("", "rm-row-tag");
+            row.Tag = Text("", "rm-row-tag wn");
             root.Add(row.Tag);
             row.Gap = Box("grow");
             root.Add(row.Gap);
@@ -215,23 +216,31 @@ namespace ChessFight.Game
         static VisualElement Box(string name)
         {
             var box = new VisualElement { pickingMode = PickingMode.Ignore };
-            box.AddToClassList(name);
+            Class(box, name);
             return box;
         }
 
         static Label Text(string text, string name)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList(name);
+            Class(label, name);
             return label;
         }
 
-        // One of the menus' flat buttons (NetworkHud.uss ".fb") with these classes on it.
+        // Its classes, and a plate for one with "wn" (R1185).
+        static void Class(VisualElement element, string names)
+        {
+            foreach (var name in names.Split(' ')) element.AddToClassList(name);
+            if (element.ClassListContains(WalnutPlate.ClassName)) WalnutPlate.On(element);
+        }
+
+        // One of the menus' buttons (Walnut.uss ".fb") with these classes on it.
         static Button Press(string text, string classes, Action clicked)
         {
             var button = new Button { text = text, focusable = false };
             button.AddToClassList("fb");
-            foreach (var name in classes.Split(' ')) button.AddToClassList(name);
+            Class(button, classes);
+            WalnutPlate.On(button);
             button.clicked += clicked;
             return button;
         }
@@ -246,7 +255,7 @@ namespace ChessFight.Game
             if (element != null && element.text != text) element.text = text;
         }
 
-        // The hall's picture over the whole of `parent`, cut to cover it at any shape of window.
+        // The backdrop over the whole of `parent`, cut to cover it at any shape of window.
         static VisualElement HallBehind(VisualElement parent)
         {
             var back = RLayer(parent);
@@ -308,7 +317,7 @@ namespace ChessFight.Game
             Shown(roomLeave, State.CanCancel);
             Shown(roomStart, State.ShowStart);
             roomStart.SetEnabled(State.CanStart);
-            roomNote.style.right = State.ShowStart ? 234f : 40f;
+            roomNote.style.right = State.ShowStart ? 262f : 40f;
             // what the session just said (a new manager, a player put out), or what the start waits for
             bool told = !string.IsNullOrEmpty(State.Step);
             Say(roomNote, told ? State.Step : State.RoomNote);
@@ -353,9 +362,14 @@ namespace ChessFight.Game
         void SyncSpectators(float now)
         {
             int seated = Mathf.Min(State.SpecNames.Count, specRows.Count);
-            Say(specCount, Loc.F("{1}명 중 {0}명", seated, specRows.Count));
+            // someone who sat down took one of the opened places
+            if (seated > specTaken) specOpen -= seated - specTaken;
+            specTaken = seated;
+            specOpen = Mathf.Clamp(specOpen, 0, specRows.Count - seated);
+            Shown(specAdd, seated + specOpen < specRows.Count && (State.CanSit[SpectatorSeat] || State.CanSetRules));
             for (int i = 0; i < specRows.Count; i++)
             {
+                Shown(specRows[i].Root, i < seated + specOpen);
                 if (i >= seated) { SyncEmpty(specRows[i], State.CanSit[SpectatorSeat], now); continue; }
                 SyncRow(specRows[i], i < State.SpecKeys.Count ? State.SpecKeys[i] : 0, State.SpecNames[i], i == State.SpecMe, "", "",
                         i < State.SpecCanMove.Count && State.SpecCanMove[i], false, i < State.SpecCanKick.Count && State.SpecCanKick[i], now);
@@ -372,7 +386,8 @@ namespace ChessFight.Game
             row.Root.EnableInClassList("rm-row-me", me);
             row.Root.EnableInClassList(MenuSound.NoHover, true);
             row.Root.EnableInClassList(MenuSound.SoundClass(MenuSound.Kind.None), true);
-            row.Icon.style.visibility = Visibility.Visible;
+            Shown(row.Face, true);
+            row.Face.Set(MenuArt.Portrait("room", PieceKind.Pawn, row.Dark ? 1 : 0, new FigurePose { Arm = .3f }, new Vector2(0, 6), true), !row.Dark);
             Say(row.Name, name);
             Say(row.Tag, tag);
             Shown(row.Tag, tag != "");
@@ -403,7 +418,7 @@ namespace ChessFight.Game
             row.Root.EnableInClassList("rm-row-me", false);
             row.Root.EnableInClassList(MenuSound.NoHover, !canSit);
             row.Root.EnableInClassList(MenuSound.SoundClass(MenuSound.Kind.None), !canSit);
-            row.Icon.style.visibility = Visibility.Hidden;
+            Shown(row.Face, false);
             Say(row.Name, canSit && row.Over ? Loc.T("눌러서 이동") : Loc.T("빈자리"));
             Shown(row.Tag, false);
             Shown(row.Note, false);

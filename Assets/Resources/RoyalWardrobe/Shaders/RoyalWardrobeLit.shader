@@ -168,6 +168,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             {
                 const float Close = 4.0;
                 float t = 0.15, wide;
+                // the way in before the doorway ends with this floor too (SectionPassage, R1192): from there the mirror looks in through the doorway
+                if (at.z < 0.0 && way.z > 0.05) t = max(t, (0.01 - at.z) / way.z);
                 reach = 1000.0;
                 half3 light = 0.0h;
                 half left = 1.0h;

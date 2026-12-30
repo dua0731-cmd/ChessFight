@@ -411,7 +411,7 @@ namespace ChessFight.PawnRush
         void Eyes(Vector3 p, float dt)
         {
             FollowPace(p, dt);
-            ringAt = p + Vector3.ClampMagnitude(pace * T.RingLeadT, T.RingLeadMost);
+            ringAt = p + Vector3.ClampMagnitude(pace * T.RingLeadT, T.RingLead(pace.magnitude));
             aim = T.YawOf(Flat(p - at));   // its head looks at them
         }
 

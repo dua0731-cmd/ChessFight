@@ -11,15 +11,15 @@ namespace ChessFight.BotPlay
         // The alchemy lab's steam (R1152): eleven circles that throw whoever stands on one on to the next floor, two at the end of either
         // pier every ten seconds, four on the forked landing and three on the tank's lid every five; the cooling worm that a hot slug
         // goes up every three; the rings of steam that go out over the top deck. (Its bellows, joints and pots: LabFloors.cs.)
-        // Of the pressure fork a bot knows what everybody there sees: which rim is scorched, since it has thrown somebody short, and
-        // which is gold (ForkPipes) - never which one has the pressure.
+        // Of the pressure fork a bot knows what everybody there sees: on the landing which rim is scorched, since it has thrown somebody
+        // short, and which is gold (ForkPipes) - never which one has the pressure; on the lid the one that shows itself, while it does.
         public sealed class Steam
         {
             public const int Places = 4, Circles = 11, Spots = 7, Lanes = 2, Next = 3, Rows = 16;
-            const float SpotOut = 1.1f;                   // m from a circle's middle to six of its places; the seventh is the middle
+            const float SpotOut = .647f;                  // of a circle's radius from its middle to six of its places (1.1 m; .7 on the lid); the seventh is the middle
             // m between two climbers on the worm, and from those to the next: as the hands take hold of a wall the body is upright on it at
             // once (RagdollPawn.ApplyClimbPose), and its head and hands, at 30 to 60 m/s, floor whoever is within a metre of it, and it too
-            const float Lane = 1.4f, Clear = 1.25f, Near = .5f;
+            const float Lane = 1.4f, Clear = 1.1f, Near = .75f;   // (the slug strikes whoever stands within 0.6 m of the face as it leaves the foot: 12-30)
             const float Body = .3f;
             const float PierMouth = 4.4f;                 // m along a pier to where the tower's top ends beside it
             const float Touches = .935f;                  // of the way to where it is thrown its feet are on the floor's height
@@ -28,7 +28,7 @@ namespace ChessFight.BotPlay
             // the worm's face: its foot, the way out from it and along it; the bridge's end before it and the way back over that
             static readonly Vector3 outward = Lab.Polar(Vector2.zero, 1f, Lab.WormDeg, 0f), along = new Vector3(outward.z, 0f, -outward.x),
                                     foot = Lab.Polar(Lab.EastT, Lab.TowerR + Lab.WormDepth, Lab.WormDeg, Lab.L2), back = new Vector3(-Lab.EastDir.x, 0f, -Lab.EastDir.y);
-            static readonly Vector3 over = new Vector3(-5.4f, 0f, Lab.ForkZ0 + 1.8f);      // where the deck goes over into the forked landing
+            static readonly Vector3 over = Lab.OnAxis(0f, -14.5f, 0f);      // where the deck goes over into the forked landing
 
             readonly SteamJump[] jumps;
             readonly ForkPipes fork;
@@ -69,24 +69,34 @@ namespace ChessFight.BotPlay
                 return -1;
             }
 
-            static bool OnLanding(Vector3 p, float more) => p.x > Lab.ForkX0 - .4f && p.x < Lab.ForkX1 + .4f + more && p.z > Lab.ForkZ0 + .1f - more && p.z < Lab.ForkZ1 + .4f;
+            static bool OnLanding(Vector3 p, float more) => Lab.OnForkLanding(p, .1f + more) && Lab.AxisOf(p).magnitude < Lab.ForkR2 - .9f + more;
 
             public static int First(int place) => first[place];
             public static int End(int place) => first[place + 1];
 
             // What there is to see of it: 1 it carries over, -1 it does not, 0 nobody knows yet.
-            public int Tells(int circle)
+            public int Tells(int circle, double t)
             {
                 if (circle < first[2]) return 1;
-                int k = circle - first[2], from = k < 4 ? 0 : 4, end = k < 4 ? 4 : 7, left = 0;
+                int k = circle - first[2], left = 0;
+                if (k >= 4) return !jumps[circle].Telling(t) ? 0 : jumps[circle].WeakOn(jumps[circle].NextFire(t)) ? -1 : 1;
                 if (fork.Burst(k)) return -1;
                 if (fork.Gold(k)) return 1;
-                for (int i = from; i < end; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     if (fork.Gold(i)) return -1;
                     if (!fork.Burst(i)) left++;
                 }
                 return left == 1 ? 1 : 0;
+            }
+
+            public float Radius(int circle) => jumps[circle].Radius;
+
+            // On the lid, between its three circles and on none of them: where it waits for the one that shows itself.
+            public static Vector3 Between(int k)
+            {
+                k = ((k % 5) + 5) % 5;
+                return Lab.OnAxis(k == 0 ? 0f : (k % 2 == 0 ? .8f : -.8f), k == 0 ? .35f : k < 3 ? -.25f : -1.1f, Lab.L4);
             }
 
             // Seconds till it throws.
@@ -95,7 +105,7 @@ namespace ChessFight.BotPlay
             public Vector3 Spot(int circle, int spot)
             {
                 var at = jumps[circle].FloorAt;
-                return spot >= Spots - 1 ? at : at + Quaternion.Euler(0f, 60f * spot + 30f, 0f) * new Vector3(SpotOut, 0f, 0f);
+                return spot >= Spots - 1 ? at : at + Quaternion.Euler(0f, 60f * spot + 30f, 0f) * new Vector3(SpotOut * jumps[circle].Radius, 0f, 0f);
             }
 
             // Seconds that place is worse than the best one. From the east pier the steam throws them over the very edge the top deck begins
@@ -126,6 +136,14 @@ namespace ChessFight.BotPlay
                 float x = p.x + way * (beside > .5f ? .6f : 2f);
                 x = off ? a.x + way * PierMouth : way > 0f ? Mathf.Min(head + .4f, x) : Mathf.Max(head - .4f, x);
                 return new Vector3(x, at.y, Mathf.Lerp(a.z, b.z, (x - a.x) / (b.x - a.x)) + (off ? 0f : Mathf.Clamp((at.z - b.z) * .2f, -.35f, .35f)));
+            }
+
+            // Over a circle, as high as the steam has it soon after it has thrown (feet over the floor; the frame's).
+            public bool Rises(Vector3 p, float feet)
+            {
+                foreach (var j in jumps)
+                    if (feet > j.FloorAt.y - .5f && feet < j.FloorAt.y + 4f && Flat(p - j.FloorAt).magnitude < j.Radius + 1.6f) return true;
+                return false;
             }
 
             // Where whoever is thrown from there comes down: the nearest circle's landing (a gold or a brass ring on the floor over there).
@@ -166,7 +184,7 @@ namespace ChessFight.BotPlay
                 return gone > 0f && gone < 8.4f && Mathf.Abs(q.x * back.z - q.z * back.x) < Lab.BridgeW * .5f + .3f;
             }
 
-            // Two abreast at its foot, as near as the hands reach it from; the next three behind them, and two by two along the bridge.
+            // Two abreast at its foot, a step clear of the slug; the next three behind them, and two by two along the bridge.
             public static Vector3 Row(int k)
             {
                 if (k < Lanes) return foot + along * ((k - .5f) * Lane) + outward * Near;
@@ -201,7 +219,7 @@ namespace ChessFight.BotPlay
                     || gone > 0f && Mathf.Abs(q.x * back.z - q.z * back.x) < Lab.BridgeW * .5f - round;
             }
 
-            // Where the slug's middle is over the worm's foot (it goes by the hands of whoever hangs there: he lets go).
+            // Where the slug's middle is over the worm's foot (it knocks off whoever hangs there and it touches).
             public static float Slug(double t) => T.Slug(t);
             public static double Pumped(double t) => T.Mod(t, T.PumpCycle);
 
@@ -219,7 +237,7 @@ namespace ChessFight.BotPlay
             // Clockwise round the still from there, along the middle of the deck, and straight on to the landing at its end.
             public static Vector3 Round(Vector3 p, float r, float deg)
             {
-                if (deg < 148f) return Flat(over - p).normalized;
+                if (deg < 168f) return Flat(over - p).normalized;
                 var o = Flat(p - new Vector3(Lab.StillC.x, 0f, Lab.StillC.y)) / r;
                 return (new Vector3(o.z, 0f, -o.x) + o * Mathf.Clamp((5.8f - r) * .8f, -.6f, .6f)).normalized;
             }
@@ -227,7 +245,7 @@ namespace ChessFight.BotPlay
             // The way to throw oneself down there: four metres and more of a straight line, so a little inwards; at the end out on to the landing.
             public static Vector3 Under(Vector3 p, float r, float deg)
             {
-                if (deg < 182f) return Flat(over - p).normalized;
+                if (deg < 176f) return Flat(over - p).normalized;
                 var o = Flat(p - new Vector3(Lab.StillC.x, 0f, Lab.StillC.y)) / r;
                 return (new Vector3(o.z, 0f, -o.x) - o * .34f * Mathf.Clamp01((r - 4.6f) / 1.2f)).normalized;
             }

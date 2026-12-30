@@ -450,14 +450,22 @@ namespace ChessFight.RagdollLab
         int ChooseSpawn(SwordFightPawn who)
         {
             var ox = new List<double>(); var oz = new List<double>(); var ex = new List<double>(); var ez = new List<double>();
+            var promised = new List<int>();
             foreach (var f in game.Fighters.Values)
             {
-                if (f == null || f == who || !f.Alive) continue;
+                if (f == null || f == who) continue;
+                if (!f.Alive)
+                {
+                    // R1234: another one waiting has its square already (the hand is lowering it): not the same one again.
+                    var waiting = rules.Get(f.Id);
+                    if (waiting != null && waiting.SpawnCell >= 0 && waiting.SpawnCell < SwordBoard.Count) promised.Add(waiting.SpawnCell);
+                    continue;
+                }
                 var p = f.Pawn.Hips.position;
                 ox.Add(p.x); oz.Add(p.z);
                 if (f.Pawn.Team != who.Pawn.Team) { ex.Add(p.x); ez.Add(p.z); }
             }
-            int cell = SwordBoard.ChooseSpawn(who.Pawn.Team, ErasedNow, QueenDone, Cell, ox.ToArray(), oz.ToArray(), ex.ToArray(), ez.ToArray());
+            int cell = SwordBoard.ChooseSpawn(who.Pawn.Team, ErasedNow, QueenDone, Cell, ox.ToArray(), oz.ToArray(), ex.ToArray(), ez.ToArray(), promised);
             return cell >= 0 ? cell : SwordBoard.StartCell(who.Pawn.Team, who.Slot);
         }
 

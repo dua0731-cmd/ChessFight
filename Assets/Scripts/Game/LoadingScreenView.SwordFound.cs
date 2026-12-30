@@ -5,138 +5,108 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // R1148 (2026-12-23, the user on the mock-ups: "6-A"): ① of Sword Fight's screens, "상대를 찾았습니다" (R624's lineup of
-    // plates and R637's ebony cards before it are in git). The players' cards of LoadingScreenView.SideCards.cs with each
-    // one's Steam picture, a bot (or a picture Steam has not sent yet) the pawn's icon. At its end the screen does not go:
-    // over FoundTurn our side's cards sink and shrink into the row of our team the pick has at its foot, theirs leave to
-    // the right, and the title becomes the pick's, whose cards rise into the space (LoadingScreenView.PickCards.cs).
+    // R1185 (2026-12-28, the user's design 8 with the staging "그 전에 구현되어 있던"): ① of Sword Fight's screens, "상대를 찾았습니다" - Pawn
+    // Rush's panels (LoadingScreenView.SideCards.cs, .Versus.cs) with each one's Steam picture in a gold hexagon, a bot (or a picture
+    // Steam has not sent yet) the pawn's: nobody has a piece here yet. They slam down in pairs, this PC's turns to gold, the VS falls
+    // between the sides. At the end the sides part and the pick is behind them. (R1148's cards, which became the pick's row, are in git.)
     public sealed partial class LoadingScreenView
     {
-        // The cards come in a pair at a time from FoundPlateAt, FoundPlateStep apart; the VS lands VsSlam after FoundVsAt.
-        const float FoundPlateAt = .2f, FoundPlateStep = .1f, FoundVsAt = 1.17f;
-        const float FoundTurn = .55f, FoundTurnAt = (float)SwordPickDraft.FoundSeconds - FoundTurn, FoundFrom = 60f;
-        // The Steam picture and what is under it, down from the card's top; this PC's own a little larger.
-        const float FaceSide = 100f, FaceMine = 116f, FaceDown = 106f, FaceMineDown = 120f, FoundNameSize = 19f, FoundMineSize = 21f;
+        // The panels come in a pair at a time from FoundPlateAt, FoundPlateStep apart; this PC's turns to gold and the VS lands so long
+        // after the last is down.
+        const float FoundPlateAt = .42f, FoundPlateStep = .26f, FoundGold = .25f, FoundVs = .65f;
+        const float FoundTurn = .45f, FoundTurnAt = (float)SwordPickDraft.FoundSeconds - FoundTurn;
 
         VisualElement foundGroup, foundTitle;
-        Label foundSize, foundVs, foundNext;
+        VsPanel foundVs;
         Label[] foundHeads;
         readonly List<SideCard>[] foundCards = { new List<SideCard>(), new List<SideCard>() };
-        // our team's row as the pick has it, coming up over the cards that turn into it
-        readonly List<PickMate> foundMates = new List<PickMate>();
-        readonly string[,] foundLooks = new string[2, LoadingStudio.PerTeam];
         int foundLaid = -1;
 
         void BuildFound(VisualElement box)
         {
             foundGroup = RBox(box, 0f, 0f, StageWide, StageTall);
-            foundTitle = HallHead(foundGroup, 40f, 24f, Loc.T("소드 파이트"), Loc.T("상대를 찾았습니다"), 36f, out foundSize);
-            foundNext = SecondTitle(foundTitle, Loc.T("기물 선택"), 36f);
+            foundTitle = WoodTitle(foundGroup, Loc.T("상대를 찾았습니다"));
             foundHeads = BuildTeamHeads(foundGroup);
-            // (from the outermost in and ours last, so this PC's own card is over the rest)
+            // (from the outermost in and ours last, so this PC's own panel is over the rest)
             for (int side = 1; side >= 0; side--)
-                for (int k = LoadingStudio.PerTeam - 1; k >= 0; k--) foundCards[side].Insert(0, BuildSideCard(foundGroup));
-            for (int k = 0; k < LoadingStudio.PerTeam; k++) foundMates.Add(BuildPickMate(foundGroup));
-            foundVs = PlainVs(foundGroup, CardsVsTop, 58f);
+                for (int k = LoadingStudio.PerTeam - 1; k >= 0; k--)
+                {
+                    var card = BuildSideCard(foundGroup, side == 0);
+                    card.Face = new HexFace();
+                    card.Words.Add(card.Face);
+                    foundCards[side].Insert(0, card);
+                }
+            foundVs = BuildVsPanel(foundGroup);
         }
 
         void LayFound()
         {
-            int most = Mathf.Max(sideUs.Count, sideThem.Count);
             bool mine = State.Me >= 0;
             SayTeamHeads(foundHeads);
-            PlaceTeamHeads(foundHeads, sideUs.Count, sideThem.Count, most, mine);
+            PlaceTeamHeads(foundHeads, sideUs.Count, sideThem.Count, mine);
             for (int side = 0; side < 2; side++)
-                for (int k = 0; k < foundCards[side].Count; k++)
+                for (int k = 0; k < (side == 0 ? sideUs.Count : sideThem.Count) && k < foundCards[side].Count; k++)
                 {
                     bool me = side == 0 && mine && k == 0;
                     var card = foundCards[side][k];
-                    var place = CardPlace(side, k, most, mine);
-                    float face = Mathf.Min(me ? FaceMine : FaceSide, place.width - CardsLean * place.height - 14f), down = me ? FaceMineDown : FaceDown;
-                    DressSideCard(card, place, me, down + face + 32f, down + face + 62f);
-                    card.PictureAt = new Rect((place.width - face) / 2f + card.Slant(down + face / 2f), down, face, face);
+                    DressSideCard(card, CardPlace(side, k, sideUs.Count, sideThem.Count, mine), side == 0, me, side == 0 ? sideUs.Count - k : k + 1);
+                    // (a little over the window's middle: the floor is under it)
+                    float size = Mathf.Min(me ? 150f : 118f, card.Across * .94f), y = (me ? MyFoot : PanelFoot) * .5f;
+                    RPlace(card.Face, card.Middle(y) - size * .55f, y - size * .5f, size * 1.1f, size);
                 }
         }
 
+        // When the last pair is down.
+        float FoundDown => FoundPlateAt + FoundPlateStep * (Mathf.Clamp(Mathf.Max(sideUs.Count, sideThem.Count), 1, LoadingStudio.PerTeam) - 1) + StripDrop;
+
         void SyncFound(float t)
         {
-            float came = Eo3(Ph(t, .05f, .3f)), turn = Ph(t, FoundTurnAt, FoundTurn);
-            foundTitle.style.translate = new Translate(-40f * (1f - came), 0f);
-            foundTitle.style.opacity = came;
-            TitleOf(foundTitle).style.opacity = 1f - Ph(turn, .1f, .35f);
-            foundNext.style.opacity = Ph(turn, .5f, .4f);
-            Say(foundSize, Loc.F("{0} 대 {1}", Mathf.Max(1, sideUs.Count), Mathf.Max(1, sideThem.Count)));
+            float turn = Ph(t, FoundTurnAt, FoundTurn), part = turn * turn * turn;
+            foundTitle.style.translate = new Translate(-700f * (1f - EoBack(Ph(t, VTitleAt, VPlateSlide))) - 700f * part, 0f);
+            foundTitle.style.opacity = t < VTitleAt ? 0f : 1f;
             int laid = (sideUs.Count * 32 + sideThem.Count) * 2 + (State.Me >= 0 ? 1 : 0);
             if (laid != foundLaid)
             {
                 foundLaid = laid;
                 LayFound();
             }
-            float heads = Ph(t, .15f, .25f) * (1f - Ph(turn, 0f, .4f));
-            foreach (var head in foundHeads) head.style.opacity = heads;
+            foreach (var head in foundHeads) head.style.opacity = Ph(t, VTeamsAt, .3f) * (1f - Ph(turn, 0f, .3f));
 
+            float vs = FoundDown + FoundVs, gold = FoundDown + FoundGold, age = t - vs;
+            float jolt = age >= 0f ? TeamJolt * Mathf.Pow(Mathf.Max(0f, 1f - age / .45f), 2f) * Mathf.Cos(age * 14f) * GameSettings.ShakeScale : 0f;
+            var shake = Shake(age, 12f, .36f, 7);
             for (int side = 0; side < 2; side++)
             {
                 var list = side == 0 ? sideUs : sideThem;
                 for (int k = 0; k < foundCards[side].Count; k++)
                 {
                     var card = foundCards[side][k];
-                    bool here = k < list.Count;
+                    float at = FoundPlateAt + FoundPlateStep * k;
+                    bool here = k < list.Count && t >= at;
                     Shown(card.Root, here);
                     if (!here) continue;
-                    RPlace(card.Picture, card.PictureAt.x, card.PictureAt.y, card.PictureAt.width, card.PictureAt.height);
                     int e = list[k];
-                    card.Say(e < State.Names.Count ? State.Names[e] : "", card.Me ? FoundMineSize : FoundNameSize);
-                    SetFace(card.Picture, ref foundLooks[side, k], e, side == 0 ? MyTeam() : 1 - MyTeam());
+                    card.Say(e < State.Names.Count ? State.Names[e] : "", card.Me ? RushMineSize : RushNameSize);
+                    var face = e < State.Faces.Count ? State.Faces[e] : null;
+                    bool white = (side == 0 ? MyTeam() : 1 - MyTeam()) == 0;
+                    card.Face.Set(face != null ? face : Icon(white ? "Pawn_White" : "Pawn_Black"), !white);
 
-                    float k1 = Ph(t, FoundPlateAt + FoundPlateStep * k, PlateSlide);
-                    float y = (side == 0 ? -1f : 1f) * FoundFrom * (1f - Eo3(k1)), on = Mathf.Min(1f, k1 * 3f);
-                    if (side == 1)
+                    float drop = Ph(t, at, StripDrop), landed = t - at - StripDrop, dir = side == 0 ? -1f : 1f;
+                    float y = dir * StripFrom * (1f - Eo3(drop)) + (landed >= 0f && landed < StripBounce ? -dir * 10f * Mathf.Sin(Mathf.PI * landed / StripBounce) * (1f - landed / StripBounce) : 0f);
+                    card.Root.style.translate = new Translate(dir * (jolt + 860f * part) - PanelLean * y, y);
+                    card.Root.style.scale = new Scale(new Vector2(1f, drop < 1f ? 1f + .12f * Mathf.Sin(Mathf.PI * drop) : 1f));
+                    float sweep = Ph(t, at + GlintAt, GlintFor);
+                    card.Panel.Glint(sweep, t >= at + GlintAt && sweep < 1f ? .55f * (1f - sweep) : 0f);
+                    if (card.Me)
                     {
-                        card.Root.style.translate = new Translate(420f * Eo3(turn), y);
-                        card.Root.style.opacity = on * (1f - Ph(turn, .2f, .6f));
-                        continue;
+                        card.Turn(Eo3(Ph(t, gold, .16f)));
+                        card.Panel.Flash = t >= gold ? .55f * GameSettings.FlashScale * (1f - Ph(t, gold, .3f)) : 0f;
                     }
-                    // into its place in the pick's row, one just after the other
-                    float z = Eo3(Ph(turn, .05f * k, 1f - .05f * (sideUs.Count - 1)));
-                    Rect from = card.Place, to = MatePlace(k, sideUs.Count);
-                    card.Lay(new Rect(Mathf.Lerp(from.x, to.x, z), Mathf.Lerp(from.y, to.y, z), Mathf.Lerp(from.width, to.width, z), Mathf.Lerp(from.height, to.height, z)),
-                             CardsLean * from.height * (1f - z));
-                    var gold = card.Me ? HallGoldText : MateEdge;
-                    float dark = Ph(z, .3f, .5f);
-                    card.Plate.SetFill(Color.Lerp(card.Me ? HallCream : HallWalnut, MateFace, dark));
-                    card.Edge.Set(Mathf.Lerp(card.Me ? 3f : 2f, 1f, z), Color.Lerp(card.Me ? HallGoldText : PickEdge, gold, z));
-                    if (turn > 0f) IntoMate(card, z, dark, to);
-                    card.Root.style.translate = new Translate(0f, y);
-                    card.Root.style.opacity = on;
+                    shake += Shake(landed, 2.4f, .16f, k + side * 6);
                 }
             }
-            float row = Ph(turn, .8f, .2f);
-            for (int k = 0; k < foundMates.Count; k++)
-            {
-                Shown(foundMates[k].Root, k < sideUs.Count && row > 0f);
-                if (k >= sideUs.Count || row <= 0f) continue;
-                SyncPickMate(foundMates[k], k, sideUs.Count, PieceKind.Pawn);
-                foundMates[k].Root.style.opacity = row;
-            }
-
-            SyncVs(foundVs, t, FoundVsAt + VsSlam, 1.2f, Ph(turn, 0f, .3f));
-            var shake = Shake(t - (FoundVsAt + VsSlam), 7f, .2f, 2);
-            foundGroup.style.translate = new Translate(shake.x, shake.y);
-        }
-
-        // The card's picture and name on their way to the well and the line they have in the row.
-        static void IntoMate(SideCard card, float z, float dark, Rect to)
-        {
-            var from = card.PictureAt;
-            RPlace(card.Picture, Mathf.Lerp(from.x, 8f, z), Mathf.Lerp(from.y, 8f, z), Mathf.Lerp(from.width, 40f, z), Mathf.Lerp(from.height, 40f, z));
-            float wide = card.Place.width, middle = wide / 2f + card.Slant(card.NameTop + 14f);
-            float end = 59f + Mathf.Min(to.width - 70f, card.NameWide * 15f) / 2f;
-            card.Name.style.left = Mathf.Lerp(middle, end, z) - wide / 2f;
-            card.Name.style.top = Mathf.Lerp(card.NameTop, 5f, z);
-            card.Name.style.fontSize = Mathf.Lerp(card.NameSize, 15f, z);
-            card.Name.style.color = Color.Lerp(card.Me ? HallInk : HallWhite, HallWhite, dark);
-            card.Tag.style.opacity = 1f - Ph(z, 0f, .3f);
+            SyncVsPanel(foundVs, VsLeft(sideUs.Count, sideThem.Count, State.Me >= 0), t, vs, t - FoundTurnAt);
+            foundGroup.style.translate = new Translate(shake.x, shake.y * .5f);
         }
 
         // R645 (사용자 "실제 스팀 아이콘으로"): a player's Steam picture; a bot, or a picture Steam has not sent yet, the pawn.

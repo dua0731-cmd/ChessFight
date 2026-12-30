@@ -83,6 +83,10 @@ namespace ChessFight.Game
         public string BotPicks = "";
         public bool SwordRoom;
         public readonly List<int> BotSeats = new List<int>();
+        // R1214: the room's mode, and what the manager may change it to: any mode, and which sizes a side.
+        public string ModeKey = "";
+        public bool CanSetMode;
+        public readonly bool[] CanSetSize = new bool[MatchFormat.Largest + 1];
         public string RoomCode = "", RoomNote = "";
         public readonly bool[] CanSit = new bool[3], CanAddTeamBot = new bool[2], CanRemoveTeamBot = new bool[2];
         public readonly List<bool> CanMove = new List<bool>();
@@ -206,6 +210,7 @@ namespace ChessFight.Game
                                             new Vector2Int(1280, 720), out ownedPanel);
             if (root == null) return;
             if (ownedPanel != null) ownedPanel.sortingOrder = SortingOrder;
+            RuntimePanels.WholeWords(ownedPanel);
             screen = root.Q<VisualElement>("loading");
 
             int width = Mathf.Clamp(Screen.width, 960, 1920);
@@ -265,7 +270,7 @@ namespace ChessFight.Game
             if (content != null && content.CourseModel) BuildReveal();
             // R624: Sword Fight's found / pick / team / clash screens, from the host's start
             if (content != null && content.SwordPick) BuildSword();
-            BuildBack(content != null ? content.Title : "");
+            BuildBack(content != null ? content.Title : "", content != null && content.SwordPick);
             SetContent(content, root);
             shownAt = Time.unscaledTime;
             Update();
@@ -283,12 +288,27 @@ namespace ChessFight.Game
             SetText(root.Q<Label>("load-title"), content.Title);
             SetText(root.Q<Label>("load-title-hi"), content.Title);
             Say(roomMode, content.Title);
+            var medal = Resources.Load<Texture2D>("Menu/ModeIcon_" + (content.SwordPick ? "SwordFight" : "PawnRush"));
+            if (roomLogo != null && medal != null) roomLogo.style.backgroundImage = new StyleBackground(medal);
             studio.SetTitle(content.Title);
             tips = content.Tips ?? Array.Empty<LoadingTip>();
             tipIndex = -1;
             var tipRow = root.Q<VisualElement>("load-tip");
             if (tipRow != null) tipRow.style.display = tips.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
         }
+
+        // R1214: this screen takes the place of a room's screen built for another mode, on the same settings page. The old one
+        // stays in front for the moment this one needs to be laid out, or the lobby would show through for a frame.
+        public void TakeOver(LoadingScreenView old)
+        {
+            if (old == null) return;
+            settingsAt = old.settingsAt;
+            copiedAt = old.copiedAt;
+            if (old.ownedPanel != null) old.ownedPanel.sortingOrder = SortingOrder + 1f;
+            if (old.roomLayer != null) old.roomLayer.SetEnabled(false);
+            Destroy(old.gameObject, TakeOverSeconds);
+        }
+        const float TakeOverSeconds = .12f;
 
         // Starts the fade; the object removes itself when it is done. Clicks go
         // through to the game from the first faded frame.
@@ -506,7 +526,9 @@ namespace ChessFight.Game
 
         // R533: what a card says of its player while matching: the room's manager, the PC that simulates it, both
         // ("" for anyone else).
+        // R1226: the Steam submission names the manager only.
         string Role(int entry) =>
+            !SteamEdition.TellsHost ? (entry == State.Manager ? Loc.T("방장") : "") :
             entry == State.Manager ? (entry == State.Host ? Loc.T("방장, 물리 담당") : Loc.T("방장")) : entry == State.Host ? Loc.T("물리 담당") : "";
 
         // R533: the manager's two buttons on a card, shown only on the manager's own screen and only for a player it
@@ -612,6 +634,7 @@ namespace ChessFight.Game
             card.Actions.AddToClassList("load-card-actions");
             card.Give = new Button { text = Loc.T("양도"), focusable = false };
             card.Give.AddToClassList("a-btn"); card.Give.AddToClassList("a-sm"); card.Give.AddToClassList("load-card-btn");
+            WalnutPlate.On(card.Give);
             // The first click arms the button, the second within ArmSeconds does it; arming one lets the other go.
             card.Give.clicked += () =>
             {
@@ -622,6 +645,7 @@ namespace ChessFight.Game
             };
             card.Kick = new Button { text = Loc.T("강퇴"), focusable = false };
             card.Kick.AddToClassList("a-btn"); card.Kick.AddToClassList("a-sm"); card.Kick.AddToClassList("a-danger"); card.Kick.AddToClassList("load-card-btn");
+            WalnutPlate.On(card.Kick);
             card.Kick.clicked += () =>
             {
                 if (card.Key == 0) return;

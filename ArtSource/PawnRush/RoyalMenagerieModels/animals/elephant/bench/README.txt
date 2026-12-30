@@ -15,6 +15,13 @@ Work in a copy of this folder outside the repository (it writes ele.bin, *.dll, 
   bash run.sh new s=behind clock=1511.3 dur=16 out=o/F film=10 t0=5 t1=9 cols=8 rows=5 w=240 h=170 view=side
       s= rest | follow | behind | across | empty | miss | six (seed=)      view= over | fix | side | low | top (az= dist=)
   python jump.py o/<run>.csv 120 8           the feet's sharpest changes of speed
+  bash var.sh h15 HomeIn=1.5 DodgeT=3        the same with other numbers, built as h15 (2026-12-28)
+  bash sweep.sh 300 new h15                  how many of each kind of player are caught, build by build: seconds for several
+      kinds= sprint run good | late (reacts late) jump (hops all the way) dive ldive (dives aside from a red ring, late) spam
+      (dives on end, straight across) fence (along the fence)
+
+NetStub.cs stands in for what the game's HuntingElephant has from RoyalMenagerieNet.Elephants.cs since 2026-12-26 (the host's
+word, another PC's slip): without it the bench no longer compiled.
 
 It writes only the bones some clip of the graph moves, as Unity does (an unchanging curve is dropped on import). It did not at
 first: the shoulders and spine_01, which no clip left in the graph turns, kept every frame's turn in Unity and the body folded up

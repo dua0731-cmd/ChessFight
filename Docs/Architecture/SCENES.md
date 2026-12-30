@@ -14,7 +14,7 @@
 | PawnRush_MiniGames | `Assets/Scenes/PawnRush_MiniGames.unity` · 저장 프리팹10종을 골라 보는 오프라인 시험 | Pawn Rush → Open Mini-game Prefab Test |
 | PawnRush_SkillTest | `Assets/Scenes/SkillTest/PawnRush_SkillTest/PawnRush_SkillTest.unity` · 기물 스킬 시험 | Pawn Rush → Open Skill Test |
 | PawnRush_MapTest | `Assets/Scenes/PawnRush_MapTest.unity` · 맵 프리팹(`Assets/Prefabs/PawnRushMaps/`) 하나씩 오프라인 시험, 왕실 마차뜰 포함(R507에 `claude/nifty-tesla-8212va`에서 병합, 빌드 목록 밖) · 코스 01의 카메라·조명·물리·플레이테스트 폰 + `PawnRushMapTest` | Pawn Rush → Open Map Test |
-| PawnRush_Course01 | `Assets/Prototype/PawnRush/Scenes/PawnRush_Course01.unity` · 구형 전체 맵(R508까지 로비 경기 장면, 빌드에는 남음) | Prototype → Pawn Rush → Open Course01 |
+| PawnRush_Course01 | `Assets/Prototype/PawnRush/Scenes/PawnRush_Course01.unity` · 구형 전체 맵(R508까지 로비 경기 장면, R1224부터 빌드에서 뺌) | Prototype → Pawn Rush → Open Course01 |
 | PawnRushVictory / PawnRushLose | `Assets/Scenes/` · 폰 러시 결과·로비 복귀 | Development → Pawn Rush → Result Preview |
 | SwordFight | `Assets/Scenes/SwordFight.unity` · 소드 파이트 경기 | Sword Fight → Open Test Scene |
 | SwordFight 스킬·아레나 시험 | `Assets/Scenes/SkillTest/SwordFight_*` · 기존 스킬/아레나 시험 | Sword Fight → Open Skill Test |
@@ -28,7 +28,7 @@ QueenOfTheHill 본 장면·스킬 시험·메뉴는 폐기해 제거한다. 과�
 
 ## 2. 빌드와 호환 경기
 
-`ProjectSettings/EditorBuildSettings.asset`의 활성 장면은 런타임에서 이름으로 로드할 수 있어야 한다. Intro·Lobby·**PawnRush_Round**(R508)·SwordFight·폰 러시 결과 장면과 **이동한 구형 PawnRush_Course01**을 유지한다. 기존 스킬/아레나 장면의 필요한 활성 설정은 별도로 관리한다. 새 구간·미니게임·랩·샌드박스를 정리 편의로 온라인 경기 목록에 추가하지 않는다.
+`ProjectSettings/EditorBuildSettings.asset`의 활성 장면은 런타임에서 이름으로 로드할 수 있어야 한다. Intro·Lobby·**PawnRush_Round**(R508)·SwordFight·폰 러시 결과 장면을 유지한다. **구형 PawnRush_Course01과 SwordFight_ArenaSkillTest는 R1224(12-28)부터 비활성**이다(Unity에서는 그대로 열린다). 기존 스킬/아레나 장면의 필요한 활성 설정은 별도로 관리한다. 새 구간·미니게임·랩·샌드박스를 정리 편의로 온라인 경기 목록에 추가하지 않는다.
 
 **R508부터** `GameModes.KingRush.Scene` = `SceneNames.PawnRushRound` = **`PawnRush_Round`**다(통신 키 `kingrush` 그대로). 장면이 열리면 `SteamPawnRushLink`가 Start 전에 판을 매치 번호로 짓고(`PawnRushRound.BuildForMatch`), go가 오면 구간 시각을 옮긴다. 구형 `PawnRush_Course01`(`SceneNames.PawnRushCourse01`)은 Prototype 폴더에서 빌드 목록에 남고(빌드 메뉴도 이 목록을 그대로 쓴다, R1159), 같은 링크가 `MatchCourse`로 그것도 돌린다(로비는 안 엶).
 

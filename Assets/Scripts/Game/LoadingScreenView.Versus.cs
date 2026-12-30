@@ -12,13 +12,12 @@ namespace ChessFight.Game
     //
     // Second look, the same day: the players' own 3D pawns (VersusStage) in slanted panels that slam down in turn.
     //
-    // R1148 (2026-12-23, the user on the mock-ups of the screens after a match is found: "5-B"): the same scene in the look
-    // the lobby, the course reveal and the piece pick have. Over the blurred hall, one leaning card a player
-    // (LoadingScreenView.SideCards.cs): our side left of the VS, theirs right of it, the first of each nearest it - this
-    // PC's own cream and a little taller. Our cards come from above and theirs from below, a pair at a time, each pawn
-    // hopping as its card lands; this PC's throws its arms up at MeAt; a plain VS lands between the sides, and every pawn
-    // takes its stance. Then each side's cards gather into one of the reveal's two panels and its title takes this one's
-    // place. The beats are R632's (a hit every .3 s, so each is heard), and so are the sounds.
+    // R1185 (2026-12-28, the user: the new layout, with "그 전에 구현되어 있던" look and staging, 12-20's): the panels of
+    // LoadingScreenView.SideCards.cs, one a player, slammed down out of the screen in pairs - ours from above, theirs from below -
+    // stretched as they fall, with a bounce, a light crossing each and its pawn hopping; this PC's turns to gold at MeAt and its pawn
+    // throws its arms up; the gold VS falls between the sides, which jolt apart, and the picture creeps in. Then the VS drops out and
+    // each side's panels gather into one of the reveal's two, whose title takes this one's place. The beats are R632's (a hit every
+    // .3 s, so each is heard), and so are the sounds.
     //
     // Like the reveal, every frame is worked out from the time since the host started (LoadingState.Reveal, the shared
     // clock) and the roster as it stood when the scene began, so every PC shows the same frame at the same moment.
@@ -48,27 +47,27 @@ namespace ChessFight.Game
         // teams' k-th players drop together, mirrored, one slam per pair, .3 s apart: six clear hits, the last landing
         // ~.2 s before this PC's frame (MeAt), the rest of the scene where it was.
         const float VTitleAt = .1f * Pace, VTeamsAt = .2f * Pace, VPlateSlide = .26f;
-        const float StripAt = .42f * Pace, StripStep = .25f * Pace, StripDrop = .2f, StripBounce = .18f, StripFrom = 120f;
+        const float StripAt = .42f * Pace, StripStep = .25f * Pace, StripDrop = .2f, StripBounce = .18f, StripFrom = 760f, GlintAt = .17f, GlintFor = .34f;
         // This PC's pawn cheers.
         const float MeAt = 2f * Pace;
         // The VS lands; the screen shakes and the sides jolt TeamJolt px apart.
-        const float VsAt = 2.28f * Pace + VsDrop, TeamJolt = 10f;
+        const float VsAt = 2.28f * Pace + VsDrop, VsDrop = .16f, TeamJolt = 16f, PushAt = 2.6f * Pace, PushFor = 1.6f * Pace;
         // The way out: the VS goes, the cards' insides fade, the sides' names leave, the cards gather and the title swaps
         // (half out, half in).
         const float VsOut = 4.25f * Pace, InsideOut = 4.3f * Pace, TeamsOut = 4.35f * Pace, MergeAt = 4.35f * Pace, TitleSwapAt = 4.45f * Pace, TitleSwap = .34f;
 
         // ---- layout (the stage's pixels) ----
 
-        // A pawn's height on a card with five a side (this PC's own MineMore larger), taller where the cards are wider, and
-        // its turn toward the other side (radians). Its feet stand FeetDown under its card's top.
-        const float PawnTall = 178f, PawnMost = 214f, MineMore = 1.14f, PawnTurn = .45f, FeetDown = 262f, MineFeetDown = 300f;
-        const float RushNameDown = 28f, RushNameSize = 17f, RushMineSize = 21f;
+        // A pawn's height for the width of its panel, at most so much, its turn toward the other side (radians), and where its feet
+        // stand; this PC's own the same.
+        const float PawnShare = 1.78f, PawnMost = 232f, MineShare = 1.44f, MineMost = 252f, PawnTurn = .45f, PawnFeet = 446f, MineFeet = 455f;
+        const float RushNameSize = 13.5f, RushMineSize = 17f;
 
         sealed class VersusStrip
         {
             public SideCard Card;
             public VisualElement Root;
-            // where the card stands and when it comes; from above (-1) or below; its place from the left; the panel it
+            // where the panel stands and when it comes; from above (-1) or below; its place from the left; the panel it
             // gathers into; its side here, its team, and its place in it
             public float X, W, At, Dir;
             public int Pos, Panel, Side, Team, Order;
@@ -77,7 +76,8 @@ namespace ChessFight.Game
 
         VisualElement versus, versusBox, versusCards;
         VisualElement versusTitle;
-        Label versusSize, versusVs;
+        VsPanel versusVs;
+        float versusVsX;
         Label[] versusHeads;
         readonly List<VersusStrip> versusStrips = new List<VersusStrip>();
         readonly List<int> versusUs = new List<int>(), versusThem = new List<int>();
@@ -107,10 +107,10 @@ namespace ChessFight.Game
             }
 
             // where the reveal's own title stands, so only the words change
-            versusTitle = HallHead(versusBox, 64f, 30f, Loc.T("폰 러쉬"), Loc.T("상대를 찾았습니다"), 38f, out versusSize);
+            versusTitle = WoodTitle(versusBox, Loc.T("상대를 찾았습니다"));
             versusHeads = BuildTeamHeads(versusBox);
             versusCards = RBox(versusBox, 0f, 0f, StageWide, StageTall);
-            versusVs = PlainVs(versusBox, CardsVsTop, 58f);
+            versusVs = BuildVsPanel(versusBox);
             // the reveal's title comes in over this scene as it swaps (SyncVersus)
             revealTitle?.BringToFront();
         }
@@ -121,7 +121,7 @@ namespace ChessFight.Game
             versusStage = null;
         }
 
-        // The cards for the roster as it stands now; the scene keeps them whoever leaves or comes meanwhile.
+        // The panels for the roster as it stands now; the scene keeps them whoever leaves or comes meanwhile.
         void FillVersus()
         {
             versusFilled = true;
@@ -132,26 +132,24 @@ namespace ChessFight.Game
             Sides(versusUs, versusThem);
             foreach (var side in new[] { versusUs, versusThem })
                 if (side.Count > VersusStage.PerTeam) side.RemoveRange(VersusStage.PerTeam, side.Count - VersusStage.PerTeam);
-            int most = Mathf.Max(versusUs.Count, versusThem.Count);
             bool mine = State.Me >= 0;
-            Say(versusSize, revealSize.text);
             SayTeamHeads(versusHeads);
-            PlaceTeamHeads(versusHeads, versusUs.Count, versusThem.Count, most, mine);
-            // (from the outermost in, so this PC's own card is over its neighbour)
-            for (int k = versusThem.Count - 1; k >= 0; k--) versusStrips.Add(BuildStrip(versusThem[k], 1, k, most, false));
-            for (int k = versusUs.Count - 1; k >= 0; k--) versusStrips.Add(BuildStrip(versusUs[k], 0, k, most, mine && k == 0));
-            // the sound's cues follow these cards (one slam a pair)
+            PlaceTeamHeads(versusHeads, versusUs.Count, versusThem.Count, mine);
+            versusVsX = VsLeft(versusUs.Count, versusThem.Count, mine);
+            // (from the outermost in, so this PC's own panel is over its neighbour)
+            for (int k = versusThem.Count - 1; k >= 0; k--) versusStrips.Add(BuildStrip(versusThem[k], 1, k, false));
+            for (int k = versusUs.Count - 1; k >= 0; k--) versusStrips.Add(BuildStrip(versusUs[k], 0, k, mine && k == 0));
+            // the sound's cues follow these panels (one slam a pair)
             revealCues = null;
         }
 
-        VersusStrip BuildStrip(int entry, int side, int order, int most, bool me)
+        VersusStrip BuildStrip(int entry, int side, int order, bool me)
         {
             int team = side == 0 ? MyTeam() : 1 - MyTeam(), total = versusUs.Count + versusThem.Count;
             int pos = side == 0 ? versusUs.Count - 1 - order : versusUs.Count + order;
-            var place = CardPlace(side, order, most, State.Me >= 0);
-            var card = BuildSideCard(versusCards);
-            float feet = me ? MineFeetDown : FeetDown, name = feet + RushNameDown;
-            DressSideCard(card, place, me, name, name + 32f);
+            var place = CardPlace(side, order, versusUs.Count, versusThem.Count, State.Me >= 0);
+            var card = BuildSideCard(versusCards, side == 0);
+            DressSideCard(card, place, side == 0, me, side == 0 ? versusUs.Count - order : order + 1);
             var s = new VersusStrip
             {
                 Card = card, Root = card.Root, X = place.x, W = place.width, Pos = pos, Me = me, Side = side, Team = team, Order = order,
@@ -159,29 +157,19 @@ namespace ChessFight.Game
                 At = StripAt + order * StripStep, Dir = side == 0 ? -1f : 1f,
             };
 
-            // its pawn: this card's column of the stage's picture, as wide as a card's step so no neighbour is in it
-            float step = CardStep(most), tall = Mathf.Min(PawnMost, PawnTall * step / 106f) * (me ? MineMore : 1f);
-            float x = place.width / 2f + card.Slant(feet - tall * .5f);
-            // (this PC's own is larger, with nobody past its other side: that hand has the room before the VS)
-            float left = step * (me ? .56f : .5f), right = me ? step * .5f + 30f : step * .5f;
-            var shadow = new SoftOval(new Color(10 / 255f, 5 / 255f, 2 / 255f, me ? .38f : .6f));
-            card.Inside.Insert(0, shadow);
-            RPlace(shadow, x - tall * .27f, feet - tall * .055f, tall * .54f, tall * .11f);
+            // its pawn: the part of the stage's picture between its neighbours' middles, so none of them is in this window
+            float wide = card.Across, tall = me ? Mathf.Min(MineMost, wide * MineShare) : Mathf.Min(PawnMost, wide * PawnShare);
+            float feet = (me ? MineFeet : PawnFeet) - place.y, x = card.Middle(feet - tall * .5f);
             if (versusStage?.Texture != null)
             {
-                var column = new Rect(x - left, 2f, left + right, feet + 16f);
-                var pawn = new RSlant(0f, Color.clear);
-                pawn.Picture(versusStage.Texture, 1f);
-                pawn.PictureRegion(new Rect((place.x + column.x) / StageWide, 1f - (place.y + column.yMax) / StageTall, column.width / StageWide, column.height / StageTall));
-                RPlace(pawn, column.x, column.y, column.width, column.height);
-                card.Picture.RemoveFromHierarchy();
-                card.Inside.Insert(1, pawn);
                 versusStage.Stand(team, order, new Vector2(place.x + x, place.y + feet), side == 1 ? PawnTurn : -PawnTurn, tall / VersusStage.ShownPawnPixels);
+                float half = (wide + PanelGap) * .5f + (me ? 6f : 0f);
+                card.Panel.Piece(versusStage.Texture, new Rect(-place.x, -place.y, StageWide, StageTall), x - half, x + half, x, feet - tall * .02f, tall * .62f);
             }
             else
             {
-                RStretch(card.Picture, Icon(team == 0 ? "Pawn_White" : "Pawn_Black"));
-                RPlace(card.Picture, x - tall * .3f, feet - tall * .6f, tall * .6f, tall * .6f);
+                float size = Mathf.Min(wide, tall * .6f);
+                card.Panel.Piece(Icon(team == 0 ? "Pawn_White" : "Pawn_Black"), new Rect(x - size * .5f, feet - size, size, size), x - size * .5f, x + size * .5f, x, feet, size * .8f);
             }
             return s;
         }
@@ -213,36 +201,48 @@ namespace ChessFight.Game
             float merge = Eo3(Ph(t, MergeAt, VersusMerge - MergeAt)), inside = 1f - Ph(t, InsideOut, .22f);
 
             // the title in, and out again as the reveal's takes its place
-            float swapHalf = TitleSwap / 2f, titleIn = TitleSwapAt + swapHalf, came = Eo3(Ph(t, VTitleAt, .3f));
-            versusTitle.style.opacity = came * (1f - Ph(t, TitleSwapAt, swapHalf));
-            versusTitle.style.translate = new Translate(-40f * (1f - came), 0f);
+            float swapHalf = TitleSwap / 2f, titleIn = TitleSwapAt + swapHalf;
+            versusTitle.style.opacity = t < VTitleAt ? 0f : 1f - Ph(t, TitleSwapAt, swapHalf);
+            versusTitle.style.translate = new Translate(-700f * (1f - EoBack(Ph(t, VTitleAt, VPlateSlide))), 0f);
             revealTitle.style.opacity = t < titleIn ? 0f : 1f;
             revealTitle.style.translate = new Translate(-700f * (1f - EoBack(Ph(t, titleIn, swapHalf))), 0f);
             float teams = Ph(t, VTeamsAt, .3f) * (1f - Ph(t, TeamsOut, .2f));
             foreach (var head in versusHeads) head.style.opacity = teams;
 
-            // VS lands: the sides jolt apart and spring back
+            // the VS lands: the sides jolt apart and spring back
             float joltAge = t - VsAt, jolt = joltAge >= 0f ? TeamJolt * Mathf.Pow(Mathf.Max(0f, 1f - joltAge / .45f), 2f) * Mathf.Cos(joltAge * 14f) * GameSettings.ShakeScale : 0f;
-            SyncVs(versusVs, t, VsAt, 1.2f, Ph(t, VsOut, .2f));
+            SyncVsPanel(versusVs, versusVsX, t, VsAt, t - VsOut);
 
-            // the cards: in, a small bounce, and gathered into the reveal's panels
+            // the panels: down out of the screen, stretched, a bounce, the light across, and gathered into the reveal's
             var shake = Vector2.zero;
             foreach (var s in versusStrips)
             {
                 float k = Ph(t, s.At, StripDrop), landed = t - (s.At + StripDrop);
                 float fall = s.Dir * StripFrom * (1f - Eo3(k));
-                float bounce = landed >= 0f && landed < StripBounce ? -s.Dir * 6f * Mathf.Sin(Mathf.PI * landed / StripBounce) * (1f - landed / StripBounce) : 0f;
-                s.Root.style.translate = new Translate((s.Side == 0 ? -1f : 1f) * jolt * (1f - merge), fall + bounce);
-                s.Root.style.opacity = Ph(t, s.At, .1f);
-                bool own = s.Me;
-                s.Card.Say(NameOf(s.Side == 0 ? versusUs : versusThem, s.Order), own ? RushMineSize : RushNameSize);
-                s.Card.Inside.style.opacity = inside;
+                float bounce = landed >= 0f && landed < StripBounce ? -s.Dir * 10f * Mathf.Sin(Mathf.PI * landed / StripBounce) * (1f - landed / StripBounce) : 0f;
+                float drop = fall + bounce;
+                // (it slides along its own lean, as one set down on a slanted rail)
+                s.Root.style.translate = new Translate((s.Side == 0 ? -1f : 1f) * jolt * (1f - merge) - PanelLean * drop, drop);
+                s.Root.style.scale = new Scale(new Vector2(1f, k > 0f && k < 1f ? 1f + .12f * Mathf.Sin(Mathf.PI * k) : 1f));
+                s.Root.style.visibility = t >= s.At ? Visibility.Visible : Visibility.Hidden;
+                float sweep = Ph(t, s.At + GlintAt, GlintFor);
+                s.Card.Panel.Glint(sweep, t >= s.At + GlintAt && sweep < 1f ? .55f * (1f - sweep) : 0f);
+                s.Card.Say(NameOf(s.Side == 0 ? versusUs : versusThem, s.Order), s.Me ? RushMineSize : RushNameSize);
+                if (s.Me)
+                {
+                    s.Card.Turn(Eo3(Ph(t, MeAt, .16f)) * (1f - merge));
+                    s.Card.Panel.Flash = t >= MeAt ? .55f * GameSettings.FlashScale * (1f - Ph(t, MeAt, .3f)) : 0f;
+                }
+                s.Card.Words.style.opacity = inside;
+                s.Card.Panel.Bright = Mathf.Lerp(UnpickedBright * .3f, 1f, inside);
                 if (merge > 0f) Gather(s, merge);
                 shake += Shake(landed, 2.4f, .16f, s.Pos);
                 versusStage?.Pose(s.Team, s.Order, PawnPose(s, t));
             }
-            shake += Shake(joltAge, 8f, .36f, 7);
+            shake += Shake(joltAge, 12f, .36f, 7);
+            float push = 1f + .03f * Eo3(Ph(t, PushAt, PushFor)) * (1f - merge);
             versusBox.style.translate = new Translate(shake.x, shake.y * .5f);
+            versusBox.style.scale = new Scale(new Vector2(push, push));
 
             if (inside > 0f) versusStage?.Render();
             return true;
@@ -250,23 +250,16 @@ namespace ChessFight.Game
 
         string NameOf(List<int> side, int order) => order < side.Count && side[order] < State.Names.Count ? (State.Names[side[order]] ?? "").Trim() : "";
 
-        // A gathering card takes the place, the shape and the colours of the reveal's panel on its way.
+        // A gathering panel takes the place and the shape of the reveal's on its way.
         static void Gather(VersusStrip s, float merge)
         {
             var from = s.Card.Place;
-            float x = Mathf.Lerp(from.x, RevealX(s.Panel), merge), top = Mathf.Lerp(from.y, RevealTop, merge);
-            float w = Mathf.Lerp(from.width, RevealWide, merge), tall = Mathf.Lerp(from.height, RevealTall, merge);
-            s.Card.Lay(new Rect(x, top, w, tall), Mathf.Lerp(CardsLean * from.height, RevealLean, merge));
-            s.Card.Plate.SetFill(Color.Lerp(s.Me ? HallCream : HallWalnut, PanelBase, merge));
-            var foot = HallRow;
-            foot.a = merge;
-            s.Card.Plate.Band(tall - RevealBand, foot);
-            var edge = s.Me ? HallGoldText : PickEdge;
-            edge.a = 1f - merge;
-            s.Card.Edge.Set(s.Me ? 3f : 2f, edge);
+            var at = new Rect(Mathf.Lerp(from.x, RevealX(s.Panel), merge), Mathf.Lerp(from.y, RevealTop, merge), Mathf.Lerp(from.width, RevealWide, merge), Mathf.Lerp(from.height, RevealTall, merge));
+            s.Card.Lay(at, Mathf.Lerp(PanelLean, RevealLean / RevealTall, merge), Mathf.Lerp(s.Me ? MyFoot : PanelFoot, RevealTall - RevealBand, merge));
+            s.Card.Panel.Edge = merge;
         }
 
-        // A pawn on the stage at `t`: a hop as its card lands (crouch, up with its arms out, a
+        // A pawn on the stage at `t`: a hop as its panel lands (crouch, up with its arms out, a
         // squash as it lands), breathing and swaying a little; this PC's throws its arms up and hops at MeAt; at VS every
         // pawn leans in with its arms up, ready.
         FigurePose PawnPose(VersusStrip s, float t)

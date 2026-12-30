@@ -628,9 +628,9 @@ def hat_step():
     return use("hatbox_post", at=(0, FLOOR - 1.02, 0)) + pillar(FLOOR - 1.0, 0.95)
 
 
-for _n, _lo, _hi in boxes("RW hat box [WE]\\d"):
+for _n, _lo, _hi in boxes("RW hat box \\d"):
     _c = (_lo + _hi) / 2
-    fixed("hat_step", (_c[0], 0, _c[2]), ("RW hat box [WE]\\d.*", "RW hat box (rim|ribbon|bow)"), hat_step)
+    fixed("hat_step", (_c[0], 0, _c[2]), ("RW hat box \\d.*", "RW hat box (rim|ribbon|bow)"), hat_step)
 
 # ---- west 2: the queen's staff over the pit
 
@@ -654,7 +654,10 @@ def scepter(south, orb):
     return out
 
 
-for _s in "WE":
+# R1202: the scepters are shorter, lie slantwise and end in the cushion, their orb small. Their models, with all else that stands
+# where the lanes meet, are meets.py's since 2026-12-29 (run it after unity.py's `table`, which writes dressing.txt anew).
+SCEPTERS_JOINED = False
+for _s in "WE" if SCEPTERS_JOINED else "":
     _at = [o["m"][2, 3] for o in grey().objects if o["path"] == "RW scepter " + _s][0]
     _shaft = [b for b in boxes("RW scepter shaft") if (b[1][0] < 0) == (_s == "W")][0]
     _orb = [b for b in boxes("RW scepter orb") if (b[1][0] < 0) == (_s == "W")][0]
@@ -742,7 +745,8 @@ TRUNK_POST = 1.62  # from the middle of the trunk's southern doorway (3 m wide) 
 MOVED = {"Cue earrings": (0, -0.17, 0)}
 for _s, _side in ((-1, "W"), (1, "E")):
     MOVED["RW trunk shell/Cue trunk S" + _side] = (-_s * (1.85 - TRUNK_POST), 0, 0)
-    MOVED["Cue scepter NE" + _side] = (_s * 0.55, 0, 0)
+    if SCEPTERS_JOINED:
+        MOVED["Cue scepter NE" + _side] = (_s * 0.55, 0, 0)
 
 
 def trunk():
@@ -789,6 +793,7 @@ def straps(wide, tall, n):
 
 
 def trunk_dividers():
+    """drawn with the first gap to the east, which is the wrong way about (the builder's DividerSide: the first to the west): hung flipped, below"""
     out = []
     for i, z in enumerate((3.2, 6.2, 9.2)):
         out += put(straps(4.95, 1.3, 13), ((-1 if i % 2 == 0 else 1) * 0.625, 0, 6.25 - z))
@@ -797,7 +802,7 @@ def trunk_dividers():
     return out
 
 
-on("RW trunk shell", "trunk_dividers", trunk_dividers, hides=("RW trunk (end strap|divider strap|divider roll)",))
+on("RW trunk shell", "trunk_dividers", trunk_dividers, flip=True, hides=("RW trunk (end strap|divider strap|divider roll)",))
 
 
 def trunk_lid():
@@ -1045,11 +1050,11 @@ for _i in range(2):
 
 for _o in grey().objects:
     _n = _o["path"]
-    if not _n.startswith("Cue ") or "/" in _n:
+    if not _n.startswith("Cue ") or "/" in _n or (_n.startswith("Cue scepter N") and not SCEPTERS_JOINED):
         continue
     _P = grey().triangles(_o)[0].reshape(-1, 3)
     _c, _wide = (_P.min(0) + _P.max(0)) / 2, float(np.ptp(_P[:, 0]))
-    if _n.startswith("Cue scepter SE"):  # over the low wall of the earrings' chest: on a post
+    if _n.startswith("Cue scepter SE") and _c[0] > 7.5:  # over the low wall of the earrings' chest: on a post (the other one: over the screen, R1202)
         fixed("cue_post", (_c[0], 7.55, _c[2]), (), lambda: signal_post(size=(0.8, 0.56, 0.8)))
     elif _n.startswith("Cue scepter NE"):  # on the trunk's wall, beside the post that carries the trunk's own light
         fixed("cue_cup_small", tuple(_c + MOVED[_n]), (), lambda: cup((0, -0.32, 0), 0.30, 0.2))

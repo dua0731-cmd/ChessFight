@@ -59,14 +59,19 @@ namespace ChessFight.PawnRush
         public float Period = 3.1f;     // the slow swell (s)
 
         Mesh mesh;
+        Renderer drawn;
         Vector3[] rest, normals, now;
         float[] weight, phase;
+        // R1232: what of a vertex's sway never changes (38 cloths took 1.1 ms a frame): how far it goes at a full swell, and
+        // its two waves' phases, put together with the clock's by sin(a + b) = sin a cos b + cos a sin b
+        Vector3[] out55, outSin, outCos, outSin2, outCos2;
 
         void Start()
         {
             var f = GetComponent<MeshFilter>();
             if (f == null || f.sharedMesh == null || !f.sharedMesh.isReadable) { enabled = false; return; }
             mesh = f.mesh;
+            drawn = GetComponent<Renderer>();
             rest = mesh.vertices;
             normals = mesh.normals;
             if (normals == null || normals.Length != rest.Length) { mesh.RecalculateNormals(); normals = mesh.normals; }
@@ -90,20 +95,37 @@ namespace ChessFight.PawnRush
                 weight[i] = Mathf.Pow(k, 1.5f);
                 phase[i] = world[i].x * .37f + world[i].z * .23f + k * 1.6f;
             }
+            int n = rest.Length;
+            out55 = new Vector3[n]; outSin = new Vector3[n]; outCos = new Vector3[n]; outSin2 = new Vector3[n]; outCos2 = new Vector3[n];
+            Bounds box = default;
+            for (int i = 0; i < n; i++)
+            {
+                var full = normals[i] * (Reach * weight[i]);
+                out55[i] = rest[i] + full * .55f;
+                outSin[i] = full * (.35f * Mathf.Cos(phase[i])); outCos[i] = full * (.35f * Mathf.Sin(phase[i]));
+                outSin2[i] = full * (.1f * Mathf.Cos(phase[i] * 2.1f)); outCos2[i] = full * (.1f * Mathf.Sin(phase[i] * 2.1f));
+                if (i == 0) box = new Bounds(rest[i], Vector3.zero);
+                box.Encapsulate(rest[i] + full * .1f); box.Encapsulate(rest[i] + full);   // all it ever sweeps
+            }
+            mesh.MarkDynamic();
+            mesh.bounds = box;
         }
 
         void LateUpdate()
         {
-            if (mesh == null) return;
+            if (mesh == null || !SeenNow.Is(drawn)) return;   // a function of the clock: nothing to catch up on
             float t = (float)(ObstacleClock.Now % 3600.0);
             float w = 2f * Mathf.PI / Period;
-            for (int i = 0; i < rest.Length; i++)
+            float s = Mathf.Sin(t * w), c = Mathf.Cos(t * w), s2 = Mathf.Sin(t * w * 2.3f), c2 = Mathf.Cos(t * w * 2.3f);
+            for (int i = 0; i < now.Length; i++)
             {
-                float s = .55f + .35f * Mathf.Sin(t * w + phase[i]) + .1f * Mathf.Sin(t * w * 2.3f + phase[i] * 2.1f);
-                now[i] = rest[i] + normals[i] * (Reach * weight[i] * s);
+                ref Vector3 p = ref now[i];
+                ref readonly Vector3 m = ref out55[i], a = ref outSin[i], b = ref outCos[i], d = ref outSin2[i], e = ref outCos2[i];
+                p.x = m.x + a.x * s + b.x * c + d.x * s2 + e.x * c2;
+                p.y = m.y + a.y * s + b.y * c + d.y * s2 + e.y * c2;
+                p.z = m.z + a.z * s + b.z * c + d.z * s2 + e.z * c2;
             }
-            mesh.vertices = now;
-            mesh.RecalculateBounds();
+            mesh.SetVertices(now, 0, now.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
         }
     }
 }

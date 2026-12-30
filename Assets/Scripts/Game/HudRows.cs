@@ -17,18 +17,18 @@ namespace ChessFight.Game
         public const int Strip = 0, Rule = 10, Eagles = 20, Crown = 30, Held = 40, Stomp = 41, Frozen = 42, Aimed = 43, Ultimate = 44,
                          Revenge = 50, Fall = 60, Tease = 70, Prompt = 80, Waltz = 81, Chain = 82, Stuck = 90;
         // Up from the bottom.
-        public const int Stamina = 0, Watch = 1, Skill = 10, Lesson = 11, Way = 20, Gather = 30, TeaseKey = 40, Sword = 50;
+        public const int Stamina = 0, Watch = 1, Keys = 5, Skill = 10, Lesson = 11, Way = 20, Gather = 30, TeaseKey = 40, Sword = 50;
 
         static readonly ScreenRows down = new ScreenRows(), up = new ScreenRows();
         static float listLeft, barLeft, barTall;
-        static int listFrame = -10, barFrame = -10;
+        static int listFrame = -10, barFrame = -10, marksFrame = -10;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear()
         {
             down.Clear();
             up.Clear();
-            listFrame = barFrame = -10;
+            listFrame = barFrame = marksFrame = -10;
         }
 
         static float Gap => 8f * HudGlass.Scale;
@@ -55,6 +55,9 @@ namespace ChessFight.Game
         public static float Foot(float foot, float wide) =>
             Now(barFrame) && (Screen.width + wide) * .5f > barLeft - Gap ? Mathf.Max(foot, barTall) : foot;
 
+        /// <summary>The same, over whatever stands in the bottom column now.</summary>
+        public static float Over(float foot, float wide) => Mathf.Max(Foot(foot, wide), up.Reach(Time.frameCount) + Gap);
+
         /// <summary>The live ranking's list is up on the right, from <paramref name="left"/> px on: the top notices keep off it.</summary>
         public static void ListAt(float left)
         {
@@ -69,6 +72,11 @@ namespace ChessFight.Game
             barTall = tall;
             barFrame = Time.frameCount;
         }
+
+        /// <summary>A skill's keys stand either side of the piece (PawnRushSkillPrompts, said while they are drawn): the eagle's
+        /// (CourseEaglePrompt, R1234) keep over them.</summary>
+        public static void MarksAt() => marksFrame = Time.frameCount;
+        public static bool MarksUp => Now(marksFrame);
 
         /// <summary>The widest a notice in the top column may be, in the middle of the screen.</summary>
         public static float TopRoom
