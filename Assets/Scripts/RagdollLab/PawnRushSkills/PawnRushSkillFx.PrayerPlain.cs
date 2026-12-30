@@ -25,7 +25,7 @@ namespace ChessFight.RagdollLab
             return m;
         });
 
-        static Matrix4x4 M(Vector3 at, Vector3 scale, Quaternion? rot = null) => Matrix4x4.TRS(at, rot ?? Quaternion.identity, scale);
+        static Matrix4x4 PrMat(Vector3 at, Vector3 scale, Quaternion? rot = null) => Matrix4x4.TRS(at, rot ?? Quaternion.identity, scale);
 
         void PrBuildPlain(PrLook l)
         {

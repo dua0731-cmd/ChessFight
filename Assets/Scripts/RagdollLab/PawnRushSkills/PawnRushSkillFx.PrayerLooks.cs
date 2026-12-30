@@ -682,17 +682,17 @@ namespace ChessFight.RagdollLab
                 // A head, a stem, a flag; or two heads under one beam.
                 ? new[]
                 {
-                    (PrBall, M(new Vector3(-0.14f, -0.42f, 0f), new Vector3(0.24f, 0.17f, 0.12f), Quaternion.Euler(0f, 0f, 22f))),
-                    (PrDrum, M(new Vector3(0.07f, -0.4f, 0f), new Vector3(0.045f, 0.95f, 0.045f))),
-                    (PrBall, M(new Vector3(0.2f, 0.36f, 0f), new Vector3(0.2f, 0.07f, 0.05f), Quaternion.Euler(0f, 0f, -42f))),
+                    (PrBall, PrMat(new Vector3(-0.14f, -0.42f, 0f), new Vector3(0.24f, 0.17f, 0.12f), Quaternion.Euler(0f, 0f, 22f))),
+                    (PrDrum, PrMat(new Vector3(0.07f, -0.4f, 0f), new Vector3(0.045f, 0.95f, 0.045f))),
+                    (PrBall, PrMat(new Vector3(0.2f, 0.36f, 0f), new Vector3(0.2f, 0.07f, 0.05f), Quaternion.Euler(0f, 0f, -42f))),
                 }
                 : new[]
                 {
-                    (PrBall, M(new Vector3(-0.4f, -0.42f, 0f), new Vector3(0.2f, 0.145f, 0.11f), Quaternion.Euler(0f, 0f, 22f))),
-                    (PrBall, M(new Vector3(0.24f, -0.32f, 0f), new Vector3(0.2f, 0.145f, 0.11f), Quaternion.Euler(0f, 0f, 22f))),
-                    (PrDrum, M(new Vector3(-0.23f, -0.4f, 0f), new Vector3(0.04f, 0.85f, 0.04f))),
-                    (PrDrum, M(new Vector3(0.41f, -0.3f, 0f), new Vector3(0.04f, 0.85f, 0.04f))),
-                    (PrDrum, M(new Vector3(-0.25f, 0.42f, 0f), new Vector3(0.075f, 0.68f, 0.05f), Quaternion.Euler(0f, 0f, -81f))),
+                    (PrBall, PrMat(new Vector3(-0.4f, -0.42f, 0f), new Vector3(0.2f, 0.145f, 0.11f), Quaternion.Euler(0f, 0f, 22f))),
+                    (PrBall, PrMat(new Vector3(0.24f, -0.32f, 0f), new Vector3(0.2f, 0.145f, 0.11f), Quaternion.Euler(0f, 0f, 22f))),
+                    (PrDrum, PrMat(new Vector3(-0.23f, -0.4f, 0f), new Vector3(0.04f, 0.85f, 0.04f))),
+                    (PrDrum, PrMat(new Vector3(0.41f, -0.3f, 0f), new Vector3(0.04f, 0.85f, 0.04f))),
+                    (PrDrum, PrMat(new Vector3(-0.25f, 0.42f, 0f), new Vector3(0.075f, 0.68f, 0.05f), Quaternion.Euler(0f, 0f, -81f))),
                 });
             var b = PrBitAt(mesh, PrM(prNoteTone[tone % prNoteTone.Length], 0.55f, 0f, 0.8f), at, v, V(size), 1.7f, -0.25f, 0.7f, 0f);
             var cam = ViewCamera;
