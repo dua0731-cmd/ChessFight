@@ -22,6 +22,11 @@ namespace ChessFight.Gameplay
         /// throne room's door). False: it cannot be moved now (something carries it).</summary>
         public static Func<ICharacterDriver, Vector3, Quaternion, bool> Fetch;
 
+        // The rule's numbers (LateHelpRule) that the words on the screen need too.
+        public const float GiantFrom = 40f;             // m behind as the first of all comes in: from here on it will be a giant, the farther the bigger
+        public const float LateFrom = 11f;              // or s after the first one: whoever comes in later than this is one too
+        public const float FetchAfter = 10f, FetchFar = 35f;   // PawnRushRules.LateFetch: s after the first one, whoever has more m than this still to go
+
         /// <summary>Every PC, for its own screen: metres a team still has to go from a point to the throne room's door (below 0: not known,
         /// off the course); seconds since the first of all came in, as this PC saw it (below 0: nobody yet); seconds the crown still waits
         /// for those behind (0: it can be taken). Null outside a match of 폰 러쉬 추가판.</summary>

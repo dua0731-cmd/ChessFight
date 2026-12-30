@@ -22,14 +22,14 @@ namespace ChessFight.PawnRush
     {
         const float Behind = 24f;                    // m of the way still to go, as the first comes in
         const float StillOut = 7f;                   // s after that: whoever is not in yet
-        const float FetchAfter = 10f, FetchFar = 35f;    // LateFetch: s after the first one, whoever has more m than this still to go...
+        const float FetchAfter = LateHelp.FetchAfter, FetchFar = LateHelp.FetchFar;   // LateFetch: s after the first one, whoever has more m than this still to go...
         const float FetchLast = 20f, FetchNear = 6f;     // ...and from then on whoever is not in
         const float FetchEvery = 1.2f, FetchedLeast = .25f;   // s between two; how big a fetched one is at least (0 the smallest giant, 1 the biggest)
         const float WaitFor = 45f;                   // LateWait: s after the first one, while one of those behind is still on its way...
         const float GiantsTurn = 7f;                 // ...and s after each that comes in: whoever stands on the platform would win in that very instant
         const float CaughtUp = 8f;                   // LateEarly: m behind the first of all, the buff goes again
-        const float GiantFrom = 40f, GiantFull = 140f;   // m behind: the smallest giant, the biggest
-        const float LateFrom = 11f, LateFull = 34f;      // or s after the first one
+        const float GiantFrom = LateHelp.GiantFrom, GiantFull = 140f;   // m behind: the smallest giant, the biggest (nearer: the buff alone)
+        const float LateFrom = LateHelp.LateFrom, LateFull = 34f;       // or s after the first one
         const float Least = 8f, Most = 14f;          // times a pawn's size
         const float LeastSeconds = 15f, MostSeconds = 19f;
 
@@ -39,6 +39,10 @@ namespace ChessFight.PawnRush
         sealed class Late { public float Behind, NotBefore; public bool Is, Seventh, In, Fetched, Giant; }
 
         static bool StillPawn(CrownFinish.Runner r) => !(r.Driver is IPromotable p) || p.Piece == PieceKind.Pawn;
+
+        // Of the bots only the last of each team is helped (Claude, 2026-12-31): with them all a whole bot match had eight giants of twelve
+        // at once, and dy's giant is one of a kind. White's, black's.
+        readonly CrownFinish.Runner[] lastBot = new CrownFinish.Runner[2];
 
         static LateHelpRule current;
 
@@ -59,6 +63,7 @@ namespace ChessFight.PawnRush
             giantAt = -100f;
             early = false;
             fetched = 0;
+            lastBot[0] = lastBot[1] = null;
             known.Clear();
         }
 
@@ -150,14 +155,19 @@ namespace ChessFight.PawnRush
                 float since = Time.time - firstIn;
                 if (!inside)
                 {
-                    if (!late.Is && since > StillOut && Remaining(r.Team, body.position) > 6f) late.Is = true;
-                    Buff(r, late, late.Is && (BuffForPromoted || StillPawn(r)));   // (off again when it is promoted on its way)
+                    if (!late.Is && since > StillOut && Remaining(r.Team, body.position) > 6f)
+                    {
+                        late.Is = true;
+                        if (!r.Counts && lastBot[Side(r.Team)] == null) lastBot[Side(r.Team)] = r;
+                    }
+                    Buff(r, late, late.Is && Helped(r) && (BuffForPromoted || StillPawn(r)));   // (off again when it is promoted on its way)
                     continue;
                 }
                 late.In = true;
                 Buff(r, late, false);
-                if (!late.Is || !GiantForPromoted && !StillPawn(r)) continue;
+                if (!late.Is || !Helped(r) || !GiantForPromoted && !StillPawn(r)) continue;
                 float k = Mathf.Max(Mathf.InverseLerp(GiantFrom, GiantFull, late.Behind), Mathf.InverseLerp(LateFrom, LateFull, since), late.Fetched ? FetchedLeast : 0f);
+                if (k <= 0f) continue;   // (dy, 12-30 19:51: one only a little late has the buff alone)
                 Debug.Log($"[PawnRush] 승격을 거부한 폰: {r.Name}, 첫 도착 {since:0.0}초 뒤, {late.Behind:0} m 뒤처졌음, {Mathf.Lerp(Least, Most, k):0.0}배");
                 LateHelp.Giant(r.Driver, Mathf.Lerp(Least, Most, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
             }
@@ -167,6 +177,29 @@ namespace ChessFight.PawnRush
 
         static Transform Body(CrownFinish.Runner r) =>
             r == null || r.Team != Teams.White && r.Team != Teams.Black || r.Driver is Object o && o == null ? null : r.Driver?.FollowTarget;
+
+        static int Side(int team) => team == Teams.Black ? 1 : 0;
+
+        bool Helped(CrownFinish.Runner r) => r.Counts || lastBot[Side(r.Team)] == r;
+
+        /// <summary>The farthest behind of each team's bots; one picked before stays while it is behind.</summary>
+        void PickBots()
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                if (lastBot[side] != null && Of(lastBot[side]).Is) continue;
+                lastBot[side] = null;
+                float most = 0f;
+                foreach (var r in finish.Runners)
+                {
+                    if (Body(r) == null || r.Counts || Side(r.Team) != side || !StillPawn(r)) continue;
+                    var late = Of(r);
+                    if (!late.Is || late.In || late.Behind <= most) continue;
+                    most = late.Behind;
+                    lastBot[side] = r;
+                }
+            }
+        }
 
         Late Of(CrownFinish.Runner r)
         {
@@ -216,6 +249,7 @@ namespace ChessFight.PawnRush
                 late.Behind = Remaining(r.Team, body.position);
                 late.Is = late.Behind > (late.Is ? CaughtUp : Behind);
             }
+            PickBots();
         }
 
         // ------------------------------------------------------------------ what more the room does for them (PawnRushRules.Late)
@@ -231,7 +265,7 @@ namespace ChessFight.PawnRush
             foreach (var r in finish.Runners)
             {
                 var body = Body(r);
-                if (body == null || !StillPawn(r)) continue;
+                if (body == null || !Helped(r) || !StillPawn(r)) continue;
                 var late = Of(r);
                 if (late.In || late.Fetched || !late.Is || Time.time < late.NotBefore) continue;
                 float left = Remaining(r.Team, body.position), rank = left + (r.Counts ? 1000f : 0f);
@@ -298,7 +332,13 @@ namespace ChessFight.PawnRush
                 var late = Of(r);
                 late.Behind = Left(r.Team, body.position, here, corridor) - lead;
                 late.Is = late.Behind > (late.Is ? CaughtUp : Behind);
-                Buff(r, late, late.Is && (BuffForPromoted || StillPawn(r)));
+            }
+            PickBots();
+            foreach (var r in finish.Runners)
+            {
+                if (Body(r) == null) continue;
+                var late = Of(r);
+                Buff(r, late, late.Is && Helped(r) && (BuffForPromoted || StillPawn(r)));
             }
         }
 
