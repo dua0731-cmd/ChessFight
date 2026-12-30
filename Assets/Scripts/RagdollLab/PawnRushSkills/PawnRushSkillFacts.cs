@@ -61,7 +61,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.BackKick4: return new[] { C(Cc4.Dizzy, s.kick4Dizzy) };
                 case PawnRushSkillIds.ButtSlam: return new[] { C(Cc4.Flop, s.slamFlop) };
                 case PawnRushSkillIds.Neigh: return new[] { C(Cc4.Dizzy, s.neighDizzy) };
-                case PawnRushSkillIds.KnightLeap: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1.1 m 안, Space 5번이면 풀림"), C(Cc4.BoundRoot, KnightRushFeel.ForkBind, "둘레 2.8 m") };
+                case PawnRushSkillIds.KnightLeap: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1 m 안, Space 5번이면 풀림"), Old("경직", "#DCE8FF", KnightRushFeel.ShockStiff, "충격파 3.2 m") };
                 case PawnRushSkillIds.KnightRage: return NoCc;
                 case PawnRushSkillIds.RookBuild: return new[] { C(Cc4.Frozen, RookBuildFeel.PrintSeconds, "블록에 깔리면 바닥에 찍힘") };
                 case PawnRushSkillIds.JumpStomp: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1.5 m 안, Space 5번이면 풀림"), C(Cc4.BoundRoot, s.jyForkBind, "둘레 3 m") };
@@ -79,7 +79,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.StoneCap: return new[] { C(Cc4.Heavy, s.capHeavy) };
                 case PawnRushSkillIds.Timber: return new[] { C(Cc4.Flop, s.timberFlop) };
                 // The queen.
-                case PawnRushSkillIds.QueenBlade: return new[] { C(Cc4.Flat, QueenBladeTuning.MateFlat, "체크메이트에 깔리면") };
+                case PawnRushSkillIds.QueenBlade: return new[] { C(Cc4.Frozen, QueenBladeTuning.TakeAir, "캡처로 떠 있는 동안") };
                 case PawnRushSkillIds.CrownToss: return new[] { C(Cc4.Heavy, s.crownHeavy) };
                 case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.ShoutSeconds) };
                 case PawnRushSkillIds.Procession: return new[] { C(Cc4.Flop, s.carpetRoll) };

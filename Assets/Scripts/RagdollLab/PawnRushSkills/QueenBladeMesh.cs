@@ -14,7 +14,7 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public static class QueenBladeMesh
     {
-        static Mesh steel, gold, grip, aura;
+        static Mesh steel, gold, grip, aura, piece;
 
         static Vector2 V(float x, float y) => new Vector2(x, y);
 
@@ -210,6 +210,38 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < white.Length; i++) white[i] = Color.white;
             aura.colors = white;   // (Skill Glow is tinted by them)
             return aura;
+        }
+
+        /// <summary>A queen of the chess set, 1 m tall, standing on its foot: the heavy look's giant (its uv: round and up, for the light in it).</summary>
+        public static Mesh Piece()
+        {
+            if (piece != null) return piece;
+            var b = new SkillMeshes.Builder();
+            b.Lathe(new[]
+            {
+                V(0f, 0f), V(0.225f, 0f), V(0.236f, 0.012f), V(0.236f, 0.036f), V(0.222f, 0.050f), V(0.209f, 0.055f), V(0.215f, 0.070f), V(0.204f, 0.092f), V(0.176f, 0.116f),
+                V(0.150f, 0.134f), V(0.156f, 0.146f), V(0.145f, 0.160f), V(0.116f, 0.200f), V(0.093f, 0.270f), V(0.079f, 0.360f), V(0.072f, 0.460f), V(0.073f, 0.550f), V(0.081f, 0.620f),
+                V(0.102f, 0.634f), V(0.130f, 0.645f), V(0.131f, 0.656f), V(0.105f, 0.666f), V(0.085f, 0.673f), V(0.098f, 0.685f), V(0.100f, 0.695f), V(0.080f, 0.706f),
+                V(0.076f, 0.722f), V(0.086f, 0.770f), V(0.109f, 0.830f), V(0.136f, 0.880f), V(0.140f, 0.889f), V(0.131f, 0.894f), V(0.110f, 0.896f), V(0.100f, 0.906f), V(0.070f, 0.930f), V(0.030f, 0.946f), V(0f, 0.950f),
+            }, 40);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * Mathf.PI * 2f / 9f;
+                b.Sphere(new Vector3(Mathf.Cos(a) * 0.132f, 0.902f, Mathf.Sin(a) * 0.132f), 0.0185f, 10);
+            }
+            b.Sphere(new Vector3(0f, 0.971f, 0f), 0.030f, 16);
+            piece = b.Build("Queen of light");
+            var at = piece.vertices;
+            var uv = new Vector2[at.Length];
+            var tint = new Color[at.Length];
+            for (int i = 0; i < at.Length; i++)
+            {
+                uv[i] = new Vector2(Mathf.Abs(Mathf.Atan2(at[i].z, at[i].x)) / Mathf.PI, at[i].y);
+                tint[i] = Color.white;
+            }
+            piece.uv = uv;
+            piece.colors = tint;   // (Skill Glow is tinted by them)
+            return piece;
         }
 
         /// <summary>Built upright (y towards the point), laid into the sword's own frame (z towards it).</summary>

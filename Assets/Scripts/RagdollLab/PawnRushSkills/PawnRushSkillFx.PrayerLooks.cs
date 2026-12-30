@@ -350,7 +350,7 @@ namespace ChessFight.RagdollLab
             Text3D num = null;
             string numIs = null;
 
-            void Rope(RagdollPawn who, float k, float tight)
+            void Rope(RagdollPawn who, float k, float tight, bool cut = false)
             {
                 // Round and round from the shins to the chest, then up to the circle.
                 Vector3 hips = PrAt(who, BodyId.Hips), head = DrawnHead(who), up = (head - hips).normalized;
@@ -370,13 +370,14 @@ namespace ChessFight.RagdollLab
                     path.Add(foot + up * y + (a * Mathf.Cos(ang) + b * Mathf.Sin(ang)) * r);
                 }
                 PrCord(ropeMesh, path, 0.027f, 7, v, nn, tri);
-                Vector3 end = path[path.Count - 1], top = ring.position;
+                // (Cut loose from the sky, its end wags over his head.)
+                Vector3 end = path[path.Count - 1], top = cut ? end + up * 0.5f + a * (0.16f * Mathf.Sin(Clock * 9f)) + b * 0.12f : ring.position;
                 path.Clear();
                 for (int i = 0; i <= 20; i++)
                 {
                     float u = i / 20f;
                     Vector3 p = Vector3.Lerp(end, top, u);
-                    float w = Mathf.Sin(u * Mathf.PI) * (k < 1f ? 0.35f : 0.05f);
+                    float w = Mathf.Sin(u * Mathf.PI) * (cut ? 0.09f : k < 1f ? 0.35f : 0.05f);
                     path.Add(p + (a * Mathf.Sin(Clock * 7f + u * 6f) + b * Mathf.Cos(Clock * 6f + u * 5f)) * w);
                 }
                 PrCord(hangMesh, path, 0.024f, 7, v, nn, tri);
@@ -422,8 +423,13 @@ namespace ChessFight.RagdollLab
                 bool up = t.phase == 1 || t.phase == 2;
                 ring.gameObject.SetActive(up);
                 beam.gameObject.SetActive(up);
-                rope.gameObject.SetActive(up);
-                if (!up) return;
+                rope.gameObject.SetActive(true);
+                if (!up)
+                {
+                    // Slammed down, bouncing, hopping: wound up like a ham all the while.
+                    Rope(who, 1f, 1f, true);
+                    return;
+                }
                 float rise = t.phase == 1 ? Mathf.Clamp01(t.age / Mathf.Max(0.1f, t.life)) : 1f;
                 Vector3 top = mid + Vector3.up * Mathf.Lerp(3.4f, 1.75f, rise);
                 ring.SetPositionAndRotation(top, E(0f, Clock * 50f, 0f));
@@ -443,7 +449,19 @@ namespace ChessFight.RagdollLab
                     PrSound(PrSnd.Coin, mid, 0.25f, 1.2f, 20f);
                 }
             };
-            l.leave = gone => false;
+            l.leave = gone =>
+            {
+                // The rope gives: "팅!", and it flies in pieces.
+                if (!rope.gameObject.activeSelf) return false;
+                rope.gameObject.SetActive(false);
+                PrSound(PrSnd.Snap, mid, 0.8f, 1.5f, 35f);
+                PrSound(PrSnd.Ting, mid, 0.5f, 1f, 30f, 0.04f);
+                for (int i = 0; i < 26; i++)
+                    PrBitAt(PrBox(0.05f, 0.13f, 0.05f, 0.02f), gold, mid + Random.insideUnitSphere * 0.4f, Random.onUnitSphere * 3f + Vector3.up * 1.5f, Vector3.one, 1f, 7f, 0f, 700f);
+                PrCoins(mid, 8, 2f);
+                PrWord("팅!", mid + Vector3.up * 0.9f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.36f, 0.7f);
+                return false;
+            };
             l.end = () =>
             {
                 num?.Destroy();
@@ -577,7 +595,7 @@ namespace ChessFight.RagdollLab
                 if (half >= 1f)
                 {
                     half -= 1f;
-                    PrDang(at, foot, r, 0.9f);
+                    PrDang(at, foot, r, 0.3f, false);   // (the clapper as it rolls; the tolls are the host's: PrHitFx)
                 }
                 dust -= dt;
                 if (dust <= 0f && d > 0.001f)
@@ -604,12 +622,12 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>One stroke: heard far off, rings of gold in the air and on the floor, the word.</summary>
-        void PrDang(Vector3 at, Vector3 foot, float r, float level)
+        void PrDang(Vector3 at, Vector3 foot, float r, float level, bool word = true)
         {
             PrSound(PrSnd.Bell, at, level, Random.Range(0.97f, 1.03f), 75f);
             PrRingOut(foot + Vector3.up * 0.08f, r * 0.6f, r * 2.6f, "#FFC23A", 0.55f);
             PrAirRing(at, r * 0.8f, r * 2.1f, "#FFE08A", 0.5f);
-            PrWord("댕!", at + Vector3.up * (r + 0.6f), Vector3.up * 0.8f, Hex("#FFD23F"), 0.85f, 0.75f, 0.35f, Random.Range(-16f, 16f));
+            if (word) PrWord("댕!", at + Vector3.up * (r + 0.6f), Vector3.up * 0.8f, Hex("#FFD23F"), 0.85f, 0.75f, 0.35f, Random.Range(-16f, 16f));
         }
 
         /// <summary>A ring that opens in the air, turned to the camera.</summary>
@@ -840,22 +858,42 @@ namespace ChessFight.RagdollLab
             var light = PrGroup(l.root, "light");
             PrPart(light, PrFlat, PrLight("#FFE3A0", 0.55f, texSoft), Vector3.up * 0.03f, V(4.2f), null, false);
             for (int k = 0; k < 3; k++) PrPart(light, PrStand, PrLight("#FFF0C8", 0.26f, texBeam), Vector3.zero, V(3f, 9f, 1f), E(0f, k * 60f, 0f), false);
-            float tear = 0f, sob = 0.9f, plead = 0.15f, voice = 0f;
-            int said = 0, line = 0, word = 0;
-            string[] sorry = { "신부님, 잘못했어요…", "다신 안 그럴게요 흑흑", "살려 주세요, 신부님!" };
+            float tear = 0f, sob = 0.9f, plead = 0.15f, voice = 0f, wide = 1f, over = 0f;
+            int said = 0, line = 0, word = 0, turn = 0;
+            string[] sorry = { "신부님, 잘못했어요…", "다신 안 그럴게요 흑흑", "살려 주세요, 신부님!", "다리 저려요, 신부님…", "제발 결론만요, 네?" };
+            string[] sorryToo = { "저도 잘못했어요…", "이제 끝난 거죠…?", "흑흑…", "언제 끝나요…" };
             // What he says, and when: the bubbles, and the words that drift out of his mouth with the voice (PrSermon's own times).
-            (float at, float life, string text)[] lines = { (0.12f, 2.15f, "자고로 말이지, 블라블라~"), (RagdollPawn.SermonCough, 0.62f, "어흠!"), (3.1f, 1.9f, "옛말에 이르기를, 블라블라~") };
-            string[] dull = { "블라", "블라", "에…", "블라", "그러니까", "블라", "블라", "또한", "블라", "블라", "그리하여", "블라~" };
+            (float at, float life, string text)[] lines =
+            {
+                (0.12f, 2.15f, "자고로 말이지, 블라블라~"), (RagdollPawn.SermonCough, 0.62f, "어흠!"), (3.1f, 2.2f, "옛말에 이르기를, 블라블라~"),
+                (RagdollPawn.SermonHot + 0.15f, 2.3f, "그리하여! 결론은! 블라블라블라!"),
+            };
+            string[] dull =
+            {
+                "블라", "블라", "에…", "블라", "그러니까", "블라", "블라", "또한", "블라", "블라", "그리하여", "블라~",
+                "블라", "블라!", "블라", "블라!", "즉!", "블라!", "블라!", "블라!", "블라!", "블라!!", "블라!!", "블라!!",
+            };
             AudioSource drone = null;
             bool begun = false;
             l.step = dt =>
             {
                 var priest = t.owner;
                 var who = t.target;
+                if (t.phase == 1)
+                {
+                    // Said: the last "어흠!!" (PrHitFx) cuts his own sentence off; the light goes out.
+                    over = Mathf.MoveTowards(over, 1f, dt / 0.35f);
+                    if (drone != null) drone.volume *= 1f - Mathf.Clamp01(dt * 30f);
+                    light.localScale = V(Mathf.Max(0.01f, wide * (1f - over)), 1f, Mathf.Max(0.01f, wide * (1f - over)));
+                    return;
+                }
                 if (priest == null || who == null) return;
                 Vector3 a = PrFeet(priest), b = PrFeet(who);
-                light.position = (a + b) * 0.5f;
-                light.localScale = V(Kit.EaseOut(Mathf.Clamp01(l.age / 0.4f)), 1f, Kit.EaseOut(Mathf.Clamp01(l.age / 0.4f)));
+                // (The more kneel, the wider the light.)
+                wide = Mathf.MoveTowards(wide, t.crew.Count > 0 ? 2.1f : 1f, dt * 2.5f);
+                light.position = Vector3.Lerp((a + b) * 0.5f, a, (wide - 1f) / 1.1f);
+                float grown = wide * Kit.EaseOut(Mathf.Clamp01(l.age / 0.4f));
+                light.localScale = V(grown, 1f, grown);
                 Vector3 mouth = PrAt(priest, BodyId.Head) + priest.Facing * 0.22f + Vector3.down * 0.02f, face = DrawnHead(who);
                 Vector3 way = (face - mouth).normalized;
                 if (!begun && !hush)
@@ -874,16 +912,26 @@ namespace ChessFight.RagdollLab
                 if (word < PrSermonWords.Length && t.age >= PrSermonWords[word])
                 {
                     // Grey words, drifting over to him one after the other and settling on his head like dust.
-                    PrWord(dull[word % dull.Length], mouth + way * 0.2f + Random.insideUnitSphere * 0.05f, way * 0.75f + V(0f, Random.Range(0.12f, 0.34f), 0f), Hex(word % 3 == 0 ? "#D8CBB0" : word % 3 == 1 ? "#B9B2A4" : "#EFE6D2"), 0.13f, 1.7f, 0.35f, Random.Range(-10f, 10f));
+                    // (His conclusion: bigger and faster, over all who kneel.)
+                    float hot = Mathf.Clamp01((word - PrSermonHot + 1) / 12f);
+                    if (t.crew.Count > 0 && word % 2 == 1)
+                    {
+                        var other = t.crew[word / 2 % t.crew.Count];
+                        if (other != null) way = (DrawnHead(other) - mouth).normalized;
+                    }
+                    PrWord(dull[word % dull.Length], mouth + way * 0.2f + Random.insideUnitSphere * 0.05f, way * (0.75f + 1.5f * hot) + V(0f, Random.Range(0.12f, 0.34f), 0f), hot > 0f ? Color.Lerp(Hex("#EFE6D2"), Hex("#FF8A3C"), hot) : Hex(word % 3 == 0 ? "#D8CBB0" : word % 3 == 1 ? "#B9B2A4" : "#EFE6D2"), 0.13f + 0.15f * hot, 1.7f - 0.6f * hot, 0.35f, Random.Range(-10f, 10f));
                     word++;
                 }
                 tear -= dt;
                 if (tear <= 0f)
                 {
-                    tear = 0.055f;
-                    Vector3 f = who.Facing, r = Vector3.Cross(Vector3.up, f);
+                    tear = t.crew.Count > 1 ? 0.035f : 0.055f;
+                    // The one hit cries all the time, the others in turn.
+                    var cries = t.crew.Count > 0 && turn++ % 2 == 1 ? t.crew[turn / 2 % t.crew.Count] : who;
+                    if (cries == null) cries = who;
+                    Vector3 f = cries.Facing, r = Vector3.Cross(Vector3.up, f), eyes = DrawnHead(cries);
                     foreach (int s in new[] { -1, 1 })
-                        PrBitAt(PrBall, PrM("#6FC6FF", 0.92f, 0f, 0.25f), face + f * 0.2f + r * 0.09f * s + Vector3.up * 0.05f, r * s * Random.Range(0.6f, 1.1f) + Vector3.up * Random.Range(1f, 1.6f) + f * 0.2f, V(0.02f, 0.028f, 0.02f), 0.7f, 8f, 0f, 200f);
+                        PrBitAt(PrBall, PrM("#6FC6FF", 0.92f, 0f, 0.25f), eyes + f * 0.2f + r * 0.09f * s + Vector3.up * 0.05f, r * s * Random.Range(0.6f, 1.1f) + Vector3.up * Random.Range(1f, 1.6f) + f * 0.2f, V(0.02f, 0.028f, 0.02f), 0.7f, 8f, 0f, 200f);
                 }
                 sob -= dt;
                 if (sob <= 0f)
@@ -895,12 +943,18 @@ namespace ChessFight.RagdollLab
                 if (plead <= 0f && said < sorry.Length && t.Left > 0.6f)
                 {
                     SayBubble(who, sorry[said++], 1.55f, 0.22f, priest);
-                    plead = 1.7f;
+                    if (said > 1 && t.crew.Count > 0)
+                    {
+                        var other = t.crew[said % t.crew.Count];
+                        if (other != null) SayBubble(other, sorryToo[said % sorryToo.Length], 1.5f, 0.2f, priest);
+                    }
+                    plead = 1.62f;
                 }
             };
             l.leave = gone =>
             {
-                light.localScale = V(Mathf.Max(0.01f, 1f - gone / 0.3f), 1f, Mathf.Max(0.01f, 1f - gone / 0.3f));
+                float still = Mathf.Max(0.01f, wide * (1f - over) * (1f - gone / 0.3f));
+                light.localScale = V(still, 1f, still);
                 // (Cut off in the middle of a word when somebody saves him.)
                 if (drone != null) drone.volume *= 0.7f;
                 if (gone < 0.3f) return true;
@@ -970,16 +1024,47 @@ namespace ChessFight.RagdollLab
                         PrSound(PrSnd.Swish, e.at, 0.8f, 0.9f, 35f, 0.3f);
                         PrSound(PrSnd.Swish, e.at, 0.8f, 1.1f, 35f, 0.6f);
                     }
+                    else if (extra == 2)
+                    {
+                        // The line to the sky is cut; down he goes.
+                        PrSound(PrSnd.Snap, e.at, 0.9f, 1f, 40f);
+                        PrSound(PrSnd.Swish, e.at, 0.9f, 0.6f, 40f, 0.05f);
+                        if (who != null) CmStreak(who, CmDust, 0.5f);
+                    }
+                    else if (extra == 3)
+                    {
+                        PrSound(PrSnd.Boom, e.at, 1f, 0.9f, 55f);
+                        PrSound(PrSnd.Thud, e.at, 1f, 0.8f, 45f);
+                        PrSound(PrSnd.Coin, e.at, 0.9f, 0.9f, 45f, 0.05f);
+                        RealThud(e.at, 2.2f, 14, 0.7f, 8);
+                        PrCoins(e.at + Vector3.up * 0.5f, 26, 3.6f);
+                        PrRingOut(e.at + Vector3.up * 0.06f, 0.4f, 3.2f, "#FFC23A", 0.45f);
+                        PrWord("쿵!", e.at + Vector3.up * 1.7f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.7f, 0.8f, 0.4f, -8f);
+                        Shake(0.14f * PrNear(e.at, 22f), 0.3f);
+                    }
                     else
                     {
-                        PrSound(PrSnd.Snap, e.at, 0.8f, 1.2f, 40f);
-                        PrSound(PrSnd.Thud, e.at, 0.8f, 1f, 40f, 0.45f);
-                        for (int i = 0; i < 22; i++)
-                            PrBitAt(PrBox(0.05f, 0.12f, 0.05f, 0.02f), PrM("#FFCB45", 0.62f, 0.2f, 0.75f), e.at + Random.insideUnitSphere * 0.35f, Random.onUnitSphere * 2.6f, Vector3.one, 0.9f, 7f, 0f, 700f);
-                        PrRingOut(Kit.FloorUnder(e.at) + Vector3.up * 0.06f, 0.3f, 1.6f, "#FFE08A", 0.4f);
+                        // "통! 통! 통!"
+                        int b = extra - 4;
+                        PrSound(PrSnd.Pop, e.at, 0.9f - 0.15f * b, 0.75f + 0.17f * b, 35f);
+                        PrSound(PrSnd.Bonk, e.at, 0.4f, 0.7f + 0.15f * b, 30f);
+                        PrRingOut(e.at + Vector3.up * 0.06f, 0.2f, 1.1f, "#FFE08A", 0.3f);
+                        RealPuff(e.at, CmDust, 4, 0.4f, 0.3f, 0.4f);
+                        PrCoins(e.at + Vector3.up * 0.6f, 3, 1.6f);
+                        PrWord("통!", e.at + Vector3.up * 1.4f + Random.insideUnitSphere * 0.3f, Vector3.up * 0.5f, Color.white, 0.46f - 0.07f * b, 0.6f, 0.3f, b % 2 == 0 ? 12f : -12f);
                     }
                     break;
                 case PawnRushSkillIds.GreatBell:
+                    if (extra == 3)
+                    {
+                        // A toll: the floor leaps as far as it is heard, and every enemy on it.
+                        PrDang(e.at + Vector3.up * 1.7f, e.at, 1.7f, 1f);
+                        PrRingOut(e.at + Vector3.up * 0.1f, 1.6f, 9f, "#FFD23F", 0.45f);
+                        PrRingOut(e.at + Vector3.up * 0.12f, 1f, 8f, "#FFF0B8", 0.6f);
+                        RealPuff(e.at + Vector3.up * 0.1f, CmDust, 12, 2.2f, 0.5f, 0.5f, 0.6f);
+                        Shake(0.12f * PrNear(e.at, 26f), 0.3f);
+                        break;
+                    }
                     if (extra <= 1)
                     {
                         PrDang(e.at + Vector3.up * 1.7f, e.at, 1.7f, extra == 0 ? 1f : 0.7f);
@@ -1003,8 +1088,35 @@ namespace ChessFight.RagdollLab
                     if (who != null) SayBubble(who, "라라라~♪", 1.6f, 0.24f);
                     break;
                 }
+                case PawnRushSkillIds.Confession:
+                    if (extra == 2)
+                    {
+                        // One more within hearing gives himself up.
+                        PrSound(PrSnd.Sob, e.at, 0.5f, Random.Range(0.85f, 1.2f), 25f);
+                        PrSound(PrSnd.Thud, e.at, 0.4f, 1.5f, 20f);
+                        if (who != null) SayBubble(who, prJoin[who.GetInstanceID() & 3], 1.6f, 0.22f);
+                        break;
+                    }
+                    if (extra != 3) break;   // (the first blow: PrCastFx)
+                    // The last word of the sermon: "어흠!!".
+                    PrSound(PrSnd.Ahem, e.at, 1f, 1f, 70f);
+                    PrSound(PrSnd.Boom, e.at, 0.7f, 1.2f, 45f, 0.03f);
+                    PrWord("어흠!!", e.at + Vector3.up * 0.75f, Vector3.up * 0.4f, Hex("#FFE9B0"), 0.85f, 1.1f, 0.7f);
+                    PrAirRing(e.at, 0.4f, 3.4f, "#FFE9B0", 0.45f);
+                    for (int i = 0; i < 3; i++) PrRingOut(Kit.FloorUnder(e.at) + Vector3.up * (0.06f + 0.02f * i), 0.4f, 6f - 1.1f * i, "#FFE0A0", 0.35f + 0.12f * i);
+                    for (int i = 0; i < 26; i++)
+                    {
+                        Vector3 way = Random.onUnitSphere;
+                        way.y = Mathf.Abs(way.y) * 0.6f + 0.1f;
+                        PrBitAt(PrBox(0.12f, 0.004f, 0.16f, 0.001f), PrM("#F4E8CB", 0.1f), e.at + way * 0.3f, way * Random.Range(4f, 8f), Vector3.one, 1.7f, 3f, 1.6f, 600f);
+                    }
+                    RealPuff(Kit.FloorUnder(e.at) + Vector3.up * 0.1f, CmDust, 18, 1.6f, 0.6f, 0.6f, 0.5f);
+                    Shake(0.13f * PrNear(e.at, 20f), 0.35f);
+                    break;
                 default: PrHitPlain(e, id, extra); break;
             }
         }
+
+        static readonly string[] prJoin = { "저, 저도 잘못했어요…", "저도요, 신부님…", "왜 저까지…", "찔리는 게 있어서…" };
     }
 }

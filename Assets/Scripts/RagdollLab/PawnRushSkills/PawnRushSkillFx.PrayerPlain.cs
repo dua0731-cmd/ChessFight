@@ -49,6 +49,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.FakeHeaven: PrHeaven(l); break;
                 case PawnRushSkillIds.Organ: PrOrgan(l); break;
                 case PawnRushSkillIds.Reliquary: PrBoxOver(l); break;
+                default: PrBuildMore(l); break;   // (PawnRushSkillFx.PrayerMore.cs)
             }
         }
 
@@ -352,7 +353,7 @@ namespace ChessFight.RagdollLab
         {
             var t = l.t;
             float wide = t.size > 1f ? t.size : 9f;
-            const float High = 4.2f;
+            const float High = 5.2f;
             var g = PrGateModel(l.root, wide, High, out var left, out var right);
             var bar = PrGroup(l.root, "bar");
             PrPart(bar, PrBox(2.2f, 0.2f, 0.05f, 0.02f), PrM("#221C18", 0.3f), Vector3.zero, Vector3.one, null, false);
@@ -799,6 +800,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < 3; i++) PrPart(rays, PrStand, PrLight("#FFE08A", 0.5f, texBeam), Vector3.zero, V(3.4f, 13f, 1f), E(0f, i * 60f, 0f), false);
             PrPart(rays, PrFlat, PrLight("#FFE08A", 0.9f, texSoft), V(0f, 0.05f, 0f), V(7f), null, false);
             AudioSource song = null;
+            float pull = 0f;
             l.step = dt =>
             {
                 g.SetPositionAndRotation(t.at, PrLook2(t.dir));
@@ -806,6 +808,15 @@ namespace ChessFight.RagdollLab
                 rays.position = t.at;
                 rays.rotation = E(0f, Clock * 20f, 0f);
                 if (Random.value < dt * 14f) PrBitAt(PrStar, PrM("#FFE08A", 0.6f, 0.2f, 1.8f), t.at + V(Random.Range(-1.2f, 1.2f), Random.Range(0.2f, 2.6f), 0f), t.dir * Random.Range(0.4f, 1.4f) + Vector3.up * 0.4f, V(0.05f), 1.2f, 0f);
+                // What it draws in: dust and light from five metres round, faster the nearer.
+                pull -= dt;
+                if (pull <= 0f && l.age > 0.6f)
+                {
+                    pull = 0.045f;
+                    float a = Random.Range(0f, Mathf.PI * 2f), far = Random.Range(3.4f, 5f);
+                    Vector3 from = t.at + V(Mathf.Cos(a) * far, Random.Range(0.15f, 1.6f), Mathf.Sin(a) * far), to = t.at + Vector3.up * 1.1f;
+                    PrBitAt(PrStar, PrM(Random.value < 0.5f ? "#FFE9A8" : "#FFFFFF", 0.3f, 0f, 1.4f), from, (to - from) * 1.5f, V(Random.Range(0.03f, 0.06f)), 0.6f, 0f);
+                }
                 if (song == null) song = PrLoop(PrSnd.Choir, 1.26f);
                 if (song != null) song.volume = PrVolume(0.42f * Mathf.Pow(PrNear(t.at, 36f), 0.8f));
             };
@@ -824,7 +835,7 @@ namespace ChessFight.RagdollLab
         {
             var t = l.t;
             float longWay = t.size > 1f ? t.size : 8f;
-            const float Wide = 5f;
+            const float Wide = 6f;
             int n = RagdollPawn.OrganKeys;
             var g = PrGroup(l.root, "organ");
             var keys = new List<Transform>();
@@ -881,6 +892,7 @@ namespace ChessFight.RagdollLab
         {
             var t = l.t;
             var g = PrCasket(l.root);
+            float stretch = 1f;
             l.step = dt =>
             {
                 // Over the head of the one inside, who stands on it upside down: only the legs come out of the top.
@@ -889,7 +901,10 @@ namespace ChessFight.RagdollLab
                 float k = t.phase == 0 ? Mathf.Clamp01(t.age / Mathf.Max(0.05f, t.life)) : 1f;
                 Vector3 at = t.owner != null && t.phase == 1 ? PrAt(who, BodyId.Hips) + Vector3.down * 0.72f : t.drawn + Vector3.down * 0.5f;
                 g.SetPositionAndRotation(at, PrLook2(t.owner != null ? t.owner.Facing : t.dir) * E(t.phase == 1 ? 4f * Mathf.Sin(Clock * 17f) : 0f, 0f, t.phase == 1 ? 5f * Mathf.Sin(Clock * 13f) : 0f));
-                g.localScale = V(Kit.EaseOutBack(k) + 0.001f);
+                // (Wider for each one more in it.)
+                stretch = Mathf.MoveTowards(stretch, 1f + 0.22f * t.crew.Count, Dt * 2f);
+                float grown = Kit.EaseOutBack(k) + 0.001f;
+                g.localScale = V(grown * stretch, grown, grown * stretch);
             };
             l.leave = PrShrink(g, () => g.position, 0.25f);
         }
@@ -916,6 +931,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.FakeHeaven: PrSound(PrSnd.Rise, e.at, 0.7f, 1f, 45f); break;
                 case PawnRushSkillIds.Organ: for (int i = 0; i < 3; i++) PrSound(PrSnd.Organ, e.at, 0.4f, new[] { 1f, 1.26f, 1.5f }[i], 40f); break;
                 case PawnRushSkillIds.Reliquary: PrSound(PrSnd.Suck, e.at, 0.9f, 1f, 30f); break;
+                default: PrCastMore(e, id); break;
             }
         }
 
@@ -936,19 +952,43 @@ namespace ChessFight.RagdollLab
                     if (who != null) CmStreak(who, CmDust, 0.8f);
                     break;
                 case PawnRushSkillIds.BackBell: PrDang(e.at + Vector3.up * 0.7f, e.at, 0.9f, 1f); RealThud(e.at, 1f, 10, 0.5f, 5); Shake(0.09f * PrNear(e.at, 18f), 0.25f); break;
-                case PawnRushSkillIds.ChurchGate: PrSound(PrSnd.Boom, e.at, 0.8f, 0.8f, 45f); PrSound(PrSnd.Door, e.at, 0.8f, 0.8f, 40f); break;
+                case PawnRushSkillIds.ChurchGate:
+                    if (extra == 1)
+                    {
+                        // Right on the forehead, and off its wood he bounces.
+                        PrSound(PrSnd.Bonk, e.at, 1f, 0.7f, 45f);
+                        PrSound(PrSnd.Pop, e.at, 0.7f, 0.7f, 35f, 0.05f);
+                        PrFlash(e.at, 1.3f);
+                        PrWord("꽝!", e.at + Vector3.up * 0.7f, Vector3.up * 0.6f, Hex("#FFD23F"), 0.6f, 0.8f, 0.5f, 10f);
+                        if (who != null) { CmSmack(who, e.at, e.dir, CmDust, 1.2f); CmStreak(who, CmDust, 0.8f); }
+                        break;
+                    }
+                    PrSound(PrSnd.Boom, e.at, 0.8f, 0.8f, 45f);
+                    PrSound(PrSnd.Door, e.at, 0.8f, 0.8f, 40f);
+                    break;
                 case PawnRushSkillIds.Congrats:
-                    if (extra == 0)
+                    if (extra != 1)   // (10 + the place he came in)
                     {
                         PrSound(PrSnd.Fanfare, e.at, 1f, 1f, 60f);
                         PrSound(PrSnd.Fanfare, e.at, 0.8f, 1.26f, 60f, 0.35f);
                         PrParty(e.at + Vector3.up * 0.8f, 60, 4f);
-                        PrWord("1등! 축하합니다!", e.at + Vector3.up * 1f, Vector3.up * 0.2f, Hex("#FFD23F"), 0.48f, 1.6f, 0.05f);
+                        PrWord($"{Mathf.Clamp(extra - 10, 1, 9)}등! 축하합니다!", e.at + Vector3.up * 1f, Vector3.up * 0.2f, Hex("#FFD23F"), 0.48f, 1.6f, 0.05f);
                         PrFlash(e.at + Vector3.up * 0.5f, 1.4f);
                     }
                     else { PrSound(PrSnd.Slip, e.at, 0.9f, 1f, 45f); PrSound(PrSnd.Scream, e.at, 0.8f, 1f, 45f, 0.1f); PrWord("덜컥!", e.at + Vector3.up * 0.7f, Vector3.up * 0.5f, Color.white, 0.4f, 0.8f); }
                     break;
-                case PawnRushSkillIds.Skewer: PrSound(PrSnd.Bonk, e.at, 0.7f, 0.8f + 0.15f * extra, 35f); PrFlash(e.at, 0.8f); PrWord(extra + "명!", e.at + Vector3.up * 0.9f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.36f, 0.8f); break;
+                case PawnRushSkillIds.Skewer:
+                    if (extra == 20)
+                    {
+                        // Off the stick, every one another way.
+                        PrSound(PrSnd.Pop, e.at, 0.9f, Random.Range(0.7f, 1.1f), 40f);
+                        PrSound(PrSnd.Swish, e.at, 0.6f, 1.1f, 35f);
+                        PrFlash(e.at, 1f);
+                        if (who != null) CmStreak(who, CmDust, 0.8f);
+                        PrWord("뽕!", e.at + Vector3.up * 0.8f, Vector3.up * 0.7f, Hex("#FFD23F"), 0.44f, 0.8f, 0.4f, Random.Range(-14f, 14f));
+                        break;
+                    }
+                    PrSound(PrSnd.Bonk, e.at, 0.7f, 0.8f + 0.15f * extra, 35f); PrFlash(e.at, 0.8f); PrWord(extra + "명!", e.at + Vector3.up * 0.9f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.36f, 0.8f); break;
                 case PawnRushSkillIds.BitingSkull:
                     if (extra == 2)
                     {
@@ -971,7 +1011,16 @@ namespace ChessFight.RagdollLab
                     RealPuff(e.at + e.dir * 0.5f, CmDust, 5, 0.25f, 0.35f, 0.4f, 0.1f, e.dir * 2f);
                     break;
                 case PawnRushSkillIds.LastCandles:
-                    if (extra > 0) { PrSound(PrSnd.Swish, e.at, 0.6f, 1.4f, 30f); PrWord(extra == 2 ? "하나…" : "둘…", e.at + Vector3.up * 0.7f, Vector3.up * 0.3f, Hex("#FFB43A"), 0.3f, 0.9f); break; }
+                    if (extra > 0)
+                    {
+                        // One candle, a small bang: back he goes.
+                        PrSound(PrSnd.Boom, e.at, 0.6f, 1.6f, 40f);
+                        PrFlash(e.at, 1.1f);
+                        CmPoof(e.at, CmDust, 7, 0.6f, 0.6f, 0.45f);
+                        PrWord(extra == 2 ? "펑! 하나…" : "펑! 둘…", e.at + Vector3.up * 0.9f, Vector3.up * 0.3f, Hex("#FFB43A"), 0.4f, 1f);
+                        if (who != null) CmStreak(who, CmDust, 0.6f);
+                        break;
+                    }
                     PrSound(PrSnd.Boom, e.at, 1f, 1.1f, 55f);
                     PrFlash(e.at, 2.2f);
                     CmPoof(e.at, CmDust, 16, 1f, 0.9f, 0.6f);
@@ -1007,6 +1056,7 @@ namespace ChessFight.RagdollLab
                     PrSound(extra == 0 ? PrSnd.Boom : PrSnd.Pop, e.at, 0.7f, extra == 0 ? 1.7f : 0.8f, 30f);
                     PrWord(extra == 0 ? "쏙!" : "와르르", e.at + Vector3.up * 0.9f, Vector3.up * 0.4f, Hex("#FFD23F"), 0.4f, 0.8f);
                     break;
+                default: PrHitMore(e, id, extra); break;
             }
         }
 
@@ -1065,7 +1115,7 @@ namespace ChessFight.RagdollLab
                     PrPart(to, PrBox(0.42f, 0.07f, 0.12f, 0.012f), PrM("#7A4B2A", 0.4f), V(0f, -0.16f, 0.02f), Vector3.one);
                     break;
                 case PawnRushSkillIds.Reliquary: Fit(PrCasket(to), 0.36f, V(0f, -0.12f, 0f)); break;
-                default: PrPart(to, PrStar, PrM("#FFD23F", 0.6f, 0.2f, 1f), Vector3.zero, V(0.15f)); break;
+                default: if (!PrIconMore(id, to)) PrPart(to, PrStar, PrM("#FFD23F", 0.6f, 0.2f, 1f), Vector3.zero, V(0.15f)); break;
             }
         }
     }

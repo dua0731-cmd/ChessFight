@@ -5,11 +5,11 @@ namespace ChessFight.Network
     // R1251 (dy 2026-12-30, "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer - a
     // gacha. He holds the key and prays; how long decides the step (1, 2 or 3), whether his team runs behind or ahead the
     // list, and one result of that cell comes out, every one of the cell as likely ("일단 지금은 하나만 뽑는 걸로 하자"). The
-    // same key uses it. The results are skills of their own numbers (184..207), so the developers' skill tree can also put
+    // same key uses it. The results are skills of their own numbers (184..210), so the developers' skill tree can also put
     // any of them straight into a slot. Core: no Unity (the numbers of time are PawnRushSkillParams').
     public static class PawnRushPrayer
     {
-        public const int First = PawnRushSkillIds.Doves, Last = PawnRushSkillIds.Reliquary, Count = Last - First + 1;
+        public const int First = PawnRushSkillIds.Doves, Last = PawnRushSkillIds.HandBell, Count = Last - First + 1;
         public const int Steps = 3;
 
         /// <summary>The side the list is drawn from: found from where everyone is, or held to one for a test.</summary>
@@ -19,10 +19,10 @@ namespace ChessFight.Network
         static readonly int[][] cells =
         {
             new[] { PawnRushSkillIds.Doves, PawnRushSkillIds.OwnPawns, PawnRushSkillIds.SaintSandals },
-            new[] { PawnRushSkillIds.SinWeight, PawnRushSkillIds.FatePin, PawnRushSkillIds.BackBell, PawnRushSkillIds.SaintFinger },
-            new[] { PawnRushSkillIds.Greed, PawnRushSkillIds.GreatBell, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Congrats, PawnRushSkillIds.Skewer, PawnRushSkillIds.BitingSkull },
+            new[] { PawnRushSkillIds.SinWeight, PawnRushSkillIds.FatePin, PawnRushSkillIds.BackBell, PawnRushSkillIds.SaintFinger, PawnRushSkillIds.Tithe },
+            new[] { PawnRushSkillIds.Greed, PawnRushSkillIds.GreatBell, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Congrats, PawnRushSkillIds.Skewer, PawnRushSkillIds.BitingSkull, PawnRushSkillIds.Genesis },
             new[] { PawnRushSkillIds.Pole, PawnRushSkillIds.HolyOil, PawnRushSkillIds.AngelFeather },
-            new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.LastCandles, PawnRushSkillIds.Flock, PawnRushSkillIds.HeavenKey },
+            new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.LastCandles, PawnRushSkillIds.Flock, PawnRushSkillIds.HeavenKey, PawnRushSkillIds.HandBell },
             new[] { PawnRushSkillIds.FakeHeaven, PawnRushSkillIds.Choir, PawnRushSkillIds.Organ, PawnRushSkillIds.Reliquary },
         };
 
@@ -30,7 +30,7 @@ namespace ChessFight.Network
         /// <summary>One of the six holy relics: a thing held in the hand.</summary>
         public static bool IsRelic(int id) => id == PawnRushSkillIds.SaintSandals || id == PawnRushSkillIds.SaintFinger || id == PawnRushSkillIds.BitingSkull
                                              || id == PawnRushSkillIds.AngelFeather || id == PawnRushSkillIds.HeavenKey || id == PawnRushSkillIds.Reliquary;
-        /// <summary>A gift's place in the switches (0..23), -1 for any other skill.</summary>
+        /// <summary>A gift's place in the switches (0..26), -1 for any other skill.</summary>
         public static int IndexOf(int id) => IsGift(id) ? id - First : -1;
         public static int IdOf(int index) => index >= 0 && index < Count ? First + index : 0;
 

@@ -31,7 +31,7 @@ namespace ChessFight.RagdollLab
             {
                 if (k == null || k == me || !k.KrMarkShown || (me.Team != Teams.None && k.Team == me.Team)) continue;
                 Vector3 to = me.FeetPoint - k.KrMarkSpot;
-                if (to.y > KnightRushFeel.HitHigh || to.y < -KnightRushFeel.HitLow || new Vector2(to.x, to.z).magnitude > KnightRushFeel.StompRadius + 0.5f) continue;
+                if (to.y > KnightRushFeel.HitHigh || to.y < -KnightRushFeel.HitLow || new Vector2(to.x, to.z).magnitude > k.KrRadius + 0.5f) continue;
                 JyStyles();
                 string stomp = "∩  " + Loc.T("나이트 밟기! 바닥 편자를 피하세요");
                 float w = Mathf.Max(270f, jySmall.CalcSize(new GUIContent(stomp)).x + 32f), h = 46f, x = (Screen.width - w) * 0.5f;

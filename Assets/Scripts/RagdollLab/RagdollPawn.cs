@@ -1516,7 +1516,7 @@ namespace ChessFight.RagdollLab
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
             anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn + CordTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
-                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll + CordRoll));
+                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f) + PrayLean, 0f, roll + CordRoll));   // (PrayLean: a bishop's deep bow, R1251)
             ClampOverspeed(p, dt);
         }
 

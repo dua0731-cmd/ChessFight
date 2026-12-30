@@ -128,7 +128,6 @@ namespace ChessFight.RagdollLab
                     Key(right, slotKey, Loc.T("넣기"));
                     break;
                 case Leap:
-                    MoveKeys(left, Loc.T("방향"), true);
                     Key(right, slotKey, Loc.T("밟기"));
                     break;
                 case Rage:
@@ -150,12 +149,24 @@ namespace ChessFight.RagdollLab
                     y += RowStep * u;
                     Key(left, slotKey, Loc.T("끝내기"));
                     break;
+                case PrayerBell:
+                    Control(right, GameKey.Shove, false, $"{Loc.T("종 울리기")} ({me.HandBellOut?.count ?? 0})", true);
+                    break;
+            }
+            // The bishop's hand bell goes on ringing with the prayer's own key while he has the rope (RagdollPawn.RingByKey).
+            if ((now == RopeAim || now == RopeHeld || now == CordHeld || now == RopeAnchored) && me.HandBellOut != null)
+            {
+                y += RowStep * u;
+                Key(right, GiftKey, $"{Loc.T("종 울리기")} ({me.HandBellOut.count})");
             }
             GUI.color = was;
         }
 
+        /// <summary>The key of the slot that holds what the bishop's prayer has given him (PawnRushSkillBar).</summary>
+        public static string GiftKey = "E";
+
         const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9, PrayerPole = 10, PrayerBox = 11,
-            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, Build = 15;
+            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16;
 
         /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
         static string QueenBladeNext(int step) =>
@@ -173,6 +184,7 @@ namespace ChessFight.RagdollLab
             if (me.QueenBladeReady) return Blade;
             if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
             if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;
+            if (!me.SkillRunning && me.HandBellOut != null) return PrayerBell;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
             if (RagdollPawn.CordOn)   // R1250
             {

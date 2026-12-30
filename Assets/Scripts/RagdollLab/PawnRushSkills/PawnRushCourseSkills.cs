@@ -113,7 +113,7 @@ namespace ChessFight.RagdollLab
             if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
-            if (op >= PawnRushLoadout.OpPrayIn && op <= PawnRushLoadout.OpPrayDraw) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
+            if (PawnRushLoadout.PrayerOp(op)) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
             else OnLoadoutChanged();
             return true;
         }
@@ -144,8 +144,8 @@ namespace ChessFight.RagdollLab
                 for (int k = 0; k < PawnRushLoadout.Slots; k++)
                     if (want.Raw(row, k) != from.Raw(row, k)) apply(row * PawnRushLoadout.Slots + k, want.Raw(row, k));
             // R1251, the prayer's: what is out of its draw (eight at a time), the one it always gives, whose list, how he prays.
-            for (int i = 0; i < 3; i++)
-                if (((want.prayOut ^ from.prayOut) & (0xFF << (8 * i))) != 0) apply(PawnRushLoadout.OpPrayOut + i, (want.prayOut >> (8 * i)) & 0xFF);
+            for (int i = 0; i < PawnRushLoadout.PrayOutParts; i++)
+                if (((want.prayOut ^ from.prayOut) & (0xFF << (8 * i))) != 0) apply(PawnRushLoadout.PrayOutOp(i), (want.prayOut >> (8 * i)) & 0xFF);
             if (want.prayAlways != from.prayAlways) apply(PawnRushLoadout.OpPrayAlways, PawnRushPrayer.IndexOf(want.prayAlways) + 1);
             if (want.praySide != from.praySide) apply(PawnRushLoadout.OpPraySide, want.praySide);
             if (want.prayCrawl != from.prayCrawl) apply(PawnRushLoadout.OpPrayCrawl, want.prayCrawl ? 1 : 0);
@@ -305,7 +305,7 @@ namespace ChessFight.RagdollLab
             window.KeyName = CourseKey;
             window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
             window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
-            window.Me = () => SkillTest ? Viewer : null;   // (R1251: the prayer's twenty-four, picked by click)
+            window.Me = () => SkillTest ? Viewer : null;   // (R1251: the prayer's results, picked by click)
             window.MyTeam = () => Viewer != null ? Viewer.Team : Teams.White;
             window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
             window.LockedNote = op => "스킬트리는 방장만 바꿀 수 있어요";

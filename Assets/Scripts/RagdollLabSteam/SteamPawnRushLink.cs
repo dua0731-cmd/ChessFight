@@ -1948,7 +1948,6 @@ namespace ChessFight.RagdollLab.Net
                 if (local.shove && !builds) me.Pawn.PredictPress(1, hold);
                 if (local.grab && !grabWasDown && !builds) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
-                me.Pawn.ViewMove(local.move);
                 RookBuildClient(me.Pawn, local);
                 if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }

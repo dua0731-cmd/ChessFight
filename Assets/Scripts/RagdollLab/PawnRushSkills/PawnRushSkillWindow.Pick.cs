@@ -8,7 +8,7 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// R1251 (dy 2026-12-30: "이 게임이 원래 컨셉이 뽑기였는데 지금 프로토타입에선 그냥 원하는 거 클릭해서 할 수 있도록 하면 좋을 것 같아"): the
-    /// prayer's key brings the twenty-four results up in the match itself, a click takes one, and the same key uses it. Each
+    /// prayer's key brings the twenty-seven results up in the match itself, a click takes one, and the same key uses it. Each
     /// player's own (it is not the room's loadout: PawnRushLoadout.OpPrayPick goes to the PC that runs the skills). The draw is
     /// still there: the "기도" tab's first switch (PawnRushLoadout.prayWay). Since 20:16 of the same day he prays first: the panel comes
     /// up as his prayer is heard, with the steps he has reached open and the rest shut.
@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The piece this player plays (unset: no picking here).</summary>
         public Func<RagdollPawn> Me;
 
-        /// <summary>The twenty-four are up now, to be picked from.</summary>
+        /// <summary>The results are up now, to be picked from.</summary>
         public bool Picking { get; private set; }
 
         const float PickIcon = 62f, PickW = 74f, PickH = 98f, PickStep = 12f, PickPad = 16f;

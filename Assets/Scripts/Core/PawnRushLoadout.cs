@@ -117,7 +117,7 @@ namespace ChessFight.Network
         // R1260 (dy 2026-12-30: "건축 모드. 이건 딱 마인크래프트야"): the rook's stone blocks (RagdollPawn.RookBuild.cs, RookBlocks.cs).
         public const int RookBuild = 230;
         // R1251 (dy 2026-12-30: "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer, a
-        // gacha, and the twenty-four results it can give (PawnRushPrayer: the cells; RagdollPawn.Prayer*.cs). Behind, step 1 to 3:
+        // gacha, and the twenty-seven results it can give (PawnRushPrayer: the cells; RagdollPawn.Prayer*.cs). Behind, step 1 to 3:
         public const int Prayer = 183;
         public const int Doves = 184, OwnPawns = 185, SaintSandals = 186;
         public const int SinWeight = 187, FatePin = 188, BackBell = 189, SaintFinger = 190;
@@ -126,9 +126,11 @@ namespace ChessFight.Network
         public const int Pole = 197, HolyOil = 198, AngelFeather = 199;
         public const int Confession = 200, LastCandles = 201, Flock = 202, HeavenKey = 203;
         public const int FakeHeaven = 204, Choir = 205, Organ = 206, Reliquary = 207;
+        // The three dy added (2026-12-30 21:38): behind, step 3 and step 2; ahead, step 2.
+        public const int Genesis = 208, Tithe = 209, HandBell = 210;
 
         /// <summary>The prayer or one of its results (the skill tree's "기도" tab).</summary>
-        public static bool OfPrayer(int id) => id >= Prayer && id <= Reliquary;
+        public static bool OfPrayer(int id) => id >= Prayer && id <= HandBell;
 
         // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
         // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
@@ -329,21 +331,28 @@ namespace ChessFight.Network
         /// 궁극기를 써볼수가 없네"): the ultimate's gauge full at once (1) or filling as the game fills it (0).</summary>
         public const int OpGauge = OpPiece + 1;           // 39
         // R1251, the bishop's prayer (PawnRushPrayer), the room manager's like the ones above: a result in the draw or out of it
-        // (its value the result's place 0..23, + 128 when it goes out), one result whatever is prayed for (its place + 1, 0 the
+        // (its value the result's place 0..26, + 128 when it goes out), one result whatever is prayed for (its place + 1, 0 the
         // draw), whose list (PawnRushPrayer.SideAuto, SideBehind, SideAhead), and praying on the spot (0) or crawling (1).
         public const int OpPrayIn = OpGauge + 1;          // 40
         public const int OpPrayAlways = OpPrayIn + 1;     // 41
         public const int OpPraySide = OpPrayAlways + 1;   // 42
         public const int OpPrayCrawl = OpPraySide + 1;    // 43
         /// <summary>Eight of the prayer's switches at once (its value their bits of <see cref="prayOut"/>): a kept setup played
-        /// again in the manager's next room asks three things, not twenty-four.</summary>
-        public const int OpPrayOut = OpPrayCrawl + 1;     // 44..46
+        /// again in the manager's next room asks four things, not twenty-seven (<see cref="PrayOutOp"/>).</summary>
+        public const int OpPrayOut = OpPrayCrawl + 1;     // 44..46, and 49
         /// <summary>What a prayer gives: <see cref="prayWay"/> (dy 2026-12-30: "지금 프로토타입에선 그냥 원하는 거 클릭해서 할 수 있도록 하면 좋을 것
         /// 같아").</summary>
         public const int OpPrayDraw = OpPrayOut + 3;      // 47
         /// <summary>Not a change to a loadout: the asker's bishop has picked this result (its place + 1). Any player's, not the
         /// manager's alone; the course gives it.</summary>
         public const int OpPrayPick = OpPrayDraw + 1;     // 48
+        /// <summary>The fourth eight of the switches (<see cref="OpPrayOut"/>): the results 208 and on.</summary>
+        public const int OpPrayOutLast = OpPrayPick + 1;  // 49
+        /// <summary>How many eights of switches there are, and the change that sets the i-th.</summary>
+        public const int PrayOutParts = 4;
+        public static int PrayOutOp(int part) => part < 3 ? OpPrayOut + part : OpPrayOutLast;
+        /// <summary>One of the prayer's options (not a slot's skill).</summary>
+        public static bool PrayerOp(int op) => (op >= OpPrayIn && op <= OpPrayDraw) || op == OpPrayOutLast;
 
         /// <summary>A change to one of a piece's slots (each player's own since 2026-11-27).</summary>
         public static bool SlotOp(int op) => op >= 0 && op < OpStage;
@@ -390,7 +399,7 @@ namespace ChessFight.Network
         public bool prayCrawl;
         /// <summary>R1251: what a prayer gives. <see cref="PrayAndPick"/> (dy 2026-12-30 20:16, the prototype): he prays, and of the
         /// steps he reached he picks one by click; <see cref="PrayAndDraw"/>: one of the step's is drawn, the gacha it was planned
-        /// as; <see cref="PickAtOnce"/>: no praying, its key brings all twenty-four up (to try them
+        /// as; <see cref="PickAtOnce"/>: no praying, its key brings all twenty-seven up (to try them
         /// quickly). (<see cref="OpPrayDraw"/>, <see cref="OpPrayPick"/>.)</summary>
         public int prayWay;
         public const int PrayAndPick = 0, PrayAndDraw = 1, PickAtOnce = 2;
@@ -686,9 +695,10 @@ namespace ChessFight.Network
                 case OpPrayOut:
                 case OpPrayOut + 1:
                 case OpPrayOut + 2:
+                case OpPrayOutLast:
                 {
-                    int shift = 8 * (op - OpPrayOut);
-                    int bits = (prayOut & ~(0xFF << shift)) | ((value & 0xFF) << shift);
+                    int shift = op == OpPrayOutLast ? 24 : 8 * (op - OpPrayOut);
+                    int bits = ((prayOut & ~(0xFF << shift)) | ((value & 0xFF) << shift)) & ((1 << PawnRushPrayer.Count) - 1);
                     if (value < 0 || value > 255 || bits == prayOut) return false;
                     prayOut = bits;
                     return true;

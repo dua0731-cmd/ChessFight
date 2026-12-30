@@ -7,7 +7,7 @@ namespace ChessFight.RagdollLab
     /// R1251 (dy 2026-12-30: "지금 개발자용 스킬 트리가 있거든 ... 우리들이 그냥 테스트용으로 마음껏 스킬 써보고 바꾸고 넣었다 뺄 수 있게
     /// 만든 게 있어. 거기에 이제 관련된 시스템을 추가하는 게 먼저일 거야"): the skill tree's fourth tab, "기도" - the layer the
     /// bishop's prayer lays on the skills. The prayer itself is a card like any other (dragged onto a slot); under it its
-    /// twenty-four results in the six cells they are drawn from (behind or ahead, step 1 to 3). Each result's card
+    /// twenty-seven results in the six cells they are drawn from (behind or ahead, step 1 to 3). Each result's card
     ///   - goes onto a slot by itself: used at once, without praying ("전부 바로 써 볼 수 있는 시험용 키");
     ///   - has a switch that takes it out of the draw and puts it back, and one that lets nothing else come out.
     /// Above them two switches: whose list is drawn from (found from the race, or held to one side) and the way he prays (on
@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
             if (messageWarn && Time.unscaledTime < messageUntil) return;   // (why it did not go in)
             string at = $"{ChessPieces.Name(PawnRushLoadout.RowPieces[pieceRow])} {KeyShort(slot)}";
             Say(id != PawnRushSkillIds.Prayer ? $"{at} ← {PawnRushSkillBook.Name(id)} · 창을 닫고 {KeyShort(slot)}를 누르면 바로 써요"
-                : lo.prayFree ? $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 누르면 24개가 떠요" : $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 1초 누르고 있으면 기도를 시작해요", false);
+                : lo.prayFree ? $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 누르면 27개가 떠요" : $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 1초 누르고 있으면 기도를 시작해요", false);
         }
 
         static readonly string[] SideText = { "저절로", "뒤처졌을 때", "앞서 있을 때" }, PoseText = { "제자리", "기어가며" };
@@ -75,11 +75,11 @@ namespace ChessFight.RagdollLab
             float ww = TextW(WayText[0], label) + 22f;
             int way = Segments(x, r.y, 26f, WayText, System.Array.IndexOf(WayOf, lo.prayWay), ww);
             if (way >= 0 && WayOf[way] != lo.prayWay && Change(PawnRushLoadout.OpPrayDraw, WayOf[way]))
-                Say(way == 2 ? "기도한 단계에서 랜덤으로 하나가 나와요 (원래 컨셉)" : way == 1 ? "기도하지 않고 24개를 바로 띄워 골라요 (시험용)" : "기도를 마치면 도달한 단계까지의 것 중에서 클릭해 골라요", false);
+                Say(way == 2 ? "기도한 단계에서 랜덤으로 하나가 나와요 (원래 컨셉)" : way == 1 ? "기도하지 않고 27개를 바로 띄워 골라요 (시험용)" : "기도를 마치면 도달한 단계까지의 것 중에서 클릭해 골라요", false);
             x += (ww - 1f) * 3f + 14f;
             if (!lo.prayDraw)
             {
-                GUI.Label(new Rect(x, r.y, r.xMax - x, 26f), Fit(lo.prayFree ? "기도 없이 24개를 띄워요" : "기도한 만큼 열려요", smallOne, r.xMax - x), smallOne);
+                GUI.Label(new Rect(x, r.y, r.xMax - x, 26f), Fit(lo.prayFree ? "기도 없이 27개를 띄워요" : "기도한 만큼 열려요", smallOne, r.xMax - x), smallOne);
                 return 36f;
             }
             r.y += 32f;
