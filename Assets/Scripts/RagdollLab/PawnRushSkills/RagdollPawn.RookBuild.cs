@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
@@ -12,24 +13,40 @@ namespace ChessFight.RagdollLab
         public int x, z;
         public float y;
         public RookBlocks.Why why;
-        /// <summary>Under its own feet: a jump away.</summary>
+        /// <summary>Under its own feet: it goes up with it.</summary>
         public bool under;
-        /// <summary>Its own block it looks at, and whether that hangs in the air (a right click brings it down).</summary>
-        public RookBlock looked;
-        public bool hangs;
-        /// <summary>An enemy it points at, and the cell over that one's head.</summary>
-        public RagdollPawn foe;
-        public int fx, fz;
-        public float fy;
-        public RookBlocks.Why fwhy;
+        /// <summary>Where the look met it (of a blocks' top, not of the cell under it).</summary>
+        public Vector3 at;
+        /// <summary>Against a block's face (0 no, 1 its top or its foot, or the floor going on over a drop, 2 a side): a held click goes on
+        /// in that plane.</summary>
+        public byte face;
+        public int faceAxis;
+        /// <summary>Over a drop, level with the floor it stands on.</summary>
+        public bool bridge;
+    }
+
+    /// <summary>The grid before the building rook: a wall of cells across the way it looks, a roof over that, both on the rows of the floor
+    /// it stands on.</summary>
+    public struct RookGrid
+    {
+        public bool on;
+        /// <summary>0: the wall stands across x, 2: across z; the side the rook looks to; the wall's cells there.</summary>
+        public int axis, side, cell;
+        /// <summary>The foot of the lowest row; how many rows up the roof is.</summary>
+        public float foot;
+        public int roof;
+        public float RoofAt => foot + roof * RookBlocks.S;
+        /// <summary>The wall's face towards the rook.</summary>
+        public float WallAt => (cell + (side > 0 ? 0 : 1)) * RookBlocks.S;
     }
 
     /// <summary>
-    /// The rook's build mode (R1260; dy 2026-12-30, the words are in Docs/Project/REQUIREMENTS.md). The skill key: for a while the
-    /// left click puts stone blocks where it looks ("챱"), as in Minecraft - on a face of another, on the floor, in the empty air,
-    /// under its own feet in a jump - and the right click brings the one looked at down, or drops a new one from above; held, all of
-    /// them. The blocks are RookBlocks'; this is the hand that puts them, and what becomes of an enemy one of them lands on: not flat
-    /// (that is the knight's alone) but pressed into the floor in the shape it was in, stuck there, and out again with a pop.
+    /// The rook's build mode (R1260; dy 2026-12-30 and 12-31, the words are in Docs/Project/REQUIREMENTS.md). The skill key: for a
+    /// while a grid stands before it, a wall of cells and a roof, and the left click puts a stone block into the cell it looks at
+    /// ("챱"), in the empty air as well, or against the face of another as in Minecraft; held, it goes on along the way it looks and
+    /// walks. The right click gives all of them their weight: whatever hangs comes down at once. The blocks are RookBlocks'; this is
+    /// the hand that puts them, and what becomes of an enemy one of them lands on: not flat (that is the knight's alone) but pressed
+    /// into the floor in the shape it was in, stuck there, and out again with a pop.
     /// </summary>
     public partial class RagdollPawn
     {
@@ -92,9 +109,10 @@ namespace ChessFight.RagdollLab
         /// <summary>Every step, the host's (UpdateSetFourStates).</summary>
         void StepRookBuild(PawnRushSkillParams s, float dt)
         {
+            RookRiseStep(dt);
             if (!rbOn) return;
             rbLeft -= dt;
-            rbTokens = Mathf.Min(3f, rbTokens + dt * 7f);
+            rbTokens = Mathf.Min(4f, rbTokens + dt * 10f);
             rbIdle = rbBlocks > 0 ? 0f : rbIdle + dt;
             // (All put: a moment more, for the right click.)
             if (rbLeft <= 0f || rbIdle > 4f || Floating || skillGuardLeft > 0f || piece != PieceKind.Rook || planPhase != PlanPhase.None) RookBuildEnd(s);
@@ -120,19 +138,27 @@ namespace ChessFight.RagdollLab
             if (rbOn) RookBlocks.Changed = true;
             rbOn = rbSeenOn = false;
             rbHere = false;
+            rbRise = null;
         }
 
         // ---------------------------------------------------------------- the player's own PC: looking and clicking
 
-        bool rbHere, rbLeftWas, rbRightWas, rbAllDone;
-        float rbNextPlace, rbNextDrop, rbRightFor;
+        bool rbHere, rbLeftWas, rbRightWas;
+        float rbNextPlace, rbHangLook;
         RookAim rbAim;
-        RagdollPawn rbFoe;
-        Vector3 rbFoeAt, rbFoeVel;
-        float rbFoeSeen;
+        RookGrid rbGrid;
+        // A held click: how it goes on (0 over the grid and the floor, 1 on the level, 2 in the plane it began in, 3 up under its own
+        // feet), and what it has gone over.
+        byte rbStroke;
+        int rbStrokeAxis, rbStrokeCell;
+        float rbStrokeY, rbStrokeAt;
+        readonly List<(int x, float y, int z)> rbQueue = new List<(int x, float y, int z)>();
 
-        /// <summary>What it looks at now (its player's PC only).</summary>
+        /// <summary>What it looks at now, and the grid it looks through (its player's PC only).</summary>
         public RookAim RookLooks => rbHere ? rbAim : default;
+        public RookGrid RookLattice => rbHere ? rbGrid : default;
+        /// <summary>How many of its blocks a right click would bring down (its player's PC, looked up five times a second).</summary>
+        public int RookHangs { get; private set; }
         /// <summary>When a click last did something, or could not (Time.time; the crosshair).</summary>
         public float RookClickAt { get; private set; } = -10f;
         public float RookDeniedAt { get; private set; } = -10f;
@@ -151,126 +177,121 @@ namespace ChessFight.RagdollLab
             {
                 // (Buttons down since before are not the builder's.)
                 rbHere = true;
+                rbGrid.on = false;
                 rbLeftWas = left;
                 rbRightWas = right;
                 rbNextPlace = left ? float.MaxValue : 0f;
-                rbNextDrop = 0f;
-                rbAllDone = true;
+                rbQueue.Clear();
+                RookHangs = 0;
             }
-            rbAim = RookLook();
             float t = Time.time;
             bool able = State == PawnState.Active && !Climbing && !Floating && !RookPrinted && CurrentCc != Cc4.Frozen && !BeingHeld;
-            if (!left && rbLeftWas) rbNextPlace = Mathf.Min(rbNextPlace, t + 0.05f);
-            if (left && able)
+            bool pressed = left && !rbLeftWas, on = left && !pressed && rbNextPlace < float.MaxValue;
+            if (!left && rbLeftWas && rbNextPlace == float.MaxValue) rbNextPlace = 0f;
+            if (!on) rbStroke = 0;
+            RookLattices();
+            rbAim = RookLook(on);
+            if (!able) rbQueue.Clear();
+            else if (pressed)
             {
-                if (!rbLeftWas) rbNextPlace = Mathf.Min(rbNextPlace, t + 0.05f);
-                if (!rbLeftWas || t >= rbNextPlace)
+                if (rbAim.on && rbAim.why == RookBlocks.Why.Fine)
                 {
-                    if (rbAim.on && rbAim.why == RookBlocks.Why.Fine)
-                    {
-                        RookAsk(RookBlocks.AskPlace, rbAim.x, rbAim.y, rbAim.z, null);
-                        // (The first of a held click a little longer, so a slow click is one block.)
-                        rbNextPlace = t + (rbLeftWas ? RookBuildFeel.PlaceEvery : RookBuildFeel.PlaceEvery + 0.1f);
-                    }
-                    else if (!rbLeftWas) RookDeniedAt = t;
+                    rbStroke = rbAim.under ? (byte)3 : rbAim.face;
+                    rbStrokeAxis = rbAim.faceAxis;
+                    rbStrokeCell = rbAim.faceAxis == 0 ? rbAim.x : rbAim.z;
+                    rbStrokeY = rbAim.y;
+                    rbStrokeAt = rbAim.at.y;
+                    // (A held click on its own feet goes up block by block, a slow one is one.)
+                    float next = t + (rbAim.under ? RookBuildFeel.RiseEvery : RookBuildFeel.PlaceEvery);
+                    RookAsk(RookBlocks.AskPlace, rbAim.x, rbAim.y, rbAim.z, 0);
+                    rbNextPlace = next;
+                }
+                else
+                {
+                    RookDeniedAt = t;
+                    rbNextPlace = t + RookBuildFeel.PlaceEvery;
                 }
             }
-            if (right && able)
+            else
             {
-                if (!rbRightWas)
+                // Over how many cells it sweeps, they come one after another.
+                if (on && rbAim.on && rbAim.why == RookBlocks.Why.Fine)
                 {
-                    rbRightFor = 0f;
-                    rbAllDone = false;
-                    if (t >= rbNextDrop && RookDropClick()) rbNextDrop = t + RookBuildFeel.DropEvery;
-                    else RookDeniedAt = t;
+                    if (rbAim.under)
+                    {
+                        if (t >= rbNextPlace)
+                        {
+                            RookAsk(RookBlocks.AskPlace, rbAim.x, rbAim.y, rbAim.z, 0);
+                            rbNextPlace = t + RookBuildFeel.RiseEvery;
+                        }
+                    }
+                    else if (rbQueue.Count < 8 && !RookQueued(rbAim)) rbQueue.Add((rbAim.x, rbAim.y, rbAim.z));
                 }
-                else if (!rbAllDone && (rbRightFor += Time.deltaTime) >= RookBuildFeel.DropHold)
+                while (rbQueue.Count > 0 && t >= rbNextPlace)
                 {
-                    rbAllDone = true;
-                    RookAsk(RookBlocks.AskDropAll, 0, 0f, 0, null);
+                    var q = rbQueue[0];
+                    rbQueue.RemoveAt(0);
+                    if (RookBuildBlocks <= 0 || RookBlocks.Check(this, q.x, q.y, q.z, 0.4f) != RookBlocks.Why.Fine) continue;
+                    RookAsk(RookBlocks.AskPlace, q.x, q.y, q.z, 0);
+                    rbNextPlace = t + RookBuildFeel.PlaceEvery;
                 }
+            }
+            if (t >= rbHangLook || right && !rbRightWas)
+            {
+                rbHangLook = t + 0.2f;
+                RookHangs = RookBlocks.Hanging(this).Count;
+            }
+            if (right && !rbRightWas && able)
+            {
+                if (RookHangs > 0) RookAsk(RookBlocks.AskDropAll, 0, 0f, 0, 0);
+                else RookDeniedAt = t;
             }
             rbLeftWas = left;
             rbRightWas = right;
         }
 
-        /// <summary>The right click: the hanging block it looks at comes down; pointing at an enemy, a new one over the head; else a new
-        /// one from as high over the spot as there is room.</summary>
-        bool RookDropClick()
+        bool RookQueued(RookAim a)
         {
-            if (rbAim.looked != null && rbAim.hangs)
-            {
-                RookAsk(RookBlocks.AskDrop, 0, 0f, 0, rbAim.looked);
-                return true;
-            }
-            if (rbAim.foe != null && rbAim.fwhy == RookBlocks.Why.Fine)
-            {
-                RookAsk(RookBlocks.AskPlaceDrop, rbAim.fx, rbAim.fy, rbAim.fz, null);
-                return true;
-            }
-            if (!rbAim.on || rbAim.under || RookBuildBlocks <= 0) return false;
-            for (int up = 3; up >= 0; up--)
-            {
-                float y = rbAim.y + up * RookBlocks.S;
-                if (RookBlocks.Check(this, rbAim.x, y, rbAim.z, up * 0.5f, 0f) != RookBlocks.Why.Fine) continue;
-                RookAsk(RookBlocks.AskPlaceDrop, rbAim.x, y, rbAim.z, null);
-                return true;
-            }
+            foreach (var q in rbQueue) if (q.x == a.x && q.z == a.z && Mathf.Abs(q.y - a.y) < 0.5f) return true;
             return false;
         }
 
-        void RookAsk(byte what, int x, float y, int z, RookBlock which)
+        void RookAsk(byte what, int x, float y, int z, ushort uid)
         {
             RookClickAt = Time.time;
             if (!NetworkPuppet)
             {
-                RookAsked(what, x, y, z, which != null ? which.uid : (ushort)0, 0, 0.1f, 0.16f);
+                RookAsked(what, x, y, z, 0, 0.1f);
                 return;
             }
             byte tag = 0;
-            if (what == RookBlocks.AskPlace || what == RookBlocks.AskPlaceDrop)
+            if (what == RookBlocks.AskPlace)
             {
                 var b = RookBlocks.Guess(this, x, y, z);
                 if (b == null) return;
                 tag = b.tag;
-                if (what == RookBlocks.AskPlaceDrop) b.askedUntil = Time.time + 0.8f;
             }
-            else if (which != null)
-            {
-                which.askedUntil = Time.time + 0.8f;
-                if (which.mine) return;   // (the host has not even heard of it yet)
-            }
-            RookBlocks.Asks?.Invoke(what, x, y, z, which != null ? which.uid : (ushort)0, tag);
+            else foreach (var b in RookBlocks.Hanging(this)) b.askedUntil = Time.time + 0.8f;
+            RookBlocks.Asks?.Invoke(what, x, y, z, uid, tag);
         }
 
-        /// <summary>The host's: its player asks for this (<see cref="RookBlocks.AskPlace"/>...). <paramref name="slack"/>, <paramref name="lift"/>:
-        /// how late it may be heard (RookBlocks.Check).</summary>
-        public void RookAsked(byte what, int x, float y, int z, ushort uid, byte tag, float slack, float lift)
+        /// <summary>The host's: its player asks for this (<see cref="RookBlocks.AskPlace"/>, <see cref="RookBlocks.AskDropAll"/>).
+        /// <paramref name="slack"/>: how late it may be heard (RookBlocks.Check).</summary>
+        public void RookAsked(byte what, int x, float y, int z, byte tag, float slack)
         {
             if (NetworkPuppet || !rbOn || bodies == null || State != PawnState.Active || Climbing || CurrentCc == Cc4.Frozen) return;
-            switch (what)
+            if (what == RookBlocks.AskDropAll)
             {
-                case RookBlocks.AskPlace:
-                case RookBlocks.AskPlaceDrop:
-                    if (rbBlocks <= 0 || rbTokens < 1f) return;
-                    bool drop = what == RookBlocks.AskPlaceDrop;
-                    if (RookBlocks.Check(this, x, y, z, slack + (drop ? 1.6f : 0f), lift) != RookBlocks.Why.Fine) return;
-                    rbTokens -= 1f;
-                    rbBlocks--;
-                    var b = RookBlocks.Place(this, x, y, z, tag, drop);
-                    if (b == null) return;
-                    RookHandTo(b.Centre);
-                    RookOnto(b);
-                    break;
-                case RookBlocks.AskDrop:
-                    var own = RookBlocks.Find(uid);
-                    if (own == null || own.owner != this || RookBlocks.Rests(own)) return;
-                    RookBlocks.Drop(own, 0f);
-                    break;
-                case RookBlocks.AskDropAll:
-                    RookBlocks.DropAll(this);
-                    break;
+                if (RookBlocks.DropAll(this) > 0) RookHandTo(BuildChest + Vector3.down + 0.3f * facing);
+                return;
             }
+            if (what != RookBlocks.AskPlace || rbBlocks <= 0 || rbTokens < 1f || RookBlocks.Check(this, x, y, z, slack) != RookBlocks.Why.Fine) return;
+            rbTokens -= 1f;
+            rbBlocks--;
+            var b = RookBlocks.Place(this, x, y, z, tag);
+            if (b == null) return;
+            RookHandTo(b.Centre);
+            RookOnto(b);
         }
 
         /// <summary>The right hand goes out to where the block went; standing still, it turns there.</summary>
@@ -282,14 +303,34 @@ namespace ChessFight.RagdollLab
             if (!hand.isKinematic) hand.linearVelocity += to.normalized * 5f + Vector3.up * 1.5f;
         }
 
-        /// <summary>A block under its own feet: it stands on it, not in it.</summary>
+        RookBlock rbRise;
+        float rbRiseT;
+
+        /// <summary>A block under its own feet: it comes up out of the floor with the rook on it.</summary>
         void RookOnto(RookBlock b)
         {
             Vector3 hips = bodies[0].position, c = b.Centre;
             float near = RookBlocks.S * 0.5f + 0.22f;
-            if (Mathf.Abs(hips.x - c.x) > near || Mathf.Abs(hips.z - c.z) > near) return;
+            if (Mathf.Abs(hips.x - c.x) > near || Mathf.Abs(hips.z - c.z) > near || BuildFeet > b.Top || BuildFeet < b.y - 0.6f) return;
+            rbRise = b;
+            rbRiseT = 0f;
+            // (Not solid to it till it stands on it: RookBlocks.LetThrough.)
+            IgnoreBody(b.box, true);
+            b.through.Add(this);
+            b.throughAt = b.age;
+        }
+
+        void RookRiseStep(float dt)
+        {
+            var b = rbRise;
+            if (b == null) return;
             float up = b.Top + 0.02f - BuildFeet;
-            if (up <= 0f || up > 0.6f) return;
+            if (up <= 0.003f || b.go == null || b.state != RookBlock.Stands || State != PawnState.Active || (rbRiseT += dt) > 0.6f)
+            {
+                rbRise = null;
+                return;
+            }
+            up = Mathf.Min(up, RookBuildFeel.RiseSpeed * dt);
             foreach (var rb in bodies)
             {
                 rb.position += Vector3.up * up;
@@ -303,11 +344,9 @@ namespace ChessFight.RagdollLab
 
         static readonly RaycastHit[] rbHits = new RaycastHit[48];
 
-        RookAim RookLook()
+        void RookEye(out Vector3 from, out Vector3 way)
         {
-            var aim = new RookAim();
             var cam = RookBlocks.Eye;
-            Vector3 from, way;
             if (cam != null && IsSelf)
             {
                 from = cam.transform.position;
@@ -318,139 +357,210 @@ namespace ChessFight.RagdollLab
                 way = AimDir();
                 from = DriveEye(this, way);
             }
+        }
+
+        /// <summary>The grid before it: the wall across the way it looks (it turns with the look, not at each small sway), the rows from
+        /// the floor under it - or from the blocks round about, if they are nearly the same.</summary>
+        void RookLattices()
+        {
+            RookEye(out _, out Vector3 way);
+            const float S = RookBlocks.S;
+            float ax = Mathf.Abs(way.x), az = Mathf.Abs(way.z);
+            int axis = !rbGrid.on ? (ax > az ? 0 : 2) : rbGrid.axis == 0 ? (az > ax * 1.25f ? 2 : 0) : ax > az * 1.25f ? 0 : 2;
+            int side = (axis == 0 ? way.x : way.z) >= 0f ? 1 : -1;
+            Vector3 hips = bodies[0].position;
+            float to = (axis == 0 ? hips.x : hips.z) + side * RookBuildFeel.GridAhead;
+            if (!rbGrid.on || axis != rbGrid.axis || side != rbGrid.side || Mathf.Abs((rbGrid.cell + 0.5f) * S - to) > S * 0.62f) rbGrid.cell = RookBlocks.CellOf(to);
+            rbGrid.axis = axis;
+            rbGrid.side = side;
+            bool found = RookBlocks.Ground(hips + Vector3.up * 0.1f, standHeight + 0.45f, out float floor);
+            if (found || !rbGrid.on)
+            {
+                if (!found) floor = BuildFeet;
+                rbGrid.foot = RookBlocks.Even(RookBlocks.CellOf(hips.x), floor, RookBlocks.CellOf(hips.z));
+            }
+            rbGrid.roof = RookBuildFeel.GridRoof;
+            rbGrid.on = true;
+        }
+
+        RookAim RookLook(bool held)
+        {
+            var aim = new RookAim();
+            const float S = RookBlocks.S, Far = 14f;
+            RookEye(out Vector3 from, out Vector3 way);
             // From beside the rook on: what stands between it and the camera is not looked at.
             from += way * Mathf.Max(0f, Vector3.Dot(BuildHead - from, way) - 0.1f);
 
-            RookFoeLook(from, way, ref aim);
+            if (held && rbStroke == 3)
+            {
+                aim.at = bodies[0].position;
+                aim.x = RookBlocks.CellOf(aim.at.x);
+                aim.y = rbGrid.foot;
+                aim.z = RookBlocks.CellOf(aim.at.z);
+                return RookSure(aim, false, true);
+            }
+            if (held && rbStroke != 0)
+            {
+                // It goes on in the plane of the face it began on.
+                float up = rbStroke == 1 ? rbStrokeAt - from.y : 0f, along = rbStroke == 1 ? way.y : rbStrokeAxis == 0 ? way.x : way.z;
+                if (rbStroke == 2) up = (rbStrokeCell + (along > 0f ? 0 : 1)) * S - (rbStrokeAxis == 0 ? from.x : from.z);
+                float d = Mathf.Abs(along) > 0.03f ? up / along : -1f;
+                if (d <= 0f || d > Far) return aim;
+                aim.at = from + way * d;
+                aim.x = rbStroke == 2 && rbStrokeAxis == 0 ? rbStrokeCell : RookBlocks.CellOf(aim.at.x);
+                aim.z = rbStroke == 2 && rbStrokeAxis == 2 ? rbStrokeCell : RookBlocks.CellOf(aim.at.z);
+                aim.y = rbStroke == 1 ? rbStrokeY : rbStrokeY + Mathf.Floor((aim.at.y - rbStrokeY) / S) * S;
+                return RookSure(aim, false, false);
+            }
 
-            const float Look = 9f;
-            int n = Physics.RaycastNonAlloc(from, way, rbHits, Look, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
+            // The nearest of: the course, a block (a held click goes past those), the grid's wall, its roof, and over a drop its floor.
+            int n = Physics.RaycastNonAlloc(from, way, rbHits, Far, ~0, QueryTriggerInteraction.Ignore);
+            float best = Far;
+            int what = 0;
             RaycastHit hit = default;
             for (int i = 0; i < n; i++)
             {
                 var h = rbHits[i];
-                if (h.distance >= best || RookBlocks.BlockOf(h.collider) == null && !RookBlocks.World(h.collider)) continue;
+                if (h.distance >= best || (RookBlocks.BlockOf(h.collider) != null ? held : !RookBlocks.World(h.collider))) continue;
                 best = h.distance;
                 hit = h;
+                what = 1;
             }
-            const float S = RookBlocks.S;
-            var block = best < float.MaxValue ? RookBlocks.BlockOf(hit.collider) : null;
-            if (block != null && block.owner == this && block.state == RookBlock.Stands)
+            float ahead = (rbGrid.axis == 0 ? way.x : way.z) * rbGrid.side;
+            if (ahead > 0.05f)
             {
-                aim.looked = block;
-                aim.hangs = !RookBlocks.Rests(block);
+                float d = (rbGrid.WallAt - (rbGrid.axis == 0 ? from.x : from.z)) * rbGrid.side / ahead;
+                // (The front of a block that stands in it is the block's.)
+                if (d > 0f && d < best - 0.03f) { best = d; what = 2; }
             }
-            Vector3 hips = bodies[0].position;
-            if (best < float.MaxValue && (hit.point - BuildChest).magnitude <= RookBuildFeel.Reach + 0.4f)
+            if (way.y > 0.03f)
             {
-                aim.on = true;
-                if (block != null)
+                float d = (rbGrid.RoofAt - from.y) / way.y;
+                if (d > 0f && d < best - 0.03f) { best = d; what = 3; }
+            }
+            if (way.y < -0.03f)
+            {
+                float d = (rbGrid.foot - from.y) / way.y;
+                Vector3 p = from + way * d;
+                if (d > 0f && d < best - 0.03f && !RookBlocks.FloorAt(RookBlocks.CellOf(p.x), RookBlocks.CellOf(p.z), p.y + 0.3f, 0.72f, true, out _)) { best = d; what = 4; }
+            }
+            if (what == 0) return aim;
+            aim.at = from + way * best;
+            if (what == 4)
+            {
+                aim.x = RookBlocks.CellOf(aim.at.x);
+                aim.z = RookBlocks.CellOf(aim.at.z);
+                aim.y = rbGrid.foot - S;
+                aim.bridge = true;
+                aim.face = 1;
+                return RookSure(aim, false, !held);
+            }
+            if (what == 2)
+            {
+                aim.x = rbGrid.axis == 0 ? rbGrid.cell : RookBlocks.CellOf(aim.at.x);
+                aim.z = rbGrid.axis == 2 ? rbGrid.cell : RookBlocks.CellOf(aim.at.z);
+                aim.y = rbGrid.foot + Mathf.Clamp(Mathf.FloorToInt((aim.at.y - rbGrid.foot) / S), -3, rbGrid.roof) * S;
+                return RookSure(aim, true, !held);
+            }
+            if (what == 3)
+            {
+                aim.x = RookBlocks.CellOf(aim.at.x);
+                aim.z = RookBlocks.CellOf(aim.at.z);
+                aim.y = rbGrid.RoofAt;
+                return RookSure(aim, true, !held);
+            }
+            var block = RookBlocks.BlockOf(hit.collider);
+            Vector3 face = hit.normal;
+            if (block != null)
+            {
+                aim.x = block.x;
+                aim.y = block.y;
+                aim.z = block.z;
+                aim.face = (byte)(Mathf.Abs(face.y) > 0.5f ? 1 : 2);
+                Vector3 h = bodies[0].position, before = block.Centre + face * S;
+                if (face.y > 0.5f) aim.y += S;
+                else if (face.y < -0.5f) aim.y -= S;
+                // (Right before it, no room for one between: on top of that one.)
+                else if (Mathf.Abs(h.x - before.x) < S * 0.5f + 0.2f && Mathf.Abs(h.z - before.z) < S * 0.5f + 0.2f && BuildFeet < block.Top - 0.1f)
                 {
-                    Vector3 side = hit.normal;
-                    aim.x = block.x;
-                    aim.y = block.y;
-                    aim.z = block.z;
-                    if (side.y > 0.5f) aim.y += S;
-                    else if (side.y < -0.5f) aim.y -= S;
-                    else if (Mathf.Abs(side.x) > Mathf.Abs(side.z)) aim.x += side.x > 0f ? 1 : -1;
-                    else aim.z += side.z > 0f ? 1 : -1;
-                    // (A block that stands nearly on the floor there stands on it.)
-                    if (side.y <= 0.5f) RookSettle(ref aim, 0.2f);
+                    for (int k = 0; k < 3 && RookBlocks.At(aim.x, aim.y, aim.z) != null; k++) aim.y += S;
+                    aim.face = 0;
                 }
-                else if (hit.normal.y > 0.5f)
-                {
-                    aim.x = RookBlocks.CellOf(hit.point.x);
-                    aim.z = RookBlocks.CellOf(hit.point.z);
-                    aim.y = RookBlocks.FloorAt(aim.x, aim.z, hit.point.y + 0.45f, 0.6f, true, out float top) ? top : hit.point.y;
-                }
-                else if (hit.normal.y < -0.5f)
-                {
-                    aim.x = RookBlocks.CellOf(hit.point.x);
-                    aim.z = RookBlocks.CellOf(hit.point.z);
-                    aim.y = RookBlocks.Even(aim.x, hit.point.y - S - 0.02f, aim.z);
-                }
+                else if (Mathf.Abs(face.x) > Mathf.Abs(face.z)) aim.x += face.x > 0f ? 1 : -1;
                 else
                 {
-                    // Against a wall: the nearest cell that is clear of it.
-                    Vector3 off = Flat(hit.normal).normalized;
-                    for (int k = 0; k < 2; k++)
-                    {
-                        Vector3 p = hit.point + off * (S * (0.55f + 0.45f * k));
-                        aim.x = RookBlocks.CellOf(p.x);
-                        aim.z = RookBlocks.CellOf(p.z);
-                        aim.y = RookBlocks.Even(aim.x, hit.point.y - S * 0.5f, aim.z);
-                        RookSettle(ref aim, 0.35f);
-                        if (RookBlocks.Check(this, aim.x, aim.y, aim.z, 0f, 0f) != RookBlocks.Why.Buried) break;
-                    }
+                    aim.z += face.z > 0f ? 1 : -1;
+                    aim.faceAxis = 2;
                 }
+                return RookSure(aim, face.y <= 0.5f, !held);
             }
-            else
+            if (face.y > 0.5f)
             {
-                // Nothing within reach: it hangs in the air where it looks.
-                Vector3 p = from + way * RookBuildFeel.AirReach;
-                aim.on = true;
+                aim.x = RookBlocks.CellOf(aim.at.x);
+                aim.z = RookBlocks.CellOf(aim.at.z);
+                aim.y = RookBlocks.FloorAt(aim.x, aim.z, aim.at.y + 0.5f, 0.7f, false, out float top) ? top : aim.at.y;
+                // (On one that lies there already, not in it.)
+                var there = RookBlocks.At(aim.x, aim.y, aim.z);
+                if (there != null && !held) aim.y = there.Top;
+                return RookSure(aim, false, !held);
+            }
+            if (face.y < -0.5f)
+            {
+                aim.x = RookBlocks.CellOf(aim.at.x);
+                aim.z = RookBlocks.CellOf(aim.at.z);
+                aim.y = rbGrid.foot + Mathf.Floor((aim.at.y + 0.15f - S - rbGrid.foot) / S) * S;
+                return RookSure(aim, true, !held);
+            }
+            // Against a wall: the nearest cell that is clear of it.
+            Vector3 off = Flat(face).normalized;
+            for (int k = 0; k < 3; k++)
+            {
+                Vector3 p = aim.at + off * (S * (k == 0 ? 0.3f : k == 1 ? 0.6f : 1f));
                 aim.x = RookBlocks.CellOf(p.x);
                 aim.z = RookBlocks.CellOf(p.z);
-                aim.y = RookBlocks.Even(aim.x, p.y - S * 0.5f, aim.z);
-                RookSettle(ref aim, 0.35f);
+                aim.y = rbGrid.foot + Mathf.Floor((aim.at.y - rbGrid.foot) / S) * S;
+                aim = RookSure(aim, true, !held);
+                if (aim.why != RookBlocks.Why.Buried && aim.why != RookBlocks.Why.Wall) break;
             }
-            // At its own feet: the one it can jump onto.
-            Vector3 c = RookBlocks.CentreOf(aim.x, aim.y, aim.z);
-            float own = S * 0.5f + 0.2f;
-            if (Mathf.Abs(hips.x - c.x) < own && Mathf.Abs(hips.z - c.z) < own && aim.y < BuildFeet + 0.2f)
-            {
-                aim.under = true;
-                aim.x = RookBlocks.CellOf(hips.x);
-                aim.z = RookBlocks.CellOf(hips.z);
-                aim.y = RookBlocks.FloorAt(aim.x, aim.z, BuildFeet + 0.25f, 2.6f, true, out float top) ? top : BuildFeet - S - 0.3f;
-            }
-            aim.why = RookBuildBlocks <= 0 ? RookBlocks.Why.None : RookBlocks.Check(this, aim.x, aim.y, aim.z, 0f, 0.14f);
             return aim;
         }
 
-        static void RookSettle(ref RookAim aim, float near)
+        /// <summary>A cell found: onto the floor or the block it nearly stands on, a little lower under a low roof; under its own feet,
+        /// the column it stands in (<paramref name="feet"/>); and whether one may go there.</summary>
+        RookAim RookSure(RookAim aim, bool settle, bool feet)
         {
-            if (RookBlocks.FloorAt(aim.x, aim.z, aim.y + 0.3f, 0.3f + near, false, out float floor)) aim.y = floor;
-        }
-
-        /// <summary>The enemy it points at, near enough to the line, and the cell over that one's head, where it will be in a moment.</summary>
-        void RookFoeLook(Vector3 from, Vector3 way, ref RookAim aim)
-        {
-            float best = float.MaxValue;
-            RagdollPawn foe = null;
-            foreach (var p in All)
+            const float S = RookBlocks.S;
+            aim.on = true;
+            if (settle)
             {
-                if (p == null || p == this || p.bodies == null || !IsEnemyOf(p) || p.Floating || p.RookPrinted) continue;
-                Vector3 mid = p.bodies[0].position + Vector3.up * 0.25f, to = mid - from;
-                float along = Vector3.Dot(to, way);
-                if (along < 0f || along > RookBuildFeel.Reach + 3f || along >= best) continue;
-                if ((to - way * along).magnitude > 0.5f + 0.02f * along) continue;
-                if ((mid - BuildChest).magnitude > RookBuildFeel.Reach + 0.5f) continue;
-                best = along;
-                foe = p;
+                if (RookBlocks.Settles(aim.x, aim.y, aim.z, 0.42f, out float floor)) aim.y = floor;
+                var t = RookBlocks.At(aim.x, aim.y, aim.z);
+                if (t != null && t.Top < aim.y + S * 0.8f && aim.at.y > t.Top - 0.02f) aim.y = t.Top;
             }
-            float t = Time.time;
-            if (foe != rbFoe || t - rbFoeSeen > 0.3f) rbFoeVel = Vector3.zero;
-            else if (foe != null && t > rbFoeSeen) rbFoeVel = Vector3.Lerp(rbFoeVel, Flat(foe.bodies[0].position - rbFoeAt) / (t - rbFoeSeen), 0.35f);
-            rbFoe = foe;
-            if (foe == null) return;
-            rbFoeAt = foe.bodies[0].position;
-            rbFoeSeen = t;
-            Vector3 there = rbFoeAt + Vector3.ClampMagnitude(rbFoeVel, 8f) * RookBuildFeel.Lead;
-            aim.foe = foe;
-            aim.fx = RookBlocks.CellOf(there.x);
-            aim.fz = RookBlocks.CellOf(there.z);
-            float head = Mathf.Max(foe.BuildHead.y + 0.19f, rbFoeAt.y + 0.3f);
-            aim.fwhy = RookBlocks.Why.None;
-            if (RookBuildBlocks <= 0) return;
-            // Under a low roof as high as there is room.
-            for (float up = RookBuildFeel.OverHead; up > 0f; up -= 0.17f)
+            Vector3 hips = bodies[0].position, c = RookBlocks.CentreOf(aim.x, aim.y, aim.z);
+            float own = S * 0.5f + 0.2f;
+            if (feet && Mathf.Abs(hips.x - c.x) < own && Mathf.Abs(hips.z - c.z) < own && aim.y < BuildFeet + 0.25f)
             {
-                aim.fy = head + up;
-                aim.fwhy = RookBlocks.Check(this, aim.fx, aim.fy, aim.fz, 1.2f, 0f);
-                if (aim.fwhy != RookBlocks.Why.Buried && aim.fwhy != RookBlocks.Why.Taken) break;
+                aim.under = true;
+                aim.face = 0;
+                aim.x = RookBlocks.CellOf(hips.x);
+                aim.z = RookBlocks.CellOf(hips.z);
+                aim.y = RookBlocks.Ground(hips + Vector3.up * 0.1f, 2.6f, out float under) ? under : BuildFeet - S;
             }
+            if (RookBuildBlocks <= 0)
+            {
+                aim.why = RookBlocks.Why.None;
+                return aim;
+            }
+            aim.why = RookBlocks.Check(this, aim.x, aim.y, aim.z, 0f);
+            for (float lower = 0.2f; settle && aim.why == RookBlocks.Why.Buried && aim.y > rbGrid.foot + S * 0.5f && lower < 0.65f; lower += 0.2f)
+            {
+                var why = RookBlocks.Check(this, aim.x, aim.y - lower, aim.z, 0f);
+                if (why == RookBlocks.Why.Buried) continue;
+                aim.y -= lower;
+                aim.why = why;
+            }
+            return aim;
         }
 
         // ---------------------------------------------------------------- under a falling block
@@ -481,7 +591,8 @@ namespace ChessFight.RagdollLab
             if (NetworkPuppet || by == null || bodies == null || Time.time < rbPrintAgain || SkillUntargetable || Floating) return false;
             if (CurrentCc == Cc4.Frozen) return false;
             Vector3 hips = bodies[0].position;
-            var spot = new Vector3(middle.x + Mathf.Clamp(hips.x - middle.x, -0.16f, 0.16f), hips.y, middle.z + Mathf.Clamp(hips.z - middle.z, -0.16f, 0.16f));
+            const float Within = RookBlocks.S * 0.5f - 0.2f;
+            var spot = new Vector3(middle.x + Mathf.Clamp(hips.x - middle.x, -Within, Within), hips.y, middle.z + Mathf.Clamp(hips.z - middle.z, -Within, Within));
             if (!SolidRay(spot + Vector3.up * 0.1f, Vector3.down, 3.4f, out var floor) || floor.normal.y < 0.6f) return false;
             LetGo(0.3f);
             ReleaseHolders(0.5f);
