@@ -1395,6 +1395,8 @@ namespace ChessFight.RagdollLab
             else GhostSquares(dt, cam);
             try { PrayerFrame(dt); }   // R1251: the bishop's prayer (PawnRushSkillFx.Prayer.cs)
             catch (System.Exception ex) { FxFault("prayer frame", ex); }
+            try { RookBuildFrame(dt); }   // R1260: the rook's blocks (PawnRushSkillFx.RookBuild.cs)
+            catch (System.Exception ex) { FxFault("rook build frame", ex); }
             air?.Step(dt);
             arc?.Step(dt, cam);
             UltStep(dt, cam);   // the ultimates' cast: its marks, the grade, the caster's camera (PawnRushSkillFx.Ult.cs)

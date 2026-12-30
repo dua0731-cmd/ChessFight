@@ -114,6 +114,8 @@ namespace ChessFight.Network
         // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
         // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
         public const int KnightLeap = 220, KnightRage = 221;
+        // R1260 (dy 2026-12-30: "건축 모드. 이건 딱 마인크래프트야"): the rook's stone blocks (RagdollPawn.RookBuild.cs, RookBlocks.cs).
+        public const int RookBuild = 230;
         // R1251 (dy 2026-12-30: "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer, a
         // gacha, and the twenty-four results it can give (PawnRushPrayer: the cells; RagdollPawn.Prayer*.cs). Behind, step 1 to 3:
         public const int Prayer = 183;
@@ -135,7 +137,7 @@ namespace ChessFight.Network
 
         /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, the knight's two of
         /// R1253 and the queen's greatsword of R1252): the skill tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade;
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade || id == RookBuild;
 
         /// <summary>One of the knight's two of R1253 (220, 221).</summary>
         public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
@@ -208,7 +210,7 @@ namespace ChessFight.Network
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
-                case KnightRage: case QueenBlade:
+                case KnightRage: case QueenBlade: case RookBuild:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;

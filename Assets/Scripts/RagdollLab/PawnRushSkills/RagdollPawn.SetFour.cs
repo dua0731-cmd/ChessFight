@@ -609,6 +609,7 @@ namespace ChessFight.RagdollLab
             }
             StepFeelAfterKeys();   // the pawn's steps' speed left on: a jump or a dive off it no faster than a sprint (RagdollPawn.PawnStepFeel.cs)
             KnightRushKeys();      // R1253: the knight's leap, its rage and what follows (RagdollPawn.KnightRush.cs)
+            RookBuildKeys();       // R1260: the rook's build mode: both clicks are the builder's (RagdollPawn.RookBuild.cs)
             if (planPhase == PlanPhase.None) return;
             switch (activeSkill)
             {
@@ -641,6 +642,7 @@ namespace ChessFight.RagdollLab
             // R1253: the knight's two have their own (KnightRushFeel).
             if (id == PawnRushSkillIds.KnightLeap) return KnightRushFeel.Cooldown;
             if (id == PawnRushSkillIds.KnightRage) return KnightRushFeel.RageCooldown;
+            if (id == PawnRushSkillIds.RookBuild) return RookBuildFeel.Cooldown;   // R1260
             int grade = PawnRushSkillIds.Grade4(id);
             return grade >= 3 ? s.s4High : grade == 2 ? s.s4Mid : s.s4Basic;
         }
@@ -658,6 +660,7 @@ namespace ChessFight.RagdollLab
             UpdateSetFourCStates(s, dt);   // bundle 다's (RagdollPawn.SetFourC.cs)
             UpdateSetFourJYStates(s, dt);  // the user's own (RagdollPawn.SetFourJY*.cs)
             StepKnightRush(s, dt);         // R1253: the knight's rage, its end, the leap's leavings (RagdollPawn.KnightRush.cs)
+            StepRookBuild(s, dt);          // R1260: the rook's build mode running out (RagdollPawn.RookBuild.cs)
             if (bricks4.Count == 0 && pits4.Count == 0 && waters4.Count == 0 && crowns4.Count == 0 && pitOuts4.Count == 0) return;
             for (int i = bricks4.Count - 1; i >= 0; i--)
             {
@@ -817,6 +820,7 @@ namespace ChessFight.RagdollLab
             ClearSetFourCStates();
             ClearSetFourJYStates();
             ClearKnightRush();   // R1253
+            ClearRookBuild();    // R1260
             QbForget();
             bricks4.Clear();
             pits4.Clear();

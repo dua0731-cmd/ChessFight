@@ -145,7 +145,7 @@ namespace ChessFight.RagdollLab
         void TellCc4(RagdollPawn by, Cc4 kind, float seconds, Cc4 under = Cc4.None)
         {
             (by != null ? by : this).Fx(SkillFxKind.S4Cc, this, bodies[(int)BodyId.Head].position + Vector3.up * 0.3f, Vector3.up, (int)kind, seconds,
-                under != Cc4.None ? new Vector3((int)under, 0f, 0f) : default);
+                under != Cc4.None || rbPrinting ? new Vector3((int)under, rbPrinting ? 1f : 0f, 0f) : default);   // (y: R1260, pressed into the floor)
             if (by != null) by.LastSkillHitOther = $"{DisplayName}: {CcName(kind)} {seconds:0.#}초";
         }
 
@@ -366,6 +366,11 @@ namespace ChessFight.RagdollLab
             UpdateCc(dt);
             if (!(ccLeft > 0f && cc == Cc4.Frozen)) return false;
             DropFrozenKeys4();   // R1034 (skill priority §4-6): what is pressed meanwhile does not go off at the thaw
+            if (rbPrinted)
+            {
+                RookPrintStep(dt);   // R1260: a rook's block presses it into the floor (RagdollPawn.RookBuild.cs)
+                return true;
+            }
             for (int i = 0; i < bodies.Length; i++)
             {
                 if (bodies[i] == null) continue;
@@ -394,6 +399,12 @@ namespace ChessFight.RagdollLab
         /// piece's state with its top).</summary>
         void ReleaseFrozen4()
         {
+            if (rbPrinted)
+            {
+                frozenHeld = false;
+                RookPrintOut();   // R1260: out of the floor
+                return;
+            }
             if (!frozenHeld) return;
             frozenHeld = false;
             if (bodies != null && frozenVel != null)

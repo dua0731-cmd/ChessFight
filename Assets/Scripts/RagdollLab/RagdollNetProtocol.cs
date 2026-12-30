@@ -629,6 +629,51 @@ namespace ChessFight.RagdollLab
             return mode <= 2;
         }
 
+        // R1260, the rook's stone blocks (RookBlocks): the whole list, the host's to everyone; one ask of a client's own rook (what, the
+        // cell, the block's number, its PC's own number for a new one), counted up with every ask.
+        public const byte TypeRookBlocks = 23, TypeRookAsk = 24;
+        public const int RookAskBytes = 4 + 1 + 8 + 1 + 1 + 2 + 4 + 2 + 2 + 1;   // 26
+
+        public static byte[] RookBlocks(ulong session, byte[] list) => ListOf(TypeRookBlocks, session, list);
+
+        /// <summary>The list of a <see cref="TypeRookBlocks"/> packet (null: not one, or another match's).</summary>
+        public static byte[] ReadRookBlocks(byte[] bytes, ulong session) => ReadListOf(TypeRookBlocks, bytes, session);
+
+        public static byte[] RookAsk(ulong session, byte seq, byte what, int x, float y, int z, ushort uid, byte tag)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeRookAsk);
+            w.Write(session);
+            w.Write(seq);
+            w.Write(what);
+            w.Write((short)Mathf.Clamp(x, short.MinValue, short.MaxValue));
+            w.Write(y);
+            w.Write((short)Mathf.Clamp(z, short.MinValue, short.MaxValue));
+            w.Write(uid);
+            w.Write(tag);
+            return streams.Finish();
+        }
+
+        public static bool ReadRookAsk(byte[] bytes, ulong session, out byte seq, out byte what, out int x, out float y, out int z, out ushort uid, out byte tag)
+        {
+            seq = what = tag = 0;
+            x = z = 0;
+            y = 0f;
+            uid = 0;
+            if (bytes == null || bytes.Length != RookAskBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeRookAsk || r.ReadUInt64() != session) return false;
+            seq = r.ReadByte();
+            what = r.ReadByte();
+            x = r.ReadInt16();
+            y = r.ReadSingle();
+            z = r.ReadInt16();
+            uid = r.ReadUInt16();
+            tag = r.ReadByte();
+            return seq != 0 && what >= 1 && what <= 4 && !float.IsNaN(y) && Mathf.Abs(y) < 5000f;
+        }
+
         // JY-skill-lab: the loadout, the host's to everyone (TypeLoadout); with the teams' mini-games cleared (0..3 each).
         public static byte[] Loadout(ulong session, byte rev, PawnRushLoadout loadout, int games0 = 0, int games1 = 0)
         {
@@ -653,20 +698,24 @@ namespace ChessFight.RagdollLab
             return streams.Finish();
         }
 
-        public static byte[] Prayer(ulong session, byte[] list)
+        public static byte[] Prayer(ulong session, byte[] list) => ListOf(TypePrayer, session, list);
+
+        static byte[] ListOf(byte type, ulong session, byte[] list)
         {
             var w = streams.Begin();
             w.Write(Magic);
-            w.Write(TypePrayer);
+            w.Write(type);
             w.Write(session);
             w.Write(list);
             return streams.Finish();
         }
 
         /// <summary>The list of a <see cref="TypePrayer"/> packet (null: not one, or another match's).</summary>
-        public static byte[] ReadPrayer(byte[] bytes, ulong session)
+        public static byte[] ReadPrayer(byte[] bytes, ulong session) => ReadListOf(TypePrayer, bytes, session);
+
+        static byte[] ReadListOf(byte type, byte[] bytes, ulong session)
         {
-            if (bytes == null || bytes.Length <= HeaderBytes || bytes.Length > MaxBytes || TypeOf(bytes) != TypePrayer || BitConverter.ToUInt64(bytes, 5) != session) return null;
+            if (bytes == null || bytes.Length <= HeaderBytes || bytes.Length > MaxBytes || TypeOf(bytes) != type || BitConverter.ToUInt64(bytes, 5) != session) return null;
             var list = new byte[bytes.Length - HeaderBytes];
             Buffer.BlockCopy(bytes, HeaderBytes, list, 0, list.Length);
             return list;

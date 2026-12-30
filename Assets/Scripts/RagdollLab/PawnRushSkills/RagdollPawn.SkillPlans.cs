@@ -378,6 +378,7 @@ namespace ChessFight.RagdollLab
                 // The knight's two of R1253 (RagdollPawn.KnightRush.cs).
                 case PawnRushSkillIds.KnightLeap: UpdateKnightLeap(s, press, dt); break;
                 case PawnRushSkillIds.KnightRage: UpdateKnightRage(s, press, dt); break;
+                case PawnRushSkillIds.RookBuild: UpdateRookBuild(s, press, dt); break;   // R1260 (RagdollPawn.RookBuild.cs)
                 case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
                 // R1251: the bishop's prayer and what it gives (RagdollPawn.Prayer.cs, RagdollPawn.PrayerGifts.cs).
                 case PawnRushSkillIds.Prayer: UpdatePrayer(s, press, dt); break;

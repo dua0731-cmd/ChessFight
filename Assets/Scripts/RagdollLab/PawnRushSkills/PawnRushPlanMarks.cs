@@ -745,6 +745,7 @@ namespace ChessFight.RagdollLab
             if (me == null || me.PawnRushSkills == null) return;
             DrawJyScreen(me);   // the user's own skills' hints, at the top, bottom and edges (PawnRushPlanMarks.SetFourJY.cs)
             DrawKnightRush(me);   // R1253: the rage's time left, the leap's warning (PawnRushPlanMarks.KnightRush.cs)
+            DrawRookBuild(me);   // R1260: the builder's cross, its blocks and time (PawnRushPlanMarks.RookBuild.cs)
             string line = null, sub = null;
             float share = 0f;
             var rook = me.CastleOfferingMe();
