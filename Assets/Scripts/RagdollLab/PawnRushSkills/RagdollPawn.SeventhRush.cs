@@ -129,7 +129,9 @@ namespace ChessFight.RagdollLab
             // To the side of the way its player wants; the corners rounded.
             Vector3 right = Vector3.Cross(Vector3.up, along);
             float side = ahead ? Vector3.Dot(rushMove, right) : 0f;
-            if (Mathf.Abs(side) < 0.3f) rushSide = Mathf.MoveTowards(rushSide, 0f, 1.2f * dt);
+            if (Mathf.Abs(rushSide) > GiantFeel.RushWide)   // (it set out from an aisle, or the edge of a hall: in to the way)
+                rushSide = Mathf.MoveTowards(rushSide, Mathf.Sign(rushSide) * GiantFeel.RushWide, GiantFeel.RushIn * dt);
+            else if (Mathf.Abs(side) < 0.3f) rushSide = Mathf.MoveTowards(rushSide, 0f, 1.2f * dt);
             else rushSide = Mathf.Clamp(rushSide + side * GiantFeel.RushAside * dt, -GiantFeel.RushWide, GiantFeel.RushWide);
             Vector3 on = rushWay.At(rushAt), want = on + right * rushSide, was = rushPos;
             float k = 1f - Mathf.Exp(-10f * dt);
@@ -165,12 +167,12 @@ namespace ChessFight.RagdollLab
             if (way == null) return false;
             float at = way.Nearest(FeetPoint, out Vector3 on);
             Vector3 off = FeetPoint - on, along = way.Toward(at + 1f, Vector3.zero);
-            if (Flat(off).sqrMagnitude > GiantFeel.RushNear * GiantFeel.RushNear || Mathf.Abs(off.y) > 3f || at > way.Length - 1f) return false;
+            if (Flat(off).sqrMagnitude > GiantFeel.RushNear * GiantFeel.RushNear || Mathf.Abs(off.y) > GiantFeel.RushHigh || at > way.Length - 1f) return false;
             if (along == Vector3.zero || Vector3.Dot(Flat(input.move).normalized, along) < 0.2f) return false;
             rushing = true;
             rushWay = way;
             rushAt = at;
-            rushSide = Mathf.Clamp(Vector3.Dot(off, Vector3.Cross(Vector3.up, along)), -GiantFeel.RushWide, GiantFeel.RushWide);
+            rushSide = Vector3.Dot(off, Vector3.Cross(Vector3.up, along));
             rushMove = Vector3.ClampMagnitude(Flat(input.move), 1f);
             rushPos = Flat(bodies[0].position);
             rushFloor = Mathf.Max(FeetPoint.y, bodies[0].position.y - standHeight - 0.4f);
@@ -180,6 +182,18 @@ namespace ChessFight.RagdollLab
             rushMet.Clear();
             ClearActions();
             foreach (var rb in bodies) rb.detectCollisions = false;   // (nothing stops it: whom it meets it finds itself)
+            return true;
+        }
+
+        /// <summary>A bot on the 7th rank runs home and does nothing else: its own plans reckon with its own speed (it turned back for every
+        /// place it had run past).</summary>
+        public bool RunHome(ref PawnInput keys)
+        {
+            var way = SeventhNow ? WayLine.Of(team) : null;
+            if (way == null) return false;
+            float at = way.Nearest(FeetPoint, out Vector3 on);
+            Vector3 off = Flat(on - FeetPoint), to = off.magnitude > GiantFeel.RushNear - 2f ? off.normalized : way.Toward((rushing ? rushAt : at) + 1f, facing);
+            keys = new PawnInput { move = to, aim = to, sprint = true };
             return true;
         }
 
@@ -283,7 +297,7 @@ namespace ChessFight.RagdollLab
             var way = WayLine.Of(steered.team);
             if (way == null) return Vector3.zero;
             float near = way.Nearest(steered.FeetPoint, out Vector3 on);
-            if (Flat(steered.FeetPoint - on).sqrMagnitude > 9f) return Vector3.zero;
+            if (Flat(steered.FeetPoint - on).sqrMagnitude > GiantFeel.RushNear * GiantFeel.RushNear) return Vector3.zero;
             // (a good way ahead, so that it is seen before it is run)
             Vector3 d = Flat(way.At(near + 7f) - way.At(near));
             return d.sqrMagnitude > 4f ? d.normalized : Vector3.zero;
