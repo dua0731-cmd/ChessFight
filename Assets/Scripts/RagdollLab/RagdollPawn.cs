@@ -614,6 +614,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The left button held as last given (SetInput), whatever a skill did to input's this step.</summary>
         bool rawShoveHeld;
 
+        /// <summary>The grab button held as last given (R1259: a giant's keys, which it takes from the small body every step).</summary>
+        bool rawGrabHeld;
+
         public void SetInput(PawnInput next)
         {
             RaiseInputGiven(next);   // R1116: the play recorder hears the input as given (RagdollPawn.Record.cs)
@@ -631,7 +634,7 @@ namespace ChessFight.RagdollLab
             }
             input.move = next.move;
             givenMove = next.move;
-            input.grab = next.grab;
+            input.grab = rawGrabHeld = next.grab;
             input.sprint = next.sprint;
             input.jump |= next.jump;
             input.shove |= next.shove;
