@@ -168,6 +168,7 @@ namespace ChessFight.RagdollLab
         float AimShare(Transform followed)
         {
             var me = Me;
+            if (matchFeel && me != null && me.RopeAiming && (window == null || !window.Open)) return 1f;   // R1235: the bishop's rope
             if (!matchFeel || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
             return GameSettings.Held(GameKey.Shove) ? 1f : 0f;
         }

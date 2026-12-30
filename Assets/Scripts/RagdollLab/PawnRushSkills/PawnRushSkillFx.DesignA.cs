@@ -81,6 +81,7 @@ namespace ChessFight.RagdollLab
             if (kit == null) return;
             RagdollPawn.SkillMarksHidden = effects;
             if (!effects) return;
+            WatchRopes();   // R1235 (PawnRushSkillFx.BishopRope.cs)
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null || pawn.PawnRushSkills == null) continue;
@@ -91,7 +92,7 @@ namespace ChessFight.RagdollLab
                     case PieceKind.Bishop:
                         if (Params != null && Params.bishopRope)
                         {
-                            // 10-26: the X rope (PawnRushSkillFx.BishopRope.cs).
+                            // 10-26: its rope (PawnRushSkillFx.BishopRope.cs).
                             BishopLassoAim(pawn);
                             BishopLassoFx(pawn);
                         }

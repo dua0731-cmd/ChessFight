@@ -3,28 +3,37 @@ using UnityEngine;
 
 namespace ChessFight.RagdollLab
 {
-    /// <summary>Where the bishop's rope is (10-26): out of its hands, flying; on a piece's waist, held; coming back.</summary>
-    public enum LassoPhase : byte { None = 0, Fly = 1, Hold = 2, Rewind = 3, Snap = 4 }
+    /// <summary>Where the bishop's rope is (10-26): out of its hands, flying; on a piece's waist, held; coming back. R1235: swung before it
+    /// flies; the piece on it slammed down, yanked in; the bishop's end being tied; hooked on the floor or a wall and held.</summary>
+    public enum LassoPhase : byte { None = 0, Fly = 1, Hold = 2, Rewind = 3, Snap = 4, Swing = 5, Slam = 6, Yank = 7, Tie = 8, Anchor = 9 }
 
     /// <summary>
-    /// The Pawn Rush bishop's X rope (10-26, 승규 님: "소드파이트에서 비숍이 구원의 손 할 때 밧줄 그걸로 비숍 손에서 x 자로 상대
-    /// 배에다가 걸고 실제로 내가 wasd나 마우스 휠로 밧줄 탄력을 늘렸다 줄였다 할 수 있게"; it was the guarded X trap, kept behind
-    /// <see cref="PawnRushSkillParams.bishopRope"/>). F aims (an enemy near the aim is aimed at, as the rook's chain does), the
-    /// left click throws: a rope from each hand, crossing on their way (the X), flies out and wraps round the enemy's waist.
-    /// Second take (10-26, 승규 님: "wasd로 움직이면서 컨트롤 할 수 있는 물리엔진을 다시 해줘. 마우스 휠을 올리면 올릴 수록 느슨해지고
-    /// 내리면 내릴 수록 줄이 팽팽해져"; braced on the spot with W/S hauling, the wheel zoomed the camera instead): the bishop walks
-    /// and runs with WASD as ever (no sprint) and the rope goes with it - an elastic tether between its hands and the piece's
-    /// waist. The wheel sets the rope's length: up lets it out (looser), down takes it in (tighter), bishopRopeWheel a notch
-    /// within bishopRopeMin..Max, the length following at bishopRopeReel m/s. Stretched past its length the rope drags the
-    /// piece toward the bishop, harder the further it is stretched - walking away tows it along, turning swings it round -
-    /// and the piece can lean away and run against it (a tug of war; the bishop is dragged its way a little, bishopRopeBrace);
-    /// too far and it snaps. F or the right click lets go, and a taut rope then throws the piece toward the bishop. It lets go
-    /// by itself (slack, nothing thrown) after bishopRopeHold seconds, and drops when the bishop is knocked down or staggered.
-    /// The host runs it; the others draw it from the bishop's rope phase, length, tip and piece in the skill packet.
+    /// The Pawn Rush bishop's rope (10-26, 승규 님: "소드파이트에서 비숍이 구원의 손 할 때 밧줄 그걸로 비숍 손에서 x 자로 상대 배에다가 걸고
+    /// 실제로 내가 wasd나 마우스 휠로 밧줄 탄력을 늘렸다 줄였다 할 수 있게"; it was the guarded X trap, kept behind
+    /// <see cref="PawnRushSkillParams.bishopRope"/>). While it holds an enemy the bishop walks with WASD as ever and the rope goes
+    /// with it; the wheel sets its length (up: looser, down: tighter); stretched past its length it drags the enemy toward the
+    /// bishop, and he can lean away and run against it.
+    ///
+    /// R1235 (the user 2026-12-30): a real rope now, not a shot and then a line. What the user asked for, and the keys:
+    ///   "그냥 크게 팔을 천천히 휘두르면서 휘릭 하고 발사하는 느낌"  F aims (the camera comes in over the shoulder), the left button swings the
+    ///                                     loop once round over the head, slowly, then it whips out; held down it goes on round
+    ///   "적한테 발사할 수도 있고 땅이나 지형지물에 발사할 수도 있어"   at an enemy it goes round his waist; at the floor, a wall, a pillar it
+    ///                                     hooks there and the bishop holds the other end (<see cref="LassoPhase.Anchor"/>)
+    ///   "그 상태에서 밧줄을 획 낚아채거나 반대쪽 끈 묶기"          F tapped yanks the enemy off his feet to the bishop's own, or into the
+    ///                                     pillar the rope is bent round; F held ties the bishop's end to a post, the floor or
+    ///                                     another enemy (<see cref="SkillRope.Tie"/>)
+    ///   "좌클릭이나 우클릭으로 밧줄을 원하는 방향으로 패대기"        the left button swings him over the head and slams him down on the left,
+    ///                                     the right button on the right; whoever he is swung into goes down too
+    ///   "저기 걸려 넘어질 수 있는 밧줄 장애물"                 a rope hooked on the course and tied off stays there and trips enemies
+    /// The rope itself - its bends, the turns round his legs, who falls over it - is <see cref="SkillRope"/>.
+    /// The host runs it; the others draw it from the bishop's rope phase, length, tip and piece in the skill packet and the
+    /// packet's ropes.
     /// </summary>
     public partial class RagdollPawn
     {
         LassoPhase lassoPhase;
+        /// <summary>The rope out of its hands and caught on something, while the bishop holds its end (the host's).</summary>
+        SkillRope lassoRope;
         RagdollPawn lassoOn, lassoAim, lassoHoming;
         /// <summary>The bishop whose rope is round this piece's waist (the host's).</summary>
         RagdollPawn lassoBy;
@@ -40,6 +49,16 @@ namespace ChessFight.RagdollLab
         // pulling the bishop along.
         bool lassoTowed, lassoYanking;
         int lassoYanks;
+        // R1235: how long it has been held in all (a slam does not stop the clock); the button held on through the swing; the keys while
+        // it is held - a slam asked for (-1 left, 1 right), F down and for how long; what the bishop's end is being tied to.
+        float lassoHeld, lassoKeyT;
+        bool lassoSwingHeld, lassoGrabWas, lassoKeyDown, lassoTieAsk, lassoWound;
+        int lassoSlamAsk;
+        SkillRope.End lassoTieTo;
+        // Where a rope thrown at nobody comes down (LassoGoal), and where the loop slides down a wall to.
+        bool lassoGoalSet;
+        Vector3 lassoGoal, lassoGoalUp, lassoSlideTo;
+        Collider lassoGoalOn;
 
         /// <summary>R965: the piece on the rope drags this bishop along now (it fell, or something threw it).</summary>
         public bool BishopLassoTowed => lassoYanking;
@@ -47,23 +66,56 @@ namespace ChessFight.RagdollLab
         /// yank may last a single physics step).</summary>
         public int BishopLassoYanks => lassoYanks;
 
-        /// <summary>R966: the piece on the rope is falling - off its feet and below the bishop's hands, or over a drop (nothing
-        /// solid within bishopRopeDrop under its waist): the rope gives it no pull and, taut, drags the bishop. (A dive over
-        /// the floor is not falling: it is held at the rope's limit.)</summary>
-        bool LassoFalling(RagdollPawn target, PawnRushSkillParams s) =>
-            !target.Grounded && (target.LassoBelly.y < LassoHands.y - 0.8f
-                                 || !target.SolidRay(target.LassoBelly, Vector3.down, s.bishopRopeDrop, out _));
+        /// <summary>How far (degrees) the whole body leans back hauling on the rope (the chest leans back further on top). R1235: out after it
+        /// and then thrown back as it yanks, over forward as the one it swings comes down.</summary>
+        public float LassoLeanBack
+        {
+            get
+            {
+                var s = PawnRushSkills;
+                if (skillPiece != PieceKind.Bishop || s == null) return 0f;
+                switch (lassoPhase)
+                {
+                    case LassoPhase.Hold:
+                    case LassoPhase.Anchor: return 20f * lassoPull * (1f - lassoReel);
+                    case LassoPhase.Yank: return lassoT < s.ropeYankPre ? -10f : 24f;
+                    case LassoPhase.Slam:
+                        float u = Mathf.Clamp01((lassoT - s.ropeSlamPre) / Mathf.Max(0.05f, s.ropeSlamSwing));
+                        return slamDown ? -20f : lassoT < s.ropeSlamPre ? 14f : Mathf.Lerp(16f, -20f, u * u);
+                    case LassoPhase.Swing:
+                    case LassoPhase.Fly: return LassoSway(s, out _, out float back) ? back : 0f;
+                    default: return 0f;
+                }
+            }
+        }
+        /// <summary>The body turned with the rope (degrees; +: to its right): with the loop as it goes round, whipped through as it flies.</summary>
+        public float LassoTurn => skillPiece == PieceKind.Bishop && PawnRushSkills != null && LassoSway(PawnRushSkills, out float turn, out _) ? turn : 0f;
+        /// <summary>The body leaning over against the weight going round (degrees; +: to its left).</summary>
+        public float LassoRoll => skillPiece == PieceKind.Bishop && PawnRushSkills != null && lassoPhase == LassoPhase.Swing
+            ? 11f * Mathf.Clamp01(lassoT / 0.2f) * Mathf.Cos(LassoRound(PawnRushSkills, lassoT) * Mathf.PI * 2f) : 0f;
 
-        /// <summary>R965: how long the rope may get before it pulls the bishop (m): its length when it caught, or as long as the
-        /// wheel let it out, and bishopRopeGive more. (Not lassoRest: that follows a piece moving away, bishopRopeHaul behind it,
-        /// so a limit on it grew with the piece and never came - the probe's third run.)</summary>
-        float LassoLimit(PawnRushSkillParams s) => Mathf.Max(lassoCatch, lassoRestWant) + s.bishopRopeGive;
+        /// <summary>Its arms are short: the whole body goes round with the loop over its head (the user: "크게 팔을 천천히 휘두르면서").</summary>
+        bool LassoSway(PawnRushSkillParams s, out float turn, out float back)
+        {
+            turn = back = 0f;
+            if (lassoPhase == LassoPhase.Swing)
+            {
+                float a = LassoRound(s, lassoT) * Mathf.PI * 2f, grow = Mathf.Clamp01(lassoT / 0.2f);
+                turn = 24f * grow * Mathf.Cos(a);
+                back = 11f * grow * Mathf.Sin(a);
+                return true;
+            }
+            if (lassoPhase != LassoPhase.Fly) return false;
+            // The whip: from wound up to the right through to the left, bent after the throw, and back upright.
+            float k = Mathf.Clamp01(lassoT / Mathf.Max(0.02f, s.ropeFlick)), rest = Mathf.Clamp01((lassoT - s.ropeFlick - 0.12f) / 0.25f);
+            turn = Mathf.Lerp(24f, -30f, k) * (1f - rest);
+            back = Mathf.Lerp(6f, -18f, k) * (1f - rest);
+            return true;
+        }
 
-        /// <summary>How far (degrees) the whole body leans back hauling on the rope (the chest leans back further on top).</summary>
-        public float LassoLeanBack => skillPiece == PieceKind.Bishop && lassoPhase == LassoPhase.Hold ? 20f * lassoPull * (1f - lassoReel) : 0f;
-
-        /// <summary>Holding its rope it keeps facing the piece on it, walking any way (the run does not turn it).</summary>
-        public bool LassoFacesTarget => skillPiece == PieceKind.Bishop && lassoPhase == LassoPhase.Hold && lassoOn != null;
+        /// <summary>Holding its rope it keeps facing the piece on it (or where it is hooked), walking any way (the run does not turn it);
+        /// swinging the loop, the way it aims.</summary>
+        public bool LassoFacesTarget => skillPiece == PieceKind.Bishop && lassoPhase != LassoPhase.None && lassoPhase != LassoPhase.Rewind && lassoPhase != LassoPhase.Snap;
 
         public LassoPhase BishopLassoPhase => lassoPhase;
         /// <summary>The piece its rope is round (held), or none.</summary>
@@ -80,39 +132,112 @@ namespace ChessFight.RagdollLab
             if (metres > 0f) lassoThrown = metres;
         }
 
-        /// <summary>R1227 (the user 2026-12-29: "조준이 항상 일정 거리에 고정 되어 있어 이걸 마우스에 따라서 조정"): how far a rope at nobody goes along
-        /// <paramref name="way"/> - as far as where the middle of the screen meets the floor or a wall, 1 m to its range: the mouse
-        /// down brings it nearer. From the camera's own pivot over the piece, not its head, which bobs as it runs.</summary>
-        float LassoReach(PawnRushSkillParams s, Vector3 way)
+        /// <summary>The rope out of the bishop's hands now, whole (null: none): the host's own, a client's copy.</summary>
+        public SkillRope BishopRope
         {
-            // (The floor is looked for here: a client's pieces do not sense theirs, SenseGround is the host's.)
-            Vector3 eye = bodies[0].position, aim = AimRay();
-            if (SolidRay(eye, Vector3.down, standHeight + 0.6f, out var under)) eye.y = under.point.y + standHeight;
-            eye.y += 0.6f;
-            if (!SolidRay(eye, aim, 40f, out var hit)) return s.bishopRopeRange;
-            return Mathf.Clamp(Vector3.Dot(hit.point - LassoHands, way), Mathf.Min(1f, s.bishopRopeRange), s.bishopRopeRange);
+            get
+            {
+                if (lassoRope != null) return lassoRope;
+                foreach (var r in SkillRope.Live) if (r != null && !r.Tied && r.Owner == this) return r;
+                return null;
+            }
+        }
+        /// <summary>F is held to tie the bishop's end: how full its ring is (0..1).</summary>
+        public float RopeTieShare => lassoPhase == LassoPhase.Tie ? 1f
+            : lassoKeyDown && PawnRushSkills != null ? Mathf.Clamp01(lassoKeyT / Mathf.Max(0.05f, PawnRushSkills.ropeKeyHold)) : 0f;
+
+        /// <summary>R1235: the camera comes in over the shoulder while it aims and swings the rope, and goes back out as it flies.</summary>
+        public bool RopeAiming => skillPiece == PieceKind.Bishop && PawnRushSkills != null && PawnRushSkills.bishopRope
+            && (skillStage == SkillStage.Windup || lassoPhase == LassoPhase.Swing || (lassoPhase == LassoPhase.Fly && lassoT < 0.35f));
+
+        // ---------------------------------------------------------------- what the rope asks of its pieces (SkillRope)
+
+        /// <summary>The bishop still holds this rope.</summary>
+        public bool HoldsRope(SkillRope r) => r != null && lassoRope == r && LassoOut;
+        bool LassoOut => lassoPhase == LassoPhase.Hold || lassoPhase == LassoPhase.Slam || lassoPhase == LassoPhase.Yank || lassoPhase == LassoPhase.Tie || lassoPhase == LassoPhase.Anchor;
+        /// <summary>A rope round this piece's waist stays there: it is not guarded, in the water, on a chain or in a strongman's hands.</summary>
+        public bool RopeStaysOn => !SkillUntargetable && !Floating && !chainCarry && !kingCarry && LiftedBy4 == null;
+        /// <summary>Off its feet with nothing solid within <paramref name="drop"/> under its waist.</summary>
+        public bool RopeFalling(float drop) => !Grounded && !SolidRay(LassoBelly, Vector3.down, drop, out _);
+        /// <summary>The rope in the bishop's hands is taut enough to trip over.</summary>
+        public bool RopeTaut => lassoPhase == LassoPhase.Anchor || ((lassoPhase == LassoPhase.Hold || lassoPhase == LassoPhase.Tie) && lassoStretch > -0.25f);
+        /// <summary>It can fall over a rope now.</summary>
+        public bool RopeTrippable => State == PawnState.Active && !SkillUntargetable && !Floating && !Climbing && !NetworkPuppet && !flight && !Frozen4 && !JyGiantNow
+            && rope == null && !chainCarry && !kingCarry && ccLeft <= 0f;
+
+        /// <summary>This bishop's rope caught <paramref name="who"/>'s legs (or neck) as he went <paramref name="way"/>: he falls over it. True
+        /// when he did.</summary>
+        public bool RopeTrips(RagdollPawn who, Vector3 way, Vector3 at, float over)
+        {
+            var s = PawnRushSkills;
+            if (s == null || who == null) return false;
+            bool neck = over > 0.62f;
+            SkillHit(who, neck ? Vector3.up * 0.8f - way * 0.6f : Vector3.up * 0.9f + way * 0.8f, true, "밧줄에 걸려 넘어짐", false, s.ropeTripHold);
+            if (!skillHitFloored) return false;
+            // The part the rope holds stays, the rest goes on over it.
+            for (int i = 0; i < Count; i++)
+            {
+                var id = (BodyId)i;
+                bool legs = id == BodyId.FootL || id == BodyId.FootR || id == BodyId.ThighL || id == BodyId.ThighR;
+                bool caught = neck ? !legs : legs;
+                Vector3 v = who.bodies[i].linearVelocity;
+                Vector3 flat = Flat(v);
+                who.bodies[i].linearVelocity = v - flat + (caught ? flat * 0.15f - way * 0.6f : flat + way * 1.4f);
+            }
+            Fx(SkillFxKind.RopeTrip, who, at, way, neck ? 1 : 0);
+            Log($"비숍 밧줄: {who.DisplayName} 줄에 {(neck ? "목이" : "발이")} 걸려 넘어짐");
+            return true;
         }
 
-        /// <summary>Where on the floor a rope thrown now at nobody would end: as far as it is aimed, or short of the wall in its
-        /// way. False: nothing under it there. (A client's own bishop goes by this PC's camera at once: ViewAim's bishopYaw.)</summary>
+        // ---------------------------------------------------------------- where it would go
+
+        /// <summary>Where a rope thrown now at nobody comes down (R1227: "마우스에 따라서 조정" - where the middle of the screen meets the floor or a
+        /// wall, within its range; further off or over nothing, straight ahead as far as it goes and down to the floor there).
+        /// False: nothing to hook on.</summary>
+        bool LassoGoal(PawnRushSkillParams s, Vector3 way, out Vector3 at, out Vector3 up, out Collider on)
+        {
+            Vector3 from = LassoHands, eye = bodies[0].position, aim = AimRay();
+            // (From the camera's own pivot over the piece, not its head, which bobs as it runs. The floor is looked for here: a
+            // client's pieces do not sense theirs, SenseGround is the host's.)
+            if (SolidRay(eye, Vector3.down, standHeight + 0.6f, out var under)) eye.y = under.point.y + standHeight;
+            eye.y += 0.6f;
+            Vector3 to = from + way * s.bishopRopeRange;
+            bool met = SolidRay(eye, aim, 40f, out var hit);
+            if (met)
+            {
+                Vector3 off = hit.point - from;
+                float ahead = Vector3.Dot(Flat(off), way);
+                if (ahead > 0.6f && Flat(off).magnitude <= s.bishopRopeRange) to = hit.point + hit.normal * 0.12f; else met = false;
+            }
+            // Something solid on the way there first (a wall, a step).
+            Vector3 line = to - from;
+            if (SolidRay(from, line.normalized, line.magnitude, out var first)) hit = first;
+            else if (!met && !SolidRay(to + Vector3.up * 0.1f, Vector3.down, 3.5f, out hit))
+            {
+                at = to;
+                up = Vector3.up;
+                on = null;
+                return false;
+            }
+            at = hit.point;
+            up = hit.normal;
+            on = hit.collider;
+            return true;
+        }
+
+        /// <summary>Where a rope thrown now at nobody would end. False: nothing there to hook on. (A client's own bishop goes by this PC's
+        /// camera at once: ViewAim's bishopYaw.)</summary>
         public bool BishopLassoEnd(out Vector3 floor, out Vector3 up)
         {
             floor = up = Vector3.up;
-            if (PawnRushSkills == null) return false;
-            Vector3 from = LassoHands, way = FlatDir(NetworkPuppet ? bishopYaw : lassoDir);
-            float reach = LassoReach(PawnRushSkills, way);
-            if (SolidRay(from, way, reach, out var wall)) reach = Mathf.Max(0.5f, wall.distance - 0.3f);
-            if (!SolidRay(from + way * reach + Vector3.up * 0.5f, Vector3.down, 4f, out var under)) return false;
-            floor = under.point;
-            up = under.normal;
-            return true;
+            return PawnRushSkills != null && LassoGoal(PawnRushSkills, FlatDir(NetworkPuppet ? bishopYaw : lassoDir), out floor, out up, out _);
         }
         public Vector3 BishopLassoDir => lassoDir;
         public float BishopLassoTime => lassoT;
         /// <summary>The rope's own length now (m): pulled in it is shorter, let out longer.</summary>
         public float BishopLassoRest => lassoRest;
         /// <summary>How far past its length the rope is stretched now (m, 0 or less: slack).</summary>
-        public float BishopLassoStretch => lassoOn != null ? Vector3.Distance(LassoHands, lassoOn.LassoBelly) - lassoRest : lassoStretch;
+        public float BishopLassoStretch => lassoOn == null ? lassoStretch : (BishopRope != null ? BishopRope.Length : Vector3.Distance(LassoHands, lassoOn.LassoBelly)) - lassoRest;
         /// <summary>A bishop's rope is round this piece's waist (the host's).</summary>
         public RagdollPawn LassoedBy => lassoBy;
         /// <summary>The mouse wheel works the rope now, not the camera: from the aim until the rope is back (the camera
@@ -120,7 +245,7 @@ namespace ChessFight.RagdollLab
         public bool WheelOnSkill => (skillPiece == PieceKind.Bishop && PawnRushSkills != null && PawnRushSkills.bishopRope && skillStage != SkillStage.None)
                                     || (chainPool && skillPiece == PieceKind.Rook && skillStage == SkillStage.Active);   // the rook's chain, reeling (KitTwo)
 
-        /// <summary>Between the bishop's hands, where the two ropes leave from.</summary>
+        /// <summary>Between the bishop's hands, where the rope leaves from.</summary>
         public Vector3 LassoHands => (bodies[(int)BodyId.HandL].position + bodies[(int)BodyId.HandR].position) * 0.5f;
         /// <summary>The middle of a piece's waist, where the rope goes round.</summary>
         public Vector3 LassoBelly => bodies[0].position + Vector3.up * 0.02f;
@@ -130,6 +255,41 @@ namespace ChessFight.RagdollLab
         public void AddSkillWheel(float notches)
         {
             if (WheelOnSkill) lassoWheel += notches;
+        }
+
+        /// <summary>R1235: the keys while the rope is out (PreSkills). The swing: the left button held keeps it going round, the right calls it
+        /// off. An enemy on the rope: the left button slams him to the left, the right to the right (F: HoldLasso). Hooked on the
+        /// course: the left button ties the near end here, the right takes the rope back. It runs only while the rope is slack.</summary>
+        void LassoKeys()
+        {
+            bool right = input.grab && !skillGrabLatch && !lassoGrabWas;
+            lassoGrabWas = input.grab;
+            switch (lassoPhase)
+            {
+                case LassoPhase.Swing:
+                    lassoSwingHeld = input.shoveHeld;
+                    skillCancel |= right;
+                    break;
+                case LassoPhase.Hold:
+                case LassoPhase.Slam:   // (kept for the next one)
+                    if (input.shove) lassoSlamAsk = -1;
+                    else if (right) lassoSlamAsk = 1;
+                    break;
+                case LassoPhase.Anchor:
+                    lassoTieAsk |= input.shove;
+                    skillCancel |= right;
+                    break;
+            }
+            bool still = lassoPhase == LassoPhase.Slam || lassoPhase == LassoPhase.Yank || lassoPhase == LassoPhase.Tie;
+            if (still)
+            {
+                input.move = Vector3.zero;
+                input.jump = false;
+            }
+            if (!(lassoPhase == LassoPhase.Hold && lassoStretch < -0.1f)) input.sprint = false;
+            input.shove = false;
+            input.shoveHeld = false;
+            input.grab = false;
         }
 
         void UpdateBishopLasso(PawnRushSkillParams s, bool press, bool confirm, bool cancel, float dt)
@@ -144,7 +304,7 @@ namespace ChessFight.RagdollLab
                         stageTime = 0f;
                         skillGrabLatch = skillGrabRaw;
                         lassoDir = LassoAim(s);
-                        SkillDetail = Loc.T("조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)");
+                        SkillDetail = Loc.T("조준 (좌클릭: 크게 휘둘러 던지기, 누르고 있으면 계속 돌림 · 우클릭이나 F: 취소)");
                     }
                     break;
                 case SkillStage.Windup:
@@ -161,7 +321,14 @@ namespace ChessFight.RagdollLab
                     if (confirm)
                     {
                         SkillUses++;
-                        ThrowLasso(s);
+                        skillStage = SkillStage.Active;
+                        stageTime = 0f;
+                        lassoPhase = LassoPhase.Swing;
+                        lassoT = 0f;
+                        lassoSwingHeld = true;
+                        lassoGrabWas = skillGrabRaw;
+                        SkillDetail = Loc.T("밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)");
+                        Fx(SkillFxKind.RopeSwing, lassoAim, LassoHands, lassoDir, 0, s.ropeSwing);
                     }
                     break;
                 case SkillStage.Active:
@@ -169,7 +336,7 @@ namespace ChessFight.RagdollLab
                     if (Staggered || bindLeft > 0f)
                     {
                         // Hit while it throws or holds: the rope drops from its hands.
-                        LetGoLasso(s, false, Staggered ? "비숍이 휘청" : "비숍이 묶임");
+                        LetGoLasso(s, Staggered ? "비숍이 휘청" : "비숍이 묶임");
                         break;
                     }
                     StepLasso(s, press, cancel, dt);
@@ -223,22 +390,55 @@ namespace ChessFight.RagdollLab
             return Vector3.Angle(flat, Flat(to));
         }
 
+        // ---------------------------------------------------------------- swung, and out
+
+        /// <summary>How far round the loop has gone over the head (turns), <paramref name="t"/> seconds into the swing: once, slowly at first,
+        /// and on at an even pace while the button is held.</summary>
+        public static float LassoRound(PawnRushSkillParams s, float t)
+        {
+            float x = t / Mathf.Max(0.05f, s.ropeSwing);
+            return x < 1f ? 0.5f * x + 0.5f * x * x : 1f + (t - s.ropeSwing) / Mathf.Max(0.1f, s.ropeSwingAgain);
+        }
+
+        void StepSwing(PawnRushSkillParams s, bool cancel, float dt)
+        {
+            lassoDir = LassoAim(s);
+            facing = FlatDir(Vector3.RotateTowards(FlatDir(facing), FlatDir(lassoDir), 14f * dt, 0f));
+            lassoTip = LassoHands;
+            if (cancel)
+            {
+                skillGrabLatch = true;
+                lassoPhase = LassoPhase.None;   // (nothing was thrown: no cooldown)
+                ClearSkills();
+                Log("비숍: 휘두르다 그만둠");
+                return;
+            }
+            if (lassoT < s.ropeSwing || lassoSwingHeld) return;
+            ThrowLasso(s);
+        }
+
         void ThrowLasso(PawnRushSkillParams s)
         {
-            skillStage = SkillStage.Active;
-            stageTime = 0f;
             lassoPhase = LassoPhase.Fly;
             lassoT = lassoOut = 0f;
             lassoFrom = LassoHands;
             lassoTip = lassoFrom;
             lassoOn = null;
             lassoHoming = lassoAim;
-            // (At an enemy its whole range, as ever; at nobody as far as the square lay.)
-            lassoThrown = lassoHoming != null ? s.bishopRopeRange : LassoReach(s, FlatDir(lassoDir));
+            lassoGoalSet = false;
+            if (lassoHoming != null) lassoThrown = s.bishopRopeRange;   // (at an enemy its whole range, as ever)
+            else
+            {
+                // At nobody: down to the very place aimed at. (Flown to a hand's breadth over a floor, not to grind along it before.)
+                lassoGoalSet = LassoGoal(s, FlatDir(lassoDir), out lassoGoal, out lassoGoalUp, out lassoGoalOn);
+                Vector3 to = lassoGoal + (lassoGoalUp.y > 0.6f ? Vector3.up * 0.2f : Vector3.zero) - lassoFrom;
+                lassoThrown = Mathf.Max(0.3f, to.magnitude);
+                lassoDir = to.normalized;
+            }
             facing = FlatDir(lassoDir);
             SkillDetail = Loc.T("밧줄이 날아감");
             Fx(SkillFxKind.BishopRopeThrow, lassoHoming, lassoFrom, lassoDir, 0, lassoThrown);
-            Log($"비숍: 밧줄 던짐{(lassoHoming != null ? $" → {lassoHoming.DisplayName}" : "")}");
+            Log($"비숍: 밧줄 던짐{(lassoHoming != null ? $" → {lassoHoming.DisplayName}" : lassoGoalSet ? $" → 지형 {lassoThrown:0.0} m" : "")}");
         }
 
         void StepLasso(PawnRushSkillParams s, bool press, bool cancel, float dt)
@@ -246,49 +446,26 @@ namespace ChessFight.RagdollLab
             lassoT += dt;
             switch (lassoPhase)
             {
-                case LassoPhase.Fly:
-                {
-                    // Thrown at a piece, it curves after it a little (a thrown rope is aimed, not a bullet).
-                    var homing = lassoHoming;
-                    if (homing != null && homing.State == PawnState.Active && !homing.SkillUntargetable)
-                    {
-                        Vector3 to = homing.LassoBelly - lassoTip;
-                        if (to.sqrMagnitude > 1e-4f) lassoDir = Vector3.Slerp(lassoDir, to.normalized, Mathf.Clamp01(12f * dt)).normalized;
-                    }
-                    float step = s.bishopRopeSpeed * dt;
-                    float left = lassoThrown - lassoOut;
-                    bool last = step >= left;
-                    if (last) step = Mathf.Max(0f, left);
-                    bool met = LassoSweep(lassoTip, lassoDir, step, out var at, out var other, out bool solid);
-                    // R819: the enemy it was thrown at is caught when the tip passes within bishopRopeCatch of its body (hips
-                    // to head: a jump lifts the waist off the rope's line), unless something the sweep met comes first.
-                    if ((!met || other == null) && homing != null && homing.State == PawnState.Active && !homing.SkillUntargetable
-                        && !homing.NetworkPuppet && !homing.chainCarry && !homing.kingCarry && homing.lassoBy == null && IsEnemyOf(homing)
-                        && homing.RopeCatchable4)   // R1034 (skill priority §4-3): not frozen, not lifted, no other rope on it
-                    {
-                        float before = met ? Vector3.Distance(lassoTip, at) : step;
-                        if (SegmentToBody(lassoTip, lassoTip + lassoDir * step, homing, out var near) <= s.bishopRopeCatch
-                            && Vector3.Distance(lassoTip, near) <= before + 0.01f && ClearSight(lassoTip, homing.LassoBelly))
-                        {
-                            lassoTip = near;
-                            HookLasso(s, homing);
-                            return;
-                        }
-                    }
-                    if (met)
-                    {
-                        lassoTip = at;
-                        if (other != null && IsEnemyOf(other) && other.lassoBy == null && other.RopeCatchable4) HookLasso(s, other);   // (R1034 §4-3)
-                        else LassoRewind(other != null ? "걸 수 없는 기물에 닿음" : "벽·지형에 닿음");
-                        return;
-                    }
-                    lassoTip += lassoDir * step;
-                    lassoOut += step;
-                    if (last) LassoRewind("끝까지 감");
+                case LassoPhase.Swing:
+                    StepSwing(s, cancel, dt);
                     break;
-                }
+                case LassoPhase.Fly:
+                    FlyLasso(s, dt);
+                    break;
                 case LassoPhase.Hold:
-                    HoldLasso(s, press, cancel, dt);
+                    HoldLasso(s, press, dt);
+                    break;
+                case LassoPhase.Slam:
+                    StepSlam(s, dt);
+                    break;
+                case LassoPhase.Yank:
+                    StepYank(s, dt);
+                    break;
+                case LassoPhase.Tie:
+                    StepTie(s, dt);
+                    break;
+                case LassoPhase.Anchor:
+                    StepAnchor(s, press, cancel, dt);
                     break;
                 case LassoPhase.Rewind:
                 case LassoPhase.Snap:
@@ -301,12 +478,65 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        void FlyLasso(PawnRushSkillParams s, float dt)
+        {
+            // The flick first: the loop whips round to the front.
+            if (lassoT < s.ropeFlick)
+            {
+                lassoTip = lassoFrom = LassoHands;
+                return;
+            }
+            // Thrown at a piece, it curves after it a little (a thrown rope is aimed, not a bullet).
+            var homing = lassoHoming;
+            if (homing != null && homing.State == PawnState.Active && !homing.SkillUntargetable)
+            {
+                Vector3 to = homing.LassoBelly - lassoTip;
+                if (to.sqrMagnitude > 1e-4f) lassoDir = Vector3.Slerp(lassoDir, to.normalized, Mathf.Clamp01(12f * dt)).normalized;
+            }
+            float step = s.bishopRopeSpeed * dt;
+            float left = lassoThrown - lassoOut;
+            bool last = step >= left;
+            if (last) step = Mathf.Max(0f, left);
+            bool met = LassoSweep(lassoTip, lassoDir, step, out var at, out var normal, out var on, out var other);
+            // R819: the enemy it was thrown at is caught when the tip passes within bishopRopeCatch of its body (hips
+            // to head: a jump lifts the waist off the rope's line), unless something the sweep met comes first.
+            if ((!met || other == null) && homing != null && homing.State == PawnState.Active && !homing.SkillUntargetable
+                && !homing.NetworkPuppet && !homing.chainCarry && !homing.kingCarry && homing.lassoBy == null && IsEnemyOf(homing)
+                && homing.RopeCatchable4)   // R1034 (skill priority §4-3): not frozen, not lifted, no other rope on it
+            {
+                float before = met ? Vector3.Distance(lassoTip, at) : step;
+                if (SegmentToBody(lassoTip, lassoTip + lassoDir * step, homing, out var near) <= s.bishopRopeCatch
+                    && Vector3.Distance(lassoTip, near) <= before + 0.01f && ClearSight(lassoTip, homing.LassoBelly))
+                {
+                    lassoTip = near;
+                    HookLasso(s, homing);
+                    return;
+                }
+            }
+            if (met)
+            {
+                lassoTip = at;
+                if (other != null && IsEnemyOf(other) && other.lassoBy == null && other.RopeCatchable4) HookLasso(s, other);   // (R1034 §4-3)
+                else if (other == null && on != null) AnchorLasso(s, at, normal, on);
+                else LassoRewind("걸 수 없는 기물에 닿음");
+                return;
+            }
+            lassoTip += lassoDir * step;
+            lassoOut += step;
+            if (!last) return;
+            // At the end of its way: down where it was aimed, or (an enemy missed) on the floor under it.
+            if (lassoGoalSet) AnchorLasso(s, lassoGoal, lassoGoalUp, lassoGoalOn);
+            else if (SolidRay(lassoTip + Vector3.up * 0.1f, Vector3.down, 3.5f, out var floor)) AnchorLasso(s, floor.point, floor.normal, floor.collider);
+            else LassoRewind("걸 곳이 없음");
+        }
+
         /// <summary>One step of the rope's flight: the first piece or solid thing in its way.</summary>
-        bool LassoSweep(Vector3 from, Vector3 dir, float distance, out Vector3 at, out RagdollPawn piece, out bool solid)
+        bool LassoSweep(Vector3 from, Vector3 dir, float distance, out Vector3 at, out Vector3 normal, out Collider on, out RagdollPawn piece)
         {
             at = from;
+            normal = -dir;
+            on = null;
             piece = null;
-            solid = false;
             if (distance <= 1e-4f) return false;
             int n = Physics.SphereCastNonAlloc(from, 0.16f, dir, hits, distance, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
@@ -322,7 +552,7 @@ namespace ChessFight.RagdollLab
                     found = true;
                     bool takes = !other.SkillUntargetable && !other.NetworkPuppet && other.State == PawnState.Active && !other.chainCarry && !other.kingCarry;
                     piece = takes ? other : null;
-                    solid = false;
+                    on = null;
                     at = h.distance > 0f ? h.point : other.LassoBelly;
                     continue;
                 }
@@ -334,16 +564,70 @@ namespace ChessFight.RagdollLab
                 best = h.distance;
                 found = true;
                 piece = null;
-                solid = true;
+                on = h.collider;
+                normal = h.normal;
                 at = h.distance > 0f ? h.point : from;
             }
             return found;
         }
 
+        // ---------------------------------------------------------------- hooked on the course
+
+        /// <summary>The loop caught on the floor, a wall, a pillar (the user: "땅이나 지형지물에 발사할 수도 있어"): the bishop holds the other end,
+        /// and the rope between trips whoever runs into it already. On the floor a peg holds it at shin height; on a wall the
+        /// loop slides down to shin height over the floor there, if there is one (a rope over their heads trips nobody).</summary>
+        void AnchorLasso(PawnRushSkillParams s, Vector3 at, Vector3 normal, Collider on)
+        {
+            bool floor = normal.y > 0.6f;
+            Vector3 tie = floor ? at + Vector3.up * s.bishopHeight : at + normal * 0.05f;
+            lassoSlideTo = tie;
+            if (!floor && SolidRay(tie, Vector3.down, 3f, out var under) && under.normal.y > 0.6f)
+                lassoSlideTo = new Vector3(tie.x, Mathf.Min(tie.y, under.point.y + s.bishopHeight), tie.z);
+            lassoPhase = LassoPhase.Anchor;
+            lassoT = lassoHeld = 0f;
+            lassoOn = lassoHoming = null;
+            lassoTip = tie;
+            lassoTieAsk = lassoKeyDown = false;
+            lassoRope = SkillRope.Hold(this, SkillRope.On(tie, normal, on, floor), Vector3.Distance(LassoHands, tie));
+            lassoRest = lassoRestWant = lassoRope.Rest;
+            lassoStretch = 0f;
+            SkillDetail = Loc.T("지형에 걸림! 좌클릭이나 F: 내 쪽 끝을 여기 묶기 · 우클릭: 거두기");
+            Fx(SkillFxKind.RopeAnchor, null, at, normal, floor ? 0 : 1);
+            Log($"비숍 밧줄 → {(floor ? "땅" : "벽 · 기둥")}에 걸림 ({lassoRest:0.0} m)");
+        }
+
+        void StepAnchor(PawnRushSkillParams s, bool press, bool cancel, float dt)
+        {
+            lassoHeld += dt;
+            var r = lassoRope;
+            if (r == null || r.B.kind != RopeEndKind.Point || HoldBreaks4)
+            {
+                LetGoLasso(s, "줄을 놓침");
+                return;
+            }
+            if (r.B.on == null && lassoTip != lassoSlideTo) r.MoveFar(lassoTip = Vector3.MoveTowards(lassoTip, lassoSlideTo, 4f * dt));
+            lassoTip = r.PointB;
+            Vector3 toward = Flat(r.NextFrom(this) - LassoHands);
+            if (toward.sqrMagnitude > 1e-4f) facing = toward.normalized;
+            // It pays out and is taken in as the bishop walks: taut always, no longer than ropeLong (UpdateLassoDrag holds the bishop there).
+            lassoRest = r.Rest = Mathf.Min(r.Length, s.ropeLong);
+            lassoStretch = 0f;
+            lassoPull = Mathf.MoveTowards(lassoPull, 0.35f, 4f * dt);
+            lassoReel = Mathf.MoveTowards(lassoReel, 0f, 5f * dt);
+            if (cancel)
+            {
+                LetGoLasso(s, "우클릭");
+                return;
+            }
+            if (press || lassoTieAsk || lassoHeld >= s.ropeAnchorHold) StartTie(s);
+        }
+
+        // ---------------------------------------------------------------- an enemy on it
+
         void HookLasso(PawnRushSkillParams s, RagdollPawn target)
         {
             lassoPhase = LassoPhase.Hold;
-            lassoT = 0f;
+            lassoT = lassoHeld = 0f;
             lassoOn = target;
             lassoHoming = null;
             target.lassoBy = this;
@@ -360,25 +644,30 @@ namespace ChessFight.RagdollLab
             lassoStretch = 0f;
             lassoWheel = 0f;
             lassoTip = target.LassoBelly;
-            SkillDetail = Loc.T("밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기");
+            lassoSlamAsk = slams = 0;
+            lassoKeyDown = lassoWound = false;
+            lassoRope = SkillRope.Hold(this, SkillRope.On(target), lassoRest);
+            SkillDetail = Loc.T("밧줄 걸림! 좌클릭 · 우클릭: 왼쪽 · 오른쪽으로 패대기 · F: 낚아채기 · F 길게: 내 쪽 끝 묶기 · 둘레를 돌면 감김 · 휠: 길이");
             Fx(SkillFxKind.BishopRopeHook, target, target.LassoBelly, Flat(target.bodies[0].position - bodies[0].position), 0, lassoRest);
             Log($"비숍 밧줄 → {target.DisplayName}: 허리에 걸림 (길이 {lassoRest:0.0} m, {s.bishopRopeHold:0.#}초)");
         }
 
-        /// <summary>The bishop holds the rope (the host's step): its length from the wheel, then whether it snaps, is let go or
-        /// runs out of time. The bishop walks meanwhile; the rope's pull is in <see cref="UpdateLassoDrag"/>.</summary>
-        void HoldLasso(PawnRushSkillParams s, bool press, bool cancel, float dt)
+        /// <summary>The bishop holds the rope (the host's step): its length from the wheel, then what its player asks for, whether it
+        /// drags the bishop, or runs out of time. The bishop walks meanwhile; the rope's pull is in <see cref="UpdateLassoDrag"/>.</summary>
+        void HoldLasso(PawnRushSkillParams s, bool press, float dt)
         {
             var on = lassoOn;
-            if (on == null || on.lassoBy != this || on.SkillUntargetable || on.Floating || on.chainCarry || on.kingCarry)
+            var r = lassoRope;
+            lassoHeld += dt;
+            if (r == null || on == null || on.lassoBy != this || !on.RopeStaysOn)
             {
-                LetGoLasso(s, false, "상대를 놓침");
+                LetGoLasso(s, "상대를 놓침");
                 return;
             }
             if (HoldBreaks4)
             {
                 // R1034 (skill priority §4-6): the bishop flat or bound cannot keep its hold - the rope goes.
-                LetGoLasso(s, false, "납작이·묶임이라 놓침");
+                LetGoLasso(s, "납작이·묶임이라 놓침");
                 return;
             }
             Vector3 hands = LassoHands, belly = on.LassoBelly;
@@ -387,17 +676,21 @@ namespace ChessFight.RagdollLab
             lassoRestWant = Mathf.Clamp(lassoRestWant + lassoWheel * s.bishopRopeWheel, s.bishopRopeMin, s.bishopRopeMax);
             lassoWheel = 0f;
             lassoRest = Mathf.MoveTowards(lassoRest, lassoRestWant, s.bishopRopeReel * dt);
-            float dist = Vector3.Distance(hands, belly);
+            float dist = r.Length;   // (R1235: along the rope, round what it is bent round)
             // It cannot be taken in further than the piece gives: no shorter than bishopRopeHaul under the way to it.
             lassoRest = Mathf.Max(lassoRest, dist - s.bishopRopeHaul);
+            r.Rest = lassoRest;
             lassoTip = belly;
             lassoStretch = dist - lassoRest;
-            // It faces the piece; its body answers the rope (LassoPose): leaning back against a piece pulling away (the rope
-            // taut), hand over hand as one comes toward it (or as the wheel takes the rope in).
-            Vector3 toward = Flat(belly - hands);
+            // It faces the way the rope goes; its body answers the rope (LassoPose): leaning back against a piece pulling away (the
+            // rope taut), hand over hand as one comes toward it (or as the wheel takes the rope in).
+            Vector3 mine = r.NextFrom(this) - hands, his = r.NextFrom(on) - belly;
+            Vector3 along = mine.sqrMagnitude > 1e-6f ? mine.normalized : facing, hisWay = his.sqrMagnitude > 1e-6f ? his.normalized : -along;
+            Vector3 toward = Flat(mine);
             if (toward.sqrMagnitude > 1e-4f) facing = toward.normalized;
-            Vector3 back = toward.sqrMagnitude > 1e-4f ? -toward.normalized : -facing;
-            float coming = Vector3.Dot(Flat(on.bodies[0].linearVelocity - bodies[0].linearVelocity), back);
+            // How fast the rope gets longer: both ends' speeds away along it.
+            float apart = -Vector3.Dot(on.bodies[0].linearVelocity, hisWay) - Vector3.Dot(bodies[0].linearVelocity, along);
+            float coming = -apart;
             float pullWant = Mathf.Clamp01((lassoStretch + 0.05f) / 0.45f) * (coming > 0.8f ? 0.3f : 1f);
             float reelWant = Mathf.Max(Mathf.Clamp01((coming - 0.5f) / 1.2f), lassoRest < lassoRestWant - 0.01f || lassoRestWant < lassoRest - 0.01f ? 0.8f : 0f);
             lassoPull = Mathf.MoveTowards(lassoPull, pullWant, 4f * dt);
@@ -413,8 +706,6 @@ namespace ChessFight.RagdollLab
                 SnapLasso(s);
                 return;
             }
-            Vector3 along = dist > 1e-3f ? (belly - hands) / dist : facing;   // the bishop to the piece
-            float apart = Vector3.Dot(on.bodies[0].linearVelocity - bodies[0].linearVelocity, along);
             // Falling: off its feet below the bishop's hands - the rope gives it no pull at all (it pulled harder than gravity
             // and held the piece hanging over the drop: the bug), so it falls until the rope is taut and then pulls the bishop.
             bool falling = LassoFalling(on, s);
@@ -436,30 +727,74 @@ namespace ChessFight.RagdollLab
                 lassoFlinchAt = Time.time + s.bishopRopeFlinchEvery;
                 AddVelocity(Flat(along).normalized * s.bishopRopeFlinch);
             }
-            SkillDetail = yanking ? Loc.T("끌려감! F로 밧줄 놓기") : Loc.T("밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기");
-            if (cancel || press)
+            // R1235, 칭칭 감기: wound round his legs often enough, he is tied up and falls.
+            if (!lassoWound && Mathf.Abs(r.Turns) >= s.ropeWindTurns && !towed)
             {
-                // (Dragged along, or the piece in the air: let go without throwing it back - a falling piece is not saved.)
-                LetGoLasso(s, !towed && on.Grounded, cancel ? "우클릭" : "F");
+                lassoWound = true;
+                SkillHit(on, Vector3.up * 1.2f, true, "밧줄에 칭칭 감김", false, 1f);
+                on.GiveCc(Cc4.BoundHop, s.ropeWindBound, this);
+                Fx(SkillFxKind.RopeWound, on, belly, Flat(belly - hands), 0, s.ropeWindBound);
+                Log($"비숍 밧줄: {on.DisplayName} 다리에 {Mathf.Abs(r.Turns):0.0}바퀴 감겨 쓰러짐");
+            }
+            SkillDetail = yanking ? Loc.T("끌려감! F로 밧줄 놓기")
+                : Loc.T("밧줄 걸림! 좌클릭 · 우클릭: 왼쪽 · 오른쪽으로 패대기 · F: 낚아채기 · F 길게: 내 쪽 끝 묶기 · 둘레를 돌면 감김 · 휠: 길이");
+            if (towed)
+            {
+                // Dragged along, or the piece in the air: F lets go at once, nothing else can be done with it.
+                lassoSlamAsk = 0;
+                lassoKeyDown = false;
+                if (press) LetGoLasso(s, "F");
                 return;
             }
-            if (lassoT >= s.bishopRopeHold) LetGoLasso(s, false, "시간 끝");
+            if (press && !lassoKeyDown)
+            {
+                lassoKeyDown = true;
+                lassoKeyT = 0f;
+            }
+            else if (lassoKeyDown)
+            {
+                lassoKeyT += dt;
+                if (lassoKeyT >= s.ropeKeyHold) { StartTie(s); return; }
+                if (!input.skillHeld) { StartYank(s); return; }
+            }
+            if (lassoSlamAsk != 0 && !lassoKeyDown)
+            {
+                int side = lassoSlamAsk;
+                lassoSlamAsk = 0;
+                StartSlam(s, side);
+                return;
+            }
+            if (lassoHeld >= s.bishopRopeHold && !lassoKeyDown) LetGoLasso(s, "시간 끝");
         }
 
-        /// <summary>How fast the rope drags <paramref name="target"/> this step (m/s): toward the bishop's hands as far as it
-        /// is stretched past its length. R965: at its limit, at least as fast as the piece goes away and the gap closed (a
-        /// run or a dive goes no further); none while the piece drags the bishop (a fall is not held up - the bishop goes).</summary>
+        /// <summary>R966: the piece on the rope is falling - off its feet and below the bishop's hands, or over a drop (nothing
+        /// solid within bishopRopeDrop under its waist): the rope gives it no pull and, taut, drags the bishop. (A dive over
+        /// the floor is not falling: it is held at the rope's limit.)</summary>
+        bool LassoFalling(RagdollPawn target, PawnRushSkillParams s) =>
+            !target.Grounded && (target.LassoBelly.y < LassoHands.y - 0.8f || target.RopeFalling(s.bishopRopeDrop));
+
+        /// <summary>R965: how long the rope may get before it pulls the bishop (m): its length when it caught, or as long as the
+        /// wheel let it out, and bishopRopeGive more. (Not lassoRest: that follows a piece moving away, bishopRopeHaul behind it,
+        /// so a limit on it grew with the piece and never came - the probe's third run.)</summary>
+        float LassoLimit(PawnRushSkillParams s) => Mathf.Max(lassoCatch, lassoRestWant) + s.bishopRopeGive;
+
+        /// <summary>How fast the rope drags <paramref name="target"/> this step (m/s): toward the next point of the rope - the bishop's hands,
+        /// or the corner it is bent round (R1235) - as far as it is stretched past its length. R965: at its limit, at least as
+        /// fast as the piece goes away and the gap closed (a run or a dive goes no further); none while the piece drags the
+        /// bishop (a fall is not held up - the bishop goes).</summary>
         Vector3 LassoPullOn(RagdollPawn target, PawnRushSkillParams s)
         {
-            if (lassoTowed) return Vector3.zero;
-            Vector3 to = LassoHands - target.LassoBelly;
-            float d = to.magnitude, stretch = d - lassoRest;
+            var r = lassoRope;
+            if (lassoTowed || r == null || lassoPhase == LassoPhase.Slam || lassoPhase == LassoPhase.Yank) return Vector3.zero;
+            Vector3 to = r.NextFrom(target) - target.LassoBelly;
+            float d = to.magnitude, length = r.Length, stretch = length - lassoRest;
             if (stretch <= 0f || d <= 1e-3f) return Vector3.zero;
-            float away = Vector3.Dot(target.bodies[0].linearVelocity - bodies[0].linearVelocity, -to / d);
+            Vector3 mine = r.NextFrom(this) - LassoHands;
+            float away = -Vector3.Dot(target.bodies[0].linearVelocity, to / d) - Vector3.Dot(bodies[0].linearVelocity, mine.normalized);
             // Thrown (a pendulum's hit): no pull at all - the rope would take the speed out of it before it is taut and the
             // bishop would never go (the probe's first run). HoldLasso pulls the bishop along once it is taut.
             if (LassoThrown(target, s, away)) return Vector3.zero;
-            float over = d - LassoLimit(s);
+            float over = length - LassoLimit(s);
             if (!target.Grounded)
             {
                 // Off its feet (a jump, a dive, a knock, a fall): no tug at all until the rope is at its limit, and then only
@@ -483,7 +818,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>R965: the rope at its limit holds the piece (not the bishop): firmer than the rope's own pull.</summary>
         bool LassoAtLimit(RagdollPawn target, PawnRushSkillParams s) =>
-            !lassoTowed && Vector3.Distance(LassoHands, target.LassoBelly) > LassoLimit(s);
+            !lassoTowed && lassoRope != null && lassoRope.Length > LassoLimit(s);
 
         /// <summary>R965: the piece drags the bishop - along the rope as fast as the piece goes away and the gap closed, off its
         /// feet when that is more than bishopRopeTowLift (it flies after the piece; standing, it is pulled across the floor).</summary>
@@ -499,25 +834,345 @@ namespace ChessFight.RagdollLab
             else AddVelocity(along * Mathf.Min(need, 40f * Time.fixedDeltaTime + Mathf.Max(0f, apart)));
         }
 
+        // ---------------------------------------------------------------- 패대기: swung over the head and down
+
+        int slamSide, slams;
+        bool slamDown, slamOver;
+        float slamLen0, slamHigh, slamLen1;
+        Vector3 slamFrom, slamMid, slamTo, slamWas, slamSpeed;
+        readonly System.Collections.Generic.HashSet<RagdollPawn> slamHit = new System.Collections.Generic.HashSet<RagdollPawn>();
+
+        /// <summary>Which way the slam under way goes (-1 left, 1 right).</summary>
+        public int RopeSlamSide => slamSide;
+        /// <summary>What the rope swings round: over the bishop's shoulders.</summary>
+        Vector3 SlamPivot => bodies[0].position + Vector3.up * 0.35f;
+
+        /// <summary>The user 2026-12-30: "좌클릭이나 우클릭으로 밧줄을 원하는 방향으로 패대기 치는 것도 가능했으면 좋겠어": the enemy on the rope is
+        /// swung up over the bishop's head and down on the floor on the left (-1) or the right (1) of the view.</summary>
+        void StartSlam(PawnRushSkillParams s, int side)
+        {
+            var on = lassoOn;
+            if (on.JyGiantNow || on.Frozen4 || on.LiftedBy4 != null)
+            {
+                Fx(SkillFxKind.SkillFail, null, FeetPoint, AimFlat(), (int)piece);
+                return;
+            }
+            lassoPhase = LassoPhase.Slam;
+            lassoT = 0f;
+            slamSide = side;
+            slams++;
+            slamDown = false;
+            slamHit.Clear();
+            Vector3 pivot = SlamPivot, ahead = AimFlat(), right = Vector3.Cross(Vector3.up, ahead);
+            Vector3 off = on.bodies[0].position - pivot;
+            slamLen0 = Mathf.Clamp(off.magnitude, 0.5f, 5f);
+            slamFrom = off.normalized;
+            // Down a little ahead of straight across, where the camera sees it, on the floor there (none: out over the drop).
+            Vector3 way = (right * side + ahead * 0.35f).normalized;
+            Vector3 spot = pivot + way * Mathf.Clamp(slamLen0, s.ropeSlamNear, s.ropeSlamFar);
+            slamOver = !SolidRay(spot + Vector3.up * 0.5f, Vector3.down, 3f, out var floor);
+            spot = slamOver ? spot + Vector3.down * 0.4f : floor.point + Vector3.up * 0.14f;
+            slamTo = (spot - pivot).normalized;
+            slamLen1 = Vector3.Distance(spot, pivot);
+            // As high as the rope is long, or as the ceiling lets it.
+            slamMid = (Vector3.up * 1.5f + (Flat(slamFrom).normalized + way) * 0.3f).normalized;
+            slamHigh = Mathf.Clamp(slamLen0, 1.4f, 2.6f);
+            if (SolidRay(pivot, slamMid, slamHigh + 0.4f, out var roof)) slamHigh = Mathf.Max(0.5f, roof.distance - 0.4f);
+            slamWas = on.bodies[0].position;
+            slamSpeed = Vector3.zero;
+            PawnRushBlame.NoteSkillHit(this, on, "밧줄 패대기");
+            Fx(SkillFxKind.RopeSlam, on, on.LassoBelly, way, side < 0 ? 0 : 1, s.ropeSlamPre + s.ropeSlamSwing);
+        }
+
+        void StepSlam(PawnRushSkillParams s, float dt)
+        {
+            var on = lassoOn;
+            var r = lassoRope;
+            lassoHeld += dt;
+            if (r == null || on == null || on.lassoBy != this || !on.RopeStaysOn || HoldBreaks4 || on.Frozen4)
+            {
+                if (on != null) on.EndFlight();
+                LetGoLasso(s, "상대를 놓침");
+                return;
+            }
+            lassoTip = on.LassoBelly;
+            Vector3 look = Flat(on.bodies[0].position - bodies[0].position);
+            if (!slamDown && look.sqrMagnitude > 0.09f) facing = FlatDir(Vector3.RotateTowards(FlatDir(facing), look.normalized, 9f * dt, 0f));
+            lassoRest = r.Rest = r.Length;
+            lassoRestWant = Mathf.Clamp(slamLen1, s.bishopRopeMin, s.bishopRopeMax);
+            lassoStretch = 0f;
+            if (slamDown)
+            {
+                if (lassoT < s.ropeSlamRest) return;
+                lassoPhase = LassoPhase.Hold;
+                lassoT = 0f;
+                lassoCatch = Mathf.Max(slamLen1, r.Length);
+                if (slams >= s.ropeSlams) LetGoLasso(s, $"패대기 {slams}번, 밧줄이 풀림");
+                return;
+            }
+            if (lassoT < s.ropeSlamPre) return;
+            if (on.State != PawnState.Ragdoll) on.Knockdown("밧줄 패대기", s.ropeSlamHold);   // limp, arms and legs flying
+            float u = Mathf.Clamp01((lassoT - s.ropeSlamPre) / Mathf.Max(0.05f, s.ropeSlamSwing));
+            float e = Mathf.Pow(u, 1.55f);   // up slowly, down hard
+            Vector3 dir = Vector3.Slerp(Vector3.Slerp(slamFrom, slamMid, e), Vector3.Slerp(slamMid, slamTo, e), e).normalized;
+            float len = Mathf.Lerp(Mathf.Lerp(slamLen0, slamHigh, e), Mathf.Lerp(slamHigh, slamLen1, e), e);
+            Vector3 at = SlamPivot + dir * len, step = at - slamWas;
+            slamSpeed = step / Mathf.Max(1e-4f, dt);
+            Vector3 body = on.bodies[0].position;
+            // A wall in the way: he is thrown against it, and that is the end of it.
+            bool wall = step.sqrMagnitude > 1e-6f && u > 0.05f && u < 0.93f && on.ChainBlocked(body, step.normalized * Mathf.Max(step.magnitude, 0.05f));
+            on.Fly(at, slamSpeed, 0f, default, 22f);
+            // Held by the waist he swings out along the rope: upright at the top, flat on the floor as he lands, head away from the bishop.
+            on.TumbleTo(Vector3.Slerp(Vector3.up, (dir + Vector3.up * 0.15f).normalized, Mathf.Clamp01(u * 1.6f - 0.35f)), dt);
+            slamWas = at;
+            foreach (var o in All)
+            {
+                // Whoever he is swung into goes down too.
+                if (o == null || o == on || o == this || !IsEnemyOf(o) || o.SkillUntargetable || slamHit.Contains(o) || o.LiftedBy4 != null) continue;
+                if (SegmentToBody(body, body + step, o, out _) > s.ropeSlamBody) continue;
+                slamHit.Add(o);
+                SkillHit(o, Vector3.ClampMagnitude(slamSpeed, 14f) * 0.4f + Vector3.up * 2f, true, "밧줄 패대기에 휘말림", false, 0.9f);
+            }
+            if (u < 1f && !wall) return;
+            // Down.
+            slamDown = true;
+            lassoT = 0f;
+            Vector3 way = Flat(slamTo).normalized;
+            on.EndFlight(slamOver && !wall ? slamSpeed * 0.5f : wall ? -slamSpeed.normalized * 1.5f + Vector3.up : way * 0.8f + Vector3.up * 1.7f);
+            on.Knockdown("밧줄 패대기", s.ropeSlamHold);
+            on.LastSkillHit = "밧줄 패대기";
+            if (slamOver && !wall) return;
+            Vector3 crash = on.bodies[0].position;
+            foreach (var o in All)
+            {
+                if (o == null || o == on || o == this || !IsEnemyOf(o) || o.SkillUntargetable || slamHit.Contains(o)) continue;
+                Vector3 off = o.bodies[0].position - crash;
+                if (Flat(off).magnitude > s.ropeSlamRound || Mathf.Abs(off.y) > 1f) continue;
+                slamHit.Add(o);
+                SkillHit(o, FlatDir(off, way) * 2.5f + Vector3.up * 2.2f, true, "밧줄 패대기에 휘말림", false, 0.9f);
+            }
+            Fx(SkillFxKind.RopeSlam, on, crash, way, wall ? 3 : 2, slams);
+            FeelHit(on, on.Chest, way, FeelHard);
+            Log($"비숍 밧줄: {on.DisplayName} {(slamSide < 0 ? "왼쪽" : "오른쪽")}으로 패대기{(wall ? " (벽에 부딪힘)" : "")}{(slamHit.Count > 0 ? $", {slamHit.Count}명 휘말림" : "")}");
+        }
+
+        /// <summary>A limp body turned about its waist until its spine runs along <paramref name="spine"/> (its own loose swing on top).</summary>
+        void TumbleTo(Vector3 spine, float dt)
+        {
+            if (NetworkPuppet) return;
+            Rigidbody hips = bodies[0];
+            Vector3 now = (bodies[(int)BodyId.Head].position - hips.position).normalized, axis = Vector3.Cross(now, spine);
+            float off = Mathf.Atan2(axis.magnitude, Vector3.Dot(now, spine));
+            Vector3 spin = axis.sqrMagnitude > 1e-8f ? axis.normalized * Mathf.Min(off / Mathf.Max(1e-3f, dt * 6f), 22f) : Vector3.zero;
+            foreach (var rb in bodies)
+            {
+                if (rb.isKinematic) continue;
+                Vector3 rel = rb.linearVelocity - hips.linearVelocity, want = Vector3.Cross(spin, rb.position - hips.position);
+                if (rb != hips) rb.linearVelocity += (want - rel) * 0.5f;
+                rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, spin, 0.5f);
+            }
+        }
+
+        // ---------------------------------------------------------------- 낚아채기
+
+        bool yankDone;
+
+        void StartYank(PawnRushSkillParams s)
+        {
+            lassoKeyDown = false;
+            yankDone = false;
+            lassoPhase = LassoPhase.Yank;
+            lassoT = 0f;
+            Fx(SkillFxKind.RopeYank, lassoOn, LassoHands, FlatDir(lassoOn.LassoBelly - LassoHands), 0, s.ropeYankPre);
+        }
+
+        /// <summary>The bishop leans out along the rope, then hauls with all it has: the enemy is off his feet and flies to the bishop's own -
+        /// or, with the rope bent round a pillar, into the pillar - and the rope comes off.</summary>
+        void StepYank(PawnRushSkillParams s, float dt)
+        {
+            var on = lassoOn;
+            var r = lassoRope;
+            lassoHeld += dt;
+            if (yankDone)
+            {
+                // The rope comes in with him, slack, and falls off as he lands.
+                if (on != null && r != null)
+                {
+                    lassoTip = on.LassoBelly;
+                    lassoRest = r.Rest = r.Length + 0.25f;
+                    lassoStretch = -0.25f;
+                }
+                if (lassoT < s.ropeYankPre + 0.45f && r != null && on != null && on.RopeStaysOn) return;
+                DropRope(r);
+                FinishLasso(s);
+                return;
+            }
+            if (r == null || on == null || on.lassoBy != this || !on.RopeStaysOn || HoldBreaks4)
+            {
+                LetGoLasso(s, "상대를 놓침");
+                return;
+            }
+            lassoTip = on.LassoBelly;
+            lassoStretch = 0f;
+            if (lassoT < s.ropeYankPre) return;
+            Vector3 body = on.bodies[0].position, next = r.NextFrom(on);
+            bool corner = r.Bends > 0;
+            Vector3 v;
+            if (corner)
+            {
+                // Into the corner the rope goes round (the solid itself, not along its face), a little up so that his feet leave the floor.
+                Vector3 to = next - r.CornerOut(on) * 0.35f - on.LassoBelly;
+                float d = Mathf.Max(0.3f, Flat(to).magnitude), time = d / s.ropeYankWall;
+                v = Flat(to).normalized * s.ropeYankWall + Vector3.up * Mathf.Clamp(to.y / time + 0.5f * -Physics.gravity.y * time, 1.2f, 6f);
+            }
+            else
+            {
+                Vector3 back = FlatDir(body - bodies[0].position);
+                v = ArcTo4(body, bodies[0].position + back * 0.7f, s.ropeYankHigh, out _);
+            }
+            SkillHit(on, Vector3.up * 0.4f, true, "밧줄 낚아채기", false, s.ropeYankHold);
+            bool took = skillHitFloored;
+            if (took)
+            {
+                v = on.CcThrow4(v);
+                on.Launch(v);
+                // By the waist: head, hands and feet are left behind and he folds over the rope.
+                foreach (var id in new[] { BodyId.Head, BodyId.HandL, BodyId.HandR, BodyId.FootL, BodyId.FootR, BodyId.ThighL, BodyId.ThighR })
+                    on.bodies[(int)id].linearVelocity = v * (id == BodyId.Head ? 0.62f : 0.45f);
+                if (corner) on.flungLeft = 0.8f;
+            }
+            Fx(SkillFxKind.RopeYank, on, on.LassoBelly, v.normalized, corner ? 2 : 1, v.magnitude);
+            FeelHit(on, on.Chest, v.normalized, FeelHard);
+            Log($"비숍 밧줄: {on.DisplayName} 낚아챔{(corner ? " → 기둥 쪽으로" : "")}{(took ? "" : " (버팀)")}");
+            yankDone = true;
+        }
+
+        void DropRope(SkillRope r)
+        {
+            var on = lassoOn;
+            if (on != null && on.lassoBy == this) on.lassoBy = null;
+            lassoRewindFrom = lassoTip;
+            lassoRope = null;
+            lassoOn = null;
+            if (r != null) r.Drop();
+        }
+
+        // R1235: yanked at a corner - for a moment, whatever solid it flies into is a thump (every piece, the host's step).
+        float flungLeft;
+        Vector3 flungWas;
+
+        void StepFlung(float dt)
+        {
+            if (flungLeft <= 0f) return;
+            flungLeft -= dt;
+            Vector3 v = bodies[0].linearVelocity;
+            Vector3 lost = Flat(flungWas) - Flat(v);
+            bool thump = Flat(flungWas).magnitude > 3f && Vector3.Dot(lost, Flat(flungWas).normalized) > 2.5f;
+            flungWas = v;
+            if (!thump) return;
+            flungLeft = 0f;
+            Knockdown("기둥에 쿵", 1.2f);
+            LastSkillHit = "밧줄 낚아채기: 기둥에 쿵";
+            Fx(SkillFxKind.RopeYank, this, bodies[(int)BodyId.Chest].position, -lost.normalized, 3, lost.magnitude);
+        }
+
+        // ---------------------------------------------------------------- 반대쪽 끝 묶기
+
+        void StartTie(PawnRushSkillParams s)
+        {
+            lassoKeyDown = lassoTieAsk = false;
+            lassoTieTo = FindTie(s);
+            lassoPhase = LassoPhase.Tie;
+            lassoT = 0f;
+            Fx(SkillFxKind.RopeTie, lassoTieTo.piece, lassoTieTo.kind == RopeEndKind.Piece ? lassoTieTo.piece.LassoBelly : lassoTieTo.point, FlatDir(facing), 0, s.ropeTieTime);
+        }
+
+        /// <summary>What the bishop's end is tied to: an enemy beside it (the two on one rope), a wall or a pillar in reach, a moving part of
+        /// the course too, or else a peg driven into the floor at its feet.</summary>
+        SkillRope.End FindTie(PawnRushSkillParams s)
+        {
+            Vector3 aim = AimFlat(), from = LassoHands;
+            RagdollPawn best = null;
+            float near = s.ropeTieReach;
+            foreach (var o in All)
+            {
+                if (o == null || o == this || o == lassoOn || !IsEnemyOf(o) || !o.RopeStaysOn || !o.RopeCatchable4 || o.State != PawnState.Active) continue;
+                Vector3 off = o.LassoBelly - from;
+                if (off.magnitude > near || Vector3.Angle(aim, Flat(off)) > 75f || !ClearSight(from, o.LassoBelly)) continue;
+                near = off.magnitude;
+                best = o;
+            }
+            if (best != null) return SkillRope.On(best);
+            Vector3 low = new Vector3(bodies[0].position.x, FeetPoint.y + s.bishopHeight, bodies[0].position.z);
+            RaycastHit post = default;
+            float closest = float.MaxValue;
+            for (int i = 0; i < 9; i++)
+            {
+                // Ahead first, then round to the sides; something behind it is not what the player looks at.
+                float turn = (i + 1) / 2 * 20f * (i % 2 == 0 ? 1f : -1f);
+                if (!SolidRay(low, Quaternion.AngleAxis(turn, Vector3.up) * aim, s.ropeTieReach, out var h) || Mathf.Abs(h.normal.y) > 0.5f) continue;
+                float score = h.distance + Mathf.Abs(turn) * 0.008f;
+                if (score >= closest) continue;
+                closest = score;
+                post = h;
+            }
+            if (closest < float.MaxValue) return SkillRope.On(post.point + post.normal * 0.05f, post.normal, post.collider, false);
+            Vector3 peg = bodies[0].position + facing * 0.32f;
+            if (!SolidRay(peg + Vector3.up * 0.3f, Vector3.down, 1.6f, out var floor) && !SolidRay(bodies[0].position, Vector3.down, 1.6f, out floor))
+                return SkillRope.On(FeetPoint + Vector3.up * s.bishopHeight, Vector3.up, null, true);
+            return SkillRope.On(floor.point + Vector3.up * s.bishopHeight, floor.normal, floor.collider, true);
+        }
+
+        void StepTie(PawnRushSkillParams s, float dt)
+        {
+            var on = lassoOn;
+            var r = lassoRope;
+            if (r == null || (on != null && (on.lassoBy != this || !on.RopeStaysOn)) || HoldBreaks4 || (lassoTieTo.kind == RopeEndKind.Piece && (lassoTieTo.piece == null || !lassoTieTo.piece.RopeStaysOn)))
+            {
+                LetGoLasso(s, "묶다가 놓침");
+                return;
+            }
+            lassoRest = r.Rest = Mathf.Max(lassoRest, r.Length - s.bishopRopeHaul);
+            lassoStretch = r.Length - lassoRest;
+            lassoTip = r.PointB;
+            if (lassoT < s.ropeTieTime) return;
+            bool pair = lassoTieTo.kind == RopeEndKind.Piece;
+            r.Tie(lassoTieTo, on == null && !pair ? s.ropeObstacle : on != null && pair ? s.ropePair : s.ropeLeash);
+            // (Two enemies, or one and a post, have a little rope to run with: not dragged together as it closes.)
+            r.Rest = Mathf.Max(r.Rest, on != null || pair ? 1.2f : 0f);
+            Vector3 at = r.PointA;
+            Fx(SkillFxKind.RopeTie, on, at, FlatDir(r.PointB - at), pair ? 3 : lassoTieTo.peg ? 1 : 2, r.Left);
+            Log($"비숍 밧줄: 내 쪽 끝을 {(pair ? lassoTieTo.piece.DisplayName + "에게" : lassoTieTo.peg ? "땅에" : "벽 · 기둥에")} 묶음 ({r.Rest:0.0} m, {r.Left:0.#}초)");
+            if (on != null && on.lassoBy == this) on.lassoBy = null;
+            lassoRope = null;
+            lassoOn = null;
+            FinishLasso(s);
+        }
+
+        // ---------------------------------------------------------------- the pull on every piece
+
         /// <summary>R965 (the user: "줄이 묶인 상태로 상대가 낙사를 하게 되면 줄이 안끊기고 귀속되는 버그"): a piece put somewhere
         /// else at once (a respawn after a fall, a checkpoint, a skill that moves it) takes no rope with it - the one round its
         /// waist and the one in its hands both go.</summary>
         void DropLassoTies(string why)
         {
             var by = lassoBy;
-            if (by != null && by.lassoOn == this && by.lassoPhase == LassoPhase.Hold && by.PawnRushSkills != null)
-                by.LetGoLasso(by.PawnRushSkills, false, why);
+            if (by != null && by.lassoOn == this && by.LassoOut && by.PawnRushSkills != null) by.LetGoLasso(by.PawnRushSkills, why);
             lassoBy = null;
-            if (lassoPhase == LassoPhase.Hold && lassoOn != null && PawnRushSkills != null) LetGoLasso(PawnRushSkills, false, why);
+            flungLeft = 0f;
+            if (LassoOut && PawnRushSkills != null) LetGoLasso(PawnRushSkills, why);
+            if (!NetworkPuppet) SkillRope.LetGoOf(this);
         }
 
-        /// <summary>Every piece's step (the host's): a bishop's rope round its waist drags it; a bishop holding a taut rope is
-        /// dragged a little toward what it holds. Added to the run like a moving floor, taken off again before the next run.</summary>
+        /// <summary>Every piece's step (the host's): a bishop's rope round its waist drags it; a bishop at the end of a rope it has hooked on
+        /// the course is held there; a tied rope holds whoever is on it. Added to the run like a moving floor, taken off again
+        /// before the next run.</summary>
         void UpdateLassoDrag(PawnRushSkillParams s, float dt)
         {
+            StepFlung(dt);
             Vector3 want = Vector3.zero;
             var by = lassoBy;
-            if (by != null && (by.lassoOn != this || by.lassoPhase != LassoPhase.Hold))
+            if (by != null && (by.lassoOn != this || !by.LassoOut))
             {
                 lassoBy = null;
                 by = null;
@@ -526,21 +1181,50 @@ namespace ChessFight.RagdollLab
             if (by != null)
             {
                 // R1034 (skill priority §4-3): a bound piece (묶임) is not dragged - the rope stays on it, pulling nothing;
-                // a frozen one is held by its freeze.
-                if (!Bound4 && !Frozen4)
+                // a frozen one is held by its freeze. (R1235: bound by this very rope, wound round its legs, it is.)
+                if ((!Bound4 || by.lassoWound) && !Frozen4)
                 {
                     want = by.LassoPullOn(this, by.PawnRushSkills ?? s);
                     firm = by.LassoAtLimit(this, by.PawnRushSkills ?? s);
                 }
             }
-            else if (lassoPhase == LassoPhase.Hold && lassoOn != null)
+            else if (lassoPhase == LassoPhase.Hold && lassoOn != null && lassoRope != null)
             {
-                Vector3 to = lassoOn.LassoBelly - LassoHands;
-                float d = to.magnitude, stretch = d - lassoRest;
+                Vector3 to = lassoRope.NextFrom(this) - LassoHands;
+                float d = to.magnitude, stretch = lassoRope.Length - lassoRest;
                 if (stretch > 0f && d > 1e-3f) want = to / d * (Mathf.Min(s.bishopRopeStiffness * stretch, s.bishopRopePull) * s.bishopRopeBrace);
             }
+            else if (lassoPhase == LassoPhase.Anchor && lassoRope != null && lassoRope.Length > s.ropeLong)
+            {
+                // The end of the rope: no further from where it is hooked.
+                Vector3 to = Flat(lassoRope.NextFrom(this) - LassoHands);
+                if (to.sqrMagnitude > 1e-4f)
+                {
+                    to.Normalize();
+                    want = to * (Mathf.Max(0f, -Vector3.Dot(bodies[0].linearVelocity, to)) + (lassoRope.Length - s.ropeLong) * 6f);
+                    firm = true;
+                }
+            }
+            if (!Frozen4)
+                foreach (var r in SkillRope.Live)
+                {
+                    if (r == null || !r.Tied || r.Remote || !r.Holds(this)) continue;
+                    want += r.PullOn(this, s, out bool held);
+                    firm |= held;
+                }
             want += PinPull(s);   // plan 1-나: a bishop's pin ties this piece to another, or to a post (RagdollPawn.SkillPlans.cs)
             ApplyLassoDrag(want, dt, firm);
+        }
+
+        /// <summary>R1235: how slowly it runs with a bishop's rope wound round its legs (1: as ever).</summary>
+        float RopeMoveScale
+        {
+            get
+            {
+                var r = lassoBy != null ? lassoBy.lassoRope : null;
+                var s = r != null ? lassoBy.PawnRushSkills : null;
+                return s == null ? 1f : Mathf.Lerp(1f, s.ropeWindSlow, Mathf.Clamp01((Mathf.Abs(r.Turns) - 0.25f) / Mathf.Max(0.25f, s.ropeWindTurns - 0.25f)));
+            }
         }
 
         void ApplyLassoDrag(Vector3 want, float dt, bool firm = false)
@@ -575,6 +1259,8 @@ namespace ChessFight.RagdollLab
             if (lassoDrag.sqrMagnitude > 0f) anchorVel -= lassoDrag;
         }
 
+        // ---------------------------------------------------------------- back in, let go, snapped
+
         void LassoRewind(string why)
         {
             lassoPhase = LassoPhase.Rewind;
@@ -587,38 +1273,24 @@ namespace ChessFight.RagdollLab
             Log($"비숍 밧줄: {why} → 거둠");
         }
 
-        /// <summary>The bishop lets go (<paramref name="fling"/>: on purpose; a taut rope throws the piece its way).</summary>
-        void LetGoLasso(PawnRushSkillParams s, bool fling, string why)
+        /// <summary>The bishop lets go (F while it is dragged along, the time up, a blow): the rope comes off and is drawn back in.
+        /// (R1235: a taut rope let go no longer throws the piece - the yank does that, on purpose.)</summary>
+        void LetGoLasso(PawnRushSkillParams s, string why)
         {
             var on = lassoOn;
-            float stretch = on != null ? Vector3.Distance(LassoHands, on.LassoBelly) - lassoRest : 0f;
-            int flung = 0;
             Vector3 at = on != null ? on.LassoBelly : lassoTip;
-            if (on != null)
-            {
-                if (fling && stretch > 0.15f && on.State == PawnState.Active && !on.NetworkPuppet)
-                {
-                    Vector3 back = Flat(LassoHands - on.LassoBelly);
-                    float speed = Mathf.Min(stretch * s.bishopRopeFling, s.bishopRopeFlingMax);
-                    if (back.sqrMagnitude > 1e-4f)
-                    {
-                        on.Launch(back.normalized * speed + Vector3.up * Mathf.Min(2.5f, 1f + speed * 0.25f));
-                        flung = 1;
-                    }
-                }
-                if (on.lassoBy == this) on.lassoBy = null;
-            }
-            if (lassoPhase == LassoPhase.Fly || lassoPhase == LassoPhase.Hold)
-                Fx(SkillFxKind.BishopRopeRelease, on, at, Flat(LassoHands - at), flung, Mathf.Max(0f, stretch));
-            Log($"비숍 밧줄: 놓음 ({why}){(flung == 1 ? $" — 팽팽해서 {on.DisplayName} 튕겨 옴" : "")}");
-            lassoRewindFrom = at;
+            if (lassoPhase == LassoPhase.Slam && on != null) on.EndFlight();
+            if (lassoPhase != LassoPhase.Rewind && lassoPhase != LassoPhase.Snap)
+                Fx(SkillFxKind.BishopRopeRelease, on, at, Flat(LassoHands - at), 0, 0f);
+            Log($"비숍 밧줄: 놓음 ({why})");
             lassoTip = at;
+            DropRope(lassoRope);
             lassoPhase = LassoPhase.Rewind;
             lassoT = 0f;
-            lassoOn = null;
             lassoHoming = null;
             lassoStretch = 0f;
-            lassoTowed = lassoYanking = false;
+            lassoTowed = lassoYanking = lassoKeyDown = lassoTieAsk = false;
+            lassoSlamAsk = 0;
             SkillDetail = Loc.T("밧줄 거둠");
         }
 
@@ -626,50 +1298,143 @@ namespace ChessFight.RagdollLab
         {
             var on = lassoOn;
             Vector3 at = on != null ? on.LassoBelly : lassoTip;
-            if (on != null && on.lassoBy == this) on.lassoBy = null;
             Fx(SkillFxKind.BishopRopeSnap, on, Vector3.Lerp(LassoHands, at, 0.5f), Flat(at - LassoHands), 0, lassoStretch);
             Log($"비숍 밧줄: 너무 멀어져 끊어짐 ({lassoStretch:0.0} m — 되살아남 등)");
-            lassoRewindFrom = at;
+            lassoTip = at;
+            DropRope(lassoRope);
             lassoTowed = lassoYanking = false;
             lassoPhase = LassoPhase.Snap;
             lassoT = 0f;
-            lassoOn = null;
             lassoHoming = null;
             SkillDetail = Loc.T("밧줄 끊어짐");
         }
 
+        void FinishLasso(PawnRushSkillParams s)
+        {
+            lassoPhase = LassoPhase.None;
+            lassoOn = null;
+            lassoRope = null;
+            lassoT = 0f;
+            lassoStretch = 0f;
+            skillStage = SkillStage.None;
+            stageTime = 0f;
+            SkillDetail = Loc.T("");
+            StartCooldown(s.bishopCooldown);
+        }
+
+        /// <summary>The skills are cleared (a knockdown, a piece switch): a rope out drops, and the cooldown runs.</summary>
+        void ClearLasso()
+        {
+            lassoPull = lassoReel = 0f;
+            lassoAim = null;
+            lassoWheel = 0f;
+            lassoTowed = lassoYanking = lassoKeyDown = lassoTieAsk = lassoSwingHeld = false;
+            lassoSlamAsk = 0;
+            if (lassoPhase == LassoPhase.None) return;
+            var on = lassoOn;
+            if (lassoPhase == LassoPhase.Slam && on != null) on.EndFlight();
+            if (lassoPhase == LassoPhase.Fly || LassoOut)
+                Fx(SkillFxKind.BishopRopeRelease, on, on != null ? on.LassoBelly : lassoTip, lassoDir, 0, 0f);
+            DropRope(lassoRope);
+            lassoPhase = LassoPhase.None;
+            lassoHoming = null;
+            lassoStretch = 0f;
+            if (PawnRushSkills != null && !NetworkPuppet) StartCooldown(PawnRushSkills.bishopCooldown);
+        }
+
+        // ---------------------------------------------------------------- its body
+
         /// <summary>
         /// The bishop's body on its rope (10-26, 승규 님: "상대가 비숍 플레이어한테 멀어지려고 하면 나는 뒤로 몸을 져치면서 잡아당기는
-        /// 몸 연출이랑 나랑 가까워지려고 하면 그에 맞는 동작"): aiming, the coiled rope held out in both hands; throwing, both
-        /// arms flung forward; holding, the rope in both hands out ahead - leaning back with the arms straight along the rope
-        /// and the legs braced, straining, as the piece pulls away; taking it in hand over hand, upright, as the piece comes
-        /// toward it. False when its rope is not out (the other poses go on).
+        /// 몸 연출이랑 나랑 가까워지려고 하면 그에 맞는 동작"): aiming, the coiled rope held out in both hands; holding, the rope in both
+        /// hands out ahead - leaning back with the arms straight along the rope and the legs braced, straining, as the piece
+        /// pulls away; taking it in hand over hand, upright, as the piece comes toward it. R1235: the big slow swing over the head and the
+        /// whip out of it, the slam over the shoulder, the yank, the crouch to tie. False when its rope is not out.
         /// </summary>
         bool LassoPose(ref Quaternion armL, ref Quaternion armR, ref Quaternion chest, ref Quaternion head,
                        ref Quaternion thighL, ref Quaternion thighR, ref Quaternion footL, ref Quaternion footR)
         {
-            if (skillPiece != PieceKind.Bishop || PawnRushSkills == null || !PawnRushSkills.bishopRope) return false;
+            var s = PawnRushSkills;
+            if (skillPiece != PieceKind.Bishop || s == null || !s.bishopRope) return false;
+            // The spare rope, coiled in the left hand at its side.
+            Quaternion coilArm = Quaternion.Euler(0f, 48f, 38f);
             if (skillStage == SkillStage.Windup)
             {
-                // The coils held out in front, ready.
-                armL = Quaternion.Euler(0f, 62f, 34f);
-                armR = Quaternion.Euler(0f, -62f, -34f);
-                chest = Quaternion.Euler(6f, 0f, 0f);
+                // The loop hangs from the right hand, ready.
+                armL = coilArm;
+                armR = Quaternion.Euler(0f, -34f, -30f);
+                chest = Quaternion.Euler(4f, 0f, 0f);
                 head = Quaternion.Euler(-4f, 0f, 0f);
+                return true;
+            }
+            if (lassoPhase == LassoPhase.Swing || (lassoPhase == LassoPhase.Fly && lassoT < s.ropeFlick))
+            {
+                // Round over the head, the whole body going with the arm: out to the right, ahead, over to the left, behind.
+                bool flick = lassoPhase == LassoPhase.Fly;
+                float turn = flick ? 0f : LassoRound(s, lassoT) * 360f;
+                float up = flick ? Mathf.Lerp(66f, 30f, lassoT / Mathf.Max(0.02f, s.ropeFlick)) : 66f;
+                if (flick) turn = 360f + 80f * Mathf.Clamp01(lassoT / Mathf.Max(0.02f, s.ropeFlick));
+                float grow = flick ? 1f : Mathf.Clamp01(lassoT / 0.16f);
+                float side = Mathf.Cos(turn * Mathf.Deg2Rad), ahead = Mathf.Sin(turn * Mathf.Deg2Rad);
+                armL = coilArm;
+                armR = Quaternion.Slerp(Quaternion.Euler(0f, -34f, -30f), Quaternion.Euler(0f, -turn, up), grow);
+                chest = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(9f * ahead - 4f, 14f * side - 4f, -9f * side), grow);
+                head = Quaternion.Euler(-5f * ahead, -8f * side, 0f);
                 return true;
             }
             if (lassoPhase == LassoPhase.Fly)
             {
-                // Thrown from overhead: both arms up over the head, then flung forward and down after the rope.
-                float k = Mathf.Clamp01(lassoT / 0.16f);
-                k = k * k * (3f - 2f * k);
-                armL = Quaternion.Slerp(Quaternion.Euler(0f, 30f, -72f), Quaternion.Euler(0f, 88f, -6f), k);
-                armR = Quaternion.Slerp(Quaternion.Euler(0f, -30f, 72f), Quaternion.Euler(0f, -88f, 6f), k);
-                chest = Quaternion.Slerp(Quaternion.Euler(-12f, 0f, 0f), Quaternion.Euler(16f, 0f, 0f), k);
-                head = Quaternion.Slerp(Quaternion.Euler(-10f, 0f, 0f), Quaternion.Euler(4f, 0f, 0f), k);
+                // Out it goes: the arm flung forward after it, the body following.
+                float k = Mathf.Clamp01((lassoT - s.ropeFlick) / 0.12f);
+                armL = coilArm;
+                armR = Quaternion.Slerp(Quaternion.Euler(0f, -80f, 30f), Quaternion.Euler(0f, -88f, -4f), k);
+                chest = Quaternion.Slerp(Quaternion.Euler(4f, -18f, 0f), Quaternion.Euler(20f, -26f, 0f), k);
+                head = Quaternion.Euler(4f, 12f, 0f);
+                thighR = Quaternion.Slerp(thighR, Quaternion.Euler(22f, 0f, 4f), 0.7f * k);
+                thighL = Quaternion.Slerp(thighL, Quaternion.Euler(-20f, 0f, -4f), 0.7f * k);
                 return true;
             }
-            if (lassoPhase != LassoPhase.Hold) return false;
+            if (lassoPhase == LassoPhase.Slam && lassoOn != null)
+            {
+                // Both arms go with him up over the head and down; the back arches as he goes over and folds as he comes down.
+                Aim(lassoOn.LassoBelly, ref armL, ref armR);
+                float high = Mathf.Clamp((lassoOn.LassoBelly.y - LassoHands.y) / 1.6f, 0f, 1f);
+                bool falling = slamDown || (!NetworkPuppet && slamSpeed.y < -1f) || (NetworkPuppet && lassoT > s.ropeSlamPre + s.ropeSlamSwing * 0.62f);
+                chest = falling ? Quaternion.Euler(Mathf.Lerp(38f, -8f, high), 0f, 0f) : Quaternion.Euler(Mathf.Lerp(8f, -30f, high), 0f, 0f);
+                head = Quaternion.Euler(falling ? 6f : -14f * high, 0f, 0f);
+                thighL = Quaternion.Slerp(thighL, Quaternion.Euler(falling ? -34f : -8f, 0f, -10f), 0.8f);
+                thighR = Quaternion.Slerp(thighR, Quaternion.Euler(falling ? -34f : 4f, 0f, 10f), 0.8f);
+                footL = footR = Quaternion.Euler(falling ? 30f : 4f, 0f, 0f);
+                return true;
+            }
+            if (lassoPhase == LassoPhase.Yank)
+            {
+                // Out along the rope, then the whole back into it, hands to the hip.
+                float k = Mathf.Clamp01((lassoT - s.ropeYankPre) / 0.09f);
+                armL = Quaternion.Slerp(Quaternion.Euler(0f, 88f, 4f), Quaternion.Euler(0f, 20f, 50f), k);
+                armR = Quaternion.Slerp(Quaternion.Euler(0f, -88f, -4f), Quaternion.Euler(0f, -20f, -50f), k);
+                chest = Quaternion.Slerp(Quaternion.Euler(26f, 0f, 0f), Quaternion.Euler(-34f, 24f, 0f), k);
+                head = Quaternion.Slerp(Quaternion.Euler(-10f, 0f, 0f), Quaternion.Euler(-6f, -16f, 0f), k);
+                thighL = Quaternion.Slerp(thighL, Quaternion.Euler(-30f, 0f, -8f), 0.8f);
+                thighR = Quaternion.Slerp(thighR, Quaternion.Euler(Mathf.Lerp(16f, -14f, k), 0f, 8f), 0.8f);
+                footL = Quaternion.Euler(24f, 0f, 0f);
+                return true;
+            }
+            if (lassoPhase == LassoPhase.Tie)
+            {
+                // Down to it, both hands at the knot.
+                float k = Mathf.Sin(Mathf.Clamp01(lassoT / Mathf.Max(0.05f, s.ropeTieTime)) * Mathf.PI);
+                float w = Mathf.Sin(lassoT * 60f) * 8f * k;
+                armL = Quaternion.Euler(0f, 78f, 30f + w);
+                armR = Quaternion.Euler(0f, -78f, -30f + w);
+                chest = Quaternion.Euler(12f + 40f * k, 0f, 0f);
+                head = Quaternion.Euler(-10f * k, 0f, 0f);
+                thighL = Quaternion.Slerp(thighL, Quaternion.Euler(-52f, 0f, -8f), k);
+                thighR = Quaternion.Slerp(thighR, Quaternion.Euler(-40f, 0f, 8f), k);
+                footL = footR = Quaternion.Euler(40f * k, 0f, 0f);
+                return true;
+            }
+            if (lassoPhase != LassoPhase.Hold && lassoPhase != LassoPhase.Anchor) return false;
             float pull = lassoPull, reel = lassoReel, c = lassoHands;
             float strain = Mathf.Sin(Time.time * 23f) * 2.5f * pull;
             // Held: the rope in both hands out ahead at the waist.
@@ -693,37 +1458,15 @@ namespace ChessFight.RagdollLab
                 footR = Quaternion.Slerp(footR, Quaternion.Euler(14f, 0f, 0f), brace);
             }
             return true;
-        }
 
-        void FinishLasso(PawnRushSkillParams s)
-        {
-            lassoPhase = LassoPhase.None;
-            lassoOn = null;
-            lassoT = 0f;
-            lassoStretch = 0f;
-            skillStage = SkillStage.None;
-            stageTime = 0f;
-            SkillDetail = Loc.T("");
-            StartCooldown(s.bishopCooldown);
-        }
-
-        /// <summary>The skills are cleared (a knockdown, a piece switch): a rope out drops, and the cooldown runs.</summary>
-        void ClearLasso()
-        {
-            lassoPull = lassoReel = 0f;
-            lassoAim = null;
-            lassoWheel = 0f;
-            lassoTowed = lassoYanking = false;
-            if (lassoPhase == LassoPhase.None) return;
-            var on = lassoOn;
-            if (on != null && on.lassoBy == this) on.lassoBy = null;
-            if (lassoPhase == LassoPhase.Fly || lassoPhase == LassoPhase.Hold)
-                Fx(SkillFxKind.BishopRopeRelease, on, on != null ? on.LassoBelly : lassoTip, lassoDir, 0, 0f);
-            lassoPhase = LassoPhase.None;
-            lassoOn = null;
-            lassoHoming = null;
-            lassoStretch = 0f;
-            if (PawnRushSkills != null && !NetworkPuppet) StartCooldown(PawnRushSkills.bishopCooldown);
+            // Both arms straight at a point.
+            void Aim(Vector3 at, ref Quaternion l, ref Quaternion r)
+            {
+                Transform chestT = bodies[(int)BodyId.Chest].transform;
+                Vector3 to = chestT.InverseTransformDirection((at - bodies[(int)BodyId.Chest].position).normalized);
+                l = Quaternion.FromToRotation(Vector3.left, (to + Vector3.left * 0.15f).normalized);
+                r = Quaternion.FromToRotation(Vector3.right, (to + Vector3.right * 0.15f).normalized);
+            }
         }
     }
 }

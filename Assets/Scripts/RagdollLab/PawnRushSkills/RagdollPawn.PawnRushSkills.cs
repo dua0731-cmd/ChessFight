@@ -214,6 +214,14 @@ namespace ChessFight.RagdollLab
         // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
         // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
         RespawnGuard,
+        // R1235, the bishop's rope as a real one (RagdollPawn.BishopLasso.cs, SkillRope.cs). RopeSwing: the loop starts round over
+        // its head (size: the seconds of the first turn). RopeAnchor: hooked on the floor (count 0) or a wall (1); at: there,
+        // dir: its normal. RopeSlam: the enemy on it is swung up, to the left (0) or the right (1), size the seconds; crashes on
+        // the floor (2) or against a wall (3). RopeYank: hauled in - the lean (0), off his feet toward the bishop (1) or the
+        // corner the rope goes round (2); flung into it (3, by and target: him). RopeTie: the bishop goes down to tie (0); tied to
+        // a peg (1), a wall (2), another enemy (3), size: how long it stays. RopeTrip: someone fell over it, by the legs (0) or
+        // the neck (1). RopeWound: wound round his legs, he falls. RopeLoose: a tied rope comes loose. Last, as ever.
+        RopeSwing, RopeAnchor, RopeSlam, RopeYank, RopeTie, RopeTrip, RopeWound, RopeLoose,
     }
 
     public struct SkillFxEvent
@@ -570,12 +578,7 @@ namespace ChessFight.RagdollLab
             }
             if (skillPiece == PieceKind.Bishop && lassoPhase != LassoPhase.None)
             {
-                // 10-26: holding its rope, the right click lets go; the left click does nothing; it walks (no sprint).
-                if (lassoPhase == LassoPhase.Hold) skillCancel |= input.grab && !skillGrabLatch;
-                input.sprint = false;
-                input.shove = false;
-                input.shoveHeld = false;
-                input.grab = false;
+                LassoKeys();   // R1235: the slams, the swing, the tie (RagdollPawn.BishopLasso.cs)
             }
             // A right click that was down when the aim began, or that called it off, grabs nothing until let go.
             if (skillGrabLatch && !input.grab) skillGrabLatch = false;

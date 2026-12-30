@@ -153,7 +153,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Tier 5: on a rope now - a bishop's cross rope round it or a pawn's rope pulling it. One rope a piece: the
         /// first keeps it, a second misses.</summary>
-        bool Roped4 => lassoBy != null || PassantRopeBy4 != null;
+        bool Roped4 => lassoBy != null || PassantRopeBy4 != null || SkillRope.TiedOn(this) != null;   // (R1235: a leash, two on one rope)
 
         /// <summary>A rope may catch this piece now: not frozen, not over a strongman's head, not on a rope already.</summary>
         bool RopeCatchable4 => !Frozen4 && LiftedBy4 == null && !Roped4;
@@ -167,9 +167,9 @@ namespace ChessFight.RagdollLab
         void LiftedFree4()
         {
             var by = lassoBy;
-            if (by != null && by.lassoOn == this && by.lassoPhase == LassoPhase.Hold && by.PawnRushSkills != null)
-                by.LetGoLasso(by.PawnRushSkills, false, "힘세지기에 들림");
+            if (by != null && by.lassoOn == this && by.LassoOut && by.PawnRushSkills != null) by.LetGoLasso(by.PawnRushSkills, "힘세지기에 들림");
             lassoBy = null;
+            SkillRope.LetGoOf(this);   // R1235: a tied one too
             bindLeft = 0f;
             if (ccLeft > 0f && (cc == Cc4.BoundHop || cc == Cc4.BoundRoot || cc == Cc4.Pinned)) EndCc();
         }
