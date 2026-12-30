@@ -211,7 +211,8 @@ namespace ChessFight.RagdollLab
             }
             else if (Flat(bodies[0].position - giantAt).sqrMagnitude > 16f)
             {
-                // Put somewhere else (a respawn): it goes on from there.
+                // Put somewhere else (a respawn): it goes on from there, empty-handed.
+                GiantDropAll(Vector3.down);
                 giantAt = bodies[0].position;
                 giantFloor = giantAt.y - standHeight;
                 giantVel = Vector3.zero;
