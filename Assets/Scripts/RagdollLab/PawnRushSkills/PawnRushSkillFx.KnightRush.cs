@@ -28,8 +28,7 @@ namespace ChessFight.RagdollLab
             public float busyUntil;             // a pose of its own runs: no gallop
             // The mark.
             public bool on, drawn;
-            public Vector3 at, shown, land, way;
-            public float floor;
+            public Vector3 at, shown, land, way, up = Vector3.up;
             public float born, radius = 1.1f;
         }
 
@@ -77,7 +76,6 @@ namespace ChessFight.RagdollLab
                     RealThud(floor, 0.9f, 3, 0.24f, 7);
                     show.land = e.normal;
                     show.way = dir;
-                    show.floor = floor.y;
                     KrPose(by, air + 0.12f, t =>
                     {
                         float u = t / air;
@@ -312,6 +310,7 @@ namespace ChessFight.RagdollLab
             {
                 show.born = Clock;
                 show.shown = at;
+                show.up = by.KrFloorUp(at, out _);
             }
             show.on = on;
             if (!on) return;
@@ -333,18 +332,21 @@ namespace ChessFight.RagdollLab
             {
                 if (by == null || !show.on) return false;
                 // (On a client its own player's mark goes by the keys here, not by the host's word of a round trip ago.)
-                if (by == Viewer && by.NetworkPuppet && show.way != Vector3.zero && by.KrMarkFor(show.land, show.way, by.KrKeys, show.floor, out var own)) show.at = own;
+                if (by == Viewer && by.NetworkPuppet && show.way != Vector3.zero && by.KrMarkFor(show.land, show.way, by.KrKeys, out var own)) show.at = own;
                 show.shown = Vector3.Lerp(show.shown, show.at, 1f - Mathf.Exp(-22f * Mathf.Max(0f, dt)));
                 float pop = Kit.EaseOut(Mathf.Clamp01((Clock - show.born) / 0.12f)), beat = 1f + 0.05f * Mathf.Sin(fx.age * 14f), r = show.radius;
                 Vector3 c = show.shown, step = Flat(c - show.land);
-                Quaternion lie = Quaternion.LookRotation(step.sqrMagnitude > 0.04f ? step.normalized : FlatDirOr(by.Facing), Vector3.up);
+                Vector3 up = Vector3.Slerp(show.up, by.KrFloorUp(c, out float lift), 1f - Mathf.Exp(-22f * Mathf.Max(0f, dt)));   // (it lies as the floor does)
+                show.up = up;
+                c += Vector3.up * lift;
+                Quaternion lie = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.LookRotation(step.sqrMagnitude > 0.04f ? step.normalized : FlatDirOr(by.Facing), Vector3.up);
                 Vector3 size = new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Lerp(0.6f, 1f, pop);
-                CmPlace(shoe, c + Vector3.up * 0.04f, lie, size);
-                CmPlace(holes, c + Vector3.up * 0.04f, lie, size);
+                CmPlace(shoe, c + up * 0.04f, lie, size);
+                CmPlace(holes, c + up * 0.04f, lie, size);
                 bool red = kit.Threat(by);
                 float outer = r * beat * Mathf.Lerp(0.7f, 1f, pop);
-                taken = Taken(taken, FoeWithin(by, show.at, r), dt);
-                if (inlay != null) RealInlay(ring, ringR, block, by, c, Vector3.forward, outer, outer * (red ? 0.76f : 0.86f), 0.84f, red ? 1f : 0f, 0f, pop, taken: taken);
+                taken = Taken(taken, FoeWithin(by, show.at, r, KnightRushFeel.HitHigh), dt);
+                if (inlay != null) RealInlay(ring, ringR, block, by, c, Vector3.forward, outer, outer * (red ? 0.76f : 0.86f), 0.84f, red ? 1f : 0f, 0f, pop, up: up, taken: taken);
                 if (by == Viewer)
                 {
                     // The bend it would take, thin, from its hooves down to the shoe.
