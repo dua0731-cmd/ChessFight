@@ -54,6 +54,16 @@ namespace ChessFight.RagdollLab
         // The heavy one's end: the sword up, and down: "now".
         static readonly float[] QbRaised = QbPose(bend: -13f, nod: -10f, low: -0.05f, ro: 14f, ru: 52f, lo: 50f, lu: -34f, yaw: 6f, pitch: 96f, roll: 0f);
         static readonly float[] QbOrdered = QbPose(turn: 10f, lean: 3f, low: 0.08f, bend: 9f, twist: 8f, nod: 4f, look: -12f, ro: 42f, ru: -36f, lo: 78f, lu: -34f, yaw: 32f, pitch: -20f, roll: 0f);
+        // 캡처: the sword overhead in both hands, point down, all of her stretched up under it; down with it, bent over the pommel; then up again on it.
+        static readonly float[] QbHeave = QbPose(bend: 6f, nod: 8f, low: 0.07f, ro: -13f, ru: -20f, lo: -13f, lu: -20f, pitch: -89f, two: 1f);
+        static readonly float[] QbHigh = QbPose(lean: -4f, bend: -15f, nod: -20f, low: -0.10f, ro: -13f, ru: 66f, lo: -13f, lu: 66f, pitch: -89f, two: 1f);
+        static readonly float[] QbDriven = QbPose(lean: 9f, bend: 27f, nod: 20f, low: 0.17f, ro: -13f, ru: -14f, lo: -13f, lu: -14f, pitch: -90f, two: 1f);
+        static readonly float[] QbOnPommel = QbPose(lean: -1f, bend: -7f, nod: -8f, low: -0.03f, ro: -13f, ru: -4f, lo: -13f, lu: -4f, pitch: -90f, two: 1f);
+        // 퀸 희생: down on one knee over the sword, all of her drawn together.
+        static readonly float[] QbKneel = QbPose(lean: 7f, bend: 24f, nod: 22f, low: 0.24f, ro: -13f, ru: -24f, lo: -13f, lu: -24f, pitch: -88f, two: 1f);
+        // 체크메이트: up over her head in both hands; and down with it, all her weight behind.
+        static readonly float[] QbAloft = QbPose(lean: -3f, bend: -13f, nod: -16f, low: -0.06f, ro: -13f, ru: 60f, lo: -13f, lu: 60f, pitch: 90f, two: 1f);
+        static readonly float[] QbCleave = QbPose(lean: 13f, bend: 22f, nod: 6f, low: 0.17f, ro: -13f, ru: -20f, lo: -13f, lu: -20f, pitch: 0f, two: 1f);
         // What goes off behind her pushes at her back.
         static readonly float[] QbBlown = QbPose(turn: 8f, lean: 7f, low: 0.05f, bend: 9f, twist: 4f, nod: 9f, look: -8f, ro: 40f, ru: -26f, lo: 44f, lu: -30f, yaw: 27f, pitch: -16f, roll: 0f);
 
@@ -87,6 +97,11 @@ namespace ChessFight.RagdollLab
             public Quaternion blade = Quaternion.identity;
             public float drawn, glow;
             public bool live, missed;
+            /// <summary>Not to be seen: up there, or inside what came down.</summary>
+            public bool away;
+            /// <summary>The sword stands in the floor, there.</summary>
+            public bool stuck;
+            public Vector3 stuckAt;
             public float overAt = -1f;
 
             public Vector3 Along => blade * Vector3.forward;
@@ -287,6 +302,27 @@ namespace ChessFight.RagdollLab
                 case M.OpenBurst: QbTurnTo(a, e); QbOpenBurstShow(a); break;
                 case M.OpenCut: QbCutShow(a, e); break;
                 case M.OpenHit: QbHitShow(a, e); break;
+                case M.TakeWind: QbTurnTo(a, e); a.missed = false; a.stuck = false; QbTakeWindShow(a); break;
+                case M.TakeStab: QbTurnTo(a, e); QbTakeStabShow(a); break;
+                case M.TakeRise: QbTurnTo(a, e); QbTakeRiseShow(a); break;
+                case M.TakeHit: QbTakeHitShow(a, e); break;
+                case M.CheckWind: QbTurnTo(a, e); a.missed = false; a.stuck = false; a.far = Mathf.Max(0f, e.normal.x); QbStarWindShow(a); break;
+                case M.CheckGo: QbTurnTo(a, e); QbStarGoShow(a); break;
+                case M.CheckStop: QbTurnTo(a, e); QbStarStopShow(a); break;
+                case M.CheckBurst: QbTurnTo(a, e); QbStarBurstShow(a); break;
+                case M.CheckCut: RealFlash(e.at, 0.7f); break;
+                case M.CheckHit: QbHitShow(a, e); break;
+                case M.FallWind: QbTurnTo(a, e); a.missed = false; a.stuck = false; QbFallWindShow(a); break;
+                case M.FallUp: QbTurnTo(a, e); QbFallUpShow(a); break;
+                case M.FallDown: QbTurnTo(a, e); QbFallDownShow(a); break;
+                case M.FallHit: QbHitShow(a, e); break;
+                case M.MateWind: QbTurnTo(a, e); a.missed = false; a.stuck = false; QbMateWindShow(a); break;
+                case M.MateDrop: QbTurnTo(a, e); QbMateDropShow(a); break;
+                case M.MateLand: QbTurnTo(a, e); QbMateLandShow(a); break;
+                case M.MateSplit: QbTurnTo(a, e); QbMateSplitShow(a); break;
+                case M.MateCut: QbMateCutShow(a, e); break;
+                case M.MateDown: QbMateDownShow(a, e); break;
+                case M.MateHit: QbHitShow(a, e); break;
                 case M.Miss: a.missed = true; break;
                 case M.Over:
                     if (a.overAt < 0f) a.overAt = Clock;
@@ -348,6 +384,69 @@ namespace ChessFight.RagdollLab
                     if (t < 0.32f) { to = QbBlown; rate = 17f; calm = 0.55f; }
                     else { to = QbStand; rate = 7f; calm = 0.7f; }
                     return;
+                case M.TakeWind:
+                    // Down to it, then up with all its weight: slowly, and slower the higher.
+                    if (t < all * 0.20f) { to = QbHeave; rate = 6.5f; }
+                    else { to = QbHigh; rate = 3.4f; calm = 1f; }
+                    return;
+                case M.TakeStab:
+                    to = QbDriven;
+                    rate = t < 0.2f ? 62f : 16f;
+                    calm = 0.8f;
+                    return;
+                case M.TakeRise:
+                    if (t < 0.16f) { to = QbDriven; rate = 20f; }
+                    else { to = QbOnPommel; rate = 7f; calm = 0.7f; }
+                    return;
+                case M.CheckWind:
+                    // In the thick of them in a flash; then still, the sword before her face; she lets the others come out.
+                    if (t < T.CheckMove) { to = QbLunge; rate = 60f; }
+                    else if (t < all * 0.72f) { to = QbSalute; rate = 11f; }
+                    else { to = QbProud; rate = 7f; }
+                    return;
+                case M.CheckGo:
+                    to = QbProud;
+                    rate = 14f;
+                    return;
+                case M.CheckStop:
+                    // Up with it, and down: "now".
+                    if (t < all * 0.38f) { to = QbProud; rate = 9f; }
+                    else if (t < all * 0.80f) { to = QbRaised; rate = 11f; }
+                    else { to = QbOrdered; rate = 36f; calm = 0.75f; }
+                    return;
+                case M.FallWind:
+                    to = QbKneel;
+                    rate = 6.5f;
+                    return;
+                case M.FallUp:
+                    to = QbDriven;
+                    rate = 30f;
+                    return;
+                case M.FallDown:
+                    if (t < 0.85f) { to = QbDriven; rate = 14f; }
+                    else { to = QbOnPommel; rate = 6f; calm = 0.75f; }
+                    return;
+                case M.MateWind:
+                    if (t < all * 0.12f) { to = QbSalute; rate = 9f; }
+                    else { to = QbAloft; rate = 5f; }
+                    return;
+                case M.MateDrop:
+                    to = QbCleave;
+                    rate = t < all * 0.45f ? 4f : 13f;
+                    return;
+                case M.MateLand:
+                    to = QbCleave;
+                    rate = 20f;
+                    calm = 0.7f;
+                    return;
+                case M.MateSplit:
+                    if (t < 0.55f) { to = QbCleave; rate = 14f; calm = 0.6f; }
+                    else { to = QbStand; rate = 5.5f; calm = 0.8f; }
+                    return;
+                case M.CheckBurst:
+                    if (t < 0.3f) { to = QbOrdered; rate = 20f; calm = 0.6f; }
+                    else { to = QbStand; rate = 7f; calm = 0.75f; }
+                    return;
                 default:
                     to = QbStand;
                     return;
@@ -368,6 +467,13 @@ namespace ChessFight.RagdollLab
                 float k = QbAt(t, all * 0.72f, all);
                 a.want[Qp.Tilt] += 1.1f * k * Mathf.Sin(t * 52f);
                 a.want[Qp.Pitch] += 0.8f * k * Mathf.Sin(t * 61f);
+            }
+            if (a.what == M.TakeWind)
+            {
+                // It is heavy, and she trembles under it.
+                float k = QbAt(t, all * 0.45f, all);
+                a.want[Qp.Tilt] += 1.7f * k * Mathf.Sin(t * 47f);
+                a.want[Qp.Side] += 1.2f * k * Mathf.Sin(t * 39f);
             }
             if (a.what == M.OpenGo && a.heavy)
             {
@@ -432,7 +538,40 @@ namespace ChessFight.RagdollLab
             Vector3 feet = QbFeetOf(a), hand = Vector3.Lerp(a.right.Mitt, (a.right.Mitt + a.left.Mitt) * 0.5f, Mathf.Clamp01(p[Qp.Two]));
             a.grip = feet + a.body * Vector3.Scale(hand - feet, a.squash);
             a.blade = mine * Quaternion.Euler(-p[Qp.Pitch], p[Qp.Yaw], p[Qp.Roll]);
-            a.sword.Place(a.grip, a.blade, a.drawn);
+            if (a.what == M.TakeWind || a.what == M.TakeStab || a.what == M.TakeRise)
+            {
+                // Out of her hands it goes up, and hangs over her, point down: seen from everywhere. Then it comes down, and there it stands,
+                // whatever her hands do on it.
+                float now = Clock - a.at, all = Mathf.Max(0.1f, a.size);
+                bool wind = a.what == M.TakeWind;
+                Vector3 over = feet + ahead * 0.40f + Vector3.up * (2.2f + (wind ? 0.05f * Mathf.Sin(Clock * 2.6f) + 0.24f * QbSmooth(now, all * 0.86f, all) : 0.24f));
+                if (wind)
+                {
+                    a.stuck = false;
+                    a.grip = Vector3.Lerp(a.grip, over, QbSmooth(now, all * 0.16f, all * 0.78f));
+                    a.blade = Quaternion.AngleAxis(360f * QbSmooth(now, all * 0.16f, all * 0.92f), Vector3.up) * a.blade;
+                }
+                else
+                {
+                    a.stuckAt = feet + ahead * 0.40f + Vector3.up * ((T.Tip - 0.42f) * T.Sword);
+                    a.stuck = a.what == M.TakeRise || now > 0.05f;
+                    a.grip = Vector3.Lerp(a.stuck ? a.stuckAt : Vector3.Lerp(over, a.stuckAt, QbAt(now, 0f, 0.05f)), a.grip, gone);
+                }
+            }
+            if (a.what == M.FallDown)
+            {
+                // It stands in the floor before her.
+                a.stuckAt = feet + ahead * 0.40f + Vector3.up * ((T.Tip - 0.42f) * T.Sword);
+                a.grip = Vector3.Lerp(a.stuckAt, a.grip, gone);
+            }
+            if (a.what == M.MateDrop || a.what == M.MateLand)
+            {
+                // It leans, slowly; then nothing holds it.
+                float fall = a.what == M.MateLand ? 1f : Mathf.Pow(QbAt(Clock - a.at, 0f, a.size), 2.7f);
+                a.blade = mine * Quaternion.Euler(-90f + 92.2f * fall, 0f, 0f);
+            }
+            if (a.away) a.squash = Vector3.one * 0.004f;
+            a.sword.Place(a.grip, a.blade, a.away ? 0f : a.drawn);
         }
 
         /// <summary>The point she is turned about: her feet, also when she is carried over the floor.</summary>
@@ -498,11 +637,12 @@ namespace ChessFight.RagdollLab
             bool up = by.State == PawnState.Active;
             // Its end: told so, or never told (her state says she is not at it any more).
             if (by.QueenBladeStep > 0) a.stage.seen = Clock;
-            if (!up && a.overAt < 0f && a.what != QbLost && a.what != M.OpenBurst)
+            if (!up && a.overAt < 0f && a.what != QbLost && !M.Dealt(a.what))
             {
                 QbLose(a);
                 t = 0f;
             }
+            a.away = a.overAt < 0f && (a.what == M.FallUp && t > T.FallUp * 0.8f || a.what == M.FallDown && t < 0.60f);
             if (a.overAt < 0f && (t > 6f || (a.what == QbLost ? t > 1.6f : Clock - a.stage.seen > 0.8f))) a.overAt = Clock;
             float gone = a.overAt >= 0f ? Clock - a.overAt : 0f;
             if (a.overAt >= 0f && gone > 0.35f) return a.stage.Fade(d);
@@ -511,7 +651,7 @@ namespace ChessFight.RagdollLab
             {
                 QbSpring(a, t, d);
                 // Into her hands out of the light, and back into it at the end.
-                a.drawn = T.Sword * (a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.15f, 0.50f)) : 1f);
+                a.drawn = T.Sword * (a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.15f, 0.50f)) : a.what == M.TakeWind ? 1f + 0.3f * QbSmooth(t, a.size * 0.16f, a.size * 0.8f) : 1f);
                 if (up)
                 {
                     WantPose(by, a.body, false);

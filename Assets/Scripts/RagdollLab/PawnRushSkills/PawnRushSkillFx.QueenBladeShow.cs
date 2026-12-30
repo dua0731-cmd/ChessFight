@@ -74,7 +74,7 @@ namespace ChessFight.RagdollLab
             readonly List<Color> tint = new List<Color>();
             readonly List<int> tri = new List<int>();
 
-            public QbSheet(PawnRushSkillFx o, Material m, string name, int order = 0)
+            public QbSheet(PawnRushSkillFx o, Material m, string name, int order = 0, bool solid = false)
             {
                 go = new GameObject(name);
                 go.transform.SetParent(o.root, false);
@@ -84,8 +84,8 @@ namespace ChessFight.RagdollLab
                 r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = m;
                 r.sortingOrder = order;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
+                r.shadowCastingMode = solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                r.receiveShadows = solid;
                 r.enabled = false;
             }
 
@@ -95,6 +95,13 @@ namespace ChessFight.RagdollLab
                 uv.Clear();
                 tint.Clear();
                 tri.Clear();
+            }
+
+            /// <summary>...one colour at a and b2, another at c and d.</summary>
+            public void Quad(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Color near, Color away)
+            {
+                Quad(a, b2, c, d, near);
+                tint[tint.Count - 1] = tint[tint.Count - 2] = away;
             }
 
             public void Quad(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Color at)
@@ -160,6 +167,8 @@ namespace ChessFight.RagdollLab
                 public bool black, file;
                 public int rank, col;
                 public float dist, off;
+                /// <summary>(The second blow:) when it is marked, in ranks; how high it shoots up.</summary>
+                public float order, tall;
             }
 
             readonly List<Cell> cells = new List<Cell>();
@@ -171,19 +180,37 @@ namespace ChessFight.RagdollLab
             public float charge = -1f, far = T.OpenFar;
             /// <summary>Not drawn: another look goes by its squares only. With less force (A).</summary>
             public bool hidden, soft;
+            /// <summary>The second blow's: its dark squares are what fills, and shoots up as blocks (QbBlock).</summary>
+            public bool takes;
+            /// <summary>How it is laid: before her; all round her (the third blow's: what fills are the eight lines from her square, order: the
+            /// lines by turns); round (the fourth's); long (the fifth's).</summary>
+            public enum Lie { Before, Star, Round, Long }
+            public readonly bool star, falls, mate;
+            /// <summary>(The fourth's:) where the shadow is on it, how wide; there it breaks.</summary>
+            public Vector3 hole;
+            public float holeSize;
             readonly float most;
+            QbSheet block, shine;
+            readonly PawnRushSkillFx o;
 
-            public QbBoard(PawnRushSkillFx o, Vector3 foot, Vector3 dir, float now)
+            public QbBoard(PawnRushSkillFx o, Vector3 foot, Vector3 dir, float now, Lie lie = Lie.Before)
             {
+                star = lie == Lie.Star;
+                falls = lie == Lie.Round;
+                mate = lie == Lie.Long;
+                bool all = star || falls;
+                if (mate) far = T.MateFar;
+                this.o = o;
                 this.foot = foot;
                 this.dir = dir;
                 born = now;
                 right = Vector3.Cross(Vector3.up, dir);
                 fill = new QbSheet(o, o.matQbFill, "Queen's board", -4);
                 line = new QbSheet(o, o.matQbLine, "Queen's board lines", -3);
-                for (int r = 0; r <= T.RanksAhead; r++)
-                    for (int c = -T.FilesLeft; c <= T.FilesRight; c++)
+                for (int r = all ? -T.Star : 0; r <= (all ? T.Star : mate ? T.MateRanks : T.RanksAhead); r++)
+                    for (int c = all ? -T.Star : mate ? -T.MateFiles : -T.FilesLeft; c <= (all ? T.Star : mate ? T.MateFiles : T.FilesRight); c++)
                     {
+                        if (falls && new Vector2(r, c).magnitude > T.Star + 0.6f) continue;
                         Vector3 mid = foot + dir * (r * T.Square) + right * (c * T.Square);
                         if (!QbGround(mid + Vector3.up * 2.3f, 4.8f, out var at, out var up)) continue;
                         // (Off the edge of the floor on one side: no square there.)
@@ -192,7 +219,17 @@ namespace ChessFight.RagdollLab
                             at = at, up = up, right = Vector3.ProjectOnPlane(right, up).normalized, ahead = Vector3.ProjectOnPlane(dir, up).normalized,
                             black = ((r + c) & 1) != 0, file = c >= -1 && c <= 1, rank = r, col = c,
                             dist = new Vector2(r, c).magnitude, off = Mathf.Max(0f, Mathf.Abs(c) - 1f),
+                            order = r + 0.85f * ((r & 1) == 0 ? c + T.FilesLeft : T.FilesRight - c) / (T.FilesLeft + T.FilesRight), tall = T.TakeTall * Random.Range(0.80f, 1.18f),
                         };
+                        if (star)
+                        {
+                            int l = Mathf.Abs(r), w = Mathf.Abs(c), ring = Mathf.Max(l, w);
+                            cell.file = l == 0 || w == 0 || l == w;
+                            cell.off = Mathf.Min(Mathf.Min(l, w), Mathf.Abs(l - w));
+                            // (Which of the eight, clockwise from the one ahead; the square she stands on goes with the first.)
+                            int way = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(c, r) * Mathf.Rad2Deg, 360f) / 45f) % 8;
+                            cell.order = ring == 0 ? -0.6f : way + 0.16f * (ring - 1);
+                        }
                         most = Mathf.Max(most, cell.dist);
                         cells.Add(cell);
                     }
@@ -216,6 +253,13 @@ namespace ChessFight.RagdollLab
             public void Step(float now, float left)
             {
                 if (hidden) return;
+                if (takes && block == null)
+                {
+                    block = new QbSheet(o, o.qbBlockMat, "Queen's blocks", 0, true);
+                    shine = new QbSheet(o, o.matQbPaint, "Light on the blocks", 1);
+                }
+                block?.Begin();
+                shine?.Begin();
                 fill.Begin();
                 line.Begin();
                 float half = T.Square * 0.5f, charged = Mathf.Clamp01(charge / 3f);
@@ -231,7 +275,9 @@ namespace ChessFight.RagdollLab
                         if (off >= 1f) continue;
                         size *= 1f - off * off;
                     }
-                    bool file = c.file && c.rank * T.Square <= far + 0.3f;
+                    bool file = takes ? c.black : !falls && c.file && c.rank * T.Square <= far + 0.3f;
+                    float turn = 0f, gap = 0f;
+                    float place = takes || star ? c.order : c.rank;
                     Color body = c.black ? new Color(0.030f, 0.022f, 0.052f) : new Color(0.62f, 0.54f, 0.40f), edge = new Color(1f, 0.70f, 0.30f) * 0.62f;
                     body += new Color(1f, 0.85f, 0.55f) * (flash * (c.black ? 0.5f : 1.3f));
                     edge += new Color(1f, 0.85f, 0.55f) * (2.2f * flash);
@@ -239,12 +285,16 @@ namespace ChessFight.RagdollLab
                     if (file)
                     {
                         // It fills with gold, square by square.
-                        float q = Mathf.Clamp01((charge - c.rank) * 1.4f), front = Mathf.Exp(-Sq((charge - c.rank - 0.5f) / 0.8f)) * (charge < T.RanksAhead + 2f ? 1f : 0f);
+                        float q = Mathf.Clamp01((charge - place) * 1.4f), front = Mathf.Exp(-Sq((charge - place - 0.5f) / 0.8f)) * (charge < (mate ? T.MateRanks + 2.5f : T.RanksAhead + 2.5f) ? 1f : 0f);
                         body = Color.Lerp(body, c.black ? new Color(0.52f, 0.20f, 0.018f) : new Color(1.35f, 0.80f, 0.22f), q) + new Color(1f, 0.75f, 0.35f) * (0.9f * front);
                         edge = Color.Lerp(edge, new Color(2.3f, 1.45f, 0.5f), q);
                         hop += 0.05f * front;
                     }
-                    else body *= 1f - 0.45f * charged;
+                    else
+                    {
+                        body *= 1f - (takes || star || mate ? 0.72f : 0.45f) * charged;
+                        if (takes || star || mate) edge *= 1f - 0.6f * charged;
+                    }
                     if (go >= 0f && file)
                     {
                         float w = Mathf.Exp(-go * 7f);
@@ -260,9 +310,83 @@ namespace ChessFight.RagdollLab
                         edge *= 1f - (file ? 0.45f + 0.15f * Mathf.Sin(now * 31f + c.rank) : 0.80f) * k;
                         hop += file ? 0.006f * k * Mathf.Sin(now * 70f + c.rank * 2f + c.col) : 0f;
                     }
+                    float under = falls ? new Vector2(c.at.x - hole.x, c.at.z - hole.z).magnitude : 0f;
+                    if (falls && burst < 0f && holeSize > 0.01f)
+                    {
+                        // Something is over it.
+                        float dark = 1f - QbSmooth(under, holeSize * 0.6f, holeSize * 1.35f);
+                        body *= 1f - 0.95f * dark;
+                        edge *= 1f - 0.7f * dark;
+                    }
                     if (burst >= 0f)
                     {
-                        if (file && soft)
+                        if (mate && c.col != 0)
+                        {
+                            // Split along her file: both halves heave up at the crack, and slam down again.
+                            float w = burst - c.rank * T.MateRun, glow = Mathf.Exp(-Mathf.Max(0f, w) * 1.6f) * Mathf.Exp(-(Mathf.Abs(c.col) - 1f) * 0.55f);
+                            if (w > 0f)
+                            {
+                                turn = T.MateTilt(w);
+                                gap = 0.12f * Kit.EaseOut(Mathf.Clamp01(w / 0.2f));
+                                body = (c.black ? new Color(0.030f, 0.022f, 0.052f) : new Color(0.62f, 0.54f, 0.40f)) + new Color(1.9f, 1.25f, 0.5f) * glow;
+                                edge = new Color(1f, 0.70f, 0.30f) * 0.6f + new Color(2.6f, 1.7f, 0.6f) * glow;
+                            }
+                        }
+                        else if (mate)
+                        {
+                            float glow = Mathf.Exp(-burst * 0.9f);
+                            body = new Color(0.010f, 0.006f, 0.004f) + new Color(3.4f, 2.1f, 0.7f) * (0.8f * Mathf.Exp(-burst * 2.2f));
+                            edge = new Color(3f, 1.6f, 0.4f) * glow;
+                            hop = 0f;
+                        }
+                        else if (falls)
+                        {
+                            float r = under / T.Square;
+                            if (r < 1.55f)
+                            {
+                                // Driven in: a dark hole, glowing round its rim.
+                                float glow = Mathf.Exp(-burst * 1.5f);
+                                body = new Color(0.010f, 0.006f, 0.004f) + new Color(1.6f, 0.55f, 0.08f) * (0.5f * Mathf.Exp(-burst * 4f));
+                                edge = new Color(2.6f, 1.05f, 0.18f) * glow;
+                                hop = 0f;
+                            }
+                            else
+                            {
+                                // All the others jump, ring after ring.
+                                float w = Mathf.Exp(-Sq((r - 0.9f - burst * 10f) / 0.8f)) * Mathf.Exp(-burst * 1.1f);
+                                body = body * 0.9f + new Color(1.5f, 1.0f, 0.42f) * w;
+                                edge += new Color(2.4f, 1.6f, 0.6f) * w;
+                                hop += 0.42f * w;
+                            }
+                        }
+                        else if (takes)
+                        {
+                            float w = burst - c.rank * T.TakeRun, up = !c.black || w <= 0f ? 0f
+                                : c.tall * Kit.EaseOutBack(Mathf.Clamp01(w / 0.17f)) * (1f - Smooth01((w - T.TakeStand - (T.RanksAhead - c.rank) * 0.03f) / 0.45f));
+                            if (up > 0.02f)
+                            {
+                                float heat = 0.35f + 1.3f * Mathf.Exp(-w * 2.2f);
+                                body = new Color(1.7f, 0.62f, 0.10f) * heat;
+                                edge = new Color(2.6f, 1.25f, 0.28f) * heat;
+                                if (leave >= 0f) up *= 1f - Smooth01(leave / 0.4f);
+                                QbBlock(c, up, heat * left);
+                            }
+                            else if (c.black)
+                            {
+                                float cold = w > T.TakeStand ? 1f : 0f;
+                                body = Color.Lerp(body, new Color(0.030f, 0.022f, 0.052f), cold);
+                                edge = Color.Lerp(edge, new Color(1f, 0.70f, 0.30f) * 0.5f, cold);
+                            }
+                            else
+                            {
+                                // The light squares ride the shock from her end to the far one.
+                                float h = Mathf.Exp(-Sq((c.rank + 0.5f - burst * 17f) / 1.1f));
+                                body = body * 0.8f + new Color(1.3f, 0.85f, 0.36f) * h;
+                                edge = edge * 0.8f + new Color(1.8f, 1.2f, 0.45f) * h;
+                                hop += 0.12f * h;
+                            }
+                        }
+                        else if (file && soft)
                         {
                             // It jumps, and settles.
                             float w = burst - c.rank * 0.013f, jump = w > 0f ? Mathf.Exp(-w * 5f) : 0f;
@@ -288,6 +412,13 @@ namespace ChessFight.RagdollLab
                         }
                     }
                     Vector3 at = c.at + c.up * (0.014f + hop), x = c.right * (half * size), z = c.ahead * (half * size);
+                    if (turn > 0.01f || gap > 0.001f)
+                    {
+                        // About the outer edge of its half.
+                        float side = Mathf.Sign(c.col), sin = Mathf.Sin(turn * Mathf.Deg2Rad), cos = Mathf.Cos(turn * Mathf.Deg2Rad), out_ = (T.MateFiles + 0.5f - Mathf.Abs(c.col)) * T.Square;
+                        at += c.right * (side * (gap + out_ * (1f - cos))) + c.up * (out_ * sin);
+                        x = (c.right * cos - c.up * (side * sin)) * (half * size);
+                    }
                     fill.Quad(at - x - z, at - x + z, at + x + z, at + x - z, Opaque(body * left));
                     Vector3 lift = c.up * 0.004f;
                     x *= 1.02f;
@@ -296,6 +427,38 @@ namespace ChessFight.RagdollLab
                 }
                 fill.End(1f, 0.93f * left);
                 line.End();
+                block?.End();
+                shine?.End(1f, 0f);
+            }
+
+            /// <summary>One dark square come up out of the floor as a block of black stone, a gold line along its edges, lit from the hole it came
+            /// out of.</summary>
+            void QbBlock(Cell c, float up, float heat)
+            {
+                Vector3 y = Vector3.up * up, x = c.right * (T.Square * 0.47f), z = c.ahead * (T.Square * 0.47f), low = c.at, high = c.at + y;
+                Color ember = new Color(1.05f, 0.36f, 0.05f) * heat, none = Color.black, gold = new Color(2.1f, 1.25f, 0.38f) * (0.42f + 0.4f * heat), faint = gold * 0.35f;
+                Vector3 lit = Vector3.up * Mathf.Min(up, 1.25f);
+                Side(-x - z, z * 2f, -c.right);
+                Side(-x + z, x * 2f, c.ahead);
+                Side(x + z, z * -2f, c.right);
+                Side(x - z, x * -2f, -c.ahead);
+                block.Quad(high - x - z, high - x + z, high + x + z, high + x - z, Color.white);
+                Vector3 over = high + Vector3.up * 0.006f, ix = x * 0.92f, iz = z * 0.92f;
+                shine.Quad(over - x - z, over - x + z, over - ix + iz, over - ix - iz, gold);
+                shine.Quad(over + x + z, over + x - z, over + ix - iz, over + ix + iz, gold);
+                shine.Quad(over - x + z, over + x + z, over + ix + iz, over - ix + iz, gold);
+                shine.Quad(over + x - z, over - x - z, over - ix - iz, over + ix - iz, gold);
+
+                void Side(Vector3 corner, Vector3 along, Vector3 face)
+                {
+                    Vector3 p = low + corner, off = face * 0.005f, thin = along * 0.030f;
+                    block.Quad(p + along, p + along + y, p + y, p, Color.white);
+                    p += off;
+                    shine.Quad(p, p + along, p + along + lit, p + lit, ember, none);
+                    shine.Quad(p, p + thin, p + thin + y, p + y, faint, gold);
+                    shine.Quad(p + along - thin, p + along, p + along + y, p + along - thin + y, faint, gold);
+                    shine.Quad(p + y - Vector3.up * 0.045f, p + along + y - Vector3.up * 0.045f, p + along + y, p + y, gold);
+                }
             }
 
             static Color Opaque(Color c) => new Color(c.r, c.g, c.b, 1f);
@@ -305,6 +468,8 @@ namespace ChessFight.RagdollLab
             {
                 fill.Destroy();
                 line.Destroy();
+                block?.Destroy();
+                shine?.Destroy();
             }
         }
 
@@ -321,7 +486,15 @@ namespace ChessFight.RagdollLab
             float next, nextB;
             public int cries, cuts;
             public QbBoard board;
+            /// <summary>The blow before's, on its way out.</summary>
+            public QbBoard before;
             public QbDress dress;
+            /// <summary>The second blow's squares; the third's images of her.</summary>
+            public QbTake take;
+            public QbStar star;
+            /// <summary>The fourth's shadow and what falls; the fifth's sword in the sky.</summary>
+            public QbDrop drop;
+            public QbSky sky;
             public readonly QbGather gather;
             public readonly QbSheet thread;
             public readonly Light[] lamps = new Light[3];
@@ -415,7 +588,7 @@ namespace ChessFight.RagdollLab
                 if (board == null) return;
                 for (int i = 0; i < lamps.Length; i++)
                 {
-                    lamps[i].transform.position = board.foot + board.dir * (board.far * (0.08f + 0.42f * i)) + Vector3.up * high;
+                    lamps[i].transform.position = board.foot + (board.star || board.falls ? Quaternion.Euler(0f, 120f * i + 60f, 0f) * board.dir * 1.9f : board.dir * (board.far * (0.08f + 0.42f * i))) + Vector3.up * high;
                     lamps[i].color = c;
                     lamps[i].range = range;
                     lampTo[i] = Mathf.Lerp(lampTo[i], k, 1f - Mathf.Exp(-rate * o.Dt));
@@ -423,16 +596,41 @@ namespace ChessFight.RagdollLab
                 }
             }
 
+            /// <summary>A new board for the next blow; the one before goes.</summary>
+            public void Lay(QbBoard next)
+            {
+                before?.Destroy();
+                before = board;
+                if (before != null && before.leaveAt < 0f) before.leaveAt = o.Clock;
+                board = next;
+            }
+
+            public void Before()
+            {
+                if (before == null) return;
+                if (o.Clock - before.leaveAt < 0.6f) before.Step(o.Clock, 1f);
+                else
+                {
+                    before.Destroy();
+                    before = null;
+                }
+            }
+
             /// <summary>All that lasts goes out. False: gone.</summary>
             public bool Fade(float d)
             {
                 left -= d * 3f;
+                Before();
                 if (board != null)
                 {
                     if (board.leaveAt < 0f && board.burstAt >= 0f) board.leaveAt = o.Clock;
                     board.Step(o.Clock, Mathf.Clamp01(left));
                 }
                 dress?.Fade(Mathf.Clamp01(left), d);
+                take?.Hide();
+                star?.Hide();
+                drop?.Hide();
+                sky?.Hide();
                 gather.Hide();
                 thread.Hide();
                 Giant(default, Quaternion.identity, Vector3.one, 0f, 0f, default, default);
@@ -441,9 +639,25 @@ namespace ChessFight.RagdollLab
                 return left > 0f;
             }
 
+            /// <summary>All that belongs to the blows after the first.</summary>
+            public void Clear()
+            {
+                take?.Destroy();
+                take = null;
+                star?.Destroy();
+                star = null;
+                drop?.Destroy();
+                drop = null;
+                sky?.Destroy();
+                sky = null;
+            }
+
             public void Destroy()
             {
+                Clear();
                 board?.Destroy();
+                before?.Destroy();
+                before = null;
                 dress?.Destroy();
                 dress = null;
                 gather.Destroy();
@@ -636,6 +850,7 @@ namespace ChessFight.RagdollLab
 
         void QbOpenWindShow(QbLook a)
         {
+            a.stage.Clear();
             a.stage.board?.Destroy();
             a.stage.board = new QbBoard(this, a.point, a.dir, Clock) { hidden = a.look >= T.LookCarpet, soft = a.look == T.LookSoft };
             a.stage.dress?.Destroy();
@@ -737,40 +952,11 @@ namespace ChessFight.RagdollLab
         /// she came from.</summary>
         void QbEchoes(QbLook a)
         {
-            var skin = DrawnSkinOf(a.by);
-            if (skin == null || a.stage.board == null || hush) return;
-            var baked = new Mesh { hideFlags = HideFlags.HideAndDontSave };
-            BakeSkin(skin, baked);
-            Vector3 feet = QbFeetOf(a);
+            if (a.stage.board == null || hush) return;
             // (As she will be drawn a moment later: the lunge whole.)
             Quaternion mine = Quaternion.LookRotation(a.dir), body = mine * Quaternion.Euler(0f, QbLunge[Qp.Turn], 0f) * Quaternion.Euler(QbLunge[Qp.Lean], 0f, 0f) * Quaternion.Inverse(mine);
-            Matrix4x4 m = Matrix4x4.Rotate(body) * Matrix4x4.Translate(-feet) * Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-            var v = new List<Vector3>();
-            var n = new List<Vector3>();
-            var tri = new List<int>();
-            void Take(Mesh mesh, Matrix4x4 by)
-            {
-                int from = v.Count;
-                foreach (var p in mesh.vertices) v.Add(by.MultiplyPoint3x4(p));
-                foreach (var p in mesh.normals) n.Add(by.MultiplyVector(p).normalized);
-                for (int i = 0; i < mesh.subMeshCount; i++)
-                    foreach (int k in mesh.GetTriangles(i)) tri.Add(from + k);
-            }
-            Take(baked, m);
-            Vector3 hand = body * (a.right.Mitt - feet);
-            float size = T.Sword;
-            Take(QueenBladeMesh.Steel(), Matrix4x4.TRS(hand, mine * Quaternion.Euler(0f, 0f, 90f), Vector3.one * size));
-            Destroy(baked);
-            if (n.Count != v.Count) return;
-            var mesh2 = new Mesh { name = "Queen's echo", hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
-            var white = new Color[v.Count];
-            for (int i = 0; i < white.Length; i++) white[i] = Color.white;
-            mesh2.SetVertices(v);
-            mesh2.SetNormals(n);
-            mesh2.SetUVs(0, new Vector2[v.Count]);
-            mesh2.colors = white;
-            mesh2.SetTriangles(tri, 0);
-            mesh2.RecalculateBounds();
+            var mesh2 = QbShapeOf(a, body, mine * Quaternion.Euler(0f, 0f, 90f));
+            if (mesh2 == null) return;
             Color gold = Color.Lerp(QueenGoldOf(a.by), QueenLightOf(a.by), 0.3f);
             int ranks = Mathf.Max(1, Mathf.RoundToInt(a.far / T.Square));
             for (int r = 0; r < ranks; r++)
@@ -789,6 +975,42 @@ namespace ChessFight.RagdollLab
                 });
             }
             kit.Run(1.3f, (fx, d) => true).end = () => { if (mesh2 != null) Destroy(mesh2); };
+        }
+
+        /// <summary>How she is drawn now, about her feet, turned by <paramref name="body"/>, and the sword in her hand that way: one mesh of light.</summary>
+        Mesh QbShapeOf(QbLook a, Quaternion body, Quaternion blade)
+        {
+            var skin = DrawnSkinOf(a.by);
+            if (skin == null || a.right == null) return null;
+            var baked = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+            BakeSkin(skin, baked);
+            Vector3 feet = QbFeetOf(a);
+            Matrix4x4 m = Matrix4x4.Rotate(body) * Matrix4x4.Translate(-feet) * Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var tri = new List<int>();
+            void Take(Mesh mesh, Matrix4x4 by)
+            {
+                int from = v.Count;
+                foreach (var p in mesh.vertices) v.Add(by.MultiplyPoint3x4(p));
+                foreach (var p in mesh.normals) n.Add(by.MultiplyVector(p).normalized);
+                for (int i = 0; i < mesh.subMeshCount; i++)
+                    foreach (int k in mesh.GetTriangles(i)) tri.Add(from + k);
+            }
+            Take(baked, m);
+            Take(QueenBladeMesh.Steel(), Matrix4x4.TRS(body * (a.right.Mitt - feet), blade, Vector3.one * T.Sword));
+            Destroy(baked);
+            if (n.Count != v.Count) return null;
+            var all = new Mesh { name = "Queen's echo", hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
+            var white = new Color[v.Count];
+            for (int i = 0; i < white.Length; i++) white[i] = Color.white;
+            all.SetVertices(v);
+            all.SetNormals(n);
+            all.SetUVs(0, new Vector2[v.Count]);
+            all.colors = white;
+            all.SetTriangles(tri, 0);
+            all.RecalculateBounds();
+            return all;
         }
 
         /// <summary>One of them passed. 가: a glint on him, no more. 나: bowled over.</summary>
@@ -1058,10 +1280,12 @@ namespace ChessFight.RagdollLab
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             s.thread.Hide();
             s.Giant(default, Quaternion.identity, Vector3.one, 0f, 0f, default, default);
-            QbDarken(a, 1.42f * (1f - QbSmooth(t, 0.55f, 1.05f)));
+            // (One that hit somebody opens the next: the dark and the board stay for it.)
+            bool goes = s.cries > 0 && a.by.QueenBladeStep > 0;
+            QbDarken(a, Mathf.Max(goes ? 0.85f : 0f, 1.42f * (1f - QbSmooth(t, 0.55f, 1.05f))));
             s.Lamps(Color.Lerp(light, gold, 0.6f), 7f * Mathf.Exp(-t * 2.6f), 6.5f, 40f, 0.9f);
             s.glow = 0.9f * Mathf.Exp(-t * 2f);
-            if (s.board != null && s.board.leaveAt < 0f && t > 0.72f) s.board.leaveAt = Clock;
+            if (!goes && s.board != null && s.board.leaveAt < 0f && t > 0.72f) s.board.leaveAt = Clock;
             // Embers over the hole.
             if (t < 0.9f && s.Every(t, 0.03f) && s.board != null)
                 MoteBurst(s.board.foot + s.board.dir * Random.Range(0f, a.far) + s.board.right * Random.Range(-1.2f, 1.2f) + Vector3.up * 0.1f, 2, new Color(1f, 0.55f, 0.16f), 0.3f, 1.8f, 0.8f, 1.1f, 0.06f);
@@ -1129,6 +1353,26 @@ namespace ChessFight.RagdollLab
         void QbShow(QbLook a, float t, float d)
         {
             var s = a.stage;
+            if (s.sky != null)
+            {
+                QbMateStep(a, t, d);
+                return;
+            }
+            if (s.drop != null)
+            {
+                QbFallStep(a, t, d);
+                return;
+            }
+            if (s.star != null)
+            {
+                QbStarStep(a, t, d);
+                return;
+            }
+            if (s.take != null)
+            {
+                QbTakeStep(a, t, d);
+                return;
+            }
             if (s.board == null) return;
             QbGathers(a, t, d);
             if (s.dress != null)
@@ -1198,6 +1442,21 @@ namespace ChessFight.RagdollLab
             { "QbTwang", new[] { new QbVoice("QueenBladeSfx/QbTwang", 1f), new QbVoice("QueenBladeSfx/QbPopper", 0.45f, 0.7f) } },
             { "QbPetals", new[] { new QbVoice("QueenBladeSfx/QbPetals", 0.9f) } },
             { "QbGust", new[] { new QbVoice("QueenBladeSfx/QbGust", 1f) } },
+            { "QbLift", new[] { new QbVoice("QueenBladeSfx/QbLift", 0.9f) } },
+            { "QbStab", new[] { new QbVoice("QueenBladeSfx/QbStab", 1f) } },
+            { "QbStones", new[] { new QbVoice("QueenBladeSfx/QbStones", 1f) } },
+            { "QbSink", new[] { new QbVoice("QueenBladeSfx/QbSink", 0.9f) } },
+            { "QbDrop", new[] { new QbVoice("QueenBladeSfx/QbDrop", 0.8f) } },
+            { "QbImage", new[] { new QbVoice("QueenBladeSfx/QbTick", 0.8f), new QbVoice("QueenBladeSfx/QbImage", 0.8f) } },
+            { "QbEight", new[] { new QbVoice("QueenBladeSfx/QbFlash", 1f, 0.8f), new QbVoice("QueenBladeSfx/QbFlash", 0.7f, 1.25f), new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.8f, 1.1f) } },
+            { "QbStarOff", new[] { new QbVoice("QueenBladeSfx/QbStarOff", 1f), new QbVoice("SwordFightSkillSfx/RookCollapse", 0.6f, 0.8f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.7f, 0.8f) } },
+            { "QbUp", new[] { new QbVoice("QueenBladeSfx/QbUp", 1f), new QbVoice("QueenBladeSfx/QbFlash", 0.7f, 0.9f) } },
+            { "QbWhistle", new[] { new QbVoice("QueenBladeSfx/QbWhistle", 0.8f) } },
+            { "QbCrash", new[] { new QbVoice("QueenBladeSfx/QbCrash", 1f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.8f, 0.6f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.8f, 0.7f) } },
+            { "QbSky", new[] { new QbVoice("QueenBladeSfx/QbSky", 1f) } },
+            { "QbLean", new[] { new QbVoice("QueenBladeSfx/QbLean", 1f) } },
+            { "QbSlap", new[] { new QbVoice("QueenBladeSfx/QbSlap", 1f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.7f, 0.7f) } },
+            { "QbSplit", new[] { new QbVoice("QueenBladeSfx/QbSplit", 1f), new QbVoice("SwordFightSkillSfx/RookCollapse", 0.8f, 0.65f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.8f, 0.6f) } },
             { "QbOut", new[] { new QbVoice("SwordFightUltSfx/QueenUltRise", 0.7f, 0.6f) } },
             { "QbClang", new[] { new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.7f, 0.8f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.7f, 1.1f) } },
         };
@@ -1260,6 +1519,12 @@ namespace ChessFight.RagdollLab
             new[] { "...어?", "...응?" },
             new[] { "으아아악~!", "언제에에~?!", "나 왜 날아~!", "엄마야~!", "바닥이 없어~!" },
             new[] { "저거 막아~!", "빨리 밀어~!" },
+            new[] { "…뭐지?", "…응?" },
+            new[] { "떠, 떴다~?!", "내려줘~!", "발이 안 닿아~!", "둥실~?", "멀미 나~!" },
+            new[] { "퀸이 몇 명이야?!", "사방이 퀸이야~!", "어디로 도망가?!" },
+            new[] { "…어두워졌는데?", "위, 위에~?!", "피해애~!" },
+            new[] { "저, 저게 뭐야…?", "너무 크잖아~!!" },
+            new[] { "졌습니다…", "무르기 없나요~?", "항복…", "한 판만 더…", "잘 뒀는데…" },
         };
 
         float qbCriedAt = -9f;

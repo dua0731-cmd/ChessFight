@@ -111,9 +111,10 @@ namespace ChessFight.RagdollLab
             qbCarpetMat = QbLit(0.18f, 0f, "Queen's carpet");
             qbCarpetMat.mainTexture = texQbCarpet;
             if (qbCarpetMat.HasProperty("_Cull")) qbCarpetMat.SetFloat("_Cull", 0f);
-            qbCrownMat = LitMaterials.NewLit(Color.white, 0.62f, 0.35f);
+            qbCrownMat = LitMaterials.NewLit(new Color(0.95f, 0.50f, 0.06f), 0.62f, 0.35f);
             qbCrownMat.EnableKeyword("_EMISSION");
             qbCrownMat.SetColor("_EmissionColor", new Color(0.16f, 0.07f, 0.004f));
+            qbBlockMat = LitMaterials.NewLit(new Color(0.085f, 0.070f, 0.105f), 0.62f, 0.05f);
             var crownParts = new SkillMeshes.Builder();
             crownParts.Lathe(new[] { new Vector2(0.135f, 0f), new Vector2(0.158f, 0f), new Vector2(0.158f, 0f), new Vector2(0.166f, 0.025f), new Vector2(0.158f, 0.05f), new Vector2(0.158f, 0.05f), new Vector2(0.176f, 0.085f), new Vector2(0.168f, 0.085f), new Vector2(0.135f, 0.02f), new Vector2(0.135f, 0f) }, 32);
             for (int i = 0; i < 8; i++)
@@ -130,7 +131,7 @@ namespace ChessFight.RagdollLab
 
         void DestroyQbLooks()
         {
-            foreach (var x in new UnityEngine.Object[] { texQbPetal, texQbCarpet, qbCarpetMat, qbCrownMat, meshQbCrown, meshQbRoll })
+            foreach (var x in new UnityEngine.Object[] { texQbPetal, texQbCarpet, qbCarpetMat, qbCrownMat, qbBlockMat, meshQbCrown, meshQbRoll })
                 if (x != null) Destroy(x);
         }
 
