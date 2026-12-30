@@ -85,7 +85,7 @@ namespace ChessFight.BotPlay
         void ThroneLateHelp(Bot b, float clock)
         {
             if (!b.IsSeat || !PawnRushPlus.On || ThroneArrives(b) < 6f) return;
-            if (throneHelped != raceAt && clock > 2f) { throneHelped = raceAt; LateHelp.Seventh?.Invoke(b.Driver, true); }
+            if (throneHelped != raceAt && clock > 2f) { throneHelped = raceAt; LateHelpRule.TrySeventh(b.Driver); }
             if (throneGrown != raceAt && clock >= ThroneArrives(b)) { throneGrown = raceAt; LateHelpRule.Try(b.Driver); }
         }
 

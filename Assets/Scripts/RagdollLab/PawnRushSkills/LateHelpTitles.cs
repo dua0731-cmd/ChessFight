@@ -6,12 +6,13 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1259 (dy: "막 화면에 타이틀처럼 뜨면서"): the big words across the screen: "7랭크의 폰" for the one who gets the buff, "승격을 거부한 폰" for
-    /// everybody, with the name of the one who has just become a giant. They slam in, stand a moment and slide off. Korean only: a prototype.
+    /// R1259 (dy: "막 화면에 타이틀처럼 뜨면서"): the big words across the screen: "엔드게임" for whoever is not in the throne room as the first of
+    /// all comes in, "7랭크의 폰" instead for one very far behind, "승격을 거부한 폰" for everybody, with the name of the one who has just become
+    /// a giant. They slam in, stand a moment and slide off. Korean only: a prototype.
     ///
     /// dy 2026-12-31 (it had the buff in its last match and saw nothing of it): once the words are gone, a plate at the top of the screen
-    /// stands for as long as the 7th rank lasts - what it is, how far the throne room still is and what happens there. While the room holds
-    /// the crown back for those behind (PawnRushRules.LateWait) everyone has one that counts it down.
+    /// stands for as long as the help lasts, with the metres to the throne room. While the room holds the crown back for those behind
+    /// (PawnRushRules.LateWait) everyone has one that counts it down.
     /// </summary>
     public sealed class LateHelpTitles : MonoBehaviour
     {
@@ -21,8 +22,8 @@ namespace ChessFight.RagdollLab
         string kicker, title, line;
         float began = -100f, stands, high, big;
         Color letters, band, rim;
-        RagdollPawn own;        // this PC's own pawn while it is on the 7th rank
-        float metres = -1f, lookAt;
+        RagdollPawn own;        // this PC's own pawn while it is helped
+        float metres = -1f, lookAt;   // to the throne room
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -35,16 +36,18 @@ namespace ChessFight.RagdollLab
         static void Hear(SkillFxEvent e)
         {
             if (e.by == null || e.Old) return;
-            if (e.kind == SkillFxKind.SeventhRank && e.count == RagdollPawn.SeventhComes)
+            if (e.kind == SkillFxKind.SeventhRank && (e.count == RagdollPawn.SeventhComes || e.count == RagdollPawn.EndGameComes))
             {
                 Ready();
                 if (!e.by.IsSelf) return;
                 shown.own = e.by;
-                shown.metres = -1f;
-                bool first = HallReached;
-                Show(first ? "선두가 알현실에 들어갔다" : "선두가 마지막 코스에 들어섰다", "7랭크의 폰",
-                     first ? "폰인 채로 알현실에 들어가면 거인이 된다!" : "더 빠르고, 덜 밀리고, 덜 지친다. 따라잡아라!", 3.4f, 0.27f, 78f,
-                     HudGlass.Hex(0xFFD777), new Color(0.12f, 0.07f, 0.03f, 0.86f), HudGlass.Hex(0xE0A83C));
+                shown.metres = LateHelp.ToGo != null ? LateHelp.ToGo(e.by.Team, e.by.FeetPoint) : -1f;
+                if (e.count == RagdollPawn.SeventhComes)
+                    Show("너무 멀리 뒤처진 폰에게", "7랭크의 폰", "아무도 막을 수 없다. 그대로 밀고 나가라!", 2.2f, 0.27f, 84f,
+                         HudGlass.Hex(0xFFD777), new Color(0.12f, 0.07f, 0.03f, 0.86f), HudGlass.Hex(0xE0A83C));
+                else if (shown.metres < 0f || shown.metres > 12f)   // (at the very door it is gone before it could be read)
+                    Show("첫 번째 기물이 알현실에 들어갔다", "엔드게임", "알현실에 닿을 때까지 더 빨라진다. 달려라!", 1.8f, 0.27f, 72f,
+                         HudGlass.Hex(0xFFF1D6), new Color(0.08f, 0.1f, 0.16f, 0.84f), HudGlass.Hex(0xBFD2F2));
             }
             else if (e.kind == SkillFxKind.GiantPawn && e.count == RagdollPawn.GiantBegins)
             {
@@ -54,12 +57,6 @@ namespace ChessFight.RagdollLab
                      self ? 2.1f : 1.9f, 0.17f, 84f, HudGlass.Hex(0xFFF1D6), new Color(0.36f, 0.05f, 0.04f, 0.88f), HudGlass.Hex(0xFFC94D));
             }
         }
-
-        static float Since => LateHelp.SinceFirst != null ? LateHelp.SinceFirst() : -1f;
-
-        /// <summary>The first of all is in the throne room. Only the room's early buff comes before that; without it the host's word may be here a
-        /// moment before this PC has seen that one walk in.</summary>
-        static bool HallReached => Since >= 0f || PawnRushRules.Current.Late != PawnRushRules.LateEarly;
 
         static void Ready()
         {
@@ -84,11 +81,12 @@ namespace ChessFight.RagdollLab
         /// <summary>What stands at the top for as long as it lasts. False: nothing does now.</summary>
         bool Plate(float s)
         {
-            float waits = LateHelp.CrownWaits != null ? LateHelp.CrownWaits() : 0f, since = Since;
-            bool late = own != null && own.SeventhNow, coming = AnyLate();
-            if (!late && waits <= 0f) return false;
+            float waits = LateHelp.CrownWaits != null ? LateHelp.CrownWaits() : 0f;
+            bool big = own != null && own.SeventhNow, small = own != null && own.EndGameNow;
+            if (!big && !small && waits <= 0f) return false;
             HudGlass.Said said;
-            if (late)
+            float size = 1.3f * s;
+            if (big || small)
             {
                 if (Time.time >= lookAt)
                 {
@@ -96,24 +94,23 @@ namespace ChessFight.RagdollLab
                     float left = LateHelp.ToGo != null ? LateHelp.ToGo(own.Team, own.FeetPoint) : -1f;
                     if (left >= 0f) metres = left;
                 }
-                int fetch = Mathf.CeilToInt(FetchedAfter - Mathf.Max(0f, since));
-                string line = !HallReached ? "더 빠르고, 덜 밀리고, 덜 지친다. 선두를 따라잡아라!"
-                    : PawnRushRules.Current.Late == PawnRushRules.LateFetch && metres > FetchedFrom
-                        ? fetch > 0 ? $"폰인 채로 기다리면 {fetch}초 뒤 알현실 문 앞으로 불려 가 거인이 된다" : "곧 알현실 문 앞으로 불려 간다"
-                    : waits > 0f ? $"폰인 채로 알현실에 들어가면 거인이 된다. 왕관은 {Mathf.CeilToInt(waits)}초 동안 잠겨 있다"
-                    : "폰인 채로 알현실에 들어가면 거인이 된다";
-                said = new HudGlass.Said { Face = PieceKind.Pawn, Team = own.Team, Ring = 1f, Title = "7랭크의 폰", Line = line,
-                                           Right = metres >= 0f ? Mathf.CeilToInt(metres) + " m" : null, Strip = HudGlass.Hex(0xFFC93C) };
+                string right = metres >= 0f ? Mathf.CeilToInt(metres) + " m" : null;
+                if (big)
+                    said = new HudGlass.Said { Face = PieceKind.Pawn, Team = own.Team, Ring = 1f, Title = "7랭크의 폰", Right = right, Strip = HudGlass.Hex(0xFFC93C),
+                                               Line = "폰인 채로 알현실에 들어가면 거인이 된다" };
+                else
+                {
+                    size = 1.1f * s;
+                    said = new HudGlass.Said { Face = own.Piece, Team = own.Team, Ring = 1f, Title = "엔드게임", Right = right, Strip = HudGlass.Hex(0x9DB8E8),
+                                               Line = "알현실에 닿을 때까지 더 빠르다" };
+                }
             }
-            else said = new HudGlass.Said { Crowned = true, Title = "왕관이 잠겨 있다", Line = coming ? "뒤처진 폰이 오는 중. 들어오면 곧 열린다" : "거인이 들어왔다. 곧 열린다", Right = Mathf.CeilToInt(waits) + "초" };
-            float size = 1.3f * s, room = HudRows.TopRoom;
+            else said = new HudGlass.Said { Crowned = true, Title = "왕관이 잠겨 있다", Line = AnyLate(true) ? "7랭크의 폰이 오는 중. 들어오면 곧 열린다" : "거인이 들어왔다. 곧 열린다", Right = Mathf.CeilToInt(waits) + "초" };
+            float room = HudRows.TopRoom;
             var area = HudGlass.NoticeSize(said, size, room);
             HudGlass.Notice(said, new Rect((Screen.width - area.x) * 0.5f, HudRows.Down("late help", HudRows.Crown + 1, 92f * s, area.y), area.x, area.y), size, room);
             return true;
         }
-
-        // LateHelpRule's: when one far behind is fetched, and from how many metres on (the words say so beforehand).
-        const float FetchedAfter = 10f, FetchedFrom = 35f;
 
         void OnGUI()
         {
@@ -123,7 +120,7 @@ namespace ChessFight.RagdollLab
             float s = HudGlass.Scale, w = Screen.width, h = Screen.height;
             if (t > end + LeaveFor)
             {
-                // (it stays on while anyone is on the 7th rank: the crown may be held back for them)
+                // (it stays on while anyone is helped: the crown may be held back for them)
                 if (!Plate(s) && !AnyLate()) enabled = false;
                 return;
             }
@@ -159,9 +156,9 @@ namespace ChessFight.RagdollLab
             GUI.color = colour;
         }
 
-        static bool AnyLate()
+        static bool AnyLate(bool seventh = false)
         {
-            foreach (var p in RagdollPawn.All) if (p != null && p.SeventhNow) return true;
+            foreach (var p in RagdollPawn.All) if (p != null && (p.SeventhNow || !seventh && p.EndGameNow)) return true;
             return false;
         }
     }
