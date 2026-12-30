@@ -13,7 +13,7 @@ namespace ChessFight.Network
     //   A paint                6 x 6        8 x 6        8 x 8        10 x 8        the board's size (squares a team 18 / 24 / 32 / 40)
     //   B planks               6            8            10           12            planks to carry
     //   C drawbridge           x 1.67       x 1.25       x 1          x 0.83        what one puller's pull is worth
-    //   D capstan              3 bars, 3.5  4 bars, 5    5 bars, 6    6 bars, 7     a bar a player, turns to open
+    //   D capstan              3 bars, 2    4 bars, 3    5 bars, 3.5  6 bars, 4     a bar a player, turns to open (R1235)
     //   E bell towers          3            4            5            6             towers, a 9 m one a player
     //   F en passant           10           13           16           19            statues to take
     //   G king escort          11 squares   13           15           17            the road, its sand and rooks, the sled's weight
@@ -52,13 +52,23 @@ namespace ChessFight.Network
         // C: what one puller (and one holder) is worth, in baseline pullers. The rope's 7 m and its top speed stay.
         public static float RopeForce(int teamSize) => (float)Baseline / Clamp(teamSize);
 
-        // D: a bar a player; the turns that open the gate. The bars turn at 70 % of what they did (user: "지금 회전 속도가
-        // 조금 빠른데 지금의 70%정도로 줄여줘"): 0.091 turns a second for each pusher, up to four pushers' worth (0.364; it
-        // was 0.13 and 0.52), so the baseline's eight turns became six to take the time they took.
-        public const float CapstanTurnRate = .13f * .7f;
-        public const int CapstanSpeedPushers = 4;
+        // D: a bar a player; the turns that open the gate, and how fast the bars turn.
+        // R1235 (user 12-30: "캡스턴에서 회전 속도 팀원 숫자에 따라 다르게 (현재 2~3명만 돼도 회전 속도가 너무 빨라서 이동 속도가 못 따라감)"): it was
+        // 0.091 turns a second a pusher up to four (0.364), so three pushers' bars went 3.3 m/s at their middle and 5.1 at
+        // their tips, and a pawn runs 2.5. Now one pusher turns them CapstanSlowest, the whole team CapstanFastest, and
+        // everyone between adds the same: at the fastest a bar's very tip (3 m out) goes 2.45 m/s, which a plain run keeps up
+        // with. The turns came down with it (3.5, 5, 6 and 7 before): alone it takes about the time it took, and the whole
+        // team about what it took at the speed a pawn could really run round.
+        public const float CapstanSlowest = .05f, CapstanFastest = .13f;
+        // Turns a second for so many of a team's pawns at the bars; 0 for none.
+        public static float CapstanRate(int pushers, int teamSize)
+        {
+            int team = Clamp(teamSize);
+            if (pushers <= 0) return 0f;
+            return CapstanSlowest + (CapstanFastest - CapstanSlowest) * (Math.Min(pushers, team) - 1) / (team - 1);
+        }
         public static int CapstanBars(int teamSize) => Clamp(teamSize);
-        public static float CapstanTurns(int teamSize) => Pick(teamSize, 3.5f, 5f, 6f, 7f);
+        public static float CapstanTurns(int teamSize) => Pick(teamSize, 2f, 3f, 3.5f, 4f);
 
         // E: the bell towers (BellTowers.Layout): one a player, every one 9 m. (Before: six of 6, 7.5 and 9 m, 45 m to
         // climb in all - what five 9 m towers are.)
@@ -217,6 +227,24 @@ namespace ChessFight.Network
             float rise = up / RiseGravity, apex = up * up / (2f * RiseGravity);
             float fall = (float)Math.Sqrt(2f * Math.Max(0f, apex + BellyDrop + drop) / FallGravity);
             return (Sprint + DiveBoost) * (rise + fall);
+        }
+    }
+
+    // R1235: keeps bodies pushed by hand at their speed. The physics adds the pushers' own speed after the cap is set, in the same
+    // step, so bars capped at every step still went round faster than the cap: what they went too far is taken off the next caps.
+    public struct TurnGovernor
+    {
+        const float Settle = .2f;   // seconds over which it is taken back
+        float ahead;                // gone beyond the limit so far
+
+        public void Reset() => ahead = 0f;
+
+        // The cap for this step: the limit (a second), how far the last step really went, its length in seconds.
+        public float Cap(float limit, float gone, float dt)
+        {
+            if (limit <= 0f) { ahead = 0f; return 0f; }
+            ahead = Math.Max(0f, Math.Min(limit * Settle, ahead + gone - limit * dt));
+            return limit - ahead / Settle;
         }
     }
 }

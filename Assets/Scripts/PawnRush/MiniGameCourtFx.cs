@@ -13,7 +13,7 @@ namespace ChessFight.PawnRush
         // all picked by the user on 11-07 (the first chain take jingled: "쩅그랑 쩅그랑")
         const string Creak = "PawnRushMiniGameSfx/sfx_capstan_turn", Chain = "PawnRushMiniGameSfx/sfx_capstan_chain";
         const string Wind = "PawnRushMiniGameSfx/sfx_capstan_chain_drum";
-        const float FullSpeed = 30f;     // degrees a second that count as a full push (MgCapstan.MaxTurnRate .13 turns/s = 47)
+        const float FullSpeed = 30f;     // degrees a second that count as a full push (MiniGameScale.CapstanFastest .13 turns/s = 47)
 
         AudioSource creak, chain, wind;
         float lastYaw, speed;

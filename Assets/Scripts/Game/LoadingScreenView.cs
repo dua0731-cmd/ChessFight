@@ -524,12 +524,9 @@ namespace ChessFight.Game
             }
         }
 
-        // R533: what a card says of its player while matching: the room's manager, the PC that simulates it, both
-        // ("" for anyone else).
-        // R1226: the Steam submission names the manager only.
-        string Role(int entry) =>
-            !SteamEdition.TellsHost ? (entry == State.Manager ? Loc.T("방장") : "") :
-            entry == State.Manager ? (entry == State.Host ? Loc.T("방장, 물리 담당") : Loc.T("방장")) : entry == State.Host ? Loc.T("물리 담당") : "";
+        // R533: what a card says of its player while matching: the room's manager ("" for anyone else). R1235 (user 12-30:
+        // "방에서 물리담당 표시 없애기"): no longer which PC runs the physics, in any build (R1226: the submission never did).
+        string Role(int entry) => entry == State.Manager ? Loc.T("방장") : "";
 
         // R533: the manager's two buttons on a card, shown only on the manager's own screen and only for a player it
         // may hand the role to or put out. True when the card shows either.

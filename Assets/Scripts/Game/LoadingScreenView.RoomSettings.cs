@@ -59,7 +59,7 @@ namespace ChessFight.Game
         static readonly string[][] RuleWords =
         {
             new[] { "한 팀이 미니게임을 깨면 쉬운 길이 열립니다", "쉬운 길이 열리지 않습니다", "두 팀이 모두 깨면 쉬운 길이 열립니다" },
-            new[] { "깬 팀의 문이 바로 열립니다", "팀원 과반이 문 앞 발판에 모이면 열립니다", "20초 뒤 상대 팀의 문도 열립니다" },
+            new[] { "깬 팀의 문이 바로 열립니다", "팀원이 모두 문 앞 발판에 모이면 열립니다", "20초 뒤 상대 팀의 문도 열립니다" },
         };
         static readonly int[][] RuleOrder = { new[] { 0, 2, 1 } };
         // The slots' short names (PawnRushSections.SlotNames are the editor's).

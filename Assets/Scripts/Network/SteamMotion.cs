@@ -81,7 +81,7 @@ namespace ChessFight.Network
                 string route = RelayedPeers + DirectPeers == 0 ? ""
                              : session.IsHost ? ", " + Loc.F("직접 {0}, 릴레이 {1}", DirectPeers, RelayedPeers)
                              : RelayedPeers > 0 ? ", " + Loc.T("릴레이") : ", " + Loc.T("직접");
-                string line = session.IsHost ? (SteamEdition.TellsHost ? Loc.F("물리 담당, 최대 핑 {0}", ping) : Loc.F("최대 핑 {0}", ping)) + route
+                string line = session.IsHost ? (session.TellsHost ? Loc.F("물리 담당, 최대 핑 {0}", ping) : Loc.F("최대 핑 {0}", ping)) + route
                             : Loc.F("핑 {0}, 응답 {1}", ping, ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms") + route;
                 return Simulation.Active ? line + ", " + Loc.F("지연 시뮬 {0}", Simulation) : line;
             }
@@ -235,7 +235,7 @@ namespace ChessFight.Network
                 if (session.Started)
                 {
                     session.Cancel($"물리 담당 PC의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않아 경기에서 나감" + (heardHost ? "" : "(이 PC에게서 한 번도 받지 못함)"));
-                    ConnectionStatus = SteamEdition.TellsHost ? Loc.T("물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.") : Loc.T("연결이 끊겨 파티로 돌아왔습니다.");
+                    ConnectionStatus = session.TellsHost ? Loc.T("물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.") : Loc.T("연결이 끊겨 파티로 돌아왔습니다.");
                     return;
                 }
                 if (!lostNoted)
@@ -258,8 +258,8 @@ namespace ChessFight.Network
             Silence = now - lastReceive;
             var previous = Health;
             Health = LinkMonitor.Classify(Silence);
-            if (!SteamEdition.TellsHost && Health != LinkHealth.Ok)
-                // R1226 (44): the same warnings as below, without which PC it is.
+            if (!session.TellsHost && Health != LinkHealth.Ok)
+                // R1226 (44): the same warnings as below, without which PC it is (R1235: a room's in every build).
                 ConnectionStatus = Health == LinkHealth.Unstable ? Loc.T("연결이 불안정합니다...")
                     : session.Started
                     ? Loc.F("연결이 끊겨 멈췄습니다. 다시 잇는 중... ({0}초 안에 안 되면 파티로 돌아갑니다)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
@@ -267,10 +267,8 @@ namespace ChessFight.Network
             else if (Health == LinkHealth.Unstable) ConnectionStatus = Loc.T("물리 담당 PC와의 연결이 불안정합니다...");
             else if (Health >= LinkHealth.Frozen)
                 // A started match hands the host role on after a few seconds (HOST.md);
-                // the return to the party is only the last resort. A waiting room waits (R525).
-                ConnectionStatus = session.Started
-                    ? Loc.F("물리 담당 PC가 응답하지 않아 멈췄습니다. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
-                    : Loc.T("물리 담당 PC의 신호를 기다리는 중");
+                // the return to the party is only the last resort. (A waiting room waits, R525: above.)
+                ConnectionStatus = Loc.F("물리 담당 PC가 응답하지 않아 멈췄습니다. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)));
             else if (previous != LinkHealth.Ok) ConnectionStatus = Loc.T("Steam으로 연결됨");
         }
 
@@ -434,13 +432,13 @@ namespace ChessFight.Network
                 consumedJumps.Clear();
                 consumedJumps[session.Self] = jumps;
                 foreach (ulong id in session.Roster.Keys) if (id != session.Self && !BotIdentity.IsBot(id)) jumpBaseline.Add(id);
-                ConnectionStatus = SteamEdition.TellsHost ? Loc.T("이 PC가 물리 계산을 맡았습니다.") : "";
+                ConnectionStatus = session.TellsHost ? Loc.T("이 PC가 물리 계산을 맡았습니다.") : "";
             }
             else
             {
                 consumedJumps.Clear();
                 lastSnapshot = 0;
-                ConnectionStatus = SteamEdition.TellsHost ? Loc.T("물리 담당 PC가 바뀌었습니다.") : "";
+                ConnectionStatus = session.TellsHost ? Loc.T("물리 담당 PC가 바뀌었습니다.") : "";
             }
         }
 
