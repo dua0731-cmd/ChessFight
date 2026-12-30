@@ -107,7 +107,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.StepsDiag, "첫 두걸음", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block | SkillTag.Ally,
                 "키 = 이동 방향으로 두 걸음 (멈춰 있으면 조준 방향, 3 m, 0.35초, 바닥에서만)\n곧게 부딪힌 적은 살짝 밀림, 넘어진 팀원은 일으킴 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.DiagHit, "대각선 공격", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
+                "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n공중에서도 됨, 위아래로 높이가 달라도 맞음 · 누른 순간의 두 칸이 그 자리에 0.6초 고정되고, 그 안에 들어온 적에게도 나감 (아무도 없으면 쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (1.4 m ~ 3.4 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
