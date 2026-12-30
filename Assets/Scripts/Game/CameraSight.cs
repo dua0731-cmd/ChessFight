@@ -80,6 +80,10 @@ namespace ChessFight.Game
         static readonly Vector2[] Marks = { new Vector2(0f, .45f), new Vector2(0f, .25f), new Vector2(0f, .05f), new Vector2(0f, -.17f),
                                             new Vector2(-.2f, .25f), new Vector2(.2f, .25f) };
 
+        // R1258: how big the piece is drawn (CameraBody; OrbitCamera sets it every frame): the marks and the floor line go with it.
+        internal static float Size = 1f;
+        static Vector2 At(Vector2 mark) => Size == 1f ? mark : new Vector2(mark.x * Size, CameraBody.Up(mark.y, Size));
+
         // How a sight line is covered: in plain view, behind obstacles only (the piece shows - as its silhouette), hidden.
         public enum Cover { Clear, Behind, Blocked }
 
@@ -99,6 +103,7 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             Enabled = true;
+            Size = 1f;
             walls.Clear();
         }
 
@@ -197,8 +202,9 @@ namespace ChessFight.Game
         public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own, float within)
         {
             var p = PieceAt(body, own);
-            foreach (var m in Marks)
+            foreach (var mark in Marks)
             {
+                var m = At(mark);
                 var to = body + right * m.x + Vector3.up * m.y;
                 if (Line(Vector3.MoveTowards(to, eye, within), to, p) != Cover.Clear) return true;
             }
@@ -210,8 +216,9 @@ namespace ChessFight.Game
         static int Count(Vector3 eye, Vector3 body, Vector3 right, in Piece p, int enough, bool any)
         {
             int seen = 0, left = Marks.Length;
-            foreach (var m in Marks)
+            foreach (var mark in Marks)
             {
+                var m = At(mark);
                 if (Line(eye, body + right * m.x + Vector3.up * m.y, p) != Cover.Blocked) seen++;
                 left--;
                 if (seen >= enough || (seen + left < enough && (!any || seen > 0))) break;
@@ -220,7 +227,7 @@ namespace ChessFight.Game
         }
 
         // R1127 ⑤: the piece at `body`.
-        static Piece PieceAt(Vector3 body, Transform own) => new Piece { own = own, floorLine = body.y - FeetBelow + FloorUp };
+        static Piece PieceAt(Vector3 body, Transform own) => new Piece { own = own, floorLine = body.y - FeetBelow + FloorUp * Mathf.Min(1f, Size) };
 
         // R1127 ⑤: how the line from `from` to `to` is covered.
         static Cover Line(Vector3 from, Vector3 to, in Piece p)

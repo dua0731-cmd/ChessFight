@@ -101,6 +101,7 @@ namespace ChessFight.Game
                 Grab = grab != null && grab.IsPressed(),
                 Sprint = sprint != null && sprint.IsPressed(),
                 Ability = ability != null && ability.triggered,
+                AbilityHeld = ability != null && ability.IsPressed(),
                 Ability2 = ability2 != null && ability2.triggered,
                 Interact = interact != null && interact.IsPressed()
             };

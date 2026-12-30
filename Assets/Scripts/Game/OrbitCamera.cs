@@ -63,6 +63,10 @@ namespace ChessFight.Game
         // R880: how fast the widening is eased (1/s; 2.5 as before). The practice yard's eagle sets it quicker while it
         // is ridden (a catch's close look is over in half a second) and back.
         public static float WidenEase = 2.5f;
+        // R1259 (폰 러쉬 추가판, the giant pawn): the same asked of the body itself - one many times its size is followed from farther off
+        // (GiantPawnBody) - and how far back its camera may stand: aim point, the way back, the reach. Null: nothing.
+        public static System.Func<Transform, Vector2> BodyWiden;
+        public static System.Func<Transform, Vector3, Vector3, float, float> Within;
         Vector2 widened;
         // R1123 (2-8 royal jewel workshop, a light that is ridden): a place may turn the view where the followed body is -
         // a flat direction the camera's yaw is eased towards (SteerEase per second), so a body carried along a light looks
@@ -93,9 +97,22 @@ namespace ChessFight.Game
         public static System.Func<Transform, bool> Climbs;
         // Only the camera following a rook that is building needs a view over its parapet.
         public static System.Func<Transform, bool> BuildingWall;
+        // R1252: the followed body's own skill stands the camera back - x degrees wider, y metres further back, z metres higher -
+        // to see the whole of what it holds (the queen's sword as tall as a tower). Eased. Null, or zero: nothing.
+        public static System.Func<Transform, Vector3> StandBack;
+        Vector3 stood;
         // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
         // followed bishop's rope. LabCamera had this rule for itself only, so in a match the wheel zoomed. Null: never.
         public static System.Func<Transform, bool> WheelTaken;
+        // R1251: a view of its own for the followed body (the bishop's prayer looks down on the enemies from the sky): the eye goes there
+        // and back in one glide, the player's own aim (yaw, pitch) runs on untouched. Null, or a null answer: behind the body as ever.
+        public static System.Func<Transform, float, (Vector3 at, Quaternion look)?> Overlook;
+        const float OverlookTime = 0.4f;
+        float overK;
+        Vector3 overAt;
+        Quaternion overLook;
+        /// <summary>R1250: the two mouse buttons slam an enemy on the rope left and right now: a controller's triggers go by their sides.</summary>
+        public static System.Func<Transform, bool> SidesTaken;
         /// <summary>Someone else's piece is only watched (a spectator): the wheel stays the camera's.</summary>
         public bool Watching { get; set; }
         const float WheelRest = 0.3f;   // a turn still going as the skill ends does not run on into the zoom
@@ -112,7 +129,7 @@ namespace ChessFight.Game
         public static KeyCode FlyKey = DefaultFlyKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; AimShare = null; Steer = null; SteerEase = 3f; puttingBack = null; }
+        static void ResetStatics() { FlyKey = DefaultFlyKey; Overlook = null; Widen = null; WidenEase = 2.5f; AimShare = null; Steer = null; SteerEase = 3f; puttingBack = null; }
 
         // R1127 ⑦: `body` will be put back somewhere else in so many seconds (a kill volume has it): a camera that follows it stays
         // up where it is until then (CameraFall).
@@ -171,7 +188,7 @@ namespace ChessFight.Game
         {
             if (view == null && !TryGetComponent(out view)) return;
             if (baseFov < 0f) baseFov = view.fieldOfView;
-            view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + sprintKick - AimFov * aimK, 20f, 120f);
+            view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + stood.x + sprintKick - AimFov * aimK, 20f, 120f);
         }
 
         // R997: the numbers the Pawn Rush round (PawnRush_Round.unity) saves on its camera - 6 m back, out to 16 m; every
@@ -232,6 +249,8 @@ namespace ChessFight.Game
             // (a film steps the game by a fixed time a picture, however long that picture takes: BotRunFilm. In the game captureDeltaTime is 0.)
             float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
             var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
+            var bodyWide = BodyWiden != null && target != null && !FreeFly ? BodyWiden(target) : Vector2.zero;
+            widenTo += bodyWide;
             widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-WidenEase * dt));
             // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at
             // the distance it was set up with (the scene's, or the settings' 카메라 거리) plus the place's - the same for
@@ -242,6 +261,7 @@ namespace ChessFight.Game
             sprintKick = Mathf.Lerp(sprintKick, SprintFov * GameSettings.SprintFovScale * sprint, 1f - Mathf.Exp(-3f * dt));
             float aimWant = AimShare != null && target != null && !FreeFly ? Mathf.Clamp01(AimShare(target)) : 0f;
             aimK = Mathf.Lerp(aimK, aimWant, 1f - Mathf.Exp(-10f * dt));
+            stood = Vector3.Lerp(stood, StandBack != null && target != null && !FreeFly ? StandBack(target) : Vector3.zero, 1f - Mathf.Exp(-3.5f * dt));
             ApplyFov();
             bool look = Cursor.lockState == CursorLockMode.Locked;
             if (look)
@@ -255,6 +275,7 @@ namespace ChessFight.Game
                     wheelFreeAt = Time.unscaledTime + WheelRest;
                     GamePad.TakeReel();
                 }
+                if (!Watching && SidesTaken != null && target != null && SidesTaken(target)) GamePad.TakeSides();
                 bool skills = Time.unscaledTime < wheelFreeAt;
                 if (skills && turned) wheelFreeAt = Time.unscaledTime + WheelRest;
                 if (!FreeFly && !fixedDistance && !skills && turned)
@@ -281,7 +302,11 @@ namespace ChessFight.Game
             Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
             bool building = BuildingWall != null && BuildingWall(target);
             Vector3 body = steady ?? target.position;
-            Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK);
+            // R1258: the camera goes with the size its piece is drawn at (CameraBody; 1 outside 폰 러쉬 추가판).
+            float turnUp = size.Frame(target, !initialized, dt), big = size.Size;
+            if (turnUp != 0f) pitch = Mathf.Clamp(pitch + turnUp, minPitch, maxPitch);
+            CameraSight.Size = big;
+            Vector3 want = body + Vector3.up * (size.Up(lookHeight + 0.2f * aimK) + stood.z);
             // (R1127 ⑦: a piece that falls further than that is looked after from where the camera is, and come down to)
             bool under = initialized && !fall.Moved(body) && fall.LandedUnder;
             bool cut = !initialized || under || fall.Moved(body) || (!fall.Active && (want - focus).sqrMagnitude > 64f);
@@ -291,7 +316,7 @@ namespace ChessFight.Game
                 focus = want;
                 focusVelocity = Vector3.zero;
                 heightVelocity = 0f;
-                shown = held = distance;
+                shown = held = distance * big;
                 heldVelocity = shownVelocity = 0f;
                 holdLeft = 0f;
                 lensTime = 0f;
@@ -322,7 +347,7 @@ namespace ChessFight.Game
             // wall beside the shoulder, it no longer jumps back the frame the sphere is clear of it.
             Vector3 back = rot * Vector3.back, aimWas = aimPoint, pivotWas = PulledFrom;
             float shoulderWas = shoulderShare;
-            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
+            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * (Mathf.Lerp(shoulder, AimShoulder, aimK) * big), cut, dt);
             // R1127 ⑦: the camera does not go along with a falling piece where its eye would be in something: it stops where it was and
             // lets the piece fall on (not one that flies on). Nor down to one that has landed under something (CameraFall.Apart).
             if ((fall.Falling || fall.Apart) && !fall.Behind && !Stands(pivot, pivot + back * shown) && Stands(pivotWas, pivotWas + back * shown))
@@ -337,8 +362,9 @@ namespace ChessFight.Game
             PulledFrom = pivot;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
-            float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
-            reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
+            float reach = (Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y)) * big + Mathf.Max(0f, stood.y);
+            reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach * big), aimK);
+            if (Within != null) reach = Within(target, pivot, back, reach);
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
             // (CameraThin); it stops at walls only.
             CameraThin.Begin();
@@ -395,9 +421,12 @@ namespace ChessFight.Game
                 // R1127 ⑦: still on its way in to a piece that has landed, and the way is clear again (it has run on from under the
                 // ledge): the camera stops there.
                 if (fall.Settling && held < shown) held = Mathf.Min(shown, calm);
+                if (size.Grew > 1f && holdLeft <= 0f) held = Mathf.Min(held * size.Grew, calm);   // R1258: out with its size
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
+            // R1259: a body that grows many times bigger is made room for at once.
+            if (bodyWide.y > 0f && !cut) { held = Mathf.MoveTowards(Mathf.Min(Mathf.Max(held, 0f), reach), reach, 24f * dt); heldVelocity = 0f; }
             // R1127 ⑦: a wall that is about to come between is come in for beforehand (CameraForesight), at the pace the time
             // left asks for. `held` goes in with the camera then, so if the wall does not come after all (the player turned
             // back), it goes out again from where it is.
@@ -460,7 +489,7 @@ namespace ChessFight.Game
             at += flight;
             // R1127 ⑦: the view alone turns down after a piece that falls away under the picture (the aim stays the player's; while it is
             // aiming, the view does too).
-            float tilted = fall.Active ? Mathf.Max(0f, Under(at, body) - viewPitch - KeepShare * Fov) * Mathf.Clamp01((pivot.y - lookHeight - body.y) / TiltFull) : 0f;
+            float tilted = fall.Active ? Mathf.Max(0f, Under(at, body) - viewPitch - KeepShare * Fov) * Mathf.Clamp01((pivot.y - size.Up(lookHeight) - body.y) / TiltFull) : 0f;
             tilted = Mathf.Min(tilted, Mathf.Max(0f, TiltMost - viewPitch)) * (1f - aimK);
             float ahead = cut ? 0f : Mathf.Clamp((tilted - tiltedWas) / Mathf.Max(dt, 1e-4f) * TiltTime - TiltLag, 0f, TiltAhead);
             tiltedWas = tilted;
@@ -468,11 +497,20 @@ namespace ChessFight.Game
             sound = !cut && !Touching(at, EyeClear, targetRoot, nearFound) && !In(pivot, at);
             eyeWas = at;
             transform.SetPositionAndRotation(at, Quaternion.Euler(viewPitch + tilt, yaw, 0f));
+            // R1251: up into the sky and back (Overlook).
+            var over2 = Overlook != null && target != null ? Overlook(target, yaw) : null;
+            if (over2.HasValue) (overAt, overLook) = over2.Value;
+            overK = Mathf.MoveTowards(overK, over2.HasValue ? 1f : 0f, Time.unscaledDeltaTime / OverlookTime);
+            if (overK > 0f)
+            {
+                float glide = overK * overK * (3f - 2f * overK);
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, overAt, glide), Quaternion.Slerp(transform.rotation, overLook, glide));
+            }
             // R1127: with the camera in at the aim point (a stairwell's ceiling or a wall right behind), the followed
             // body's own model filled the screen - a hand or the head at the lens. It is not drawn for this camera then
             // (its shadow stays), and drawn again once the camera is back a little (hysteresis, no flicker).
-            float eyeGap = Vector3.Distance(at, fall.Active ? body + Vector3.up * lookHeight : pivot);
-            bodyClose = eyeGap < (bodyClose ? BodyShowAt : BodyHideAt);
+            float eyeGap = Vector3.Distance(at, fall.Active ? body + Vector3.up * size.Up(lookHeight) : pivot);
+            bodyClose = eyeGap < (bodyClose ? BodyShowAt : BodyHideAt) * big;
             if (view != null)
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
@@ -495,6 +533,7 @@ namespace ChessFight.Game
         // how softly the camera comes in when the piece has landed (s; else InTime or the look ahead's pace): it shows as its silhouette
         // meanwhile. Softer still (.22, .3), and the eye was more often in a wall before it was in.
         readonly CameraFall fall = new CameraFall();
+        readonly CameraBody size = new CameraBody();
         const float KeepShare = .33f, TiltMost = 75f, TiltTime = .18f, TiltLag = 7f, TiltAhead = 15f, TiltFull = 1f, InSettling = .2f;
         float tilt, tiltVelocity, tiltedWas;
         // What is left of the eye's flight to a piece that has landed under something (from where it belongs, m), and how fast (s).

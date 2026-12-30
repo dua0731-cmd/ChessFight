@@ -124,10 +124,10 @@ namespace ChessFight.Game
 
             Controls = MoveInputSources.Create();
             Controls.Enable();
-            // R1197, before the session: what only the team's builds have. 폰 러쉬 개선판 on the mode card (the user 12-27: "기본판으로
+            // R1197, before the session: what only the team's builds have. 폰 러쉬 추가판 on the mode card (R1257; the user 12-27: "기본판으로
             // 출시를 할 거고"), and random matching's fixes until they have been seen over Steam - a test build started with
             // -oldMatching plays without them, to compare.
-            GameModes.FunOffered = TeamBuild;
+            GameModes.PlusOffered = TeamBuild;
             MatchFixes.On = TeamBuild ? Array.IndexOf(Environment.GetCommandLineArgs(), MatchFixes.OffArgument) < 0 : MatchFixes.Shipped;
             Debug.Log($"[ChessFight] 매칭 고침(R1197): {(MatchFixes.On ? "켜짐" : "꺼짐")}");
             // Development and release builds never meet: the build tag differs,

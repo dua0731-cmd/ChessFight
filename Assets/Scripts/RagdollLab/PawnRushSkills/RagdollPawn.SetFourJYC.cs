@@ -82,11 +82,11 @@ namespace ChessFight.RagdollLab
         public bool JyBuilding => PlanSkill == PawnRushSkillIds.WallBuild && planPhase == PlanPhase.Active;
 
         /// <summary>Where the camera follows instead of the body (LabCamera): the clone while building.</summary>
-        public Vector3? CameraFollowOverride => JyBuilding
+        public Vector3? CameraFollowOverride => GiantNow && GiantPawnBody.Of(this) != null ? GiantPawnBody.Of(this).Shoulders : JyBuilding   // (R1259: a giant's shoulders)
             ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)
             : (Vector3?)null;
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
-        public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : 1f;
+        public float CameraReachScale => JyGiantNow ? 2.5f : GiantNow ? 1f + 0.12f * GiantScale : JySwordAiming ? 0.45f : QueenBladeTower ? 2.4f : 1f;
 
         /// <summary>How far pushes take it (RagdollPawn.PushScale): a strongman 30%.</summary>
         float JyPushScale => JyStrongNow && PawnRushSkills != null ? PawnRushSkills.jyStrongPush : 1f;

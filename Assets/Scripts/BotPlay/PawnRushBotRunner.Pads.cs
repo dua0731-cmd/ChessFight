@@ -64,7 +64,8 @@ namespace ChessFight.BotPlay
             if (!MiniGameAt(b.Section)) return false;
             var station = TeamStation(round.Sections[b.Section], b.Team);
             var p = station != null ? station.GetComponentInChildren<StationPromotion>() : null;
-            if (p == null || p.Used || padTried.Contains(p) || (padClaims.TryGetValue(p, out var who) && who != b && padRuns.ContainsKey(who))) return false;
+            if (!PadFree(p, b)) p = PawnRushPlus.PadsEach > 1 && station != null ? station.SecondPromotion : null;   // (R1257: two a section)
+            if (!PadFree(p, b)) return false;
             Vector3 rel = p.transform.position - hips;
             if (Mathf.Abs(rel.y) > 2f) return false;
             rel.y = 0f;
@@ -79,6 +80,9 @@ namespace ChessFight.BotPlay
             world?.Line("pad_go")?.S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("d", rel.magnitude, "0.#").End();
             return false;
         }
+
+        bool PadFree(StationPromotion p, Bot b) =>
+            p != null && !p.Used && !padTried.Contains(p) && !(padClaims.TryGetValue(p, out var who) && who != b && padRuns.ContainsKey(who));
 
         // A person of its team, still a pawn, is in the room or about to come into it: the pad is his to take.
         const float PadComing = 30f;                  // m before the section's end from where on he is about to come

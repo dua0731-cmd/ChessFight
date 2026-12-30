@@ -630,6 +630,7 @@ namespace ChessFight.RagdollLab
                     SetFourBKeys();   // bundle 나 (RagdollPawn.SetFourB.cs)
                     SetFourCKeys();   // bundle 다 (RagdollPawn.SetFourC.cs)
                     SetFourJYKeys();  // the user's own (RagdollPawn.SetFourJY.cs)
+                    QueenBladeKeys(); // the queen's greatsword (RagdollPawn.QueenBlade.cs)
                     break;
             }
         }
@@ -652,6 +653,7 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet || s == null) return;
             StepReturn4(s, dt);            // the way back of the three that go far (RagdollPawn.SetFourFix.cs)
+            UpdatePrayerStates(s, dt);     // R1251: a bishop's prayer cut off, what he drew running out (RagdollPawn.Prayer.cs)
             UpdateSetFourBStates(s, dt);   // bundle 나's (RagdollPawn.SetFourB.cs)
             UpdateSetFourCStates(s, dt);   // bundle 다's (RagdollPawn.SetFourC.cs)
             UpdateSetFourJYStates(s, dt);  // the user's own (RagdollPawn.SetFourJY*.cs)
@@ -815,6 +817,7 @@ namespace ChessFight.RagdollLab
             ClearSetFourCStates();
             ClearSetFourJYStates();
             ClearKnightRush();   // R1253
+            QbForget();
             bricks4.Clear();
             pits4.Clear();
             waters4.Clear();

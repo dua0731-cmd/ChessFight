@@ -28,7 +28,7 @@ namespace ChessFight.RagdollLab
         public int Promotions { get; private set; }
 
         /// <summary>How far a push moves this piece against a pawn: 1 / weight.</summary>
-        internal float PushScale => 1f / Mathf.Max(0.1f, pieceStats.Weight) * KitPushMul * CcPushScale * JyPushScale   // (and a strongman's 30%: RagdollPawn.SetFourJYC.cs)   // (light after a knight's stomp: RagdollPawn.KitTwo.cs)
+        internal float PushScale => 1f / Mathf.Max(0.1f, pieceStats.Weight) * KitPushMul * CcPushScale * JyPushScale * SeventhPushScale /* R1259 */   // (and a strongman's 30%: RagdollPawn.SetFourJYC.cs)   // (light after a knight's stomp: RagdollPawn.KitTwo.cs)
                                     * TeasePushScale    // (12-05: 우쭐, while its own tease picture is up; 1 = off by default - RagdollPawn.Tease.cs)
                                     * KrPushScale;      // R1253: the knight flat out after its rage (RagdollPawn.KnightRush.cs)
 

@@ -78,6 +78,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.StoneCap: return new[] { C(Cc4.Heavy, s.capHeavy) };
                 case PawnRushSkillIds.Timber: return new[] { C(Cc4.Flop, s.timberFlop) };
                 // The queen.
+                case PawnRushSkillIds.QueenBlade: return new[] { C(Cc4.Flat, QueenBladeTuning.MateFlat, "체크메이트에 깔리면") };
                 case PawnRushSkillIds.CrownToss: return new[] { C(Cc4.Heavy, s.crownHeavy) };
                 case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.ShoutSeconds) };
                 case PawnRushSkillIds.Procession: return new[] { C(Cc4.Flop, s.carpetRoll) };

@@ -535,6 +535,9 @@ namespace ChessFight.RagdollLab
             // R1043: the skills from where they were drawn (as a match's new host), and both skill streams start over.
             if (mine && !was)
                 foreach (var pawn in EveryPawn()) pawn.AdoptSkillNet();
+            // R1250: the bishops' tied ropes lie on with the new one, or are drawn from its packets.
+            if (mine && !was) SkillRope.TakeOver();
+            else if (!mine && was) SkillRope.HandOver();
             eventLog.Clear();
             inbox.Clear();
             eventQueue.Clear();
@@ -649,7 +652,7 @@ namespace ChessFight.RagdollLab
                     move = Vector3.ClampMagnitude(move, 1f),
                     aim = Quaternion.Euler(i.camPitch, i.camYaw, 0f) * Vector3.forward,
                     jump = Take(ref r.Jump), shove = Take(ref r.Shove), shoveHeld = i.shoveHeld, grab = i.grab, sprint = i.sprint,
-                    ability = Take(ref r.Ability), skill = Take(ref r.Skill), reel = r.Wheel,
+                    ability = Take(ref r.Ability), skill = Take(ref r.Skill), skillHeld = i.use, reel = r.Wheel,
                 });
                 r.Wheel = 0f;
             }
@@ -753,7 +756,8 @@ namespace ChessFight.RagdollLab
                 skillOut.States.Add(state);
             }
             int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
-            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, 0, 0, 255);
+            SkillRope.Capture(skillOut, budget, refOf);
+            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, 0, 0, 255, SkillWire.RopesSize(skillOut));
             foreach (var r in runners.Values)
             {
                 ushort acked = r.AckSet ? r.EventAck : unchecked((ushort)(eventLog.First - 1));
@@ -1100,6 +1104,7 @@ namespace ChessFight.RagdollLab
                 }
                 foreach (var pawn in EveryPawn())
                     if (pawn.NetworkPuppet && !seenStates.Contains(pawn)) pawn.ClearSkillNet();
+                SkillRope.Apply(skillIn, pawnOfRef);
             }
             inbox.Window(skillIn.FirstSeq);
             foreach (var e in skillIn.Events)
