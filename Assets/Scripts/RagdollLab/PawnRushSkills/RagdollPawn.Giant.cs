@@ -175,9 +175,9 @@ namespace ChessFight.RagdollLab
         void GiantKeys()
         {
             if (!GiantNow) return;
-            // As given, not as left by the step before: this PC's own keys come once a frame, and a frame is several physics steps.
-            giantMove = Vector3.ClampMagnitude(Flat(givenMove), 1f);
-            giantGrabKey = rawGrabHeld;
+            // (the held keys are given back every physics step: GiveHeldKeys)
+            giantMove = Vector3.ClampMagnitude(Flat(input.move), 1f);
+            giantGrabKey = input.grab;
             giantJumpKey |= input.jump;
             giantDiveKey |= input.shove;
             input.move = Vector3.zero;

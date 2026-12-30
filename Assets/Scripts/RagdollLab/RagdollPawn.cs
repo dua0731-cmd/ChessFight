@@ -614,8 +614,19 @@ namespace ChessFight.RagdollLab
         /// <summary>The left button held as last given (SetInput), whatever a skill did to input's this step.</summary>
         bool rawShoveHeld;
 
-        /// <summary>The grab button held as last given (R1259: a giant's keys, which it takes from the small body every step).</summary>
-        bool rawGrabHeld;
+        /// <summary>The grab and the run as last given (SetInput), beside givenMove and rawShoveHeld.</summary>
+        bool givenGrab, givenSprint;
+
+        /// <summary>R1257, 폰 러쉬 추가판 only: the held keys as given, for every physics step. This PC's own pawn gets its keys once a frame
+        /// while a frame has two steps and more (120 a second), and a skill clears the keys it takes in the first: the steps after
+        /// it saw none (the giant walked at half speed and dropped what it held, a held click counted as a new one).</summary>
+        void GiveHeldKeys()
+        {
+            input.move = givenMove;
+            input.grab = givenGrab;
+            input.sprint = givenSprint;
+            input.shoveHeld = rawShoveHeld;
+        }
 
         public void SetInput(PawnInput next)
         {
@@ -634,8 +645,8 @@ namespace ChessFight.RagdollLab
             }
             input.move = next.move;
             givenMove = next.move;
-            input.grab = rawGrabHeld = next.grab;
-            input.sprint = next.sprint;
+            input.grab = givenGrab = next.grab;
+            input.sprint = givenSprint = next.sprint;
             input.jump |= next.jump;
             input.shove |= next.shove;
             input.ability |= next.ability;
@@ -775,6 +786,7 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet) return;
             if (FrozenStep(Time.fixedDeltaTime)) return;   // 핀!'s 멈춤: held exactly as it was hit (RagdollPawn.Cc.cs)
+            if (ChessFight.Network.PawnRushPlus.On) GiveHeldKeys();
             TeamGuardStep(Time.fixedDeltaTime);   // 팀원 방해 막기, 폰 러쉬 추가판 only (RagdollPawn.TeamGuard.cs)
             var p = P;
             float dt = Time.fixedDeltaTime;
