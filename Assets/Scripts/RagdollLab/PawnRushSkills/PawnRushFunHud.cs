@@ -175,6 +175,7 @@ namespace ChessFight.RagdollLab
         public static PawnRushLoadout GameLoadout()
         {
             var loadout = PawnRushLoadout.GameDefault();
+            if (PawnRushPlus.On) return PlusLoadout(loadout);
             // Keep the previous Bishop opener in the separate fun variant.
             if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.PinBeam);
             // R1195: and its queen's E, the carpet that rolls its catch back (the game's own is the eight-way shove again).
@@ -185,9 +186,28 @@ namespace ChessFight.RagdollLab
             return loadout;
         }
 
+        /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
+        /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first. The pawn
+        /// keeps its two (its diagonal headbutt is the new one there, RagdollPawn.SetFourJY.cs) and the rook his. The queen's 무엄하다!
+        /// moves to E: the body it shrinks has its own camera in this edition.</summary>
+        static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
+        {
+            void Pair(PieceKind piece, int f, int e)
+            {
+                int row = PawnRushLoadout.Row(piece);
+                loadout.Set(row, 0, f);
+                loadout.Set(row, 1, e);
+            }
+            Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
+            Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
+            Pair(PieceKind.Queen, PawnRushSkillIds.QueenBlade, PawnRushSkillIds.Insolent);
+            return loadout;
+        }
+
         /// <summary>The key a PC keeps its skill tree loadout under: its own while the old step plays, so a loadout kept
-        /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it.</summary>
-        public static string KeptKey(string key) => OldStepOn ? key + ".funTest" : key;
+        /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it. 폰 러쉬 추가판 has
+        /// one of its own too (R1257).</summary>
+        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus" : OldStepOn ? key + ".funTest" : key;
 
         // ---------------------------------------------------------------- 3. which skills ask "?"
 

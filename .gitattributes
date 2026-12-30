@@ -223,3 +223,8 @@ Assets/Resources/PawnRushSkillIcons/SaintFinger.png !filter binary
 Assets/Resources/PawnRushSkillIcons/SaintSandals.png !filter binary
 Assets/Resources/PawnRushSkillIcons/SinWeight.png !filter binary
 Assets/Resources/PawnRushSkillIcons/Skewer.png !filter binary
+# R1253: the pictures of the knight's two new skills (0.3 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/KnightLeap.png !filter binary
+Assets/Resources/PawnRushSkillIcons/KnightRage.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/KnightLeap.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/KnightRage.png !filter binary
