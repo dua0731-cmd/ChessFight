@@ -114,7 +114,7 @@ namespace ChessFight.Game
             string toggle = " " + MenuSound.SoundClass(MenuSound.Kind.Toggle);
             foreach (var mode in GameModes.RoomModes)
             {
-                if (GameModes.Find(mode.Key) == null) continue;   // (개선판 in a released build, R1197)
+                if (GameModes.Find(mode.Key) == null) continue;   // (추가판 in a released build, R1197)
                 string key = mode.Key;
                 var button = Press("", "rm-pick" + toggle, () => { if (State.CanSetMode && State.ModeKey != key) RoomModeRequested?.Invoke(key); });
                 button.Add(Text(Loc.T(mode.Name), "rm-pick-name"));

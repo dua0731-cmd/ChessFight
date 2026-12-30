@@ -83,8 +83,8 @@ namespace ChessFight.RagdollLab.Net
         /// the yard's carriages take a start more than RoamingFleet.Leap away for a clock leap and set off at once.</summary>
         const double ProvisionalStart = 600;
 
-        // 12-05 fun test review: this PC's own fun test switch while a match plays the room's (Attach, OnDestroy).
-        static bool funTestKept, funTestOwn;
+        // This PC's own switches while a match plays the room's (Attach, OnDestroy): the fun test's (12-05) and 폰 러쉬 추가판's (R1257).
+        static bool switchesKept, funTestOwn, plusOwn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -114,26 +114,21 @@ namespace ChessFight.RagdollLab.Net
             Debug.Log("[ChessFight] 폰 러쉬: 이번 판의 규칙 - " + PawnRushRules.Current);
             // R1117: the sections the room's manager picked (none in a room random matching found), pinned as the round
             // draws its sections - on every PC alike, and the entrance screen revealed them the same way.
-            PawnRushCoursePicks.Current = session.RoomCourse;
+            PawnRushCoursePicks.Current = session.PlayedCourse;
             Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 구간 - " + PawnRushCoursePicks.Describe(PawnRushCoursePicks.Current));
             // R1124 follow-up: the bots' play types and levels the room's manager picked (the settings window's bot page),
             // on every PC, so whichever PC hosts the bots - now or after a handover - plays them (BotPlay reads it).
             BotSeatPicks.Current = session.RoomBotPicks;
             if (BotSeatPicks.Any(BotSeatPicks.Current)) Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(BotSeatPicks.Current, false));
-            // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
-            // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
-            // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
-            // R1017: the room's mode decides it (폰 러쉬 개선판 on, 폰 러쉬 off); the room's "funTest" (written from the same
-            // mode) only while the mode reads empty for a moment.
+            // The room's mode decides on every PC of the match whether it is 폰 러쉬 추가판 (R1257, PawnRushPlus; the room's "plus",
+            // written from the same mode, only while the mode reads empty for a moment) - the host decides the game, and what every PC
+            // works out alike must agree. The old fun test (PawnRushFunTest) has no mode of its own any more: off in every match. This
+            // PC's own switches come back with the match's end (OnDestroy).
             string roomMode = session.MatchMode?.Key;
-            int roomFun = GameModes.PawnRush(roomMode) ? (GameModes.PawnRushFunMode(roomMode) ? 1 : 0) : session.RoomFunTest;
-            if (roomFun >= 0)
-            {
-                if (!funTestKept) { funTestOwn = PawnRushFunTest.On; funTestKept = true; }
-                if (PawnRushFunTest.On != (roomFun == 1))
-                    Debug.Log($"[FunTest] 방의 스위치를 따라요: {(roomFun == 1 ? "on" : "off")} (이 PC는 {(funTestOwn ? "on" : "off")})");
-                PawnRushFunTest.On = roomFun == 1;
-            }
+            if (!switchesKept) { funTestOwn = PawnRushFunTest.On; plusOwn = PawnRushPlus.On; switchesKept = true; }
+            PawnRushFunTest.On = false;
+            PawnRushPlus.On = GameModes.PawnRush(roomMode) ? GameModes.PawnRushPlusMode(roomMode) : session.RoomPlus == 1;
+            Debug.Log("[ChessFight] 폰 러쉬: " + (PawnRushPlus.On ? "추가판 (새 시제품이 켜진 판)" : "기본판"));
             // R965: every round plays the skill system (PawnRushRound raises it): the room's manager alone changes it in the
             // skill tree (a room a player made; nobody in a random match), the host sends it to everyone.
             Debug.Log("[ChessFight] 폰 러쉬: 스킬트리(F2) - " + (session.PrivateRoom ? "방장만 열고 바꾸며 모두에게 똑같이 적용" : "랜덤 매칭이라 기본 구성 그대로"));
@@ -491,11 +486,11 @@ namespace ChessFight.RagdollLab.Net
         {
             if (Spectating || !Started() || !runners.TryGetValue(session.Self, out var me)) return;
             // R745: with whether it is a ranked match (the room's word, the same on every PC), and the "나감" held from now.
-            // R1017: 폰 러쉬 개선판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
+            // R1017, R1257: 폰 러쉬 추가판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
             // R1052: a room a player made's match is counted apart and never left as "탈주"; its round tells it from the
             // room's next match.
             MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
-                             session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
+                             session.RankedMatch && !GameModes.PawnRushPlusMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
             MatchRecords.Running(session.StartAt > 0 ? SteamUtils.GetServerRealTime() - session.StartAt : double.NaN);   // R1183
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
@@ -543,11 +538,12 @@ namespace ChessFight.RagdollLab.Net
             PawnRushRules.Current = default;
             PawnRushCoursePicks.Current = 0;   // R1117: and its course picks
             BotSeatPicks.Current = "";          // R1124 follow-up: and its bot picks
-            // 12-05 fun test review: this PC's own switch again (the room's played the match).
-            if (funTestKept)
+            // This PC's own switches again (the room's played the match).
+            if (switchesKept)
             {
-                funTestKept = false;
+                switchesKept = false;
                 PawnRushFunTest.On = funTestOwn;
+                PawnRushPlus.On = plusOwn;
             }
             if (PawnRushCourseSkills.Current != null)
             {

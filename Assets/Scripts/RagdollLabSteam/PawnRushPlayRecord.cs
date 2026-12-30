@@ -352,8 +352,8 @@ namespace ChessFight.RagdollLab.Net
         {
             var session = Session;
             var book = MatchRecords.Book;
-            int rush = book.Mode(GameModes.KingRush.Key).Games + book.Mode(GameModes.PawnRushFun.Key).Games
-                     + book.CustomMode(GameModes.KingRush.Key).Games + book.CustomMode(GameModes.PawnRushFun.Key).Games;
+            int rush = book.Mode(GameModes.KingRush.Key).Games + book.Mode(GameModes.PawnRushPlus.Key).Games
+                     + book.CustomMode(GameModes.KingRush.Key).Games + book.CustomMode(GameModes.PawnRushPlus.Key).Games;
             int all = book.All.Games + book.CustomAll.Games;
             var b = Begin("seat_info").Str("bot", seat != null ? seat.Code : selfSeat).Bool("human", true).Str("input", "keyboard_mouse")
                 .Bool("self", true).Bool("host", role != "client")

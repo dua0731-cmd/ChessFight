@@ -541,8 +541,8 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
-        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
-        GameModes.FunOffered = true;
+        // (R1197: what these say of 폰 러쉬 추가판 does not go by this build's switches, TestSwitch.)
+        GameModes.PlusOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
@@ -637,14 +637,14 @@ public static class NetworkCoreTests
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
                 Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
-                bool offered = GameModes.FunOffered;
+                bool offered = GameModes.PlusOffered;
                 try
                 {
-                    GameModes.FunOffered = false;
+                    GameModes.PlusOffered = false;
                     var released = new CourtInventory();
-                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 추가판's wins count in a build that does not offer it");
                 }
-                finally { GameModes.FunOffered = offered; }
+                finally { GameModes.PlusOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
                 Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
@@ -5512,11 +5512,11 @@ public static class NetworkCoreTests
                 Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==5&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==5,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
                 // R1009, R1141: the lobby's mode screen - Pawn Rush offers 5 a side (3 or 6 before R1141, 5 or 6 before R1147: PawnRushSix), Sword Fight plays 4 a side (never fewer than the party)
-                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushFun.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushPlus.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
                 Check(MatchFormat.Queue(GameModes.KingRush.Key,5,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,5)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,6)==5&&MatchFormat.Queue(GameModes.KingRush.Key,3,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==5
-                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
+                      &&MatchFormat.Queue(GameModes.PawnRushPlus.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -5562,7 +5562,7 @@ public static class NetworkCoreTests
                 Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
                       &&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
                 // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): Pawn Rush's takes five at most for now.
-                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushFun.Key,6)&&MatchFormat.Allowed(6,false)
+                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushPlus.Key,6)&&MatchFormat.Allowed(6,false)
                       &&string.Format(MatchFormat.TooBigMessage(GameModes.KingRush.Key),MatchFormat.MostParty(GameModes.KingRush.Key))=="폰 러쉬 매칭은 5명까지인 파티만 할 수 있습니다."
                       &&MatchFormat.TooBigMessage(GameModes.SwordFight.Key)==MatchFormat.FixedSizeMessage&&MatchFormat.MostParty(GameModes.SwordFight.Key)==4,"what Pawn Rush's random matching takes");
                 Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
@@ -9621,17 +9621,17 @@ public static class NetworkCoreTests
                 Check(client.Variant == SwordVariant.Final && client.Features == want && client.Duration == 240 && client.Target == 0 && client.Tune.Pips == 5, "a client plays it"); });
             // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
             // versions are, and the switch is off unless a match of that mode turns it on.
-            Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
-                Check(GameModes.Find("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Resolve("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Find("kingrush") == GameModes.KingRush, "found");
-                Check(GameModes.PawnRush("pawnrush_fun") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_fun"), "the 폰 러쉬 family");
-                Check(GameModes.PawnRushFunMode("pawnrush_fun") && !GameModes.PawnRushFunMode("kingrush") && !GameModes.PawnRushFunMode(null), "the fun one");
-                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
-                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
-                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
-                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
-                Check(GameModes.PawnRushFun.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_fun", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_fun") == 0, "the same round, the same sizes");
-                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushFun) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
-                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 개선판 turns it on"); });
+            Test("R1017: 폰 러쉬 추가판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
+                Check(GameModes.Find("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Resolve("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Find("kingrush") == GameModes.KingRush, "found");
+                Check(GameModes.PawnRush("pawnrush_plus") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_plus"), "the 폰 러쉬 family");
+                Check(GameModes.PawnRushPlusMode("pawnrush_plus") && !GameModes.PawnRushPlusMode("kingrush") && !GameModes.PawnRushPlusMode(null), "the fun one");
+                Check(GameModes.CardKey("pawnrush_plus") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
+                Check(GameModes.Versions("pawnrush_plus") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
+                Check(GameModes.VersionOf("pawnrush_plus") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
+                Check(GameModes.VersionName("pawnrush_plus") == "추가판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
+                Check(GameModes.PawnRushPlus.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_plus", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_plus") == 0, "the same round, the same sizes");
+                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushPlus) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
+                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 추가판 turns it on"); });
             Test("Sword rework: the board's chess moves - one every 20 s from 0:20, no pedestal square, a rook rolls a whole line, a diagonal never cuts the board or the respawn squares, same seed same moves, only the queen's rim for good", () => {
                 var t = SwordRework.Tune(SwordVariant.Retouch);
                 var ghosts = SwordMoves.Ghosts(180, t);

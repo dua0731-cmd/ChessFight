@@ -511,7 +511,7 @@ namespace ChessFight.Game
             state.Matching = false;
             state.Room = false;
             state.Expected = 0;
-            state.Course = session.RoomCourse;   // R1117: the started room's picks (the reveal pins them)
+            state.Course = session.PlayedCourse;   // R1117: the started room's picks (the reveal pins them)
             state.Clear();
             foreach (var p in session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot))
                 Add(state, session, p.Id, p.Team, session.LoadPercent(p.Id) >= MatchStart.Ready);

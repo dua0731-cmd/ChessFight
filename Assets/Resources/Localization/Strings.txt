@@ -1580,10 +1580,10 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 {0}, 모두 보냄 ({1})	{0}, all sent ({1})	{0}，已全部发送（{1}）	{0}, всё отправлено ({1})
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명, {1}	{0} players, {1}	{0}人，{1}	Игроков: {0}, {1}
-# --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
-개선판	Fun Test	改进版	Тест
-폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	Пешечный рывок (тест)
-스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬	A Pawn Rush for testing new skill cooldowns and charges, passives, promotion counts and taunts	测试新的技能冷却与充能、被动、升变次数和嘲讽的兵卒冲锋	Пешечный рывок для проверки новой перезарядки навыков, пассивных умений, счёта превращений и насмешек
+# --- R1257: 폰 러쉬 추가판 as a mode of its own (GameModes.PawnRushPlus, NetworkHudView.ModeSelect.cs; R1017's 개선판 before it)
+추가판	Prototype	追加版	Прототип
+폰 러쉬 추가판	Pawn Rush Prototype	兵卒冲锋追加版	Пешечный рывок (прототип)
+폰 러쉬에 새 스킬과 새 알현실, 거인 폰을 더해 시험하는 판	Pawn Rush plus new skills, new throne rooms and the giant pawn, to try out	在兵卒冲锋中加入新技能、新觐见厅和巨人兵的试玩版	Пешечный рывок с новыми навыками, новыми тронными залами и пешкой-великаном для пробы
 # --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
 건너뛰기	Skip	跳过	Пропустить
 이전	Back	上一步	Назад

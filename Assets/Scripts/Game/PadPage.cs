@@ -69,7 +69,7 @@ namespace ChessFight.Game
 
             var rush = Play(hook, rope, (GamePad.RT, dive), (GamePad.LT, grab),
                 (GamePad.B, new Job("끼었을 때 되돌아가기", "길게 누르기", "폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)")));
-            if (GameModes.FunOffered)
+            if (PawnRushFunTest.On)   // R1257: no mode plays it any more
                 rush[GamePad.Down] = new Job("메롱", null, "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다.");
             return new List<Mode>
             {
