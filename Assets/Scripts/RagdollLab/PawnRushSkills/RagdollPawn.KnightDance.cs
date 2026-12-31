@@ -1,44 +1,52 @@
+using System.Collections.Generic;
 using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// 나이트댄스 (dy 2026-12-31: "더 f를 난사하면서 화려하게 무빙치고 압도적인 기동성이 있는 재미"): what F does while the knight's E is on
-    /// (RagdollPawn.KnightRush.cs has the state itself, its numbers and its end). Host side.
-    ///   every press   a step at once, on the floor or in the air: along the move keys, a burst that is gone in a moment and leaves a
-    ///                 run; no key held, straight up; into a wall, up the wall. Three in the air; the press after them drives it
-    ///                 down onto the floor with a stamp (no waiting for the fall), and the flurry goes on from there.
-    ///   a head        an enemy on that way, higher or lower: it goes onto his head by itself, he is pressed flat (납작이, with the
-    ///                 shock), and it is thrown up off him, all its steps back. One flat already is a springboard, no more.
-    /// Runs as the leap's skill (PawnRushSkillIds.KnightLeap, whatever stands in the first slot) with <see cref="KdNote"/> set, and
-    /// ends whenever the floor is under it: no cooldown. The looks are chosen here, so every PC shows the same.
+    /// 나이트댄스, on dy's words of 2026-12-31 13:46 ("이동속도, 점프력, 스테미나 양 등이 버프되고, 거기에 더해 f스킬을 쿨타임이나 발동조건을
+    /// 대폭 완화시켜 실력이 좋은 유저는 적들 위를 막 폴짝폴짝 뛰어다니며 농락할수 있는데 … 급제동이나 급가속, 공중 방향전환 등도 더 좋게
+    /// 하고. 그래서 적들한테 붙잡힐듯 말듯 피하면서 농락하는"): what the keys do while the knight's E is on (RagdollPawn.KnightRush.cs has
+    /// the state itself, its numbers and its end). It runs on the floor as everyone does, only far nimbler; it does not fly. Host side.
+    ///   its feet      it starts, stops dead and turns right round in an instant, and turns in the air by the keys (KdNimble).
+    ///   F             a hop off a head: whoever's is near, from the floor (hands on it, over him) or in the air (hooves on it: he is
+    ///                 pressed flat by the push, for a short time). Thrown up no higher than the vault, it is an ordinary jump from
+    ///                 there: the next head has to be steered to and pressed for in time. No cooldown; a press for nobody costs a
+    ///                 moment.
+    ///   left click    a wall right by it, in the air or before it on the floor: both hind legs on it and off it, away from whoever
+    ///                 is behind. The same wall once.
+    ///   right click   the back kick (KrKick), in the air too.
+    ///   a near miss   who dives or reaches for it and only just does not get it gives it a second more.
+    /// The hop and the wall run as the leap's skill (PawnRushSkillIds.KnightLeap, whatever stands in the first slot) with
+    /// <see cref="KdNote"/> set, for the tenth of a second they carry it; no packet of their own.
     /// </summary>
     public partial class RagdollPawn
     {
-        // The moments (SkillFxKind.KnightRush's count): a step, off to a head (its target), off a flat one (its target), the floor again.
-        // (KdFloor's normal.x is 1 after a stamp.)
-        public const int KdStep = 40, KdOnto = 41, KdOff = 42, KdFloor = 43, KdStamp = 44;
-        // What a step looks like (the moment's normal.x; normal.y counts the flurry, normal.z is 1 off the floor).
-        public const int KdRoll = 0, KdLong = 1, KdScrew = 2, KdWheel = 3, KdBack = 4, KdSpin = 5, KdWall = 6;
+        // The moments (SkillFxKind.KnightRush's count): off to a head, its hands first or its hooves (its target; normal.y counts the
+        // flurry), its hooves on it, off it again (normal.x 1 off its hooves), onto a wall and off it (the wall's side in normal), a press
+        // for nobody, a lunge that only just missed it (its target).
+        public const int KdVault = 40, KdOnto = 41, KdTrod = 42, KdOff = 43, KdWallOn = 44, KdWallOff = 45, KdMiss = 46, KdDodged = 47;
 
-        Vector3 kdWay = Vector3.forward, kdVel, kdDrift, kdFrom, kdFromVel;
-        float kdT, kdVy, kdDash, kdKept, kdGlideFor, kdPause, kdThrow, kdLastY, kdLastAt = -9f, kdChainAt = -9f;
-        int kdAir, kdChain, kdLook, kdStuck;
-        bool kdStamp, kdStood, kdOverEdge;   // on its way down to the floor; stamped, and standing there a moment; an edge between it and the head
+        Vector3 kdWay = Vector3.forward, kdFrom, kdFromVel, kdAt, kdWallN;
+        float kdT, kdFor, kdKept, kdWait, kdPause, kdThrough, kdCarry, kdSlipped, kdChainAt = -9f, kdLastAt = -9f, kdWallKept, kdDodgeAt = -9f;
+        int kdChain, kdWalls;
+        bool kdHands, kdOverEdge, kdAsked, kdWallKey, kdOnWall;
         RagdollPawn kdOnto, kdLast;
+        Collider kdWall;
+        // Who has just lunged at it, and how long until that counts as missed (s); when each may count again (Time.time).
+        readonly List<(RagdollPawn who, float left)> kdLunges = new List<(RagdollPawn, float)>();
+        readonly Dictionary<RagdollPawn, float> kdLunged = new Dictionary<RagdollPawn, float>();
 
-        /// <summary>In a step of the dance (any PC).</summary>
-        public bool KdSteps => PlanSkill == PawnRushSkillIds.KnightLeap && planPhase == PlanPhase.Active && (planNote & KdNote) != 0;
-        /// <summary>How many steps and heads this flurry has (any PC, by the moments), and how long since the last (s).</summary>
+        /// <summary>How many heads this flurry has (any PC, by the moments), and how long since the last (s).</summary>
         public int KdFlurry => Time.time < kdSeenAt + KnightRushFeel.ChainKeep ? kdSeen : 0;
         public float KdFlurryAgo => Time.time - kdSeenAt;
         int kdSeen;
         float kdSeenAt = -9f;
 
-        /// <summary>Free to step (as CanStartSkill, but in the air too and whatever cooldown its slot has).</summary>
-        bool KdMay => State == PawnState.Active && !Climbing && rope == null && !Floating && !BeingHeld && !Squashed && !Staggered && bindLeft <= 0f
-                      && !chainCarry && ghostLeft <= 0f && !Returning4 && !CcBlocksStart4 && !PrayerHeldHere
+        /// <summary>Free to hop or kick off a wall (as CanStartSkill, but in the air too and whatever cooldown its slot has).</summary>
+        bool KdMay => State == PawnState.Active && planPhase == PlanPhase.None && !Climbing && rope == null && !Floating && !BeingHeld && !Squashed && !Staggered
+                      && bindLeft <= 0f && !chainCarry && ghostLeft <= 0f && !Returning4 && !CcBlocksStart4 && !PrayerHeldHere && !Diving
                       && (hookPhase == HookPhase.None || hookPhase == HookPhase.Held);
 
         /// <summary>What it ran against does not move itself: a wall, a slope, a step.</summary>
@@ -48,310 +56,401 @@ namespace ChessFight.RagdollLab
         void KdClear()
         {
             kdOnto = kdLast = null;
-            kdKept = kdPause = 0f;
-            kdAir = kdChain = 0;
-            kdStamp = kdStood = false;
+            kdWall = null;
+            kdKept = kdWait = kdPause = kdCarry = kdThrough = kdSlipped = kdWallKept = 0f;
+            kdChain = kdWalls = 0;
+            kdAsked = kdWallKey = kdOnWall = false;
+            kdLunges.Clear();
+            kdLunged.Clear();
         }
 
-        /// <summary>No step under way: the next press begins one.</summary>
-        void KdRest(PawnRushSkillParams s, bool press, float dt)
-        {
-            kdKept = press ? KnightRushFeel.StepKeep : kdKept - dt;
-            if (kdKept <= 0f || krLeft <= 0f || !KdMay) return;
-            bool floor = Grounded || coyote > 0f;
-            kdDrift = Grounded ? carryVel : Vector3.zero;
-            kdVel = Vector3.ClampMagnitude(Flat(bodies[0].linearVelocity) - Flat(kdDrift), KnightRushFeel.StepRun);
-            kdVy = floor ? 0f : bodies[0].linearVelocity.y;
-            kdPause = 0f;
-            kdOnto = null;
-            KdGo(floor);
-        }
+        // ---------------------------------------------------------------- its feet
 
-        /// <summary>A step. False: none left in the air, and nobody's head there either.</summary>
-        bool KdGo(bool floor)
+        /// <summary>The run, in the dance (Locomotion): the whole body's speed goes to what the keys want at once, on the floor and, less
+        /// so, in the air. False: as everyone (held, just hit, on a pad's arc, a wall right before it on the floor).</summary>
+        bool KdNimble(Vector3 want, Vector3 frame, bool planted, bool moving, float dt, ref Vector3 own)
         {
-            Vector3 hips = bodies[0].position, keys = Flat(skillMoveRaw), look = AimFlat();
-            bool held = keys.sqrMagnitude > 0.04f;
-            Vector3 way = held ? keys.normalized : look;
-            if (floor) kdAir = 0;
-            var e = KdHead(hips, way, held);
-            if (e == null && !floor && kdAir >= KnightRushFeel.StepAir) return !kdStamp && KdDown(hips, way, held);
-            if (planPhase == PlanPhase.None)
+            if (!RageNow || State != PawnState.Active || flight || launched || Diving || BeingHeld || Grabbing || shoveTimer > 0f || hitTimer > 0f || Staggered
+                || dashing || planPhase != PlanPhase.None || CcAccelScale < 0.99f) return false;
+            if (!planted && kdCarry > 0f)
             {
-                planPhase = PlanPhase.Active;
-                planTarget = null;
-                planPoint = FeetPoint;
-                HaltDash();
-            }
-            planTime = 0f;
-            planNote = KdNote;
-            kdChain = Time.time < kdChainAt + KnightRushFeel.ChainKeep ? kdChain + 1 : 1;
-            kdChainAt = Time.time;
-            kdT = kdKept = kdPause = 0f;
-            kdStuck = 0;
-            kdStamp = kdStood = false;
-            kdLastY = hips.y;
-            kdOnto = e;
-            KrPass(true);
-            KeepSkillLandingSafe(2f);
-            if (e != null)
-            {
-                Vector3 goal = KdOnTop(e), to = goal - hips;
-                kdFrom = hips;
-                kdFromVel = Vector3.ClampMagnitude(kdVel + Vector3.up * kdVy, 8f);
-                KrWayTo(hips, goal, out kdOverEdge);
-                kdGlideFor = Mathf.Clamp((to.magnitude + (kdOverEdge ? 1f : 0f)) / KnightRushFeel.HeadSpeed, KnightRushFeel.HeadMin, KnightRushFeel.HeadMax);
-                kdWay = planDir = FlatDir(to, way);
-                Face(planDir);
-                SkillDetail = Loc.F("나이트댄스 ×{0}", kdChain);
-                Fx(SkillFxKind.KnightRush, e, FeetPoint, planDir, KdOnto, kdGlideFor, new Vector3(KdRoll, kdChain, floor ? 1f : 0f));
+                own = Flat(ComVelocity()) - frame;   // (just thrown off a head or a wall: the keys do not take that back)
                 return true;
             }
-            if (!floor) kdAir++;
-            bool wall = held && KrWallAhead(way, KnightRushFeel.StepWallNear);
-            kdWay = planDir = way;
-            kdDash = held && !wall ? KnightRushFeel.StepDash : 0f;
-            kdVel = held && !wall ? way * KnightRushFeel.StepRun : Vector3.zero;
-            kdVy = wall ? KnightRushFeel.StepWall : !held ? KnightRushFeel.StepSpot : floor ? KnightRushFeel.StepUp : Mathf.Max(kdVy * 0.5f, KnightRushFeel.StepAirUp);
-            // By the way it goes, as its own player sees it: ahead one of three in turn, to the side a wheel, back a backflip.
-            float turn = Vector3.Angle(look, way);
-            int pose = wall ? KdWall : !held ? KdSpin : turn < 50f ? kdLook++ % 3 : turn > 130f ? KdBack : KdWheel;
-            Face(pose == KdWheel || pose == KdBack ? look : way);
-            SkillDetail = Loc.F("나이트댄스 ×{0}", kdChain);
-            Fx(SkillFxKind.KnightRush, null, FeetPoint, way, KdStep, Mathf.Max(0.3f, 2f * kdVy / KnightRushFeel.StepFall), new Vector3(pose, kdChain, floor ? 1f : 0f));
+            Vector3 v = Flat(ComVelocity()) - frame;
+            float rate = planted ? !moving ? KnightRushFeel.NimbleStop : Vector3.Dot(v, want) < 0f ? KnightRushFeel.NimbleTurn : KnightRushFeel.NimbleGo
+                                 : moving ? KnightRushFeel.NimbleAir : KnightRushFeel.NimbleAirStop;
+            if (contactTimer > 0f) rate *= KnightRushFeel.NimbleTouch;
+            Vector3 next = Vector3.MoveTowards(v, want, rate * dt * FloorSlipAccelScale);
+            float run = next.magnitude;
+            if (run > 0.3f && KrWallAhead(next / run, 0.34f + run * dt, out Vector3 wall))
+            {
+                if (planted) return false;
+                Vector3 n = FlatDir(wall, -next);
+                next -= n * Mathf.Min(0f, Vector3.Dot(next, n));   // (along it, not into it: it would hang there)
+            }
+            Vector3 change = next - v;
+            foreach (var rb in bodies)
+                if (!rb.isKinematic) rb.linearVelocity += change;
+            own = next;
             return true;
         }
 
-        /// <summary>Its steps in the air are used up: straight down onto the floor, if there is one near enough - not while it still
-        /// goes up a wall, nor with an edge right before it that it is about to come over.</summary>
-        bool KdDown(Vector3 hips, Vector3 way, bool held)
-        {
-            if (!SolidRay(hips, Vector3.down, KnightRushFeel.StampFar, out var under)) return false;
-            if (held && kdVy > -2f && KrWallAhead(way, KnightRushFeel.StepWallNear)) return false;
-            if (held && SolidRay(hips + way * 0.6f, Vector3.down, 2f, out var edge) && edge.point.y > under.point.y + 0.6f) return false;
-            kdStamp = true;
-            kdChain++;
-            kdChainAt = Time.time;
-            kdT = kdKept = kdDash = 0f;
-            kdVy = -KnightRushFeel.StampSpeed;
-            kdVel = held ? way * KnightRushFeel.StepRun : kdVel * 0.6f;
-            if (held) kdWay = planDir = way;
-            float there = Mathf.Max(0.05f, (hips.y - standHeight - under.point.y) / KnightRushFeel.StampSpeed);
-            Fx(SkillFxKind.KnightRush, null, FeetPoint, kdWay, KdStamp, there, new Vector3(0f, kdChain, 0f));
-            return true;
-        }
+        // ---------------------------------------------------------------- F: from head to head
 
-        /// <summary>Where its hips are with its hooves on that head.</summary>
-        Vector3 KdOnTop(RagdollPawn e)
+        /// <summary>It would come at him hands first: from the floor, or too low in the air for its hooves.</summary>
+        static bool KdHandsFirst(RagdollPawn o, float feet, bool floor) => floor || KrTopOf(o) - feet > 0.4f;
+
+        /// <summary>Where its hips are with its hooves, or its hands, on that head.</summary>
+        Vector3 KdGoal(RagdollPawn e, bool hands, Vector3 way)
         {
+            if (hands) return KvHands(e, way);
             Vector3 head = e.bodies[(int)BodyId.Head].position;
             return new Vector3(head.x, KrTopOf(e) + standHeight + 0.02f, head.z);
         }
 
-        /// <summary>The enemy whose head lies on that way: the nearest, a little sooner the straighter ahead, at whatever height it can
-        /// get to from here.</summary>
-        RagdollPawn KdHead(Vector3 hips, Vector3 way, bool held)
+        /// <summary>Whose head F would hop off now, the keys pointing along <paramref name="way"/> (any PC: its own player's screen marks
+        /// him): the nearest, sooner the straighter ahead, at whatever height it can get to from here.</summary>
+        public RagdollPawn KdHead(Vector3 way)
         {
             RagdollPawn best = null;
+            Vector3 hips = bodies[0].position;
             float bestScore = float.MaxValue, feet = hips.y - standHeight;
+            bool floor = Grounded || coyote > 0f;
+            way = FlatDir(way, facing);
             foreach (var o in All)
             {
-                if (!UltFoe(o) || (o == kdLast && Time.time < kdLastAt + 0.45f)) continue;
+                if (!UltFoe(o) || o.CurrentCc == Cc4.Flat || (o == kdLast && Time.time < kdLastAt + KnightRushFeel.HopSame)) continue;
                 Vector3 to = Flat(o.bodies[0].position - hips);
-                float far = to.magnitude, up = KrTopOf(o) - feet, off = far > 0.6f ? Vector3.Angle(to, way) : 0f;
-                bool flat = o.CurrentCc == Cc4.Flat;
-                if (far > (flat ? KnightRushFeel.HeadFlatReach : KnightRushFeel.HeadReach) || up > KnightRushFeel.HeadUp || up < -KnightRushFeel.HeadDown) continue;
-                if (off > (held ? KnightRushFeel.HeadCone : KnightRushFeel.HeadConeLook)) continue;
-                float score = far + off / 25f + (flat ? 3f : 0f);
-                if (score >= bestScore || !KrWayTo(hips, KdOnTop(o), out _)) continue;
+                float far = to.magnitude, up = KrTopOf(o) - feet;
+                if (far > (floor ? KnightRushFeel.HopReach : KnightRushFeel.HopAirReach) || up > (floor ? KnightRushFeel.HopUpTo : KnightRushFeel.HopAirUpTo)
+                    || up < -(floor ? KnightRushFeel.HopDownTo : KnightRushFeel.HopAirDownTo)) continue;
+                float off = far > KnightRushFeel.HopBeside ? Vector3.Angle(to, way) : 0f, score = far + off / 35f;
+                if (off > KnightRushFeel.HopCone || score >= bestScore || !KrWayTo(hips, KdGoal(o, KdHandsFirst(o, feet, floor), FlatDir(to, way)), out _)) continue;
                 bestScore = score;
                 best = o;
             }
             return best;
         }
 
-        void KdRun(PawnRushSkillParams s, bool press, float dt)
+        /// <summary>Which way it wants to go: the keys, or the way it looks.</summary>
+        Vector3 KdKeys(out bool held)
+        {
+            Vector3 keys = Flat(skillMoveRaw);
+            held = keys.sqrMagnitude > 0.04f;
+            return held ? keys.normalized : AimFlat();
+        }
+
+        /// <summary>Nothing under way: the left click kicks off a wall; F's press waits a moment for a head to come near enough, then it was
+        /// for nobody.</summary>
+        void KdRest(bool press, float dt)
+        {
+            if (KdWallGo(dt)) return;
+            kdWait -= dt;
+            kdKept = press ? KnightRushFeel.HopKeep : kdKept - dt;
+            kdAsked |= press;
+            if (!kdAsked || krLeft <= 0f) return;
+            if (kdKept <= 0f)
+            {
+                kdAsked = false;
+                if (kdWait > 0f || !KdMay) return;
+                kdWait = KnightRushFeel.HopMiss;
+                Fx(SkillFxKind.KnightRush, null, FeetPoint, KdKeys(out _), KdMiss);
+                return;
+            }
+            if (kdWait > 0f || !KdMay) return;
+            Vector3 way = KdKeys(out _);
+            var e = KdHead(way);
+            if (e != null) KdGo(e, way);
+        }
+
+        /// <summary>The way to that head, begun.</summary>
+        void KdGo(RagdollPawn e, Vector3 way)
+        {
+            Vector3 hips = bodies[0].position;
+            bool floor = Grounded || coyote > 0f;
+            KdBegin();
+            kdHands = KdHandsFirst(e, hips.y - standHeight, floor);
+            kdWay = planDir = FlatDir(e.bodies[0].position - hips, way);
+            Vector3 goal = KdGoal(e, kdHands, kdWay);
+            kdOnto = e;
+            kdPause = 0f;
+            kdFrom = hips;
+            kdFromVel = Vector3.ClampMagnitude(bodies[0].linearVelocity, 6f);
+            KrWayTo(hips, goal, out kdOverEdge);
+            kdFor = Mathf.Clamp(((goal - hips).magnitude + (kdOverEdge ? 0.8f : 0f)) / KnightRushFeel.HopSpeed, KnightRushFeel.HopMin, KnightRushFeel.HopMax);
+            kdChain = Time.time < kdChainAt + KnightRushFeel.ChainKeep ? kdChain + 1 : 1;
+            kdChainAt = Time.time;
+            Face(kdWay);
+            SkillDetail = Loc.F("나이트댄스 ×{0}", kdChain);
+            Fx(SkillFxKind.KnightRush, e, FeetPoint, kdWay, kdHands ? KdVault : KdOnto, kdFor, new Vector3(0f, kdChain, 0f));
+        }
+
+        /// <summary>It is carried from here, past everyone else's body.</summary>
+        void KdBegin()
+        {
+            HaltDash();
+            planPhase = PlanPhase.Active;
+            planTarget = null;
+            planPoint = FeetPoint;
+            planNote = KdNote;
+            planTime = kdT = kdKept = kdCarry = kdThrough = 0f;
+            kdAsked = kdOnWall = false;
+            KrPass(true);
+            KeepSkillLandingSafe(2f);
+        }
+
+        /// <summary>Carried to a head, on it, or on a wall.</summary>
+        void KdRun(bool press, float dt)
         {
             planTime += dt;
             kdT += dt;
-            kdKept = press ? KnightRushFeel.StepKeep : kdKept - dt;
+            if (press)
+            {
+                kdAsked = true;   // (pressed on the way already: it goes for the next one as soon as it can)
+                kdKept = KnightRushFeel.HopKeep;
+            }
+            else kdKept -= dt;
             Vector3 hips = bodies[0].position;
             float gain = 1f / Mathf.Max(0.001f, dt);
-            if (planTime > 6f || Climbing || rope != null)
+            if (kdOnWall)
             {
-                KdOver(Vector3.zero);
+                KdWallRun(hips, gain);
                 return;
             }
+            var e = kdOnto;
+            if (e == null || !UltFoe(e) || planTime > 1.5f || Climbing || rope != null)
+            {
+                KdLeave(kdWay * 1.5f);
+                return;
+            }
+            Vector3 goal = KdGoal(e, kdHands, kdWay), left = Flat(goal - hips);
             if (kdPause > 0f)
             {
-                // On the head it came down on, or on the floor after a stamp, a moment; then up off it, or on.
+                // On him: down with his head like on a spring, its hands going on over him.
                 kdPause -= dt;
-                Fly(kdStood ? hips + (kdVel * 0.5f + kdDrift) * dt : hips, Vector3.zero, 0f, default, gain);
-                if (kdPause > 0f) return;
-                if (!kdStood) KdThrow();
-                else if (kdKept <= 0f || krLeft <= 0f || !KdGo(true)) KdOver(kdVel);
+                float u = 1f - Mathf.Clamp01(kdPause / (kdHands ? KnightRushFeel.HopPlant : KnightRushFeel.HopTread));
+                if (kdHands) goal += kdWay * (KnightRushFeel.VaultBack * 0.8f * u);
+                Fly(goal + Vector3.down * (KnightRushFeel.HopDip * KvDip(u)), Vector3.zero, 0f, default, gain);
+                if (kdPause <= 0f) KdThrow(e);
                 return;
             }
-            if (kdOnto == null && kdKept > 0f && kdT >= KnightRushFeel.StepGap && krLeft > 0f) KdGo(false);
-            if (kdOnto != null)
+            if (kdT >= kdFor)
             {
-                KdGlide(s, hips, dt);
-                return;
-            }
-            kdVy = kdStamp ? -KnightRushFeel.StampSpeed : Mathf.Max(-KnightRushFeel.StepFallMost, kdVy - KnightRushFeel.StepFall * dt);
-            // (Something over it holds it down: from here it falls.)
-            kdStuck = kdVy > 1.5f && hips.y - kdLastY < kdVy * dt * 0.2f && kdT > 0.05f ? kdStuck + 1 : 0;
-            if (kdStuck >= 4) kdVy = 0f;
-            kdLastY = hips.y;
-            if (kdVy < 0f)
-            {
-                var under = KdUnder(hips);
-                if (under != null)
+                if ((hips - goal).sqrMagnitude > 1f)
                 {
-                    KdTread(s, under);
+                    KdLeave(kdWay * 1.5f);   // (something solid held it up on the way)
                     return;
                 }
-                if (KdFloorUnder(hips, standHeight - kdVy * dt + 0.03f, out float y))
-                {
-                    KdLand(y);
-                    return;
-                }
-            }
-            Vector3 keys = Flat(skillMoveRaw);
-            bool held = keys.sqrMagnitude > 0.04f;
-            if (kdT > 0.1f) kdVel = Vector3.MoveTowards(kdVel, held ? Vector3.ClampMagnitude(keys, 1f) * KnightRushFeel.StepRun : kdVel * 0.6f, KnightRushFeel.StepTurn * dt);
-            Vector3 dash = kdWay * (kdDash * Mathf.Exp(-kdT / KnightRushFeel.StepFade)), v = KrSlide(kdVel + dash, dt);
-            Fly(hips + (v + kdDrift + Vector3.up * kdVy) * dt, Vector3.zero, 0f, default, gain);
-        }
-
-        /// <summary>Onto a head: a bow through the air that ends on it from above, however he moves meanwhile.</summary>
-        void KdGlide(PawnRushSkillParams s, Vector3 hips, float dt)
-        {
-            var e = kdOnto;
-            float u = Mathf.Clamp01((kdT + dt) / kdGlideFor);
-            Vector3 goal = e != null ? KdOnTop(e) : hips, left = Flat(goal - hips);
-            if (e == null || !UltFoe(e) || (!kdOverEdge && left.sqrMagnitude > 0.04f && KrWallAhead(FlatDir(left, kdWay), Mathf.Min(0.42f, left.magnitude + 0.05f))))
-            {
-                // (Gone, or a wall between: from here it falls on.)
-                kdOnto = null;
-                kdVel = kdWay * 2f;
-                kdDash = 0f;
-                kdVy = 2f;
+                kdPause = kdHands ? KnightRushFeel.HopPlant : KnightRushFeel.HopTread;
+                kdLast = e;
+                kdLastAt = kdChainAt = Time.time;
+                kdWalls = 0;
+                kdWall = null;
+                e.Stagger(KnightRushFeel.HopStagger);
+                if (e.Grounded) e.AddVelocity(-Flat(e.bodies[0].linearVelocity) * 0.7f);
+                Vector3 top = e.bodies[(int)BodyId.Head].position;
+                top.y = KrTopOf(e);
+                Fx(SkillFxKind.KnightRush, e, top, kdWay, kdHands ? KvPlant : KdTrod, kdPause);
+                Fly(goal, Vector3.zero, 0f, default, gain);
                 return;
             }
-            if (kdT >= kdGlideFor)
+            if (!kdOverEdge && left.sqrMagnitude > 0.04f && KrWallAhead(FlatDir(left, kdWay), Mathf.Min(0.42f, left.magnitude + 0.05f)))
             {
-                if ((hips - goal).sqrMagnitude < 1.2f) KdTread(s, e);
-                else
-                {
-                    kdOnto = null;
-                    kdVel = kdWay * 2f;
-                    kdDash = kdVy = 0f;
-                }
+                KdLeave(Vector3.up);
                 return;
             }
-            float rise = 0.55f + 0.09f * left.magnitude;
-            Vector3 b = kdFrom + kdFromVel * (kdGlideFor * 0.25f) + Flat(goal - kdFrom) * 0.3f, c = goal + Vector3.up * (0.5f + rise) - Flat(goal - kdFrom) * 0.12f;
-            b.y = Mathf.Max(b.y, Mathf.Max(kdFrom.y + 0.35f, Mathf.Lerp(kdFrom.y, goal.y, 0.5f) + rise));
-            Fly(KrBow(kdFrom, b, c, goal, kdOverEdge, u), Vector3.zero, 0f, default, 1f / Mathf.Max(0.001f, dt));
+            // From the floor low at him and up at the last; in the air a little bow that comes down onto him.
+            float v = Mathf.Clamp01((kdT + dt) / kdFor), over = kdHands ? 0.12f : 0.32f + 0.08f * left.magnitude;
+            Vector3 b = kdFrom + kdFromVel * (kdFor * 0.3f) + Flat(goal - kdFrom) * 0.3f, c = goal - Flat(goal - kdFrom) * 0.2f + Vector3.up * over;
+            b.y = Mathf.Max(b.y, Mathf.Lerp(kdFrom.y, goal.y, kdHands ? 0.2f : 0.5f) + over * 0.6f);
+            Fly(KrBow(kdFrom, b, c, goal, kdOverEdge, v), Vector3.zero, 0f, default, gain);
         }
 
-        /// <summary>The enemy whose head its hooves have come down to by themselves.</summary>
-        RagdollPawn KdUnder(Vector3 hips)
+        /// <summary>Up off that head, the way the keys say; none held, a little on over him. Its hooves press him flat as they push.</summary>
+        void KdThrow(RagdollPawn e)
         {
-            RagdollPawn e = null;
-            float best = KnightRushFeel.HeadRadius, feet = hips.y - standHeight;
+            Vector3 way = KdKeys(out bool held);
+            if (!held) way = kdWay;
+            float up = kdHands ? KnightRushFeel.HopRise : KnightRushFeel.HopTreadRise;
+            if (!kdHands && e.GiveCc(Cc4.Flat, KnightRushFeel.HopFlat, this))
+            {
+                FeelHit(e, e.bodies[(int)BodyId.Head].position, way, FeelHard);
+                KrGain(KnightRushFeel.GainHop, e);
+            }
+            kdWait = KnightRushFeel.HopAgain;
+            kdKept = kdAsked ? KnightRushFeel.HopKeep + KnightRushFeel.HopAgain : 0f;
+            Vector3 from = FeetPoint;
+            KdLeave(way * (held ? KnightRushFeel.HopOn : KnightRushFeel.HopStill) + Vector3.up * up);
+            kdWay = way;
+            Face(way);
+            Fx(SkillFxKind.KnightRush, e, from, way, KdOff, 2f * up / Gravity4, new Vector3(kdHands ? 0f : 1f, kdChain, 0f));
+        }
+
+        /// <summary>Carried no more: from here with that speed, as in any jump; for a moment the keys do not take it back and it slips past
+        /// the others.</summary>
+        void KdLeave(Vector3 speed)
+        {
+            EndFlight(speed);
+            launched = false;
+            carryVel = Vector3.zero;
+            anchorVel = Flat(speed);
+            skillAirSteer = 0f;
+            coyote = 0f;
+            airTimer = Mathf.Max(airTimer, 0.12f);
+            jumpTimer = Mathf.Max(jumpTimer, 0.3f);
+            Grounded = false;
+            KeepSkillLandingSafe(1.5f);
+            kdCarry = KnightRushFeel.HopCarry;
+            kdThrough = KnightRushFeel.HopThrough;
+            kdSlipped = 0f;
+            kdOnto = null;
+            kdOnWall = false;
+            EndPlanSkill();
+        }
+
+        // ---------------------------------------------------------------- the left click: off a wall
+
+        /// <summary>The wall it could kick off now (any PC: its own player's screen shows the click): the nearest round it, rather the one
+        /// the keys or its run point at; on the floor only one right before it.</summary>
+        public bool KdWallBy(out RaycastHit wall)
+        {
+            wall = default;
+            Vector3 hips = bodies[0].position + Vector3.up * 0.05f, run = Flat(bodies[0].linearVelocity), rather = Flat(skillMoveRaw);
+            rather = rather.sqrMagnitude > 0.04f ? rather.normalized : run.sqrMagnitude > 1f ? run.normalized : FlatDir(facing);
+            bool floor = Grounded;
+            if (!floor && kdWalls >= KnightRushFeel.WallMost) return false;
+            float best = float.MaxValue;
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 way = Quaternion.AngleAxis(i * 30f, Vector3.up) * rather;
+                float with = Vector3.Dot(way, rather);
+                if (floor && with < 0.6f) continue;
+                if (!SolidRay(hips, way, KnightRushFeel.WallReach, out var hit) || Mathf.Abs(hit.normal.y) > 0.45f || Vector3.Dot(hit.normal, way) > -0.35f) continue;
+                if (!floor && hit.collider == kdWall && Vector3.Dot(FlatDir(hit.normal, -way), kdWallN) > 0.7f) continue;   // (that one it has just kicked)
+                float score = hit.distance - 0.2f * with;
+                if (score >= best || hit.collider.GetComponentInParent<RagdollHazard>() != null) continue;
+                // (A wall, not the edge of a step: there is something for its hooves higher up too, or it is in the air beside it.)
+                if (floor && !SolidRay(hips + Vector3.up * 0.7f, way, KnightRushFeel.WallReach + 0.3f, out _)) continue;
+                best = score;
+                wall = hit;
+            }
+            return best < float.MaxValue;
+        }
+
+        bool KdWallGo(float dt)
+        {
+            if (Grounded)
+            {
+                kdWalls = 0;
+                kdWall = null;
+            }
+            kdWallKept = kdWallKey ? KnightRushFeel.WallKeep : kdWallKept - dt;
+            kdWallKey = false;
+            if (kdWallKept <= 0f || krLeft <= 0f || !KdMay || !KdWallBy(out var wall)) return false;
+            kdWallKept = 0f;
+            bool floor = Grounded;
+            Vector3 hips = bodies[0].position;
+            KdBegin();
+            kdOnWall = true;
+            kdOnto = null;
+            kdWalls = floor ? 1 : kdWalls + 1;
+            kdWall = wall.collider;
+            kdWallN = FlatDir(wall.normal, -facing);
+            kdFrom = hips;
+            kdAt = new Vector3(wall.point.x, hips.y + (floor ? 0.42f : 0.06f), wall.point.z) + kdWallN * 0.42f;
+            kdWay = planDir = kdWallN;
+            Face(kdWallN);   // (its tail to the wall: it kicks as it kicks behind it)
+            SkillDetail = Loc.T("벽차기!");
+            Fx(SkillFxKind.KnightRush, null, wall.point, kdWallN, KdWallOn, KnightRushFeel.WallPlant, new Vector3(kdWallN.x, floor ? 1f : 0f, kdWallN.z));
+            return true;
+        }
+
+        void KdWallRun(Vector3 hips, float gain)
+        {
+            float u = Mathf.Clamp01(kdT / KnightRushFeel.WallPlant);
+            if (u < 1f)
+            {
+                Fly(Vector3.Lerp(kdFrom, kdAt, Mathf.SmoothStep(0f, 1f, u / 0.7f)), Vector3.zero, 0f, default, gain);
+                return;
+            }
+            // Out from it, aside with the keys as far as they say.
+            Vector3 keys = Flat(skillMoveRaw), way = kdWallN;
+            if (keys.sqrMagnitude > 0.04f)
+            {
+                float turn = Vector3.SignedAngle(kdWallN, keys, Vector3.up);
+                if (Mathf.Abs(turn) < 160f) way = Quaternion.AngleAxis(Mathf.Clamp(turn, -KnightRushFeel.WallAside, KnightRushFeel.WallAside), Vector3.up) * kdWallN;
+            }
+            Vector3 side = kdWallN;
+            KdLeave(way * KnightRushFeel.WallOut + Vector3.up * KnightRushFeel.WallUp);
+            kdCarry = KnightRushFeel.WallCarry;
+            kdWay = way;
+            Face(way);
+            Fx(SkillFxKind.KnightRush, null, hips - side * 0.4f, way, KdWallOff, 2f * KnightRushFeel.WallUp / Gravity4, side);
+        }
+
+        // ---------------------------------------------------------------- a lunge that only just misses it
+
+        /// <summary>Who dives at it or reaches for it from right by it; still free a moment later, it has got away from him.</summary>
+        void KdDodgeStep(float dt)
+        {
+            if (BeingHeld || State != PawnState.Active)
+            {
+                kdLunges.Clear();
+                return;
+            }
+            Vector3 hips = bodies[0].position;
+            for (int i = kdLunges.Count - 1; i >= 0; i--)
+            {
+                var (who, left) = kdLunges[i];
+                left -= dt;
+                if (left > 0f)
+                {
+                    kdLunges[i] = (who, left);
+                    continue;
+                }
+                kdLunges.RemoveAt(i);
+                if (who == null || who.CurrentCc == Cc4.Flat || Time.time < kdDodgeAt + 0.3f) continue;
+                kdDodgeAt = Time.time;
+                SkillDetail = Loc.T("아슬아슬!");
+                Fx(SkillFxKind.KnightRush, who, FeetPoint, FlatDir(Flat(who.bodies[0].position - hips), facing), KdDodged);
+                KrGain(KnightRushFeel.GainDodge, who);
+            }
             foreach (var o in All)
             {
-                if (!UltFoe(o) || (o == kdLast && Time.time < kdLastAt + 0.3f)) continue;
-                float dist = Flat(o.bodies[0].position - hips).magnitude, top = KrTopOf(o);
-                if (dist > best || feet > top + 0.1f || feet < top - 0.8f || !InSight4(o)) continue;
-                best = dist;
-                e = o;
+                // (Not UltFoe's: whoever dives lies in the air already.)
+                if (o == null || o == this || o.NetworkPuppet || !IsEnemyOf(o) || !(o.Diving || o.input.grab && !o.Grabbing && o.State == PawnState.Active)) continue;
+                Vector3 to = hips - o.bodies[0].position;
+                if (Mathf.Abs(to.y) > 1.2f || Flat(to).magnitude > KnightRushFeel.DodgeNear || Vector3.Angle(Flat(to), o.facing) > KnightRushFeel.DodgeCone) continue;
+                if (kdLunged.TryGetValue(o, out float again) && Time.time < again) continue;
+                kdLunged[o] = Time.time + KnightRushFeel.DodgeAgain;
+                kdLunges.Add((o, KnightRushFeel.DodgeWait));
             }
-            return e;
         }
 
-        bool KdFloorUnder(Vector3 hips, float down, out float y)
+        /// <summary>Every step of the dance, the host's (StepKnightRush).</summary>
+        void KdStep(float dt)
         {
-            y = 0f;
-            for (int i = 0; i < 5; i++)
+            kdCarry -= dt;
+            KdDodgeStep(dt);
+        }
+
+        /// <summary>Past the others a moment more after a hop - and no sooner solid again than it is out of whoever it went over.</summary>
+        void KdThroughStep(float dt)
+        {
+            if (kdThrough <= 0f) return;
+            kdThrough -= dt;
+            kdSlipped += dt;
+            if (kdThrough > 0f || kdSlipped > KnightRushFeel.HopThrough + 0.35f) return;
+            Vector3 hips = bodies[0].position;
+            foreach (var o in All)
             {
-                Vector3 off = i == 0 ? Vector3.zero : Quaternion.AngleAxis(i * 90f, Vector3.up) * Vector3.forward * 0.16f;
-                if (!SolidRay(hips + off, Vector3.down, down, out var hit) || hit.normal.y < 0.4f) continue;
-                y = hit.point.y;
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>Its hooves on a head: flat with him, and all its steps are back.</summary>
-        void KdTread(PawnRushSkillParams s, RagdollPawn e)
-        {
-            bool flat = e.CurrentCc == Cc4.Flat;
-            kdOnto = null;
-            kdStamp = false;
-            kdLast = e;
-            kdLastAt = kdChainAt = Time.time;
-            kdAir = 0;
-            kdT = 0f;
-            kdPause = KnightRushFeel.HeadPause;
-            if (!flat) KrFlatten(s, e, kdWay);
-            kdThrow = flat ? KnightRushFeel.HeadFlatBounce : KnightRushFeel.HeadBounce;
-            Fly(bodies[0].position, Vector3.zero, 0f, default, 60f);
-        }
-
-        /// <summary>Up off that head, the way the keys say; none held, a little on over him.</summary>
-        void KdThrow()
-        {
-            Vector3 keys = Flat(skillMoveRaw);
-            bool held = keys.sqrMagnitude > 0.04f;
-            Vector3 way = held ? keys.normalized : kdWay;
-            kdT = 0f;
-            kdDash = 0f;
-            kdWay = planDir = way;
-            kdVel = way * (held ? KnightRushFeel.HeadOn : 1.5f);
-            kdVy = kdThrow;
-            kdLastY = bodies[0].position.y;
-            Face(way);
-            Fx(SkillFxKind.KnightRush, kdLast, FeetPoint, way, KdOff, 2f * kdVy / KnightRushFeel.StepFall, new Vector3(kdChain % 2 == 0 ? KdRoll : KdScrew, kdChain, 0f));
-        }
-
-        void KdLand(float floor)
-        {
-            Vector3 at = new Vector3(bodies[0].position.x, floor, bodies[0].position.z);
-            Vector3 v = Vector3.ClampMagnitude(kdVel + kdWay * (kdDash * Mathf.Exp(-kdT / KnightRushFeel.StepFade)), KnightRushFeel.StepRun);
-            kdAir = 0;
-            if (kdStamp)
-            {
-                // (The stamp is felt a moment; a press meanwhile goes on from it.)
-                kdStamp = false;
-                kdStood = true;
-                kdPause = KnightRushFeel.StampStand;
-                kdVel = v;
-                Fly(at + Vector3.up * standHeight, Vector3.zero, 0f, default, 60f);
-                Fx(SkillFxKind.KnightRush, null, at, kdWay, KdFloor, v.magnitude, new Vector3(1f, kdChain, 0f));
+                if (o == null || o == this || o.CurrentCc == Cc4.Flat) continue;
+                Vector3 to = o.bodies[0].position - hips;
+                if (Flat(to).sqrMagnitude > 0.3f || Mathf.Abs(to.y) > 1f) continue;
+                kdThrough = dt;
                 return;
             }
-            // (Pressed a moment before the floor: on at once, without a stop.)
-            if (kdKept > 0f && krLeft > 0f && KdGo(true)) return;
-            Fx(SkillFxKind.KnightRush, null, at, kdWay, KdFloor, v.magnitude);
-            KdOver(v);
-        }
-
-        /// <summary>The steps over for now: it runs on as fast as it was.</summary>
-        void KdOver(Vector3 speed)
-        {
-            EndFlight(speed + kdDrift);
-            launched = false;
-            carryVel = kdDrift;
-            anchorVel = speed + kdDrift;
-            skillAirSteer = 0f;
-            KeepSkillLandingSafe();
-            KrPass(false);
-            kdOnto = null;
-            kdStamp = kdStood = false;
-            EndPlanSkill();
         }
     }
 }

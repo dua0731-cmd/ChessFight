@@ -6,72 +6,86 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// The numbers of the knight's two skills of R1253 (RagdollPawn.KnightRush.cs, RagdollPawn.KnightDance.cs), by hand: starting
-    /// numbers of Claude's, none confirmed by the user but the seconds of the dance and of what comes after it.
+    /// numbers of Claude's, none confirmed by the user but the seconds of the dance and of what comes after it. F is weak and low
+    /// since dy 2026-12-31 13:46 ("그냥 f스킬만 쓸때도 너무 사기인거 같고, 저렇게 높이 움직이도록 할 필요는 없었어").
     /// </summary>
     public static class KnightRushFeel
     {
         // ---------------- F, 뜀틀 콱!
-        /// <summary>Whom it can vault over: an enemy so near (m), so far off the way it looks or faces (degrees; right beside it the
-        /// wider one), his feet so much higher and so much lower than its own (m), his head no higher than that (m).</summary>
-        public static float VaultReach = 5.5f, VaultCone = 55f, VaultBeside = 1.3f, VaultBesideCone = 110f, VaultUp = 3.3f, VaultDown = 4f, VaultTall = 4.8f;
+        /// <summary>Whom it can vault over: an enemy so near (m: two steps), so far off the way it looks or faces (degrees; right beside
+        /// it the wider one), his feet so much higher and so much lower than its own (m), his head no higher than that (m).</summary>
+        public static float VaultReach = 2.3f, VaultCone = 50f, VaultBeside = 1.1f, VaultBesideCone = 100f, VaultUp = 1.2f, VaultDown = 1.6f, VaultTall = 2.4f;
         /// <summary>The run-up to him (m/s), how long it takes at least and at most (s), how much it gathers speed (1 = none); the hands
         /// on his head (s), its hips so far over and behind the head as they touch it (m), so far down with it as it is pressed into him
         /// (m, and how much of his height that is); he staggers so long (s).</summary>
-        public static float VaultSpeed = 13f, VaultMin = 0.15f, VaultMax = 0.44f, VaultGather = 1.35f, VaultPlant = 0.15f, VaultOver = 0.3f, VaultBack = 0.36f, VaultDip = 0.34f, VaultPress = 0.3f, VaultStagger = 0.5f;
-        /// <summary>Off his head: its hips so high over standing on his floor (m), how long that takes (s), how long it hangs up there
-        /// (s) and sinks meanwhile (m); then it falls as anyone does, past him and not onto his head (m/s). The move keys carry it
-        /// (m/s, m/s²).</summary>
-        public static float LeapHigh = 4.1f, LeapRise = 0.42f, LeapHang = 0.7f, LeapSink = 0.4f, LeapSteer = 6f, LeapTurn = 26f, LeapOn = 1.8f, LeapPast = 2.4f;
+        public static float VaultSpeed = 10.5f, VaultMin = 0.14f, VaultMax = 0.3f, VaultGather = 1.35f, VaultPlant = 0.13f, VaultOver = 0.3f, VaultBack = 0.36f, VaultDip = 0.3f, VaultPress = 0.28f, VaultStagger = 0.4f;
+        /// <summary>Off his head: its hips so high over standing on his floor (m: twice his height), how long that takes (s), how long it
+        /// hangs up there (s) and sinks meanwhile (m); then it falls as anyone does, past him and not onto his head (m/s). The move keys
+        /// carry it (m/s, m/s²).</summary>
+        public static float LeapHigh = 1.95f, LeapRise = 0.34f, LeapHang = 0.2f, LeapSink = 0.1f, LeapSteer = 3.4f, LeapTurn = 20f, LeapOn = 1.8f, LeapPast = 2.4f;
         /// <summary>The key again, from so long after the take-off (s): down onto the nearest enemy this near under it (m), where the
         /// move keys point rather (m), who stands no more than this over or under the floor it vaulted from (m).</summary>
-        public static float StompFrom = 0.14f, StompReach = 4.6f, StompKeys = 1.3f, StompAbove = 3.2f, StompBelow = 9f;
+        public static float StompFrom = 0.12f, StompReach = 1.8f, StompKeys = 0.6f, StompAbove = 1.1f, StompBelow = 7f;
         /// <summary>In the air its own player's camera looks down so much more (degrees; the aim does not change by it) and stands so much
         /// farther back (times): whoever is under it is in the picture.</summary>
-        public static float ViewTilt = 26f, ViewBack = 1.2f;
+        public static float ViewTilt = 9f, ViewBack = 1.06f;
         /// <summary>An enemy counts as in the stomp, its shock or the kick up to this much higher and this much lower (m).</summary>
-        public static float HitHigh = 2.6f, HitLow = 2.2f;
+        public static float HitHigh = 1.6f, HitLow = 1.6f;
         /// <summary>The way down: its speed (m/s) and the shortest and longest it takes (s; longer far down). It goes after him as he
         /// moves (m/s: faster than a run, slower than a dive), and who is this near where it comes down goes flat (m).</summary>
-        public static float StompSpeed = 14f, StompMin = 0.2f, StompMax = 0.38f, StompTrack = 5f, StompRadius = 1f;
+        public static float StompSpeed = 12f, StompMin = 0.18f, StompMax = 0.36f, StompTrack = 4.5f, StompRadius = 0.85f;
+        /// <summary>He lies flat so long at most (s; the jump key five times: sooner).</summary>
+        public static float FlatSeconds = 4f;
         /// <summary>A stomp on a head sends a shock over the floor: how far (m), how fast (m/s), how long it stiffens whom it
         /// reaches (s; the user: "되게 짧은 시간"), how it lifts them off their feet (m/s).</summary>
-        public static float ShockReach = 3.2f, ShockSpeed = 13f, ShockStiff = 0.5f, ShockHop = 1.9f;
+        public static float ShockReach = 2f, ShockSpeed = 11f, ShockStiff = 0.35f, ShockHop = 1.4f;
         /// <summary>After a hit: on the flat one a moment (s), then a hop off it (up and across, m/s).</summary>
-        public static float HitPause = 0.09f, HopUp = 3.6f, HopAcross = 1.8f, HopBack = 1.7f, HopAside = 42f;
+        public static float HitPause = 0.09f, HopUp = 3.2f, HopAcross = 1.8f, HopBack = 1.7f, HopAside = 42f;
         /// <summary>F's own cooldown (s), and what of it a vault without a stomp costs (times).</summary>
-        public static float Cooldown = 8f, FeintCooldown = 0.6f;
+        public static float Cooldown = 10f, FeintCooldown = 0.6f;
 
-        // ---------------- E, 나이트댄스
+        // ---------------- E, 나이트댄스: nearly caught, and gone again
         /// <summary>Up on its hind legs first (s); then so long (s, the user's), a hit never bringing the time left over that, nor the
         /// whole of it over <see cref="RageWhole"/> (s).</summary>
-        public static float RageRear = 0.45f, RageSeconds = 15f, RageWhole = 25f;
+        public static float RageRear = 0.4f, RageSeconds = 15f, RageWhole = 25f;
         /// <summary>Meanwhile: the run, the jump's speed, what stamina costs (times); its camera stands so much farther back (times).</summary>
-        public static float RageRun = 1.25f, RageJump = 1.2f, RageStamina = 0.25f, RageCamera = 1.12f, StepWide = 7f;
-        /// <summary>F meanwhile: every press a step, on the floor and in the air. So long between two (s), an earlier press kept so long
-        /// (s); its speed at once and how soon that is gone (m/s, s) on top of the run that stays (m/s, turned at m/s²).</summary>
-        public static float StepGap = 0.17f, StepKeep = 0.25f, StepDash = 8.5f, StepFade = 0.14f, StepRun = 4.3f, StepTurn = 32f;
-        /// <summary>Up with it (m/s): along the keys off the floor and in the air (flat, so that the floor is soon there again and the
-        /// flurry goes on), on the spot, up a wall this near (m); the fall (m/s², m/s). So many steps in the air until the floor, or a
-        /// head, is under its hooves again.</summary>
-        public static float StepUp = 5.6f, StepAirUp = 4.2f, StepSpot = 8.4f, StepWall = 8.4f, StepWallNear = 0.62f, StepFall = 26f, StepFallMost = 17f;
-        public static int StepAir = 3;
-        /// <summary>The press after the last of them: down onto the floor so fast (m/s) if it lies no deeper than that (m), a stamp, and
-        /// so long on it (s) before it goes on.</summary>
-        public static float StampSpeed = 19f, StampFar = 8f, StampStand = 0.05f;
-        /// <summary>An enemy on the step's way: so near (m), so far off it (degrees; the narrower one with no key held, by the camera), his
-        /// head so much higher or lower than its hooves (m) - it goes onto his head instead (m/s, s at least and at most). A flat one only
-        /// this near (m).</summary>
-        public static float HeadReach = 6.5f, HeadCone = 62f, HeadConeLook = 32f, HeadUp = 3.2f, HeadDown = 8f, HeadSpeed = 14f, HeadMin = 0.16f, HeadMax = 0.42f,
-                            HeadRadius = 0.75f, HeadFlatReach = 2.4f;
-        /// <summary>On a head a moment (s), then up off it again (m/s; higher off a flat one, he is a springboard), along the keys (m/s).</summary>
-        public static float HeadPause = 0.05f, HeadBounce = 9.4f, HeadFlatBounce = 10.8f, HeadOn = 6f;
-        /// <summary>The steps and heads of one flurry count on as long as no more than this lies between two (s).</summary>
-        public static float ChainKeep = 1.2f;
-        /// <summary>Seconds a success brings: an enemy pressed flat, one kicked, one floored by a dive.</summary>
-        public static float GainStomp = 1.5f, GainKick = 1f, GainTackle = 1f;
+        public static float RageRun = 1.3f, RageJump = 1.18f, RageStamina = 0.25f, RageCamera = 1.06f;
+        /// <summary>Its feet: how hard it starts, stops dead with no key held, and turns right round (m/s²; anyone else's body does about
+        /// 20). In the air: how hard it turns with the keys and how hard it stops without one (m/s²; anyone else about 9 and 10). With
+        /// another piece against it only so much of that (times); how much faster its body faces round at speed (times).</summary>
+        public static float NimbleGo = 46f, NimbleStop = 52f, NimbleTurn = 58f, NimbleAir = 40f, NimbleAirStop = 6f, NimbleTouch = 0.35f, NimbleFace = 4f;
+
+        /// <summary>F meanwhile, a hop off a head, no cooldown: an enemy's head so near from the floor and from the air (m), within so many
+        /// degrees of the keys (on any side when he is nearer than <see cref="HopBeside"/>, m), no higher over its feet and no deeper under
+        /// them than that (m: from the floor; from the air). A press waits so long for one to come near (s); a press for nobody costs so
+        /// long (s).</summary>
+        public static float HopReach = 2.6f, HopAirReach = 2.1f, HopCone = 70f, HopBeside = 1f, HopUpTo = 2.2f, HopDownTo = 1.2f, HopAirUpTo = 1.15f, HopAirDownTo = 3f, HopKeep = 0.12f, HopMiss = 0.3f;
+        /// <summary>The way to it (m/s, s at least and at most); on it, hands or hooves (s), so far down with it (m), its hooves over the
+        /// head's middle within this he is trodden (m).</summary>
+        public static float HopSpeed = 11f, HopMin = 0.1f, HopMax = 0.26f, HopPlant = 0.075f, HopTread = 0.075f, HopDip = 0.27f;
+        /// <summary>Off it: up off its hands and off its hooves (m/s), along the keys and with none held (m/s). For so long the keys do not
+        /// take that back (s), and it slips past everyone's bodies (s). The next one so long after it (s), never the same head sooner than
+        /// that (s).</summary>
+        public static float HopRise = 4.7f, HopTreadRise = 5f, HopOn = 4.6f, HopStill = 1.8f, HopCarry = 0.1f, HopThrough = 0.3f, HopAgain = 0.1f, HopSame = 0.6f;
+        /// <summary>Whose head its hands were on staggers so long (s); trodden by its hooves he is flat so long (s; no shock).</summary>
+        public static float HopStagger = 0.45f, HopFlat = 1.6f;
+        /// <summary>The heads of one flurry count on as long as no more than this lies between two (s).</summary>
+        public static float ChainKeep = 1.6f;
+
+        /// <summary>The left click meanwhile: off a wall. One so near (m, on whichever side), in the air or right before it on the floor; its
+        /// hind legs on it (s), out from it and up (m/s), so far aside with the keys (degrees). The same wall once, so many in all, until
+        /// the floor or a head is under it again.</summary>
+        public static float WallReach = 0.95f, WallPlant = 0.09f, WallOut = 5.2f, WallUp = 5.4f, WallAside = 55f, WallCarry = 0.2f, WallKeep = 0.14f;
+        public static int WallMost = 3;
+
+        /// <summary>Seconds a success brings: an enemy trodden, one kicked, one whose lunge has only just missed it.</summary>
+        public static float GainStomp = 1.5f, GainHop = 1f, GainKick = 1f, GainDodge = 1f;
+        /// <summary>A narrow escape: he dived or reached for it from so near (m) and pointing so near at it (degrees), and so long after
+        /// that (s) it is still free; the same one again only after a while (s).</summary>
+        public static float DodgeNear = 1.7f, DodgeCone = 50f, DodgeWait = 0.42f, DodgeAgain = 2.5f;
         /// <summary>The back kick on the right click: its bob (s), its reach (m) and fan (degrees) behind, how far and how high it
         /// throws (m), the wait after it (s).</summary>
-        public static float KickBobTime = 0.12f, KickReach = 2f, KickCone = 100f, KickThrow = 1.6f, KickThrowUp = 0.6f, KickWait = 1.4f;
+        public static float KickBobTime = 0.1f, KickReach = 1.9f, KickCone = 100f, KickThrow = 1.6f, KickThrowUp = 0.6f, KickWait = 1.1f;
         /// <summary>The last seconds everyone sees coming (s); the legs give (s); flat out (s); the skill's cooldown from then (s).</summary>
         public static float LastSeconds = 3f, WobbleSeconds = 0.7f, SpentSeconds = 5f, RageCooldown = 30f;
         /// <summary>Flat out it can only wriggle: a push along the move keys (m/s), each so long (s); pushes take it farther (times).</summary>
@@ -79,25 +93,26 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>
-    /// The knight's F and E, the first two of R1253 brought to life (dy 2026-12-31: "F는 더 쉽고 초보자들도 쓸수있지만 적이 앞에있어야
-    /// 뜀뜰처럼 짚고 높게 도약할수 있고 다시 f키를 누르면 밟을 수 있는걸로 바꾸고, e는 스킬명은 나이트댄스로, 더 f를 난사하면서 화려하게
-    /// 무빙치고 압도적인 기동성이 있는 재미를 살려봐"). A light prototype. Host side; every PC draws them from one kind of moment
-    /// (SkillFxKind.KnightRush, PawnRushSkillFx.KnightRush.cs and KnightDance.cs).
+    /// The knight's F and E, the first two of R1253 brought to life. F as dy asked on 2026-12-31 10:47 ("더 쉽고 초보자들도 쓸수있지만
+    /// 적이 앞에있어야 뜀뜰처럼 짚고 높게 도약할수 있고 다시 f키를 누르면 밟을 수 있는걸로"), weaker and lower since 13:46; E on dy's words of
+    /// 13:46 ("이동속도, 점프력, 스테미나 양 등이 버프되고, 거기에 더해 f스킬을 쿨타임이나 발동조건을 대폭 완화시켜 실력이 좋은 유저는 적들
+    /// 위를 막 폴짝폴짝 … 좌클릭 우클릭도 공중 벽차기랑 뒷발차기 … 급제동이나 급가속, 공중 방향전환 등도 더 좋게 … 적들한테 붙잡힐듯
+    /// 말듯 피하면서 농락하는 … 공중을 날라다니는 컨셉은 아니야"). A light prototype. Host side; every PC draws them from one kind of
+    /// moment (SkillFxKind.KnightRush, PawnRushSkillFx.KnightRush.cs and KnightDance.cs).
     ///
-    ///   뜀틀 콱!         an enemy before it: it runs up to him, both hands on his head, legs apart, and off it high into the air;
-    ///   (KnightLeap, F)  he staggers under it. Up there the move keys carry it, and a horseshoe lies under whoever the next press
-    ///                    would get. The key again: down onto that one by itself, no aiming - he goes flat (납작이) and a shock runs
-    ///                    over the floor, stiffening whoever it reaches for a moment. Not pressed: it comes down on its feet. Nobody
-    ///                    before it: the key does nothing and costs nothing.
-    ///   나이트댄스        for a while it hardly tires, runs faster, jumps higher, and F is no vault but a step: every press at once
-    ///   (KnightRage, E)  a dash along the move keys with a somersault, a cartwheel, a backflip, on the floor and in the air
-    ///                    (RagdollPawn.KnightDance.cs); whose head lies on that way is trodden flat and is the next springboard. The
-    ///                    right click kicks behind it (in place of the grab). Each hit brings a little more time. When the time is
-    ///                    up it staggers and drops flat out: no key but a wriggle, and an enemy who has it by a leg drags it wherever
-    ///                    he likes. A fall meanwhile stops nothing: the time runs on.
+    ///   뜀틀 콱!         an enemy two steps before it: both hands on his head, legs apart, and off it, twice his height up; he
+    ///   (KnightLeap, F)  staggers under it. The key again: down onto the one right under it by itself, no aiming - he goes flat
+    ///                    (납작이) and a small shock runs over the floor. Not pressed: it comes down on its feet. Nobody before it: the
+    ///                    key does nothing and costs nothing.
+    ///   나이트댄스        for a while it runs faster, jumps higher, hardly tires, starts, stops and turns in an instant, on the floor
+    ///   (KnightRage, E)  and in the air (RagdollPawn.KnightDance.cs). F has no cooldown and asks little: any head near it, from the
+    ///                    floor or in the air, and it hops off that one - on to the next if its player is quick. The left click kicks it
+    ///                    off a wall, the right click kicks behind it. Each hit, and each lunge that only just misses it, brings a
+    ///                    little more time. When the time is up it staggers and drops flat out: no key but a wriggle, and an enemy who
+    ///                    has it by a leg drags it wherever he likes. A fall meanwhile stops nothing: the time runs on.
     ///
     /// Both of F's run on the plan skills' phases (RagdollPawn.SkillPlans.cs), so one skill at a time and the slot's cooldown are
-    /// theirs. The dance is a state of its own once it has begun, as the steps have to run under it. Not seen in Unity yet.
+    /// theirs. The dance is a state of its own once it has begun. Not seen in Unity yet.
     /// </summary>
     public partial class RagdollPawn
     {
@@ -124,20 +139,20 @@ namespace ChessFight.RagdollLab
         /// <summary>Up in the vault, the stomp or on the flat one's head (any PC): its player's camera looks down on it all.</summary>
         public bool KrAloft => PlanSkill == PawnRushSkillIds.KnightLeap && (planNote & KdNote) == 0
             && (planPhase == PlanPhase.Active && planNote != KrFallNote || planPhase == PlanPhase.Recovery && (planNote & KrHitNote) != 0);
-        /// <summary>In the vault, the stomp or a step (the host's): it goes past the others, a bump with one is no fall.</summary>
-        bool KrFlying => krPassing && planPhase != PlanPhase.None && activeSkill == PawnRushSkillIds.KnightLeap;
+        /// <summary>In the vault, the stomp, a hop or just off one (the host's): it goes past the others, a bump with one is no fall.</summary>
+        bool KrFlying => krPassing && (kdThrough > 0f || planPhase != PlanPhase.None && activeSkill == PawnRushSkillIds.KnightLeap);
 
         void UpdateKnightLeap(PawnRushSkillParams s, bool press, float dt)
         {
             if (planPhase == PlanPhase.None)
             {
-                if (RageNow) KdRest(s, press, dt);
+                if (RageNow) KdRest(press, dt);
                 else if (press && CanStartSkill(true)) KvStart();
                 return;
             }
             if ((planNote & KdNote) != 0)
             {
-                KdRun(s, press, dt);
+                KdRun(press, dt);
                 return;
             }
             planTime += dt;
@@ -337,7 +352,7 @@ namespace ChessFight.RagdollLab
             krOver4 = over;
             krDrift = over.Grounded ? over.carryVel : Vector3.zero;
             krFloorY = over.FeetPoint.y;
-            krPeak = Mathf.Max(krFloorY + standHeight + KnightRushFeel.LeapHigh, from.y + 0.5f);
+            krPeak = Mathf.Max(krFloorY + standHeight + KnightRushFeel.LeapHigh, from.y + 0.4f);
             for (int i = 0; i < 5; i++)
             {
                 Vector3 off = i == 0 ? Vector3.zero : Quaternion.AngleAxis(i * 90f, Vector3.up) * Vector3.forward * 0.3f;
@@ -617,7 +632,7 @@ namespace ChessFight.RagdollLab
             bool flatBefore = e.CurrentCc == Cc4.Flat;
             Vector3 hitAt = e.bodies[(int)BodyId.Head].position;
             hitAt.y = KrTopOf(e);
-            if (!e.GiveCc(Cc4.Flat, s.flatSeconds, this))
+            if (!e.GiveCc(Cc4.Flat, Mathf.Min(KnightRushFeel.FlatSeconds, s.flatSeconds), this))
             {
                 // (Something on him keeps it off: it bounces off his head, no more.)
                 SkillDetail = Loc.T("밟기가 통하지 않습니다");
@@ -790,6 +805,8 @@ namespace ChessFight.RagdollLab
         /// <summary>Its strength is gone: staggering, or flat out (the host's).</summary>
         bool KrSpent4 => krStage == KrStage.Wobble || krStage == KrStage.Spent;
         float KrMoveScale => krStage == KrStage.On ? KnightRushFeel.RageRun : krStage == KrStage.Wobble ? 0.35f : 1f;
+        /// <summary>How much faster it turns round at speed (Locomotion): in the dance it does not run backward for a moment first.</summary>
+        float KrFaceScale => krStage == KrStage.On ? KnightRushFeel.NimbleFace : 1f;
         float KrJumpScale => krStage == KrStage.On ? KnightRushFeel.RageJump : 1f;
         float KrPushScale => krStage == KrStage.Spent ? KnightRushFeel.SpentPush : 1f;
         float KrStaminaCost => krStage == KrStage.On ? KnightRushFeel.RageStamina : 1f;
@@ -843,18 +860,13 @@ namespace ChessFight.RagdollLab
             Fx(SkillFxKind.KnightRush, on, bodies[(int)BodyId.Head].position + Vector3.up * 0.4f, Vector3.up, KrGained, krLeft, new Vector3(seconds, 0f, 0f));
         }
 
-        /// <summary>Its dive floored <paramref name="other"/> (OnPartCollision).</summary>
-        void KrTackled(RagdollPawn other)
-        {
-            if (RageNow && IsEnemyOf(other)) KrGain(KnightRushFeel.GainTackle, other);
-        }
-
         /// <summary>Every step, the host's (UpdateSetFourStates).</summary>
         void StepKnightRush(PawnRushSkillParams s, float dt)
         {
             bool leaping = PlanSkill == PawnRushSkillIds.KnightLeap;
             if (krShocked.Count > 0) StepKrShock(dt);
-            if (krPassing && !leaping) KrPass(false);   // (cut short in the air: a hit, the water)
+            KdThroughStep(dt);
+            if (krPassing && !leaping && kdThrough <= 0f) KrPass(false);   // (a hop's moment past the others is over; or cut short: a hit, the water)
             if (krPreyTold != null && !leaping) KrHideMark();
             if (krStage == KrStage.None) return;
             krStageT += dt;
@@ -868,17 +880,17 @@ namespace ChessFight.RagdollLab
                 case KrStage.On:
                     krOnFor += dt;
                     krLeft -= dt;
-                    // F is a step now, always ready (and the vault too once the dance is over).
+                    // F is a hop now, always ready (and the vault too once the dance is over).
                     for (int k = 0; k < slotCd.Length; k++)
                         if (slotCd[k] > 0f && PawnRushSkillIds.BaseOf(SlotSkill(k)) == PawnRushSkillIds.KnightLeap) slotCd[k] = 0f;
-                    if (Grounded && !leaping) kdAir = 0;
+                    KdStep(dt);
                     KrKickStep(s, dt);
                     if (!krWarned && krLeft <= KnightRushFeel.LastSeconds)
                     {
                         krWarned = true;
                         Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrSoon, Mathf.Max(0f, krLeft));
                     }
-                    if (krLeft > 0f || leaping) break;   // (a step under way is let finish: a head at the end of it still saves it)
+                    if (krLeft > 0f || leaping) break;   // (a hop under way is let finish: the head it treads still saves it)
                     krStage = KrStage.Wobble;
                     krStageT = 0f;
                     krKickT = -1f;
@@ -985,6 +997,22 @@ namespace ChessFight.RagdollLab
 
         // ---------------- the back kick on the right click
 
+        /// <summary>An enemy the back kick would reach stands behind it (any PC: its own player's screen shows the click).</summary>
+        public bool KrBehind
+        {
+            get
+            {
+                Vector3 back = -FlatDir(facing);
+                foreach (var o in All)
+                {
+                    if (!UltFoe(o) || o.CurrentCc == Cc4.Flat || !KrLevel(o, FeetPoint.y)) continue;
+                    Vector3 to = Flat(o.bodies[0].position - bodies[0].position);
+                    if (to.magnitude <= KnightRushFeel.KickReach && Vector3.Angle(back, to) <= KnightRushFeel.KickCone * 0.5f) return true;
+                }
+                return false;
+            }
+        }
+
         void KrKickStep(PawnRushSkillParams s, float dt)
         {
             krKickWait -= dt;
@@ -1034,6 +1062,7 @@ namespace ChessFight.RagdollLab
                 if (skillHitFloored && stood) KrGain(KnightRushFeel.GainKick, o);
             }
             if (Grounded && !BeingHeld) AddVelocity(ahead * 1.4f + Vector3.up * 1.6f);
+            else if (n > 0 && !BeingHeld) AddVelocity(ahead * 1.8f + Vector3.up * Mathf.Max(0f, 2.2f - bodies[0].linearVelocity.y));   // (in the air it pushes itself off him)
             bodies[(int)BodyId.FootL].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;
             bodies[(int)BodyId.FootR].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;
             Fx(SkillFxKind.KnightRush, null, FeetPoint, ahead, KrKicked, n);
@@ -1046,10 +1075,16 @@ namespace ChessFight.RagdollLab
         {
             if (krStage == KrStage.On)
             {
-                // The right click kicks behind (it grabs nothing meanwhile).
+                // The right click kicks behind it, the left one off a wall: it neither grabs nor dives meanwhile (held by somebody, the left
+                // click still struggles as everyone's does).
                 if (input.grab && !krGrabWas) krKickKey = true;
                 krGrabWas = input.grab;
                 input.grab = false;
+                if (!BeingHeld)
+                {
+                    kdWallKey |= input.shove;
+                    input.shove = input.shoveHeld = false;
+                }
             }
             else krGrabWas = input.grab;
             if (KrSpent4)
@@ -1171,7 +1206,7 @@ namespace ChessFight.RagdollLab
                 case KrBonk:
                     p.krMarkSeenUntil = -1f;
                     break;
-                case KdStep:
+                case KdVault:
                 case KdOnto:
                     p.kdSeen = Mathf.RoundToInt(e.normal.y);
                     p.kdSeenAt = Time.time;

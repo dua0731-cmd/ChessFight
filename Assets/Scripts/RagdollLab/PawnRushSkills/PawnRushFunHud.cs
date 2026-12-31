@@ -248,7 +248,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.RopePassant, "{0}: 밧줄 던지기" },
             { PawnRushSkillIds.JumpStomp, "{0} 두 번: 내리꽂기" },
             { PawnRushSkillIds.KnightLeap, "{0}: 앞의 적 짚고, 또 {0}: 콱" },
-            { PawnRushSkillIds.KnightRage, "{0} 뒤 F 연타: 휙휙" },
+            { PawnRushSkillIds.KnightRage, "{0} 뒤 F: 머리 위로 폴짝" },
             { PawnRushSkillIds.BackKick4, "{0}: 뒤의 적 뻥" },
             { PawnRushSkillIds.Neigh, "{0}: 등 뒤로 히힝" },
             { PawnRushSkillIds.PinBeam, "{0}: 겨눈 쪽 빔" },

@@ -1348,7 +1348,7 @@ namespace ChessFight.RagdollLab
                 // A body at speed cannot pivot on the spot; cap how fast the facing may swing. Measured
                 // against the sprint, so the slower run turns more sharply than the sprint does.
                 float fastN = Mathf.Clamp01(ownSpeed / Mathf.Max(0.1f, SprintTop(p)));
-                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt;
+                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt * KrFaceScale;
                 float delta = Mathf.Clamp(Mathf.DeltaAngle(current, wanted), -maxStep, maxStep);
                 float yaw = (current + delta) * Mathf.Deg2Rad;
                 facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
@@ -1380,15 +1380,16 @@ namespace ChessFight.RagdollLab
                 ownAnchor = dir * Mathf.Max(targetVel.magnitude, speedNow - p.overspeedDecay * dt);
             }
             else ownAnchor = Vector3.MoveTowards(ownAnchor, targetVel, accel * dt);
+            bool nimble = KdNimble(targetVel, frame, planted, moving, dt, ref ownAnchor);   // R1253: the knight in its dance starts, stops and turns at once
             anchorVel = ownAnchor + frame;
 
-            Vector3 next = anchorPos + anchorVel * dt;
+            Vector3 next = (nimble ? hp : anchorPos) + anchorVel * dt;
             if (HoldGlides(planted))   // R1155 (RagdollPawn.GrabHold.cs)
             {
                 anchorVel = ownVel + frame;
                 next = hp + anchorVel * dt;
             }
-            if (!moving && shoveTimer <= 0f)
+            if (!moving && shoveTimer <= 0f && !nimble)
             {
                 // Idle pawns settle where they are; when shoved or tangled they stay where physics put
                 // them instead of springing back to the old spot.
@@ -3646,7 +3647,6 @@ namespace ChessFight.RagdollLab
                     other.Knockdown("다이빙 태클", p.diveTackleHold);
                     other.AddVelocity((diveDirection * p.diveTacklePush + Vector3.up * (p.diveTacklePush * 0.4f)) * other.PushScale);
                     Tackles++;
-                    KrTackled(other);   // R1253: the knight's rage gains by it (RagdollPawn.KnightRush.cs)
                 }
                 return;
             }
