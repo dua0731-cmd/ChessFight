@@ -312,7 +312,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the left click: off a wall
 
         /// <summary>The wall it could kick off now (any PC: its own player's screen shows the click): the nearest round it, rather the one
-        /// the keys or its run point at; on the floor only one right before it.</summary>
+        /// the keys or its run point at; on the floor too, with its back to it and enemies before it.</summary>
         public bool KdWallBy(out RaycastHit wall)
         {
             wall = default;
@@ -325,7 +325,6 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 way = Quaternion.AngleAxis(i * 30f, Vector3.up) * rather;
                 float with = Vector3.Dot(way, rather);
-                if (floor && with < 0.6f) continue;
                 if (!SolidRay(hips, way, KnightRushFeel.WallReach, out var hit) || Mathf.Abs(hit.normal.y) > 0.45f || Vector3.Dot(hit.normal, way) > -0.35f) continue;
                 if (!floor && hit.collider == kdWall && Vector3.Dot(FlatDir(hit.normal, -way), kdWallN) > 0.7f) continue;   // (that one it has just kicked)
                 float score = hit.distance - 0.2f * with;

@@ -220,6 +220,27 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>The dance's back kick: the back kick's own motion (KickPose), a little dust where it stands and a tap where it lands,
+        /// nothing more (dy 2026-12-31: "이펙트도 지나치게 과하고"); he flying off is the picture.</summary>
+        void KdKickLook(SkillFxEvent e, float lvl)
+        {
+            var by = e.by;
+            if (by == null) return;
+            if (e.count == RagdollPawn.KrBob)
+            {
+                KickGather(by, Mathf.Max(0.1f, e.size));
+                return;
+            }
+            bool hit = e.size > 0.5f;
+            Vector3 back = -FlatDirOr(e.dir);
+            SkSay(hit ? "KnKickHit" : "KnKickMiss", lvl);
+            KickThrow(by, hit);
+            if (by.Grounded) RealPuff(RealGround(e.at + Vector3.up * 0.4f) + Vector3.up * 0.06f, ToneDust, 2, 0.5f, 0.24f, 0.36f, 0.2f, back * 1.2f);
+            if (!hit) return;
+            HitStop(0.05f);
+            RealBurst(e.at + back * 1.05f + Vector3.up * 0.55f, back, 5, 0.55f, 0.035f, ToneDust.light, 70f);
+        }
+
         /// <summary>Off his head with a push, legs apart over his shoulders, up drawn long with the front legs thrown to the sky; up
         /// there it treads the air, looking down.</summary>
         void KvRiseLook(RagdollPawn by, Vector3 way, float rise, float air)

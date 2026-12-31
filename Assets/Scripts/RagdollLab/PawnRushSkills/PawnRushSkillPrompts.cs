@@ -134,7 +134,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case Rage:
                     // (Once shown each stays a moment: a chase goes past walls and enemies in no time.)
-                    if (me.State == PawnState.Active && me.KdWallBy(out _)) wallAt = time;
+                    if (me.State == PawnState.Active && (!me.Grounded || me.Hips.linearVelocity.sqrMagnitude < 2f) && me.KdWallBy(out _)) wallAt = time;
                     if (me.State == PawnState.Active && me.KrBehind) kickAt = time;
                     if (time - wallAt < .3f) Control(left, GameKey.Shove, false, Loc.T("벽차기"), true);
                     if (time - kickAt < .3f) Control(right, GameKey.Grab, false, Loc.T("뒷발차기"), true);

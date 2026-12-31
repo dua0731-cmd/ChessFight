@@ -209,13 +209,8 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.KrBob:
                 case RagdollPawn.KrKicked:
                 {
-                    // The back kick's own look (RealKick), a little shorter gathered.
                     show.busyUntil = Clock + (e.count == RagdollPawn.KrBob ? 0.3f : 0.6f);
-                    var kick = e;
-                    kick.kind = SkillFxKind.S3Kick;
-                    kick.count = e.count == RagdollPawn.KrBob ? 0 : 1 + Mathf.RoundToInt(e.size);
-                    kick.size = e.count == RagdollPawn.KrBob ? Mathf.Max(0.1f, e.size) : 0f;
-                    RealKick(kick, lvl);
+                    KdKickLook(e, lvl);
                     break;
                 }
                 case RagdollPawn.KrSoon:
