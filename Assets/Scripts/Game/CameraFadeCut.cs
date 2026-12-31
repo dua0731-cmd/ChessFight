@@ -18,7 +18,7 @@ namespace ChessFight.Game
     sealed class CameraFadeCut
     {
         // How far round the box the drawn thing may reach (m): to the sides, over it (a finial), under it (not the floor).
-        const float Round = .2f, Over = .35f, Under = .02f;
+        const float Round = .2f, Over = .35f, Under = .02f, Reach = .4f;
         const int LeastTriangles = 8, MostKept = 12;
         const double Budget = 1.2;
 
@@ -37,6 +37,8 @@ namespace ChessFight.Game
             public bool[][] taken;
             public List<int>[] left;   // the triangles still in it
             public int parts;
+            public float fine;     // thousandths of a metre in the mesh's own units
+            public int[] island;   // of each point: the first point of the connected piece it belongs to
         }
 
         public sealed class Part
@@ -141,7 +143,8 @@ namespace ChessFight.Game
             if (!sources.TryGetValue(from, out var s) || s.whole == null || (mesh != s.whole && mesh != s.rest))
             {
                 if (mesh == null || !mesh.isReadable) { done(null); yield break; }
-                s = new Source { filter = filter, whole = mesh, at = mesh.vertices, triangles = new int[mesh.subMeshCount][], taken = new bool[mesh.subMeshCount][], left = new List<int>[mesh.subMeshCount] };
+                var size = from.transform.lossyScale;
+                s = new Source { fine = 1000f * Mathf.Max(Mathf.Abs(size.x), Mathf.Max(Mathf.Abs(size.y), Mathf.Abs(size.z))), filter = filter, whole = mesh, at = mesh.vertices, triangles = new int[mesh.subMeshCount][], taken = new bool[mesh.subMeshCount][], left = new List<int>[mesh.subMeshCount] };
                 yield return null;
                 for (int m = 0; m < s.triangles.Length && mesh != null; m++)
                 {
@@ -236,11 +239,59 @@ namespace ChessFight.Game
             yield break;
         }
 
+        // On another thread: which points hang together (points in one place count as one).
+        static int[] Islands(Source s)
+        {
+            var root = new int[s.at.Length];
+            var first = new Dictionary<Vector3Int, int>(root.Length);
+            for (int i = 0; i < root.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(s.at[i] * s.fine);
+                if (first.TryGetValue(key, out int same)) root[i] = same;
+                else first[key] = root[i] = i;
+            }
+            int Of(int i)
+            {
+                while (root[i] != i) i = root[i] = root[root[i]];
+                return i;
+            }
+            foreach (var t in s.triangles)
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    int a = Of(t[i]);
+                    root[Of(t[i + 1])] = a;
+                    root[Of(t[i + 2])] = a;
+                }
+            for (int i = 0; i < root.Length; i++) root[i] = Of(i);
+            return root;
+        }
+
         // On another thread: the triangles still in the model that stand in the box, and the lists without them.
         static void Sort(Source s, Box box, Matrix4x4 to, Part part)
         {
             var inside = new bool[s.at.Length];
             for (int i = 0; i < inside.Length; i++) inside[i] = In(box, to.MultiplyPoint3x4(s.at[i]));
+            // R1241: a post that stands a little out of the box goes whole, not in slices: a connected piece of which a triangle is
+            // in the box and which ends within Reach of it.
+            if (s.island == null) s.island = Islands(s);
+            var spread = new Dictionary<int, (Vector3 min, Vector3 max)>();
+            for (int m = 0; m < s.triangles.Length; m++)
+                for (int i = 0, t0; i + 2 < s.triangles[m].Length; i += 3)
+                {
+                    var t = s.triangles[m];
+                    if (inside[t0 = t[i]] && inside[t[i + 1]] && inside[t[i + 2]] && !spread.ContainsKey(s.island[t0]))
+                        spread[s.island[t0]] = (Vector3.positiveInfinity, Vector3.negativeInfinity);
+                }
+            for (int i = 0; i < inside.Length; i++)
+                if (spread.TryGetValue(s.island[i], out var b))
+                {
+                    var p = to.MultiplyPoint3x4(s.at[i]);
+                    spread[s.island[i]] = (Vector3.Min(b.min, p), Vector3.Max(b.max, p));
+                }
+            var wide = new Box { min = box.min - Vector3.one * Reach, max = box.max + Vector3.one * Reach };
+            var whole = new HashSet<int>();
+            foreach (var pair in spread) if (In(wide, pair.Value.min) && In(wide, pair.Value.max)) whole.Add(pair.Key);
+            for (int i = 0; i < inside.Length; i++) inside[i] |= whole.Contains(s.island[i]);
             var found = new List<Vector2Int>();
             part.left = new List<int>[s.triangles.Length];
             for (int m = 0; m < s.triangles.Length; m++)

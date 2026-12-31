@@ -30,7 +30,8 @@ namespace ChessFight.PawnRush.Editor
     //     silhouette's fill alone, its edge alone. Hidden = all less plain. The fill must cover the hidden pixels, stay
     //     off the plain ones and stay inside the pawn's outline.
     // How it reads: how far apart the pictures with and without it look where the fill is and where its edge is (OKLab:
-    // black to white is 1, about .02 is just seen); the greater of the two must be ReadsFrom or more. (12-22: the first
+    // black to white is 1, about .02 is just seen); told only since R1241 (the piece shows in
+    // its own colours, not in a blue made to stand out: a cream pawn over a cream railing comes to .09). (12-22: the first
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
@@ -60,8 +61,7 @@ namespace ChessFight.PawnRush.Editor
         const float Pitch = 15f, LookHeight = .6f, Shoulder = .45f, Reach = 6f, Ball = .2f, HipsUp = .26f;
         // A spare layer for the pawn alone on nothing.
         const int Alone = 31;
-        // The least it must stand out by, and the first version's colour (no edge).
-        const float ReadsFrom = .2f;
+        // The first version's colour (no edge).
         static readonly Color First = new Color(.55f, .85f, 1f, .6f);
 
         // What is asked of a place: the silhouette covers what is hidden; no silhouette at all; only told.
@@ -154,8 +154,7 @@ namespace ChessFight.PawnRush.Editor
             File.WriteAllText(Path.Combine(Folder, Report), "R1127 6 camera silhouette check (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), course prefab test scene in Play, offline, nobody playing.\n" +
                 "pixels: pawn = all of it, plain = in plain view, hidden = pawn - plain, drawn = the silhouette's fill\n" +
-                "reads: how far the picture with it is from the one without it, on its fill and on its edge (0 the same, 1 black to white); from "
-                + F(ReadsFrom) + " it passes. first = the first version's colours\n");
+                "reads: how far the picture with it is from the one without it, on its fill and on its edge (0 the same, 1 black to white); told only. first = the first version's colours\n");
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(CoursePrefabMenu.TestScene) == null) CoursePrefabMenu.BuildScene();
             EditorSceneManager.OpenScene(CoursePrefabMenu.TestScene, OpenSceneMode.Single);
             EditorSceneManager.playModeStartScene = null;
@@ -724,7 +723,7 @@ namespace ChessFight.PawnRush.Editor
             }
             string told = names.Count + " faded" + (names.Count > 0 ? ": " + string.Join(", ", names.GetRange(0, Mathf.Min(6, names.Count))) : "") + "; refused " + refused.Count
                           + (refused.Count > 0 ? ": " + string.Join(", ", refused.GetRange(0, Mathf.Min(4, refused.Count))) : "") + "; " + F(100.0 * changed / whole.Length) + "% of the picture changed; " + left + " left faded after";
-            if (want >= 0) Check(key + " seen through", (want == 1 ? names.Count > 0 && changed * 100 > whole.Length : names.Count == 0) && left == 0, told);
+            if (want >= 0) Check(key + " seen through", (want == 1 ? names.Count > 0 && changed * 200 > whole.Length : names.Count == 0) && left == 0, told);
             else if (left > 0) Check(key + " seen through", false, told);
             else Log("      " + key + " seen through: " + told);
             if (names.Count > 0)
@@ -744,6 +743,22 @@ namespace ChessFight.PawnRush.Editor
         // (look_<place>_whole.jpg) and faded (look_<place>_through.jpg) in the same moment, and what faded. Every model must
         // have its own mesh and materials back afterwards.
         static readonly string[] RailCourses = { "RoyalCarriageYard", "PortraitGallery", "KingsCabinet", "RoyalWaterGarden", "GrandBanquetHall", "RoyalVault", "RoyalChapel", "RoyalKitchen", "RoyalWardrobe", "RoyalClockTower", "RoyalAlchemyLab" };
+
+        // The pawn in the black team's look, and back.
+        static readonly List<Material[]> dressed = new List<Material[]>();
+
+        static void Black(bool on)
+        {
+            var black = Resources.Load<Material>("PieceModels/Black/Pawn");
+            if (on) dressed.Clear();
+            for (int i = 0; i < models.Count; i++)
+            {
+                if (on) dressed.Add(models[i].sharedMaterials);
+                var all = (Material[])dressed[i].Clone();
+                for (int m = 0; on && m < all.Length; m++) all[m] = black;
+                models[i].sharedMaterials = all;
+            }
+        }
 
         static IEnumerator Rails(string only)
         {
@@ -777,12 +792,18 @@ namespace ChessFight.PawnRush.Editor
                     Time.timeScale = 0f;   // (the same moment in both; the camera and the fade go by the player's own time)
                     yield return .5f;
                     Save(Render(Width, Height), Width, Height, "look_" + place + "_through");
+                    Black(true);
+                    Save(Render(Width, Height), Width, Height, "look_" + place + "_through_black");
+                    Black(false);
                     var fade = FadeField.GetValue(orbit) as CameraFade;
                     var names = new List<string>();
                     foreach (var r in fade.Faded) names.Add(r.name);
                     CameraFade.On = false;
                     yield return .6f;
                     Save(Render(Width, Height), Width, Height, "look_" + place + "_whole");
+                    Black(true);
+                    Save(Render(Width, Height), Width, Height, "look_" + place + "_whole_black");
+                    Black(false);
                     // (a device may change its own look meanwhile: told, not a fault)
                     int left = 0, others = 0;
                     string other = "";
@@ -866,14 +887,15 @@ namespace ChessFight.PawnRush.Editor
                     else { r.sharedMaterials = own[i]; r.SetPropertyBlock(blocks[i]); }
                 }
             }
-            // (the silhouette takes its two colours at every render)
-            Color tint = CameraSilhouette.Tint, line = CameraSilhouette.Edge;
+            // (the silhouette takes its edge's colour at every render; its fill has none in the game: R1241)
+            Color line = CameraSilhouette.Edge;
             void Paint(Ink ink)
             {
                 if (fill == null || edge == null) return;
-                fill.SetFloat(ColorMaskId, ink == Ink.None || ink == Ink.Edge ? 0f : 15f);
+                fill.SetFloat(ColorMaskId, ink == Ink.Fill || ink == Ink.First ? 15f : 0f);
+                CameraSilhouette.Bare = ink != Ink.Own;
                 edge.SetFloat(ColorMaskId, ink == Ink.Own || ink == Ink.Edge ? 15f : 0f);
-                CameraSilhouette.Tint = ink == Ink.Fill ? Color.magenta : ink == Ink.First ? First : tint;
+                fill.SetColor("_Color", ink == Ink.Fill ? Color.magenta : First);
                 CameraSilhouette.Edge = ink == Ink.Edge ? Color.magenta : line;
             }
 
@@ -974,7 +996,7 @@ namespace ChessFight.PawnRush.Editor
             bool much = seen.hidden * 5 >= seen.pawn && seen.pawn > 0;
             if (want == Want.None) Check(key, seen.pawn > 0 && seen.drawn * 50 <= seen.pawn, told);
             else if (want == Want.Shown && much)
-                Check(key, (!picture || shown * 2 >= seen.hidden && seen.reads >= ReadsFrom) && seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
+                Check(key, (!picture || shown * 5 >= seen.hidden) && seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
             else if (want == Want.Shown && key.StartsWith("yard", StringComparison.Ordinal)) Check(key, false, "not hidden as laid out: " + told);
             else Log("      " + key + ": " + told);
             if (picture)

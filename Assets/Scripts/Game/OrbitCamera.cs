@@ -489,6 +489,7 @@ namespace ChessFight.Game
                 if (fade == null) fade = new CameraFade(view);
                 fade.Frame(at, body, targetRoot, dt);
                 silhouette.Through = fade.Count > 0;
+                silhouette.Left = fade.Left;
             }
         }
 

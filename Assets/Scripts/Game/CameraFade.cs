@@ -40,8 +40,9 @@ namespace ChessFight.Game
         Material mark;
         readonly Material[] round = new Material[8];
         const float FadeIn = .18f, FadeOut = .3f, StartAfter = .1f, HoldFor = .35f;
-        const float StartArea = .04f, MinSide = .7f;
-        const int StartLines = 3;
+        const float StartArea = .01f, MinSide = .4f;
+        // (R1241, the user: "언제는 파랗게 뜨고, 언제는 반투명해져": 3 -> 1, .04 -> .01, .7 -> .4 - whatever hides a part of the piece fades)
+        const int StartLines = 1;
         // How far a sight line's entry (on a grey box) may lie off the drawn model's box; how often the lines are looked at (s);
         // how long the list of the models near the piece lasts (s) and how far it reaches (m).
         const float Near = .2f, LookEvery = .08f, ListFor = 3f, BareFor = 20f, ListReach = 40f;
@@ -110,6 +111,16 @@ namespace ChessFight.Game
         public double Longest => cut.Longest;
         // The models faded now, wholly or in part (the check).
         public int Count => props.Count;
+        // How much is left of the most faded one (1: nothing has faded).
+        public float Left
+        {
+            get
+            {
+                float left = 1f;
+                foreach (var p in props.Values) left = Mathf.Min(left, p.shown);
+                return left;
+            }
+        }
         public IEnumerable<MeshRenderer> Faded => props.Keys;
         // The models that would have faded but for their materials (the check).
         public readonly HashSet<MeshRenderer> Refused = new HashSet<MeshRenderer>();
@@ -205,10 +216,7 @@ namespace ChessFight.Game
                 met[e.by] = lines | 1 << e.line;
                 mask |= 1 << e.line;
             }
-            int count = 0;
-            for (int m = mask; m != 0; m &= m - 1) count++;
-            // (with something faded already, what is left on a single line goes as well: a run of railing is several boxes)
-            if (count < (props.Count > 0 || asked.Count > 0 ? 1 : StartLines)) { metSince.Clear(); return; }
+            if (mask == 0) { metSince.Clear(); return; }
             foreach (var pair in met)
             {
                 var c = pair.Key;
@@ -523,10 +531,8 @@ namespace ChessFight.Game
                 mark.SetFloat("_StencilComp", (float)CompareFunction.Always);
                 for (int i = 0; i < round.Length; i++) round[i] = Make(LineQueue);
             }
-            float shown = 1f;
-            foreach (var p in props.Values) shown = Mathf.Min(shown, p.shown);
             var c = LineColor;
-            c.a *= Mathf.Clamp01((1f - shown) / (1f - SeenAlpha));
+            c.a *= Mathf.Clamp01((1f - Left) / (1f - SeenAlpha));
             for (int i = 0; i < round.Length; i++)
             {
                 float turn = i * Mathf.PI / 4f;
