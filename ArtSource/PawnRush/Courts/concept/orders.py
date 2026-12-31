@@ -11,10 +11,13 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-HEAD = """PAINT-OVER OF A GAME SCREENSHOT, for the 3D artists of ChessFight, a light-hearted palace race of little living chess pieces. Image 1 is a screenshot of the TEMPORARY version of a room; it still looks like a mock-up. Paint the FINISHED version of exactly this room, as it will look in the game.
+HEAD = """PAINT-OVER OF A GAME SCREENSHOT, for the 3D artists of ChessFight, a light-hearted palace race of little living chess pieces. Image 1 is a screenshot of the TEMPORARY version of a {place}; it still looks like a mock-up. Paint the FINISHED version of exactly this {place}, as it will look in the game.
 
-THE CAMERA AND THE PLAN ARE THOSE OF IMAGE 1: the same 16:9 framing and crop, the same high corner viewpoint, the same lens. Every wall, door, window, statue, lamp, step and carpet, and every thing the players use, stands at the same place with the same footprint, height, number and spacing. Laid over Image 1 the edges must coincide, because the artists model from this picture on the existing plan. Positions below are in percent of the width from the left (x) and of the height from the top (y). Floor that is free in Image 1 stays free and walkable: new things go only on the walls, into the niches, on the ceiling or tight along a wall.
+THE CAMERA AND THE PLAN ARE THOSE OF IMAGE 1: the same 16:9 framing and crop, the same high corner viewpoint, the same lens. Every wall, door, window, statue, lamp, step and carpet, and every thing the players use, stands at the same place with the same footprint, height, number and spacing. Laid over Image 1 the edges must coincide, because the artists model from this picture on the existing plan. Positions below are in percent of the width from the left (x) and of the height from the top (y). Floor that is free in Image 1 stays free and walkable: new things go only {where}.
 """
+
+INDOORS = {"place": "room", "where": "on the walls, into the niches, on the ceiling or tight along a wall"}
+OUTDOORS = {"place": "courtyard", "where": "on the walls, on the roofs, into the niches or tight along a wall"}
 
 MAKING = """THE MAKING: a screenshot of a polished, stylised real-time 3D party game, like Image 2: chunky, clean, slightly rounded shapes, thick mouldings that read from far away, real materials, soft contact shadows. Bright, royal and a little funny. Not a photograph, not an oil painting, no outlines, no film grain.
 """
@@ -54,7 +57,7 @@ RICH_21 = {
 
 def court_21(version, game, left, right):
     return "\n".join([
-        HEAD, LOOK_21, MAKING, RICH_21[version],
+        HEAD.format(**INDOORS), LOOK_21, MAKING, RICH_21[version],
         ROOM_21.format(left=left, right=right, ceiling=CEILING_21[version]),
         game, "", PAWNS, "", NOT.format(stone="cream, brown or yellow stone; "),
     ])
@@ -105,14 +108,200 @@ COURT_21 = {
         "a mirror door in a gold frame", "a mirror door in a wide gold frame"),
 }
 
+# --- 2-4, the court behind the banquet hall ---------------------------------------------------------------------------
+
+LOOK_24 = """THE LOOK IS THAT OF IMAGE 2: two in-game views, one above the other, of the finished ROYAL BANQUET HALL, out of which the players have just come. The room of Image 1 is the king's reception hall behind it, in the same building, by the same builders. Take from Image 2 its materials, mouldings, colours and light: dark red-brown polished walnut panelling with slim gold mouldings; tall panels of cream-white marble in scalloped gold frames set into the walnut; carved gold capitals and scrolls; emerald green velvet with gold fringes; a polished floor of cream marble with bands of dark walnut-brown marble; arched windows with blue sky and white clouds. Do not copy its tables, its chandelier board, its thrones or its big guests. The bare cream block walls of Image 1 are the temporary thing and disappear completely.
+
+THE LIGHT: clear late-morning daylight through the windows, warm white, with a gentle candle glow as a second light. Gold is bright, walnut a rich red-brown, marble a clean cream-white. No yellow wash over everything.
+"""
+
+ROOM_24 = """THE ROOM
+- End wall (x 40 to 86, y 5 to 70): walnut panelling with slim gold mouldings and tall cream marble panels in gold frames, between the walnut columns with gold capitals that stand there now; the walnut cornice over the doors stays at its height.
+- Royal door (x 52 to 58, y 42 to 61): stays navy blue with the gold sunburst in its arch and gold stars, closed, between its four walnut columns; above it the big half-round window with gold rays (x 49 to 63, y 20 to 38).
+- The two team doors: a smaller arch on the left (x 40 to 45, y 45 to 56), {left}, and a larger one on the right (x 69 to 81, y 50 to 70), {right}; both cream marble arches with a gold keystone. Above them the teal banner (x 41 to 44, y 27 to 36) and the orange banner (x 72 to 80, y 19 to 34), heavy silk with a gold fringe and a white pawn.
+- Left wall: arched windows (x 7 to 17, y 25 to 51 and x 36 to 40, y 28 to 48), white silk banners with gold chess pieces, the fireplace of cream marble with a small fire (x 24 to 33, y 45 to 56), over it the emerald tapestry in a gold frame, the sideboard with plates and candelabra (x 7 to 20, y 50 to 61).
+- Right edge: the tall arched window (x 88 to 100, y 12 to 61) with blue sky.
+- Ceiling (y 0 to 20): deep walnut coffers with slim gold lines{ceiling}.
+- Two gold chandeliers with white candles (x 53 to 64, y 0 to 38, and x 24 to 30, y 10 to 38).
+- The emerald carpet with small gold crowns and a gold border runs from the lower left corner to the royal door; bands of dark marble frame the cream marble floor on both sides of it.
+"""
+
+ROOM_24E = """THE ROOM (this camera stands closer than usual; the bookcase towers hide part of the walls)
+- End wall (x 31 to 92, y 0 to 62): walnut panelling with slim gold mouldings and tall cream marble panels in gold frames, between the walnut columns with gold capitals that stand there now.
+- Royal door (x 49 to 54, y 34 to 56, half hidden): navy blue with a gold sunburst, between walnut columns; above it the big half-round window with gold rays (x 45 to 63, y 8 to 31) and a gold urn on the cornice.
+- The teal banner (x 33 to 37, y 15 to 28) and the orange banner (x 77 to 86, y 13 to 26), heavy silk with a gold fringe and a white pawn; the two small team arches of cream marble under them.
+- Left: the emerald tapestry in a gold frame (x 8 to 18, y 15 to 36), gold capitals, white silk banners, a narrow arched window (x 26 to 30, y 16 to 37). Right edge: the tall arched window (x 94 to 100, y 15 to 58) with blue sky.
+- Ceiling (y 0 to 12): deep walnut coffers with slim gold lines{ceiling}.
+- Two gold chandeliers with white candles (x 12 to 21, y 0 to 35, and x 73 to 89, y 0 to 43).
+- The emerald carpet with small gold crowns and a gold border runs from the lower middle to the royal door; the rest of the floor is polished cream marble with bands of dark marble beside the carpet.
+"""
+
+CEILING_24 = {"a": "", "b": ", a gold crown rosette in the middle of each"}
+
+RICH_24 = {
+    "a": "HOW RICH: the calm version. Walnut below, large quiet cream marble fields above, gold only as slim lines and capitals, green only in the carpet, the tapestry and two drapes. The playing pieces are what catches the eye.\n",
+    "b": "HOW RICH: the festive version, as splendid as the banquet hall itself: scalloped gold frames on every marble panel, heavy emerald velvet drapes with gold tassels beside each window, gold wall lamps with candles between the panels, carved gold chess pieces over the doors. Still clear and tidy, and nothing new on the walkable floor.\n",
+}
+
+
+def court_24(version, game, left, right, room=ROOM_24):
+    return "\n".join([
+        HEAD.format(**INDOORS), LOOK_24, MAKING, RICH_24[version],
+        room.format(left=left, right=right, ceiling=CEILING_24[version]),
+        game, "", PAWNS, "", NOT.format(stone="bare block walls; "),
+    ])
+
+
+E_GAME = """THE GAME OF THIS ROOM: RING THE BELLS. The pawns climb towers of stacked bookcases and ring the bell on top of each.
+- The towers (the big ones: x 0-7 y 24-66, x 6-19 y 25-75, x 18-32 y 29-87, x 29-35 y 24-57, x 36-49 y 35-100, x 51-60 y 26-72, x 71-92 y 31-100, and the small far ones): each is three bookcases stacked, every one smaller than the one below, so that a ledge to stand on runs round it at every storey. They keep their number, places, footprints, three storeys, heights and ledges. Finished: {case}
+- The books: thick leather volumes with gold spines in claret, emerald, navy and cream, some leaning, some lying; here and there a small globe, a rolled map or a little chess piece between them. Nothing glows inside the shelves.
+- On top of every tower stands {bell}, in the place and size of the present hand bell.
+- At play: two cream pawns climb the big tower in front (x 36-49), one hanging with both mittens from the edge of a ledge, one on top swinging the bell with all its might; a charcoal pawn stands on the first ledge of the right tower and jumps for the next edge."""
+
+G_GAME = """THE GAME OF THIS ROOM: THE KING'S PROCESSION. Each team pulls its king's litter along a winding road in the floor to its door, and drags the rooks that stand in the way into small rook houses beside the road.
+- The road (right: from the lower edge at x 52-66 up and round between the stone blocks to the right door; left: the small one, x 14-43 y 55-64), now a patchwork of odd tiles with a purple edge. Finished: {road}. The same course, width and squares, flush with the floor; at each turn a round gold inlay with a chevron.
+- The stone blocks (right: x 44-55 y 64-88, x 59-68 y 57-72, x 83-94 y 64-88; left: x 25-31 y 53-65, x 32-37 y 48-56, x 38-44 y 50-59), two pawns high, are the ROOK HOUSES, some seen from the back and some from their open arch. Finished: {house}. The same footprint, height and arch.
+- At play: on the right road the king's LITTER, an open golden sedan chair with a claret velvet cushion on two short runners, in it a small round ivory king with a gold crown, waving; two charcoal pawns pull it with thick ropes over their shoulders. Further along the road stands a big ivory chess rook, a pawn and a half high, and another charcoal pawn drags it towards the open arch of a rook house. On the left two cream pawns pull the same litter with an ebony king."""
+
+I_GAME = """THE GAME OF THIS ROOM: GUARD THE SLEEPING KING. The king sleeps in his bed in the middle of a chess board; chess pieces threaten him along lines of squares, and the pawns push rolling shields into these lines.
+- The boards (right: x 25 to 100, y 60 to 100; left: x 13 to 49, y 53 to 73), now dull grey-green squares. Finished: the same number and size of squares, {squares}, polished, with a hair-thin gold line between the squares and a border as wide as a hand between two gold lines, flush with the floor. The brown squares of the threatened lines (right: x 48-63 y 66-87, x 56-61 y 65-74, x 71-100 y 82-93, and the small ones on the left) are deep claret marble; the dark bars on them are slim brass rails, flush with the floor.
+- The two beds (right x 64-72 y 55-74, left x 37-42 y 48-58): {bed}. The same size and place. In the bed sleeps the small round king with a gold crown over his nightcap.
+- The things that look like purple armchairs (right: x 47-52 y 66-76, x 56-59 y 58-65, x 94-100 y 76-88; left: x 32-35 y 57-64, x 46-49 y 54-60, x 32-35 y 51-56) are the ROLLING SHIELDS: one big upright claret shield with a gold rim and a gold crown, on a small walnut cart with four brass wheels standing on its rail; the same size and places.
+- At play: at the far end of two lines stand the attackers, glossy chess pieces a pawn and a half high: a rook and a knight, ebony on the right, ivory on the left. Two charcoal pawns lean with all their weight against a rolling shield on the right, another tugs at the knight; on the left a cream pawn pushes a shield."""
+
+J_GAME = """THE GAME OF THIS ROOM: THE KNIGHT'S WAY. The floor is a pair of washing pools; round tubs stand in the water a knight's move apart, and the pawns fly from tub to tub with the spring pad in the middle of each lid.
+- The pools (right: x 26 to 100, y 64 to 100; left: x 13 to 50, y 54 to 76), now flat turquoise sheets. Finished: basins of the royal laundry, lined with small white and emerald tiles, with a rounded cream marble rim at the present edge; clear turquoise water with soft ripples, light patterns on the bottom, patches of white foam and a few big soap bubbles in the air. Along the foot of the end wall three gold lion heads pour water into the pool.
+- The round tubs, all of them, with the same number, places, diameter and height (about fourteen on the right, seventeen small ones on the left): {tub}. In the middle of each lid the brass rose stays as a polished gold spring pad.
+- The low cream steps beside the carpet at the lower left stay: smooth cream marble with a dark band.
+- High under the ceiling, far above the pawns' heads, clothes lines run between the walnut columns of the left and the end wall with white sheets, towels with a gold hem and one pair of the king's long underpants with small crowns.
+- At play: on the right a charcoal pawn flies high through the air over a gap with a burst of water drops and bubbles under it, another crouches on a gold pad; on two far tubs stand ivory toy chess pieces, a knight and a bishop, waiting to be caught; on the left a cream pawn has just landed on a tub."""
+
+COURT_24 = {
+    "E_a": court_24("a", E_GAME.format(
+        case="carved walnut cases with rounded corner posts, gold corner caps, a slim gold line round every shelf, and a flat top of green desk leather with a tooled gold border.",
+        bell="a golden bell in the shape of a chess pawn with a turned walnut handle, on a small claret cushion"),
+        "", "", ROOM_24E),
+    "E_b": court_24("b", E_GAME.format(
+        case="like a tall cake of three different cases: the lowest of dark walnut, the middle one lacquered emerald green, the top one lacquered cream, all with rounded corner posts, carved gold corner caps and gold lines, and a flat top of claret desk leather with a tooled gold border; small lamps with green glass shades are fixed to some corner posts.",
+        bell="a golden bell in the shape of a chess pawn, hanging in a small gold arch with a crown on top"),
+        "", "", ROOM_24E),
+    "G_a": court_24("a", G_GAME.format(
+        road="square slabs of cream marble and claret marble in turn, with a slim raised-looking brass line along both edges",
+        house="a small sentry house of cream marble with walnut corner posts, a slim gold band, square battlements on top like a chess rook, and claret lining inside the arch"),
+        "a closed teal lacquer door", "a closed double door in orange lacquer with two big gold rings"),
+    "G_b": court_24("b", G_GAME.format(
+        road="a festive claret velvet runner with a broad gold border and a gold crown woven into every square",
+        house="a small sentry house shaped like a chess rook, of dark walnut with gold battlements, gold corner bands, an emerald silk pennant on each side and claret velvet curtains tied back in the arch"),
+        "a closed teal lacquer door", "a closed double door in orange lacquer with two big gold rings"),
+    "I_a": court_24("a", I_GAME.format(
+        squares="cream marble and soft sage-green marble",
+        bed="a small four-poster of carved walnut with gold knobs, a claret velvet canopy with a gold fringe, a white pillow and a claret quilt with small gold crowns"),
+        "a closed teal lacquer door", "a closed double door in orange lacquer with two big gold rings"),
+    "I_b": court_24("b", I_GAME.format(
+        squares="light oak and dark walnut parquet, each square laid as a small star",
+        bed="a small four-poster of white lacquer and gold with twisted posts, a round claret velvet canopy crowned by a big gold crown, claret curtains tied back with gold cords, a fat white pillow and a claret quilt with small gold crowns"),
+        "a closed teal lacquer door", "a closed double door in orange lacquer with two big gold rings"),
+    "J_a": court_24("a", J_GAME.format(
+        tub="oak wash tubs with three bright copper hoops and a flat oak lid with a cream ring"),
+        "an open passage into a bright white corridor", "a closed oak door with gold bands"),
+    "J_b": court_24("b", J_GAME.format(
+        tub="wash tubs of white porcelain with a thick gold rim, one emerald band with small gold crowns and a flat white lid with a gold ring"),
+        "an open passage into a bright white corridor", "a closed oak door with gold bands"),
+}
+
+# --- 1-1 and 1-2, the courts before the palace gate -------------------------------------------------------------------
+
+LIGHT_1 = """THE LIGHT: a clear, sunny morning, blue sky with a few big white clouds, crisp soft-edged shadows, bright clean colours; no yellow or brown cast.
+"""
+
+LOOK_11 = """THE LOOK: the storybook palace of Image 1, finished. Image 2 shows three cut-outs of the finished ROYAL WATER GARDEN, through which the players have just run: rose-beige stone, blue slate roofs with gold trims, round stone pads with a blue crown inlay and gold clamps, white balusters, a purple and gold gondola, deep blue water, flowering trees, blue silk with gold. Everything in the new picture belongs to that garden. Do not copy the birds or the iron fence.
+"""
+
+LOOK_12 = """THE LOOK: the storybook palace of Image 1, finished: golden sandstone with white stone edges, blue slate roofs with gold trims, dark oak and iron. Image 2 shows three cut-outs of the water garden next door; take from it only the level of finish of the playing things there: stone inlays in royal blue, gold clamps and rims, rounded edges.
+"""
+
+ROOM_11 = """THE COURTYARD
+- The palace front (x 26 to 100, y 0 to 75) keeps its towers, battlements, windows, balcony and doors at their places. Finished: every stone block a little different in tone, soft bevels, white corner stones, roofs of small round slates with gold ridges, navy window panes with a hint of reflected sky.
+- Royal door (x 51 to 60, y 41 to 62): dark oak with gold bands under a white arch with a gold keystone and a gold crown. The orange banner (x 72 to 79, y 14 to 22) and the teal banner (x 40 to 42, y 25 to 30), silk with a gold fringe and a white pawn.
+- Left: the garden wall with its arcade of round arches, white balusters and climbing roses (x 0 to 36, y 43 to 62), trees behind it.
+- The royal blue carpet with a gold border runs from the lower left to the two low stone bridge heads with a gold crown (x 38 to 45, y 63 to 69).
+- The free floor: pale rose and cream stone slabs, neatly laid{floor}.
+"""
+
+ROOM_12 = """THE COURTYARD
+- The palace front (x 28 to 100, y 0 to 75) keeps its towers, battlements, windows, balcony and doors at their places. Finished: every stone block a little different in tone, soft bevels, white corner stones, roofs of small round slates with gold ridges, navy window panes with a hint of reflected sky.
+- Royal door (about x 52 to 60, y 38 to 62): dark red oak with gold bands under a white arch with a gold keystone. The orange banner over the right team door and the teal banner over the left one, silk with a gold fringe and a white pawn.
+- Left: the royal coach house (x 0 to 38, y 17 to 62) with its blue roof, clock turret, two hoists and five arches; in the arches finished green and gold royal coaches, tack on the wall, straw.
+- The royal blue carpet with a gold border at the place where it lies now.
+- The free floor: warm sandstone slabs, neatly laid, with the shallow wheel tracks of the coaches at the left{floor}.
+"""
+
+RICH_1 = {
+    "a": "HOW RICH: the calm version. The architecture stays quiet; the playing pieces are what catches the eye.\n",
+    "b": "HOW RICH: the festive version, the day of the king's festival: long blue silk banners with a gold crown on the towers, garlands of small blue and gold pennants high between the battlements, flower swags with roses under the windows, topiary in the shape of chess pieces in the arches of the left wall. Still clear and tidy, and nothing new on the walkable floor.\n",
+}
+
+
+def court_1(look, room, version, game, floor):
+    return "\n".join([
+        HEAD.format(**OUTDOORS), look, LIGHT_1, MAKING.replace(", like Image 2", ""), RICH_1[version],
+        room.format(floor=floor), game, "", PAWNS.replace("like those in Image 2, ", ""), "", NOT.format(stone="") + " No arrows but the ones named above.",
+    ])
+
+
+C_GAME = """THE GAME OF THIS COURTYARD: THE DRAWBRIDGES. A moat separates the terrace from the palace; each team hauls on the rope of its winch until its drawbridge comes down.
+- The moat (from x 29 y 56 to the lower right corner): the same course and width, deep clear turquoise water with soft ripples, lily pads and a smooth white stone rim; two stone lion heads in the far bank pour water into it.
+- The two raised drawbridges (right x 65-77 y 50-77, left x 36-40 y 45-58), now bare boards: {bridge}. The same size, still raised. Heavy chains with round links run to the four small battlemented towers with warm lanterns, which stay where they are.
+- The two winches (front x 18-30 y 73-93, back x 13-22 y 61-77): {winch}. The same size and place.
+- The rope from each winch to its block at the moat (right x 46-53 y 66-74, left x 35-39 y 59-64): a thick twisted cream rope; the blocks are carved oak with gold clamps; the loose end with three fat knots lies on the floor as now.
+- The dark twin rails in the floor: slim brass rails, flush, in a band of white stone. The yellow strokes beside them: short gold inlays, the same places.
+- At play: three charcoal pawns in a row haul backwards on the knotted end of the front rope, heels dug in, one falling over; two cream pawns haul at the back one."""
+
+A_GAME = """THE GAME OF THIS COURTYARD: PAINT THE CHESS BOARD. A big board of slabs lies in the court; a pawn paints a square of its team by standing on it.
+- The board (x 18 to 73, y 57 to 100), 8 by 8 squares, now flat dark sheets with dots. Finished: {board}. The same size, place and number of squares, flush with the floor.
+- About a third of the squares are already painted, mixed over the board: {paint}. The unpainted ones stay slate.
+- The right team door (x 70 to 83, y 51 to 72): oak with dark bands and a big gold bar; the left one (x 41 to 46, y 46 to 57) stands open to a bright corridor.
+- At play: four cream pawns and three charcoal pawns stand or run on the board, each with paint on its shoes; round the feet of two of them fresh paint is just spreading over the slab; one pawn slips on wet paint and lands on its bottom."""
+
+D_GAME = """THE GAME OF THIS COURTYARD: THE CAPSTANS. Each team turns a capstan by its bars; the chain runs over a pulley on the wall and lifts the team's portcullis.
+- The two capstans (front x 53-73 y 74-94, back x 25-35 y 55-61), six bars each: {capstan}. The same size, place and number of bars. Round the front one the yellow marks on the floor become a ring of flat brass chevrons let into the slabs, all pointing the same way round.
+- The two pulley frames on the wall (right x 67-85 y 23-44, left x 38-45 y 30-41): {frame}. The same size and place.
+- The chain from each capstan up to its pulley: heavy dark steel with round links, tight.
+- The portcullis in the right arch (x 71 to 79, y 54 to 69): blue-black iron with round rivets and gold points, half raised; the left one the same, small.
+- At play: three charcoal pawns lean with all their weight into the bars of the front capstan, one more is dragged along by its mittens; two cream pawns push the back one."""
+
+COURT_1 = {
+    "C_a": court_1(LOOK_11, ROOM_11, "a", C_GAME.format(
+        bridge="thick oak planks in a rounded frame of dark iron with gold rivets, and in the middle a big gold crown on a royal blue shield",
+        winch="a sturdy oak drum with brass cogs and a crank between two cheeks of white stone carved as chess rooks"), ""),
+    "C_b": court_1(LOOK_11, ROOM_11, "b", C_GAME.format(
+        bridge="royal blue lacquered planks in a rounded gold frame, with a big gold crown and gold rays in relief",
+        winch="a sturdy blue and gold drum with brass cogs and a crank between two cheeks of white stone carved as chess knights' heads"),
+        "; in the middle of the front terrace a large flat inlay of a compass star in blue and white stone with a thin gold ring"),
+    "A_a": court_1(LOOK_12, ROOM_12, "a", A_GAME.format(
+        board="thick slabs of blue-grey slate with bevelled edges and four round inlaid buttons each, ivory on the light squares and ebony on the dark ones, in a frame of white stone with a slim gold line",
+        paint="the light squares with thick glossy cream-white paint, the dark ones with thick glossy blue-black paint, with a soft wavy brushed edge and a few splashes"), ""),
+    "A_b": court_1(LOOK_12, ROOM_12, "b", A_GAME.format(
+        board="thick slabs of royal blue and pale stone in turn, with bevelled edges and four round inlaid gold buttons each, in a broad frame of white stone with a gold line and a gold crown inlaid at each corner",
+        paint="the pale squares with thick glossy cream-white paint and a gold crown shining through, the blue ones with thick glossy black paint and a gold crown shining through, with a soft wavy brushed edge and a few splashes"), ""),
+    "D_a": court_1(LOOK_12, ROOM_12, "a", D_GAME.format(
+        capstan="an oak drum in the shape of a chess rook with battlements on top, two broad brass bands and turned oak bars with brass caps and leather grips, on a round base of white stone",
+        frame="a strong oak beam on two white stone brackets, carrying a big spoked brass pulley wheel, with dark iron straps"), ""),
+    "D_b": court_1(LOOK_12, ROOM_12, "b", D_GAME.format(
+        capstan="a royal blue lacquered drum in the shape of a chess rook with gold battlements, gold bands and turned oak bars with gold caps and claret leather grips, on a round base of white stone with a blue inlay",
+        frame="a carved oak beam on two white stone brackets shaped as knights' heads, carrying a big spoked gold pulley wheel, under a small blue slate roof with a gold ridge"), ""),
+}
+
 # --- the list --------------------------------------------------------------------------------------------------------
 
 SHAPE = "Landscape widescreen format, 16:9."
 NOW = {
-    "H": "Late_MG_H_KingsChessHall", "B": "Mid_MG_B_RepairWing", "F": "Mid_MG_F_ClockworkBallroom",
+    "A": "Early_MG_A_ParadeCourt", "C": "Early_MG_C_MoatDrawbridge", "D": "Early_MG_D_PortcullisCourt",
+    "B": "Mid_MG_B_RepairWing", "F": "Mid_MG_F_ClockworkBallroom", "H": "Late_MG_H_KingsChessHall",
+    "E": "Mid_MG_E_RoyalLibrary", "G": "Late_MG_G_RoyalProcession", "I": "Late_MG_I_KingsBedchamber", "J": "Mid_MG_J_PalaceLaundry",
 }
-LOOK = {"H": "look21", "B": "look21", "F": "look21"}
-ORDERS = {**COURT_21}
+LOOK = {**dict.fromkeys("BFH", "look21"), **dict.fromkeys("EGIJ", "look24"), **dict.fromkeys("ACD", "look11")}
+ORDERS = {**COURT_21, **COURT_24, **COURT_1}
 
 
 def main():
