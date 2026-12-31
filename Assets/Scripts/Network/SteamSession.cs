@@ -501,7 +501,11 @@ namespace ChessFight.Network
         //      fetched to the throne room (SkillFxKind.SeventhRank with a count of 2).
         // v142 (R1259, 2026-12-31): two sizes of help for those behind: SeventhRank's count 3 is the small one, GiantPawn's count 30 what a
         //      pawn on the 7th rank ran over or shrugged off. The room's bits 17-18 mean something else now (0: it runs by itself).
-        public const string Protocol = "chessfight.dua0731.network.v142";
+        // v143 (R1260, 2026-12-31): the rook's blocks are 1.2 m wide (their cells mean other places) and carry one bit more: their rook has
+        //      given them their weight.
+        // v144 (R1251, 2026-12-31): the bishop's alms, wheel, stake and ban: skill numbers 211 to 214 in a loadout, and their things and
+        //      moments in the prayer's packets.
+        public const string Protocol = "chessfight.dua0731.network.v144";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

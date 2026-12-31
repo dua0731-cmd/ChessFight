@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
     ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
     ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
     ///   기도의 성물함 left click 쏟기 (R1251)
-    ///   건축 모드    left click 쌓기 · right click 떨어뜨리기, the skill's key 끝내기 (R1260)
+    ///   건축 모드    left click 쌓기 · right click 모두 떨어뜨리기, the skill's key 끝내기 (R1260)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
@@ -145,7 +145,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case Build:
                     Control(left, GameKey.Shove, false, Loc.T("쌓기"), me.RookBuildBlocks > 0);
-                    Control(right, GameKey.Grab, false, Loc.T("떨어뜨리기"), true);
+                    Control(right, GameKey.Grab, false, Loc.T("모두 떨어뜨리기"), me.RookHangs > 0);
                     y += RowStep * u;
                     Key(left, slotKey, Loc.T("끝내기"));
                     break;

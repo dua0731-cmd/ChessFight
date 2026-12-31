@@ -32,17 +32,50 @@ namespace ChessFight.RagdollLab
         public float skyPick = 3f, skyWatch = 2.4f, skyTurn = 14f;
         [Tooltip("하늘 화면의 높이 (m), 뒤로 (m)")]
         public float skyHigh = 6.8f, skyBack = 5.2f;
+        [Tooltip("앞선 적 위에서 자리를 골라 떨어뜨리기 (대종 · 성가대 · 성당 문): 고르는 시간 (초), 떨어뜨린 뒤 지켜보는 시간 (초), 처음 자리 · 가장 먼 자리 · 옆으로 (적보다 앞 m)")]
+        public float placePick = 6f, placeWatch = 4f, placeAhead = 9f, placeFar = 24f, placeAside = 7f;
+        [Tooltip("마우스를 1도 돌리면 자리가 옆으로 · 앞으로 (m), 이동 키로 옮기는 빠르기 (m/s)")]
+        public float placeTurn = 0.14f, placeTilt = 0.42f, placeMove = 9f;
 
         [Header("비둘기 떼")]
-        [Tooltip("날아오는 시간 (초), 앉아 있는 시간 (초), 적의 빠르기 (몫), 쪼는 간격 (초), 쪼일 때 밀리는 빠르기 (m/s)")]
+        [Tooltip("앞선 적 몇 명에게, 거기까지 날아가는 빠르기 (m/s)")]
+        public int doveMany = 3;
+        public float doveSpeed = 34f;
+        [Tooltip("적어도 날아가는 시간 (초), 앉아 있는 시간 (초), 적의 빠르기 (몫), 쪼는 간격 (초), 쪼일 때 밀리는 빠르기 (m/s)")]
         public float doveFly = 0.9f, doveSeconds = 6f, doveSlow = 0.72f, dovePeck = 0.75f, dovePush = 1.5f;
 
         [Header("욕심의 벌")]
+        // (As dy first saw it, 2026-12-30: "욕심 부리는 거는 이전이 더 웃겼는데 왜 더 세게 한답시고 더 볼품없게 바뀌었는지 모르겠어", 12-31 06:24.)
         [Tooltip("앞선 적 몇 명에게, 예고 (초), 떠오르는 높이 (m), 떠오르는 시간 (초), 묶여 있는 시간 (초)")]
-        public int greedMany = 3;
-        public float greedWarn = 3f, greedHigh = 3.6f, greedRise = 1.1f, greedBind = 7f;
-        [Tooltip("내리꽂힌 뒤에도 묶인 채 콩콩 뛰어야 하는 시간 (초), 바닥에서 통 튀어 오르는 빠르기 (m/s), 그 충격에 옆 사람이 날아가는 거리 (m)")]
-        public float greedHop = 4f, greedBounce = 5.8f, greedWave = 3.2f;
+        public int greedMany = 1;
+        public float greedWarn = 5f, greedHigh = 2.6f, greedRise = 1.2f, greedBind = 5f;
+
+        [Header("화형")]
+        [Tooltip("장작더미에 묶여 있는 시간 (초), 장작더미 높이 (m), 불이 붙어 튀어 오르는 빠르기 (m/s), 불붙은 채 뛰어다니는 시간 (초), 옮겨붙는 거리 (m), 옮겨붙은 불의 시간 (초)")]
+        public float stakeHold = 1.9f, stakeHigh = 0.75f, stakeJump = 9f, stakeBurn = 6f, stakeCatch = 1.25f, stakeNext = 4f;
+
+        [Header("파문 선고")]
+        [Tooltip("종이 울리는 예고 (초), 큰 발에 차여 날아가는 거리 (m) · 높이 (m), 파문당해 있는 시간 (초), 같은 편과 서로 튕기는 거리 (m) · 빠르기 (m/s)")]
+        public float banWarn = 2.4f, banKick = 17f, banHigh = 6f, banSeconds = 14f, banReach = 3.6f, banPush = 8f;
+
+        [Header("십일조 걷기 (F)")]
+        [Tooltip("장대가 닿는 거리 (m), 앞쪽 각도 (좌우 도), 위아래로 닿는 높이 (m), 내밀기 전 · 나가는 · 거두는 시간 (초), 쿨타임 (초)")]
+        public float walkReach = 4.8f, walkFront = 26f, walkHigh = 3.2f, walkWind = 0.16f, walkOut = 0.14f, walkBack = 0.3f, walkCooldown = 0.9f;
+        [Tooltip("동전 하나가 스태미나의 얼마 (몫), 적 · 같은 편에게서 한 번에 몇 닢, 자루에 드는 만큼")]
+        public float coinWorth = 0.1f;
+        public int coinFoe = 2, coinMate = 1, coinMost = 12;
+        [Tooltip("혼자 달려도 하늘에서 한 닢씩 떨어지는 간격 (초): 뒤처졌을 때, 앞서 있을 때 · 쏟은 동전이 바닥에 있는 시간 (초)")]
+        public float coinDrip = 4f, coinDripAhead = 8f, coinLies = 14f;
+
+        [Header("룰렛 (E)")]
+        [Tooltip("동 · 은 · 금 룰렛에 드는 동전, 도는 시간 (초), 돌 때 맞으면 더 도는 시간 (초), 나온 것을 쓴 뒤 쿨타임 (초)")]
+        public int wheelBronze = 3;
+        public int wheelSilver = 6, wheelGold = 10;
+        public float wheelSpin = 2.6f, wheelJolt = 0.7f, wheelCooldown = 1f;
+
+        /// <summary>The wheel so many coins turn (0: none yet), and what it costs.</summary>
+        public int WheelFor(int coins) => coins >= wheelGold ? 3 : coins >= wheelSilver ? 2 : coins >= wheelBronze ? 1 : 0;
+        public int WheelCost(int wheel) => wheel >= 3 ? wheelGold : wheel == 2 ? wheelSilver : wheelBronze;
 
         [Header("대종 굴리기")]
         [Tooltip("종 반지름 (m), 구르는 빠르기 (m/s), 조종 (m/s), 구르는 시간 (초), 적보다 앞에 떨어지는 거리 (m), 날리는 거리 · 높이 (m)")]

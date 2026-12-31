@@ -5,11 +5,11 @@ namespace ChessFight.Network
     // R1251 (dy 2026-12-30, "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer - a
     // gacha. He holds the key and prays; how long decides the step (1, 2 or 3), whether his team runs behind or ahead the
     // list, and one result of that cell comes out, every one of the cell as likely ("일단 지금은 하나만 뽑는 걸로 하자"). The
-    // same key uses it. The results are skills of their own numbers (184..210), so the developers' skill tree can also put
+    // same key uses it. The results are skills of their own numbers (184..212), so the developers' skill tree can also put
     // any of them straight into a slot. Core: no Unity (the numbers of time are PawnRushSkillParams').
     public static class PawnRushPrayer
     {
-        public const int First = PawnRushSkillIds.Doves, Last = PawnRushSkillIds.HandBell, Count = Last - First + 1;
+        public const int First = PawnRushSkillIds.Doves, Last = PawnRushSkillIds.Ban, Count = Last - First + 1;
         public const int Steps = 3;
 
         /// <summary>The side the list is drawn from: found from where everyone is, or held to one for a test.</summary>
@@ -19,8 +19,8 @@ namespace ChessFight.Network
         static readonly int[][] cells =
         {
             new[] { PawnRushSkillIds.Doves, PawnRushSkillIds.OwnPawns, PawnRushSkillIds.SaintSandals },
-            new[] { PawnRushSkillIds.SinWeight, PawnRushSkillIds.FatePin, PawnRushSkillIds.BackBell, PawnRushSkillIds.SaintFinger, PawnRushSkillIds.Tithe },
-            new[] { PawnRushSkillIds.Greed, PawnRushSkillIds.GreatBell, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Congrats, PawnRushSkillIds.Skewer, PawnRushSkillIds.BitingSkull, PawnRushSkillIds.Genesis },
+            new[] { PawnRushSkillIds.SinWeight, PawnRushSkillIds.FatePin, PawnRushSkillIds.BackBell, PawnRushSkillIds.SaintFinger, PawnRushSkillIds.Tithe, PawnRushSkillIds.Ban },
+            new[] { PawnRushSkillIds.Greed, PawnRushSkillIds.GreatBell, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Congrats, PawnRushSkillIds.Skewer, PawnRushSkillIds.BitingSkull, PawnRushSkillIds.Genesis, PawnRushSkillIds.Stake },
             new[] { PawnRushSkillIds.Pole, PawnRushSkillIds.HolyOil, PawnRushSkillIds.AngelFeather },
             new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.LastCandles, PawnRushSkillIds.Flock, PawnRushSkillIds.HeavenKey, PawnRushSkillIds.HandBell },
             new[] { PawnRushSkillIds.FakeHeaven, PawnRushSkillIds.Choir, PawnRushSkillIds.Organ, PawnRushSkillIds.Reliquary },
@@ -30,7 +30,7 @@ namespace ChessFight.Network
         /// <summary>One of the six holy relics: a thing held in the hand.</summary>
         public static bool IsRelic(int id) => id == PawnRushSkillIds.SaintSandals || id == PawnRushSkillIds.SaintFinger || id == PawnRushSkillIds.BitingSkull
                                              || id == PawnRushSkillIds.AngelFeather || id == PawnRushSkillIds.HeavenKey || id == PawnRushSkillIds.Reliquary;
-        /// <summary>A gift's place in the switches (0..26), -1 for any other skill.</summary>
+        /// <summary>A gift's place in the switches (0..28), -1 for any other skill.</summary>
         public static int IndexOf(int id) => IsGift(id) ? id - First : -1;
         public static int IdOf(int index) => index >= 0 && index < Count ? First + index : 0;
 
@@ -71,6 +71,26 @@ namespace ChessFight.Network
         }
 
         static bool In(PawnRushLoadout rules, int id) => rules == null || rules.PrayIn(id);
+
+        // ---------------------------------------------------------------- the wheel (the second way: coins instead of a prayer)
+
+        /// <summary>Wedges of a wheel; the coins put in choose one of three (bronze, silver, gold).</summary>
+        public const int Wedges = 8, Wheels = 3;
+
+        // 0: 꽝. Behind, every wedge reaches those ahead however far they are (dy 2026-12-31 06:16: "어쨌든 앞에 있는 1등 적이나 앞서 나가는 적 무리들을
+        // 공격해야 하는 건데"); the dearer the wheel, the stronger what stands on it.
+        static readonly int[][] wheels =
+        {
+            new[] { PawnRushSkillIds.Doves, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Doves, PawnRushSkillIds.GreatBell, 0, PawnRushSkillIds.Doves, PawnRushSkillIds.Choir },
+            new[] { PawnRushSkillIds.Ban, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Doves, PawnRushSkillIds.Greed, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Greed },
+            new[] { PawnRushSkillIds.Genesis, PawnRushSkillIds.Stake, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Greed, PawnRushSkillIds.Genesis, PawnRushSkillIds.Ban, PawnRushSkillIds.Stake, PawnRushSkillIds.ChurchGate },
+            new[] { PawnRushSkillIds.Pole, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Pole, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Pole, PawnRushSkillIds.Doves },
+            new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.Choir, PawnRushSkillIds.Pole, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Ban },
+            new[] { PawnRushSkillIds.Genesis, PawnRushSkillIds.Confession, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Choir, PawnRushSkillIds.Stake, PawnRushSkillIds.Confession, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Choir },
+        };
+
+        /// <summary>What stands on a wheel's eight wedges (0: nothing). Wheel 1..3.</summary>
+        public static int[] Wheel(int wheel, bool ahead) => wheels[(ahead ? Wheels : 0) + (wheel < 1 ? 1 : wheel > Wheels ? Wheels : wheel) - 1];
 
         /// <summary>Is this piece ahead of its enemies ("앞서 있을 때")? With at least half of them behind it, or held to one side by
         /// the skill tree. No enemy: ahead.</summary>

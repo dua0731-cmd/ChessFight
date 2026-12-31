@@ -24,7 +24,7 @@ namespace ChessFight.RagdollLab
         public const float RamDown = 0.9f;                           // s an enemy lies
         // its rush along the way of the course (RagdollPawn.SeventhRush.cs): m/s², m/s aside, m to each side of the way, m from the way it can
         // get onto it from, m/s up of a hop
-        public const float RushAccel = 24f, RushStop = 34f, RushAside = 5f, RushWide = 1.6f, RushNear = 6f, RushHop = 4.8f;
+        public const float RushAccel = 24f, RushStop = 34f, RushAside = 5f, RushWide = 1.6f, RushNear = 15f, RushHigh = 6f, RushIn = 9f, RushHop = 4.8f;
         // how fast it is seen to go (m/s): the screen's wind begins, is all there
         public const float WindFrom = 4f, WindFull = 9.5f;
         // 승격을 거부한 폰: a pawn is about 1 m tall, so its scale is its height in metres

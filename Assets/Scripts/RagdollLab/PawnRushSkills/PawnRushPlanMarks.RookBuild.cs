@@ -19,7 +19,7 @@ namespace ChessFight.RagdollLab
             float s = HudGlass.Scale, now = Time.time;
             var aim = me.RookLooks;
             int blocks = me.RookBuildBlocks;
-            bool denied = now - me.RookDeniedAt < 0.25f, dull = !aim.on || aim.why != RookBlocks.Why.Fine && !aim.under && aim.foe == null && !(aim.looked != null && aim.hangs);
+            bool denied = now - me.RookDeniedAt < 0.25f, dull = !aim.on || aim.why != RookBlocks.Why.Fine;
 
             // The cross: it gives a little at each click, shakes its head when nothing may go there.
             float click = Mathf.Clamp01((now - me.RookClickAt) / 0.14f), arm = (9f + 5f * (1f - click)) * s, thick = Mathf.Max(2f, Mathf.Round(2.4f * s));

@@ -47,10 +47,10 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A result he watches from the sky (chosen there, sent by itself, steered there).</summary>
-        public static bool FromSky(int id) => id == PawnRushSkillIds.Doves || id == PawnRushSkillIds.OwnPawns || id == PawnRushSkillIds.SinWeight
+        public static bool FromSky(int id) => id == PawnRushSkillIds.OwnPawns || id == PawnRushSkillIds.SinWeight
             || id == PawnRushSkillIds.FatePin || id == PawnRushSkillIds.BackBell || id == PawnRushSkillIds.SaintFinger || id == PawnRushSkillIds.Skewer
             || id == PawnRushSkillIds.Greed || id == PawnRushSkillIds.ChurchGate || id == PawnRushSkillIds.BitingSkull || id == PawnRushSkillIds.GreatBell
-            || id == PawnRushSkillIds.Genesis;
+            || id == PawnRushSkillIds.Genesis || id == PawnRushSkillIds.Choir || id == PawnRushSkillIds.Stake || id == PawnRushSkillIds.Ban;
 
         /// <summary>The piece this PC plays is up there now.</summary>
         public static bool Up(RagdollPawn p) => p != null && FromSky(p.PrayerInUse) && (p.PlanPhaseNow == PlanPhase.Aim || p.PlanPhaseNow == PlanPhase.Active);
@@ -62,14 +62,20 @@ namespace ChessFight.RagdollLab
             var n = (Params?.Invoke() ?? me.PawnRushSkills)?.pray;
             if (n == null) return null;
             bool bell = me.PrayerInUse == PawnRushSkillIds.GreatBell, light = me.PrayerInUse == PawnRushSkillIds.Genesis;
-            Vector3 want = me.PlanPoint;
+            // One to be set down (dy 2026-12-31 06:19): from high behind the foremost enemy, he and the place ahead of him both in the picture.
+            bool placing = RagdollPawn.Placed(me.PrayerInUse) && me.PlanPhaseNow == PlanPhase.Aim, placed = !bell && RagdollPawn.Placed(me.PrayerInUse);
+            Vector3 want = placing && me.PlanTarget != null && me.PlanTarget.bodies != null ? Vector3.Lerp(me.PlanTarget.FeetPoint, me.PlanPoint, 0.6f) : me.PlanPoint;
             // From one enemy to the next in a glide.
             over = overKnown ? Vector3.Lerp(over, want, 1f - Mathf.Exp(-n.skyTurn * Time.unscaledDeltaTime)) : want;
             overKnown = true;
-            float high = n.skyHigh * (light ? 1.5f : bell ? 1.25f : 1f), back = n.skyBack * (light ? 2.3f : bell ? 1.35f : 1f);   // (the light: the whole team in it)
+            // What comes down on one enemy by itself is watched from near by: his face is the fun of it.
+            bool one = me.PrayerInUse == PawnRushSkillIds.Greed || me.PrayerInUse == PawnRushSkillIds.Stake || me.PrayerInUse == PawnRushSkillIds.Ban;
+            float high = n.skyHigh * (light ? 1.5f : placing ? 1.55f : bell ? 1.25f : placed ? 1.15f : one ? 0.55f : 1f), back = n.skyBack * (light ? 2.3f : placing ? 2f : bell ? 1.35f : placed ? 1.6f : 1f);   // (the light: the whole team in it)
             // The bell is seen from behind as it rolls, however he turns the mouse; an enemy the way he looks.
-            float turn = bell && me.PlanDir.sqrMagnitude > 0.1f ? Quaternion.LookRotation(me.PlanDir).eulerAngles.y : yaw;
-            if (bell) bellTurn = Mathf.SmoothDampAngle(bellTurn, turn, ref bellTurning, 0.5f);
+            // (While he moves the place with the mouse the view keeps to the way of the race.)
+            bool along = (bell || placing || placed) && me.PlanDir.sqrMagnitude > 0.1f;
+            float turn = along ? Quaternion.LookRotation(me.PlanDir).eulerAngles.y : yaw;
+            if (along) bellTurn = Mathf.SmoothDampAngle(bellTurn, turn, ref bellTurning, 0.5f);
             else bellTurn = turn;
             Vector3 focus = over + Vector3.up * 0.8f, off = Quaternion.Euler(0f, bellTurn, 0f) * new Vector3(0f, high, -back);
             float reach = off.magnitude, free = reach;
@@ -100,7 +106,12 @@ namespace ChessFight.RagdollLab
             {
                 case PawnRushSkillIds.HandBell:
                 case PawnRushSkillIds.Confession:
+                case PawnRushSkillIds.TitheWalk:
                 case PawnRushSkillIds.Reliquary: return;   // (right beside him)
+                case PawnRushSkillIds.Doves: word = extra == 0 && peekLeft <= 0.6f ? "비둘기 떼 명중!" : null; break;
+                case PawnRushSkillIds.GreatBell: word = extra == 2 ? "대종에 치였다!" : null; break;
+                case PawnRushSkillIds.Stake: word = extra == 1 ? "화르륵!" : extra == 2 ? "옮겨붙었다!" : null; break;
+                case PawnRushSkillIds.Ban: word = extra == 3 ? "파문!" : extra == 4 ? "같은 편도 튕겨 낸다!" : null; break;
                 case PawnRushSkillIds.HolyOil: word = "성유에 미끄러졌다!"; break;
                 case PawnRushSkillIds.LastCandles: word = extra == 0 ? "세 번째 촛불!" : extra == 2 ? "첫 번째 촛불 펑!" : "두 번째 촛불 펑!"; break;
                 case PawnRushSkillIds.Flock: word = extra >= 8 ? null : "양에게 튕겼다!"; break;
@@ -118,10 +129,11 @@ namespace ChessFight.RagdollLab
             if (word == null) return;
             // Near enough to see for himself: no window.
             var cam = Camera.main;
-            if (cam != null && !Up(e.by))
+            bool up = Up(e.by);
+            if (cam != null && !(up && id == PawnRushSkillIds.Genesis))
             {
                 Vector3 v = cam.WorldToViewportPoint(e.target.bodies[0].transform.position);
-                if (v.z > 0f && v.z < 11f && v.x > 0.1f && v.x < 0.9f && v.y > 0.1f && v.y < 0.9f) return;
+                if (v.z > 0f && v.z < (up ? 15f : 11f) && v.x > 0.1f && v.x < 0.9f && v.y > 0.1f && v.y < 0.9f) return;
             }
             Peek(e.target, word, id == PawnRushSkillIds.Greed ? 7f : id == PawnRushSkillIds.Choir || id == PawnRushSkillIds.Congrats ? 3.8f : 3f);
         }
@@ -204,6 +216,7 @@ namespace ChessFight.RagdollLab
                 Sky(me, s);
                 Enemies(me, s);
                 Worn(me, s);
+                Coins(me, s);
             }
             Corner(s);
         }
@@ -256,9 +269,10 @@ namespace ChessFight.RagdollLab
             if (!FromSky(id)) return;
             var n = (Params?.Invoke() ?? me.PawnRushSkills)?.pray;
             if (n == null) return;
-            bool aim = me.PlanPhaseNow == PlanPhase.Aim, bell = id == PawnRushSkillIds.GreatBell;
+            bool aim = me.PlanPhaseNow == PlanPhase.Aim, bell = id == PawnRushSkillIds.GreatBell && !aim, place = aim && RagdollPawn.Placed(id);
             string name = PawnRushSkillBook.Name(id), who = me.PlanTarget != null ? me.PlanTarget.DisplayName : "";
-            string line = bell ? "A · D  굴러가는 방향 바꾸기"
+            string line = bell ? "A · D  굴러가는 방향 바꾸기     클릭  돌아오기"
+                : place ? "마우스 · WASD  자리 옮기기     클릭  떨어뜨리기     우클릭  취소"
                 : !aim ? "클릭  돌아오기"
                 : id == PawnRushSkillIds.SaintFinger && me.PlanNote == 1 ? "마우스로 달려갈 방향을 가리키고 클릭"
                 : id == PawnRushSkillIds.Skewer ? "A · D  다른 적     마우스  날아갈 방향     클릭  던지기     우클릭  취소"
@@ -270,7 +284,7 @@ namespace ChessFight.RagdollLab
             HudGlass.Text(new Rect(r.x, r.y + 7f * s, r.width, 30f * s), who.Length > 0 && !bell ? $"{name}  →  {who}" : name, HudGlass.Display(name + who), 21f * s, Gold, TextAnchor.MiddleCenter, true, 1f);
             HudGlass.Text(new Rect(r.x, r.y + 38f * s, r.width, 24f * s), line, HudGlass.Body, 15f * s, Paper, TextAnchor.MiddleCenter, true, 1f);
             if (!aim) return;
-            float k = Mathf.Clamp01(1f - me.PlanTime / Mathf.Max(0.1f, n.skyPick));
+            float k = Mathf.Clamp01(1f - me.PlanTime / Mathf.Max(0.1f, place ? n.placePick : n.skyPick));
             HudGlass.Round(new Rect(r.x, r.yMax - 4f * s, r.width * k, 4f * s), k < 0.34f ? Red : Gold, 2f * s);
         }
 
@@ -335,6 +349,8 @@ namespace ChessFight.RagdollLab
                     PawnRushSkillIds.FatePin => t.phase == 1 ? "핀!  움직이면 상대가, 상대가 움직이면 내가 날아갑니다" : null,
                     PawnRushSkillIds.Greed => t.phase == 0 ? "욕심의 벌…  피할 수 없습니다" : null,
                     PawnRushSkillIds.OwnPawns => "꼬마 폰들이 막습니다!  밀치거나 다이빙하세요",
+                    PawnRushSkillIds.Stake => t.phase == 2 ? "엉덩이에 불이 붙었습니다!  물에 들어가면 꺼집니다" : t.phase == 1 ? "화형!" : null,
+                    PawnRushSkillIds.Ban => t.phase == 2 ? "파문당했습니다!  같은 편과 서로 튕겨 냅니다" : "파문 선고…",
                     PawnRushSkillIds.SinWeight => "발목에 쇠공이 달렸습니다",
                     PawnRushSkillIds.AngelFeather => "에취!  재채기가 멈추지 않습니다",
                     PawnRushSkillIds.Skewer => t.phase == 1 ? "한 덩어리로 묶였습니다!  같은 쪽으로 뛰세요" : null,
@@ -355,6 +371,40 @@ namespace ChessFight.RagdollLab
             var r = new Rect((Screen.width - wide) * 0.5f, Screen.height * 0.22f, wide, 38f * s);
             Plate(r, s, good ? Gold : Red);
             HudGlass.Text(r, word, HudGlass.Body, 17f * s, good ? Gold : Paper, TextAnchor.MiddleCenter, true, 1f);
+        }
+
+        /// <summary>His coins over the skills' tiles: twelve places in a row, with the three wheels they can turn, and which one now.</summary>
+        void Coins(RagdollPawn me, float s)
+        {
+            if (!me.HasSkill(PawnRushSkillIds.TitheWalk) && !me.HasSkill(PawnRushSkillIds.Roulette)) return;
+            var n = (Params?.Invoke() ?? me.PawnRushSkills)?.pray;
+            if (n == null || PawnRushSkillBar.SheetOpen) return;
+            int have = me.PrayerCoins, wheel = n.WheelFor(have), most = Mathf.Max(1, n.coinMost);
+            float d = 17f * s, gap = 4f * s, w = most * d + (most - 1) * gap + 26f * s, h = 66f * s;
+            var r = new Rect(Screen.width - HudSkill.Side * HudGlass.Scale - w, Screen.height - (HudSkill.Foot + HudSkill.Whole) * HudGlass.Scale - 40f * s - h, w, h);
+            Color[] tone = { Paper, HudGlass.Hex(0xE0935A), HudGlass.Hex(0xDCE4F0), Gold };
+            Plate(r, s, wheel > 0 ? tone[wheel] : HudGlass.Alpha(Paper, 0.3f));
+            for (int i = 0; i < most; i++)
+            {
+                float x = r.x + 13f * s + i * (d + gap) + d * 0.5f, y = r.y + 34f * s;
+                bool on = i < have;
+                HudGlass.Disc(x, y, d * 0.5f, on ? Gold : new Color(1f, 1f, 1f, 0.14f));
+                if (on) HudGlass.Disc(x, y, d * 0.28f, HudGlass.Hex(0xD9971F));
+                int at = i + 1 == n.wheelBronze ? 1 : i + 1 == n.wheelSilver ? 2 : i + 1 == n.wheelGold ? 3 : 0;
+                if (at > 0) HudGlass.Text(new Rect(x - 20f * s, r.y + 5f * s, 40f * s, 18f * s), at == 1 ? "동" : at == 2 ? "은" : "금", HudGlass.Body, 14f * s, have >= i + 1 ? tone[at] : HudGlass.Alpha(Paper, 0.5f), TextAnchor.MiddleCenter, true, 1f);
+            }
+            string line = me.WheelOut != null ? "도는 중…  맞으면 한 칸 밀립니다"
+                : me.PrayerGift != 0 ? $"{KeyOf(me, PawnRushSkillIds.Roulette)}  {PawnRushSkillBook.Name(me.PrayerGift)} 쓰기"
+                : wheel > 0 ? $"{KeyOf(me, PawnRushSkillIds.Roulette)}  {(wheel == 3 ? "금" : wheel == 2 ? "은" : "동")} 룰렛 돌리기"
+                : $"{KeyOf(me, PawnRushSkillIds.TitheWalk)}  적에게서 헌금을 걷으세요";
+            HudGlass.Text(new Rect(r.x - 40f * s, r.yMax - 23f * s, r.width + 80f * s, 20f * s), line, HudGlass.Body, 14f * s, wheel > 0 ? tone[wheel] : Paper, TextAnchor.MiddleCenter, true, 1f);
+        }
+
+        static string KeyOf(RagdollPawn me, int id)
+        {
+            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
+                if (PawnRushSkillIds.BaseOf(me.SlotSkill(k)) == id) return PawnRushCourseSkills.CourseKey(k);
+            return "";
         }
 
         void Corner(float s)

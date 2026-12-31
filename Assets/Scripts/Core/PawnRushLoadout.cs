@@ -128,9 +128,16 @@ namespace ChessFight.Network
         public const int FakeHeaven = 204, Choir = 205, Organ = 206, Reliquary = 207;
         // The three dy added (2026-12-30 21:38): behind, step 3 and step 2; ahead, step 2.
         public const int Genesis = 208, Tithe = 209, HandBell = 210;
+        // Two more for the foremost enemy (dy 2026-12-31 06:24: "비슷하게 1등한테 하는 스킬로 화형도 있었으면 좋겠어. 파문 선고나"): step 3 and step 2.
+        public const int Stake = 211, Ban = 212;
+        // dy's third idea for the bishop (2026-12-31 06:10, "F 스킬을 11조 걷기로 해가지고 돈을 걷어가지고 그거를 소모해서 룰렛을 돌려가지고 뽑기로 스킬을 얻는"), a light
+        // prototype beside the rope and the prayer: F gathers coins, E spends them on a wheel (RagdollPawn.PrayerCoins.cs).
+        public const int TitheWalk = 213, Roulette = 214;
 
-        /// <summary>The prayer or one of its results (the skill tree's "기도" tab).</summary>
-        public static bool OfPrayer(int id) => id >= Prayer && id <= HandBell;
+        /// <summary>The prayer, one of its results, or the two of the tithe's wheel (the skill tree's "기도" tab).</summary>
+        public static bool OfPrayer(int id) => id >= Prayer && id <= Roulette;
+        /// <summary>A key that gives results: the prayer's, or the wheel's.</summary>
+        public static bool GivesGift(int id) => id == Prayer || id == Roulette;
 
         // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
         // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
@@ -188,7 +195,7 @@ namespace ChessFight.Network
         {
             int g = Grade4(id);
             if (g != 0) return g;
-            if (OfPrayer(id)) return id == Prayer ? 1 : PawnRushPrayer.StepOf(id);   // (R1251: a result's step)
+            if (OfPrayer(id)) return PawnRushPrayer.IsGift(id) ? PawnRushPrayer.StepOf(id) : 1;   // (R1251: a result's step)
             switch (id)
             {
                 case TwoSteps: case BackKick: case StoneThrow: case HolyWater: return 1;
@@ -331,7 +338,7 @@ namespace ChessFight.Network
         /// 궁극기를 써볼수가 없네"): the ultimate's gauge full at once (1) or filling as the game fills it (0).</summary>
         public const int OpGauge = OpPiece + 1;           // 39
         // R1251, the bishop's prayer (PawnRushPrayer), the room manager's like the ones above: a result in the draw or out of it
-        // (its value the result's place 0..26, + 128 when it goes out), one result whatever is prayed for (its place + 1, 0 the
+        // (its value the result's place 0..28, + 128 when it goes out), one result whatever is prayed for (its place + 1, 0 the
         // draw), whose list (PawnRushPrayer.SideAuto, SideBehind, SideAhead), and praying on the spot (0) or crawling (1).
         public const int OpPrayIn = OpGauge + 1;          // 40
         public const int OpPrayAlways = OpPrayIn + 1;     // 41

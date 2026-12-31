@@ -233,7 +233,7 @@ namespace ChessFight.RagdollLab
             {
                 if (at + Record > b.Length) return false;
                 int id = b[at + 2], crew = b[at + Record - 1];
-                if (!PawnRushPrayer.IsGift(id) || crew > PrayerThing.CrewMost) return false;
+                if (!PawnRushPrayer.IsGift(id) && id != PawnRushSkillIds.TitheWalk && id != PawnRushSkillIds.Roulette || crew > PrayerThing.CrewMost) return false;   // (his sack and his wheel are things too)
                 at += Record + crew;
             }
             if (at + gifts * 4 != b.Length) return false;

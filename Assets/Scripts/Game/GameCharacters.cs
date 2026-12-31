@@ -128,6 +128,9 @@ namespace ChessFight.Game
             if (mesh != null && mesh != r.sharedMesh) r.sharedMesh = mesh;
         }
 
+        /// <summary>One that stands in for a piece for a moment, with a mesh made for it: left as it is (R1260).</summary>
+        public static void LeaveBe(Renderer r) => seen.Add(r.GetInstanceID());
+
         /// <summary>Something new came in (a round's sections, GfxSections' watch): every piece looked at on the next
         /// frame.</summary>
         public static void Wake() => woken = true;
