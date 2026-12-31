@@ -72,7 +72,8 @@ namespace ChessFight.PawnRush.Editor
         enum Dress { Own, Flat, Gone }
 
         static readonly FieldInfo YawField = Private(typeof(OrbitCamera), "yaw"), PitchField = Private(typeof(OrbitCamera), "pitch"),
-                                  SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FillField = Private(typeof(CameraSilhouette), "fill"),
+                                  SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FadeField = Private(typeof(OrbitCamera), "fade"),
+                                  ListedField = Private(typeof(CameraFade), "listedAt"), LookedField = Private(typeof(CameraFade), "lookedAt"), FillField = Private(typeof(CameraSilhouette), "fill"),
                                   EdgeField = Private(typeof(CameraSilhouette), "edge"),
                                   EntriesField = Private(typeof(CoursePrefabTest), "entries"),
                                   SkillsField = typeof(CameraSilhouette).GetField("skills", BindingFlags.Static | BindingFlags.NonPublic);
@@ -293,6 +294,7 @@ namespace ChessFight.PawnRush.Editor
             Log("follow camera: " + orbit.name + ", fov " + F(view.fieldOfView) + ", near " + F(view.nearClipPlane) + "; pipeline "
                 + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "none") + ", " + SystemInfo.graphicsDeviceType
                 + "; CameraSilhouette.Works " + CameraSilhouette.Works);
+            CameraFade.On = false;   // (the silhouette's masks need the props whole; the fade is looked at on its own, Fading)
             Models();
             Sizes();
             if (only != "courses") for (var s = InYard(); s.MoveNext();) yield return s.Current;
@@ -468,6 +470,9 @@ namespace ChessFight.PawnRush.Editor
                 Put(Yard, 0f);
                 yield return 1.5f;
                 Measure(place.key, place.title, place.want, true);
+                bool fades = place.key == "yard_pillar" || place.key == "yard_crates_high" || place.key == "yard_marble" || place.key == "yard_pale" || place.key == "yard_shelf";
+                if (fades || place.key == "yard_wall" || place.key == "yard_open" || place.key == "yard_railing")
+                    for (var s = Fading(place.key, fades ? 1 : 0); s.MoveNext();) yield return s.Current;
                 Clear();
                 yield return null;
             }
@@ -608,6 +613,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Put(places[i].floor, places[i].yaw);
                     yield return 1f;
+                    for (var s = Fading(key + "_" + (i + 1), -1); s.MoveNext();) yield return s.Current;
                     // (its devices go on moving: what hides the pawn may have gone by then, or the pawn been pushed)
                     Measure(key + "_" + (i + 1), "behind " + places[i].by + " at " + Vs(places[i].floor) + " yaw " + F(places[i].yaw), Want.Shown, true);
                     yield return null;
@@ -674,6 +680,75 @@ namespace ChessFight.PawnRush.Editor
                     if (!hits[k].collider.transform.IsChildOf(root)) { count++; by = hits[k].collider.name; break; }
             }
             return count;
+        }
+
+        // ------------------------------------------------------------------ R1238: the big props seen through (CameraFade)
+
+        // The same view with the props whole and faded (<key>_fade.jpg: whole | faded), and what faded. `want`: 1 something
+        // must, 0 nothing may, -1 only told. Afterwards all their own materials must be back.
+        static IEnumerator Fading(string key, int want)
+        {
+            Post(true);
+            var whole = Render(Width / 2, Height / 2);
+            var before = new Dictionary<MeshRenderer, Material[]>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) before[r] = r.sharedMaterials;
+            CameraFade.On = true;
+            yield return .35f;
+            var fade = FadeField.GetValue(orbit) as CameraFade;
+            yield return .6f;
+            var faded = Render(Width / 2, Height / 2);
+            var names = new List<string>();
+            if (fade != null) foreach (var r in fade.Faded) names.Add(r.name + " (" + r.sharedMaterial.shader.name + ")");
+            var refused = new List<string>();
+            if (fade != null)
+                foreach (var r in fade.Refused)
+                    if (r != null) refused.Add(r.name + " (" + (r.sharedMaterial != null ? r.sharedMaterial.shader.name + " queue " + r.sharedMaterial.renderQueue : "-") + (r.isPartOfStaticBatch ? ", static" : "") + (r.HasPropertyBlock() ? ", block" : "") + ")");
+            int changed = 0;
+            for (int i = 0; i < whole.Length; i++) if (Differ(whole[i], faded[i])) changed++;
+            if (fade != null && names.Count > 0)
+            {
+                // what it costs on the processor: a look at the sight lines, and the list made anew with it
+                Vector3 eye = view.transform.position, body = spawner.Driver.FollowTarget.position;
+                double look = Look(fade, eye, body, false), list = Look(fade, eye, body, true);
+                Log("      " + key + ": a look " + look.ToString("0.00", CultureInfo.InvariantCulture) + " ms (every 0.08 s), with a new list " + list.ToString("0.00", CultureInfo.InvariantCulture) + " ms (every 3 s while something hides it); the Editor");
+            }
+            CameraFade.On = false;
+            yield return .6f;
+            int left = 0;
+            foreach (var pair in before)
+            {
+                if (pair.Key == null) continue;
+                foreach (var m in pair.Key.sharedMaterials) if (m != null && m.name.EndsWith("(seen through)", StringComparison.Ordinal)) { left++; break; }
+            }
+            string told = names.Count + " faded" + (names.Count > 0 ? ": " + string.Join(", ", names.GetRange(0, Mathf.Min(6, names.Count))) : "") + "; refused " + refused.Count
+                          + (refused.Count > 0 ? ": " + string.Join(", ", refused.GetRange(0, Mathf.Min(4, refused.Count))) : "") + "; " + F(100.0 * changed / whole.Length) + "% of the picture changed; " + left + " left faded after";
+            if (want >= 0) Check(key + " seen through", (want == 1 ? names.Count > 0 && changed * 100 > whole.Length : names.Count == 0) && left == 0, told);
+            else if (left > 0) Check(key + " seen through", false, told);
+            else Log("      " + key + " seen through: " + told);
+            if (names.Count > 0)
+            {
+                int w = Width / 2, h = Height / 2;
+                var pair = new Color32[w * 2 * h];
+                for (int y = 0; y < h; y++)
+                {
+                    Array.Copy(whole, y * w, pair, y * w * 2, w);
+                    Array.Copy(faded, y * w, pair, y * w * 2 + w, w);
+                }
+                Save(pair, w * 2, h, key + "_fade");
+            }
+        }
+
+        static double Look(CameraFade fade, Vector3 eye, Vector3 body, bool list)
+        {
+            const int Times = 20;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < Times; i++)
+            {
+                if (list) ListedField.SetValue(fade, float.NegativeInfinity);
+                LookedField.SetValue(fade, float.NegativeInfinity);
+                fade.Frame(eye, body, root, 0f);
+            }
+            return clock.Elapsed.TotalMilliseconds / Times;
         }
 
         // ------------------------------------------------------------------ one look
@@ -962,6 +1037,8 @@ namespace ChessFight.PawnRush.Editor
 
         static void Shaders()
         {
+            var depth = Resources.Load<Shader>("Gfx/CameraFade");
+            Check("G2 the fade's shader compiles", depth != null && depth.isSupported && !ShaderUtil.ShaderHasError(depth), depth == null ? "missing" : "found");
             var shader = Resources.Load<Shader>("Gfx/CameraSilhouette");
             string said = "";
             if (shader != null)
