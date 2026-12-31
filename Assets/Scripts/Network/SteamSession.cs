@@ -512,6 +512,8 @@ namespace ChessFight.Network
         // v145 (R1252, 2026-12-31): the queen's greatsword combo planned anew: its moments mean other things (QueenBladeFx, Chain).
         // v146 (R1257, 2026-12-31): this branch's v145 and main's v130 joined. Nothing else changed, but neither side's builds have both.
         // v147 (R1252, 2026-12-31): the queen's combo has five blows (the great crown between the clap and the last one), and other times.
+        //      In it too, before any build had this number (R1257, 2027-01-01): 팀원 방해 막기's jelly, whose slip (S3Slip) has a count of 8 for
+        //      a push on foot, 7 for a dive; and main's bb13dcabf (R1238 to R1241, the camera alone).
         public const string Protocol = "chessfight.dua0731.network.v147";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

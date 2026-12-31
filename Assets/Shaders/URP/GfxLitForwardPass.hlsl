@@ -86,7 +86,8 @@ void GfxLitPassFragment(
     if ((int)(_GfxSet + 0.5) == CF_SET_LEAF && !IsSurfaceTypeTransparent(_Surface))
         color.rgb += CFFoliageLight(inputData.normalWS, inputData.viewDirectionWS, surfaceData.albedo, inputData.shadowCoord);
     color.rgb = MixFog(color.rgb, inputData.fogCoord);
-    color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
+    // R1238: 2 = seen through by the follow camera (CameraFade): blended, its surface set kept.
+    color.a = OutputAlpha(color.a, _Surface > 0.5);
 
     outColor = color;
 
