@@ -1348,7 +1348,7 @@ namespace ChessFight.RagdollLab
                 // A body at speed cannot pivot on the spot; cap how fast the facing may swing. Measured
                 // against the sprint, so the slower run turns more sharply than the sprint does.
                 float fastN = Mathf.Clamp01(ownSpeed / Mathf.Max(0.1f, SprintTop(p)));
-                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt;
+                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt * KrFaceScale;
                 float delta = Mathf.Clamp(Mathf.DeltaAngle(current, wanted), -maxStep, maxStep);
                 float yaw = (current + delta) * Mathf.Deg2Rad;
                 facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
@@ -1380,15 +1380,16 @@ namespace ChessFight.RagdollLab
                 ownAnchor = dir * Mathf.Max(targetVel.magnitude, speedNow - p.overspeedDecay * dt);
             }
             else ownAnchor = Vector3.MoveTowards(ownAnchor, targetVel, accel * dt);
+            bool nimble = KdNimble(targetVel, frame, planted, moving, dt, ref ownAnchor);   // R1253: the knight in its dance starts, stops and turns at once
             anchorVel = ownAnchor + frame;
 
-            Vector3 next = anchorPos + anchorVel * dt;
+            Vector3 next = (nimble ? hp : anchorPos) + anchorVel * dt;
             if (HoldGlides(planted))   // R1155 (RagdollPawn.GrabHold.cs)
             {
                 anchorVel = ownVel + frame;
                 next = hp + anchorVel * dt;
             }
-            if (!moving && shoveTimer <= 0f)
+            if (!moving && shoveTimer <= 0f && !nimble)
             {
                 // Idle pawns settle where they are; when shoved or tangled they stay where physics put
                 // them instead of springing back to the old spot.
@@ -3632,6 +3633,7 @@ namespace ChessFight.RagdollLab
             if (other != null && (NmStomped(other) || other.NmStomped(this))) return;   // R1038: the knight and a piece its 나이트메어 stomped
             if (other == null && dashing && Mathf.Abs(normal.y) < 0.6f) return;
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
+            if (other == null && KrFlying && KdStill(c)) return;   // R1253: a step's edge or a wall does not trip the knight in its vault or its dance (what swings at it still floors it)
             if (other == null && qdFlying) return;   // R1030 ② 다듬기 5: the queen's 여왕 강림 flight is placed, not thrown (a wall, a ledge)
             if (other == null && NmCarried) return;   // R1038: so are the knight's 나이트메어 leap and its stand on a head
             if (Diving && other != null)
@@ -3647,7 +3649,6 @@ namespace ChessFight.RagdollLab
                     other.Knockdown("다이빙 태클", p.diveTackleHold);
                     other.AddVelocity((diveDirection * p.diveTacklePush + Vector3.up * (p.diveTacklePush * 0.4f)) * other.PushScale);
                     Tackles++;
-                    KrTackled(other);   // R1253: the knight's rage gains by it (RagdollPawn.KnightRush.cs)
                 }
                 return;
             }

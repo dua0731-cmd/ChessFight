@@ -4,7 +4,7 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// R1253, the sound of the knight's rage (221), the user 2026-12-30: "나이트는 이 키 쓸 때 히히힝 하는 소리랑 시전 중일 때 따그닥
-    /// 따그닥 하는 말 발굽 소리가 들렸으면 좋겠어. 계속." A neigh as it rears up, and hoofbeats for as long as the reins are off:
+    /// 따그닥 하는 말 발굽 소리가 들렸으면 좋겠어. 계속." A neigh as it rears up, and hoofbeats for as long as the dance is on:
     /// three quick ones and a rest, faster the faster it runs, in step with its drawn legs; standing it treads, up in the air it
     /// gallops on empty air (softer), and in its last seconds the beat stumbles. Everyone near hears it come. The takes are the
     /// carriage yard's own horses' (Resources/PawnRushCarriageYardSfx, R686).
