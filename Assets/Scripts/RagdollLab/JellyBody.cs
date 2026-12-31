@@ -8,9 +8,11 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// 팀원 방해 막기's 말랑하게 as every PC draws it. dy, 2026-12-31: "팀원한테 다이빙하면 푸딩, 젤리처럼 되는걸 원했던거야",
     /// "그냥 소프트바디 피직스같은거 못써?", "젤리인데 탄성보다는 좀 흐물흐물하게 해서 옆으로 흘렀으면 좋겠어. 대신 이건 멀티게임인건
-    /// 잊지말고", "쉐이프키 애니메이션같은거 넣지마. 물리로만해", "이펙트는 필요없고". So: the one who threw itself at the shielded
-    /// teammate is one lump of soft flesh for a moment (JellyFlesh) with the speed it came with. It runs into the teammate and the floor,
-    /// gives way, flows off to the side; then its strength comes back and it gathers itself up. No pose and no curve is drawn by hand.
+    /// 잊지말고", "쉐이프키 애니메이션같은거 넣지마. 물리로만해", "이펙트는 필요없고", and of the first, stiff and sticky one: "이건
+    /// 푸딩이 아니라 떡이잖아. 그것도 질기고 고무에 가까운". So: the one who threw itself at the shielded teammate is one lump of jelly
+    /// for a moment (JellyFlesh) with the speed it came with. It runs into the teammate and the floor, gives way but never far,
+    /// slips off to the side quivering, swings up on its foot like a pudding turned out of its mould and sways until it is firm
+    /// again. No pose and no curve is drawn by hand.
     /// Every PC works its own lump out from the same moment told by the host. Where it goes is the host's: there the body follows the
     /// lump, and on the others the lump is drawn along to where the host has the body.
     /// </summary>
@@ -21,12 +23,20 @@ namespace ChessFight.RagdollLab
 
         public static float Cell = 0.115f, FeelEvery = 0.07f;    // m: between two points of the grid; between two places that touch
         public static float Speed = 5.5f, Drop = 0.6f;           // m/s: what it comes with
-        public static float Shape = 0.6f, Volume = 420f, Thick = 90f, Even = 0.02f, EvenHit = 0.08f;     // JellyFlesh: how it holds together while it is soft (EvenHit: as it strikes, for a quarter of a second)
-        public static float TeammateGrip = 0.1f, FloorGrip = 0.8f, Heavy = 1.2f;   // (how it slides; how many times its own weight)
-        public static float Side = 13f, SideFar = 0.5f, On = 0.9f, OnFar = 0.45f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; a share of that on past it, until it is this far
-        public static float Weak = 0.9f;                       // s without any strength
-        public static float Strong = 90f, PullMost = 360f, PullCalm = 16f;      // and what comes back: the hold of its shape, the pull of its own bones, how soon it is at rest there
-        public static float StrongIn = 0.45f, FootFirst = 0.3f, Settle = 0.4f;    // s until all of it is back; how much later the head's than the foot's; and the last of it, when it takes hold
+        // JellyFlesh: how it holds together. Soft enough to give way at a touch, with little in it to stop its quivering; but it gets
+        // harder the farther it is stretched or pressed, or it would be dough. (The first form: Shape 0.6, Thick 90. dy: "떡이잖아".)
+        public static float Shape = 10f, Limit = 2f, Volume = 900f, Thick = 5f, Even = 0.04f;
+        public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, Heavy = 1.2f;   // wet: it hardly holds on to the teammate, more to the floor; how many times its own weight
+        public static float Side = 9f, SideFar = 0.5f, On = 0.9f, OnFar = 0.45f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; a share of that on past it, until it is this far
+        public static float Brake = 5f;                         // 1/s: how soon it comes to rest once it is past the teammate
+        public static float Weak = 0.75f;                       // s of lying about as it falls, before it rises
+        public static float Strong = 110f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
+        public static float RiseIn = 0.5f, FootFirst = 0.2f, FootIn = 0.25f, Settle = 0.35f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
+        public static float FootTall = 0.35f, HeadHold = 0.035f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
+        public static float SwayCalm = 2.2f;                    // 1/s: how fast its swaying dies away
+        public static float Longer = 0.5f;                      // s of swaying on after the time it was told
+        // What it looks like: the skin's own colour, seen through (glass) and lit (coat); its share of each, and how it shines.
+        public static float Clear = 0.5f, Bright = 1.15f, Through = 0.2f, Coat = 0.4f, Frost = 0.5f, Bend = 0.03f, Shine = 2.5f, Edge = 1.2f, Mirror = 0.06f;
         const float Astray = 0.45f, Along = 40f, AlongMost = 30f;   // m, 1/s², m/s²: a PC that is only told where the body is draws its lump back to it, once it is farther off than this
         const float LongestStep = 0.07f, SmallStep = 1f / 400f;
 
@@ -41,7 +51,7 @@ namespace ChessFight.RagdollLab
         public static bool Leads(RagdollPawn p, out Vector3 middle)
         {
             middle = default;
-            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > Weak + StrongIn) return false;
+            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > Weak + FootIn) return false;
             middle = j.middle;
             return true;
         }
@@ -66,28 +76,33 @@ namespace ChessFight.RagdollLab
         // Drawn by turns: one whose points are set again while it is still being drawn could stand still on the screen.
         readonly Mesh[] turns = new Mesh[4];
         Mesh baked;
-        MeshFilter filter;
+        MeshFilter filter, shade;
+        MeshRenderer shadeDrawn;
+        Material front, glass, coat;
         int turn;
         readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
-        Vector3[] ownNormals;
-        public JellyFlesh flesh;            // null while it is still being made
-        Vector3 go = Vector3.forward, aside, middle, going, postWas;
+        Task<Mould> casting;
+        Mould mould;
+        public JellyFlesh flesh;            // null while its mould is still being made
+        JellyFlesh.Post post;
+        Vector3 go = Vector3.forward, aside, middle, going, postWas, start, speed;
         float age, done, seconds, much;     // s: since it struck; as far as it is worked out
-        // All the reckoning is another thread's: first the making of the lump, then each frame's step, drawn a frame later. (The game
-        // is built with Mono: here it would cost every PC a stop of a tenth of a second and then half of every frame.)
+        int born;
+        // All the reckoning is another thread's, each frame's step drawn a frame later. (The game is built with Mono: here it would
+        // cost every PC half of every frame.)
         Task work;
-        JellyFlesh made;
         public string Told;     // for checks
 
         void Hit(Vector3 way, float how, float time, Vector3 told)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
             if (work != null) try { work.Wait(); } catch (System.AggregateException) { }
+            work = null;
             skin = pawn.skin;
             much = how;
-            seconds = time;
+            seconds = time + Longer;
             age = done = 0f;
-            flesh = made = null;
+            flesh = null;
             skin.forceRenderingOff = false;
             way.y = 0f;
             way = way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.forward;
@@ -118,49 +133,53 @@ namespace ChessFight.RagdollLab
             }
             drawn.enabled = false;
             gameObject.layer = skin.gameObject.layer;
-            drawn.sharedMaterials = skin.sharedMaterials;
-            drawn.shadowCastingMode = skin.shadowCastingMode;
+            Dress();
+            drawn.shadowCastingMode = glass != null ? ShadowCastingMode.Off : skin.shadowCastingMode;
             drawn.receiveShadows = skin.receiveShadows;
             drawn.renderingLayerMask = skin.renderingLayerMask;
             foreach (var m in turns) m.Clear();
 
-            // What only this thread may ask: the two skins and the bones as they are now.
-            var is_ = Kept(skin.sharedMesh);
-            Baked(skin, points, normals);
-            Vector3 up = pawn.bodies[(int)BodyId.Head].transform.position - hips;
-            up = up.sqrMagnitude > 1e-4f ? up.normalized : Vector3.up;
-            Vector3 front = Vector3.ProjectOnPlane(pawn.Hips.transform.forward, up);
-            if (front.sqrMagnitude < 1e-4f) front = Vector3.ProjectOnPlane(Vector3.forward, up);
-            Quaternion turn = Quaternion.LookRotation(front, up);
-            var bones = skin.bones;
-            var into = new Matrix4x4[bones.Length];
-            for (int i = 0; i < into.Length; i++) into[i] = bones[i] != null ? bones[i].worldToLocalMatrix : Matrix4x4.identity;
-            bonesNow = new Matrix4x4[bones.Length];
-            List<Vector3> its = null;
-            Vector3 itsHips = Vector3.zero, itsUp = Vector3.up;
+            post = null;
             if (on != null)
             {
-                Baked(on.skin, its = new List<Vector3>(), null);
-                itsHips = on.Hips.transform.position;
-                itsUp = Axis(on);
+                on.skin.BakeMesh(baked, true);
+                Matrix4x4 place = on.skin.transform.localToWorldMatrix;
+                baked.GetVertices(points);
+                for (int i = 0; i < points.Count; i++) points[i] = place.MultiplyPoint3x4(points[i]);
+                post = Thickness(points, on.Hips.transform.position, Axis(on));
             }
             // Everywhere from where the host has it: what is drawn of the others is a moment late.
-            Vector3 shift = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero, speed = (go * Speed + Vector3.down * Drop) * much;
-            middle = hips + shift;
-            double here = clock.Elapsed.TotalMilliseconds;
-            work = Task.Run(() =>
-            {
-                var there = System.Diagnostics.Stopwatch.StartNew();
-                ownNormals = normals.ToArray();
-                var f = new JellyFlesh(points, is_.faces, turn, Cell, FeelEvery);
-                Bones(f, is_.weights, into);
-                f.Against = its != null ? Thickness(its, itsHips, itsUp) : null;
-                f.Throw(speed, shift);
-                f.Skin(points);
-                f.Feel();
-                made = f;
-                Told = $"{f.Points} points, {f.Pyramids} pyramids, {f.Feelers} feelers, {f.Hangs} threads, {f.Flesh * 1000f:0} l, made in {here:0.0} ms here and {there.Elapsed.TotalMilliseconds:0.0} ms there";
-            });
+            start = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero;
+            speed = (go * Speed + Vector3.down * Drop) * much;
+            middle = hips + start;
+            casting = Prepare(skin);
+            ReadBones();
+            if (casting.IsCompleted) Cast();
+            Told += $"; {clock.Elapsed.TotalMilliseconds:0.0} ms as it struck";
+        }
+
+        void ReadBones()
+        {
+            var bones = skin.bones;
+            if (bonesNow == null || bonesNow.Length != bones.Length) bonesNow = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bonesNow.Length; i++) bonesNow[i] = bones[i] != null ? bones[i].localToWorldMatrix : Matrix4x4.identity;
+        }
+
+        /// <summary>A lump out of its mould, as its bones have it at that moment, with the speed it comes with.</summary>
+        void Cast()
+        {
+            if (casting.IsFaulted) { Debug.LogException(casting.Exception.InnerException); return; }
+            mould = casting.Result;
+            var f = new JellyFlesh(mould.flesh) { Against = post, PullTo = new Vector3[mould.flesh.Points], PullNow = new float[mould.flesh.Points], FirmNow = new float[mould.flesh.Points] };
+            for (int i = 0; i < f.Points; i++) f.Put(i, ByBones(i) + start, speed);
+            flesh = f;
+            born = Time.frameCount;
+            done = age;
+            points.Clear();
+            normals.Clear();
+            points.AddRange(mould.normals);
+            normals.AddRange(mould.normals);
+            work = Task.Run(() => { f.Skin(points); f.Normals(mould.normals, normals); f.Feel(); });
         }
 
         void OnDestroy()
@@ -168,55 +187,78 @@ namespace ChessFight.RagdollLab
             if (skin != null) skin.forceRenderingOff = false;
             foreach (var m in turns) if (m != null) Destroy(m);
             if (baked != null) Destroy(baked);
+            if (front != null) Destroy(front);
+            if (glass != null) Destroy(glass);
+            if (coat != null) Destroy(coat);
             if (pawn != null && all.TryGetValue(pawn, out var j) && j == this) all.Remove(pawn);
         }
 
-        // ---------------------------------------------------------------- the body's own skin
+        // ---------------------------------------------------------------- its mould: the skin as it was modelled, made once for each
 
-        /// <summary>A skin as its bones have it now, in the world.</summary>
-        void Baked(SkinnedMeshRenderer of, List<Vector3> at, List<Vector3> facing)
-        {
-            of.BakeMesh(baked, true);
-            Matrix4x4 place = of.transform.localToWorldMatrix;
-            baked.GetVertices(at);
-            for (int i = 0; i < at.Count; i++) at[i] = place.MultiplyPoint3x4(at[i]);
-            if (facing == null) return;
-            baked.GetNormals(facing);
-            for (int i = 0; i < facing.Count; i++) facing[i] = place.MultiplyVector(facing[i]).normalized;
-        }
-
-        /// <summary>What never changes of a skin, read once.</summary>
-        sealed class KeptSkin
-        {
-            public int[] faces;
-            public BoneWeight[] weights;
-            public List<Vector2> paint = new List<Vector2>();
-            public int[][] parts;
-            public IndexFormat format;
-        }
-
-        static readonly Dictionary<Mesh, KeptSkin> kept = new Dictionary<Mesh, KeptSkin>();
-
-        static KeptSkin Kept(Mesh of)
-        {
-            if (kept.TryGetValue(of, out var k)) return k;
-            k = new KeptSkin { faces = of.triangles, weights = of.boneWeights, format = of.indexFormat, parts = new int[of.subMeshCount][] };
-            of.GetUVs(0, k.paint);
-            for (int i = 0; i < k.parts.Length; i++) k.parts[i] = of.GetTriangles(i);
-            return kept[of] = k;
-        }
-
-        // Which bones every point of the grid goes by, and where on them it is.
         const int PerPoint = 3;
-        int[] bone;
-        float[] boneShare;
-        Vector3[] onBone;
 
-        Matrix4x4[] bonesNow;
-
-        void Bones(JellyFlesh flesh, BoneWeight[] weights, Matrix4x4[] into)
+        /// <summary>What never changes of a skin: its lump at rest, the bones each point of that goes by, and its faces.</summary>
+        sealed class Mould
         {
-            int n = flesh.Points, b = into.Length;
+            public JellyFlesh flesh;
+            public Vector3[] normals;
+            public int[] bone;              // PerPoint for each point of the grid
+            public float[] share;
+            public Vector3[] onBone;        // where on that bone it is
+            public int[] all, body, rest;   // its faces: and of a skin painted by stripes (ChessFight/Character) its body, and what is on it (eyes, blush, hands, feet)
+            public List<Vector2> paint = new List<Vector2>();
+            public double ms;
+        }
+
+        static readonly Dictionary<(Mesh, int), Task<Mould>> moulds = new Dictionary<(Mesh, int), Task<Mould>>();
+
+        /// <summary>The mould of that skin at its present size: made on another thread the first time it is asked for (a tenth of a second).</summary>
+        public static bool Ready(SkinnedMeshRenderer skin) => Prepare(skin).IsCompleted;
+
+        static Task<Mould> Prepare(SkinnedMeshRenderer skin)
+        {
+            var mesh = skin.sharedMesh;
+            var bind = mesh.bindposes;
+            float size = (skin.bones[0].localToWorldMatrix * bind[0]).MultiplyVector(Vector3.right).magnitude;
+            var key = (mesh, Mathf.RoundToInt(size * 50f));
+            if (moulds.TryGetValue(key, out var made)) return made;
+            var skinAt = new List<Vector3>();
+            mesh.GetVertices(skinAt);
+            var m = new Mould { normals = mesh.normals, all = mesh.triangles };
+            mesh.GetUVs(0, m.paint);
+            var weights = mesh.boneWeights;
+            return moulds[key] = Task.Run(() =>
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Vector3 low = Vector3.one * float.MaxValue, high = -low;
+                for (int i = 0; i < skinAt.Count; i++)
+                {
+                    skinAt[i] *= size;
+                    low = Vector3.Min(low, skinAt[i]);
+                    high = Vector3.Max(high, skinAt[i]);
+                }
+                Vector3 tall = high - low, up = tall.y >= tall.x && tall.y >= tall.z ? Vector3.up : tall.z >= tall.x ? Vector3.forward : Vector3.right;
+                m.flesh = new JellyFlesh(skinAt, m.all, Quaternion.FromToRotation(Vector3.up, up), Cell, FeelEvery);
+                Bones(m, weights, bind, size);
+                var body = new List<int>();
+                var rest = new List<int>();
+                for (int i = 0; i < m.all.Length; i += 3)
+                {
+                    int a = m.all[i], b = m.all[i + 1], c = m.all[i + 2];
+                    var to = m.paint.Count == 0 || (m.paint[a].x + m.paint[b].x + m.paint[c].x) / 3f * 8f < 1f ? body : rest;
+                    to.Add(a); to.Add(b); to.Add(c);
+                }
+                m.body = body.ToArray();
+                m.rest = rest.ToArray();
+                m.ms = clock.Elapsed.TotalMilliseconds;
+                return m;
+            });
+        }
+
+        static void Bones(Mould m, BoneWeight[] weights, Matrix4x4[] bind, float size)
+        {
+            var flesh = m.flesh;
+            int n = flesh.Points, b = bind.Length;
             var sum = new float[n * b];
             for (int s = 0; s < weights.Length; s++)
             {
@@ -230,12 +272,29 @@ namespace ChessFight.RagdollLab
                     sum[o + w.boneIndex3] += share * w.weight3;
                 });
             }
-            bone = new int[n * PerPoint];
-            boneShare = new float[n * PerPoint];
-            onBone = new Vector3[n * PerPoint];
-            flesh.PullTo = new Vector3[n];
-            flesh.PullShare = new float[n];
-            flesh.PullNow = new float[n];
+            // Deep inside no skin hangs on a point: it goes by the bones of those round it.
+            var has = new bool[n];
+            for (int i = 0; i < n; i++)
+                for (int c = 0; c < b && !has[i]; c++) has[i] = sum[i * b + c] > 1e-4f;
+            for (bool some = true; some;)
+            {
+                some = false;
+                var next = (bool[])has.Clone();
+                for (int i = 0; i < n; i++)
+                {
+                    if (has[i]) continue;
+                    flesh.Near(i, near =>
+                    {
+                        if (!has[near]) return;
+                        next[i] = some = true;
+                        for (int c = 0; c < b; c++) sum[i * b + c] += sum[near * b + c];
+                    });
+                }
+                has = next;
+            }
+            m.bone = new int[n * PerPoint];
+            m.share = new float[n * PerPoint];
+            m.onBone = new Vector3[n * PerPoint];
             for (int i = 0; i < n; i++)
             {
                 float whole = 0f;
@@ -243,32 +302,40 @@ namespace ChessFight.RagdollLab
                 {
                     int best = 0;
                     for (int c = 1; c < b; c++) if (sum[i * b + c] > sum[i * b + best]) best = c;
-                    bone[i * PerPoint + k] = best;
-                    whole += boneShare[i * PerPoint + k] = sum[i * b + best];
+                    m.bone[i * PerPoint + k] = best;
+                    whole += m.share[i * PerPoint + k] = sum[i * b + best];
                     sum[i * b + best] = 0f;
-                    onBone[i * PerPoint + k] = into[best].MultiplyPoint3x4(flesh.Home(i));
+                    m.onBone[i * PerPoint + k] = bind[best].MultiplyPoint3x4(flesh.Home(i) / size);
                 }
-                for (int k = 0; k < PerPoint; k++) boneShare[i * PerPoint + k] /= Mathf.Max(1e-6f, whole);
-                float full = flesh.Full(i, Cell);
-                flesh.PullShare[i] = 0.35f + 0.65f * full;
+                for (int k = 0; k < PerPoint; k++) m.share[i * PerPoint + k] /= Mathf.Max(1e-6f, whole);
             }
         }
 
-        /// <summary>Where its bones would have every point of the grid now, and how much of its strength each has back: the foot
-        /// first, so that it stands on the floor and grows up from there.</summary>
-        void BonesNow(float back, float ground, float tall)
+        Matrix4x4[] bonesNow;
+
+        /// <summary>Where its bones would have that point of the grid.</summary>
+        Vector3 ByBones(int i)
+        {
+            Vector3 p = Vector3.zero;
+            for (int k = i * PerPoint; k < (i + 1) * PerPoint; k++)
+                if (mould.share[k] > 0f) p += bonesNow[mould.bone[k]].MultiplyPoint3x4(mould.onBone[k]) * mould.share[k];
+            return p;
+        }
+
+        /// <summary>
+        /// How its strength comes back. It rises like a pudding turned out of its mould: its foot is held where the pawn stands, what is
+        /// above it only leans on that, swings up by its own strength and goes on swaying; its bones take hold of all of it in the last
+        /// moment (<paramref name="whole"/>).
+        /// </summary>
+        void Rise(float back, float ground, float tall, float whole)
         {
             for (int i = 0; i < flesh.Points; i++)
             {
-                Vector3 p = Vector3.zero;
-                for (int k = 0; k < PerPoint; k++)
-                {
-                    float w = boneShare[i * PerPoint + k];
-                    if (w > 0f) p += bonesNow[bone[i * PerPoint + k]].MultiplyPoint3x4(onBone[i * PerPoint + k]) * w;
-                }
-                flesh.PullTo[i] = p;
-                float now = Mathf.Clamp01((back - FootFirst * Mathf.Clamp01((p.y - ground) / tall)) / StrongIn);
-                flesh.PullNow[i] = now * now;
+                Vector3 p = flesh.PullTo[i] = ByBones(i);
+                float high = Mathf.Clamp01((p.y - ground) / tall), foot = Mathf.Clamp01((FootTall - high) / 0.15f);
+                float hold = foot * Mathf.Clamp01(back / FootIn) + (1f - foot) * HeadHold * Mathf.Clamp01(back / RiseIn);
+                flesh.PullNow[i] = Mathf.Lerp(hold, 1f, whole * whole);
+                flesh.FirmNow[i] = Mathf.SmoothStep(0f, 1f, (back - FootFirst * high) / RiseIn);
             }
         }
 
@@ -352,24 +419,29 @@ namespace ChessFight.RagdollLab
             var clock = System.Diagnostics.Stopwatch.StartNew();
             age += Time.deltaTime;
             if (pawn == null || skin == null || age > seconds) { Destroy(gameObject); return; }
+            if (flesh == null)
+            {
+                if (!casting.IsCompleted) return;       // (its own skin, as it struck, until the mould is there)
+                Cast();
+                if (flesh == null) Destroy(gameObject);
+                return;
+            }
+            if (born == Time.frameCount) return;
             if (work != null)
             {
-                if (flesh == null && !work.IsCompleted) return;     // (its own skin, as it struck, until the lump is there)
                 try { work.Wait(); }
                 catch (System.AggregateException e) { Debug.LogException(e.InnerException); Destroy(gameObject); return; }
                 work = null;
-                if (flesh == null) flesh = made;
             }
-            if (flesh == null) { Destroy(gameObject); return; }
             WaitMs = clock.Elapsed.TotalMilliseconds;
             middle = flesh.Middle(out going);
+            Shimmer(Mathf.Clamp01((age - (seconds - Settle)) / Settle));
             Draw();
             float dt = Mathf.Min(age - done, LongestStep);
             done = age;
             if (dt > 1e-5f)
             {
                 Floors();
-                var post = flesh.Against;
                 if (post != null && on != null)
                 {
                     post.up = Axis(on);
@@ -381,36 +453,33 @@ namespace ChessFight.RagdollLab
                 float back = age - Weak, ground = 0f, tall = 1f;       // s since its strength began to come back
                 if (back > 0f)
                 {
-                    var bones = skin.bones;
-                    for (int i = 0; i < bonesNow.Length; i++) bonesNow[i] = bones[i] != null ? bones[i].localToWorldMatrix : Matrix4x4.identity;
+                    ReadBones();
                     ground = pawn.FeetPoint.y;
                     tall = Mathf.Max(0.3f, pawn.bodies[(int)BodyId.Head].transform.position.y - ground);
                 }
                 flesh.Shape = Shape;
                 flesh.Firm = Strong;
+                flesh.Limit = Limit;
                 flesh.Volume = Volume;
                 flesh.Thick = Thick;
-                flesh.Even = Mathf.Lerp(EvenHit, Even, age / 0.25f);
-                flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back / StrongIn);
+                flesh.Even = Even;
+                flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back / RiseIn);
                 flesh.AgainstGrip = TeammateGrip;
                 flesh.FloorGrip = FloorGrip;
-                float whole = Mathf.Clamp01((age - (seconds - Settle)) / (Settle * 0.6f));      // all of it by its end: no jump back into the body itself
+                float whole = Mathf.Clamp01((age - (seconds - Settle)) / (Settle * 0.7f));      // all of it by its end: no jump back into the body itself
                 flesh.Pull = back > 0f ? PullMost * (1f + 5f * whole) : 0f;
                 flesh.PullCalm = PullCalm * (1f + 2.5f * whole);
+                flesh.SwayCalm = SwayCalm;
                 flesh.PullSpeed = pawn.Hips.linearVelocity;
                 flesh.Push = Way(back);
                 var f = flesh;
                 work = Task.Run(() =>
                 {
                     var there = System.Diagnostics.Stopwatch.StartNew();
-                    if (back > 0f)
-                    {
-                        BonesNow(back, ground, tall);
-                        f.Rest(f.PullTo);
-                    }
+                    if (back > 0f) Rise(back, ground, tall, whole);
                     f.Step(dt, Mathf.Clamp(Mathf.CeilToInt(dt / SmallStep), 1, 30));
                     f.Skin(points);
-                    f.Normals(ownNormals, normals);
+                    f.Normals(mould.normals, normals);
                     f.Feel();
                     ThereMs = there.Elapsed.TotalMilliseconds;
                 });
@@ -429,6 +498,7 @@ namespace ChessFight.RagdollLab
                 Vector3 from = middle - on.Hips.transform.position;
                 float off = Vector3.Dot(from, aside), past = Vector3.Dot(from, go);
                 push = aside * (Side * much * Mathf.Clamp01((SideFar - off) / 0.25f)) + go * (Side * much * On * Mathf.Clamp01((OnFar - past) / 0.25f) * Mathf.Clamp01(off / 0.3f));
+                push -= new Vector3(going.x, 0f, going.z) * (Brake * Mathf.Clamp01((off - SideFar + 0.1f) / 0.2f));
             }
             if (!pawn.NetworkPuppet) return push;
             Vector3 to = pawn.Hips.transform.position - middle;
@@ -445,19 +515,91 @@ namespace ChessFight.RagdollLab
             mesh.RecalculateBounds();
             filter.sharedMesh = mesh;
             drawn.enabled = true;
+            if (glass != null) shade.sharedMesh = mesh;
+            if (shadeDrawn != null) shadeDrawn.enabled = glass != null;
             skin.forceRenderingOff = true;
+        }
+
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BodyTint = Shader.PropertyToID("_BodyTint"), BaseMap = Shader.PropertyToID("_BaseMap"), Stripes = Shader.PropertyToID("_Stripes");
+
+        /// <summary>Jelly: what is behind shows through it, bent and milky, and it shines. (Plain, the body looked like dough whatever it
+        /// did.) Both materials are the game's own: PR_GlassCrystal, URPVariants/Lit Transparent. Its eyes, hands and feet stay as they are.</summary>
+        void Dress()
+        {
+            var own = skin.sharedMaterial;
+            if (glass == null)
+            {
+                Material clear = Resources.Load<Material>("PR_GlassCrystal"), lit = Resources.Load<Material>("URPVariants/Lit Transparent");
+                if (clear == null || lit == null || !clear.shader.isSupported || own == null || skin.sharedMaterials.Length != 1) { drawn.sharedMaterials = skin.sharedMaterials; return; }
+                // First only how far off its nearest face is (no colour), so that no arm or leg inside it is drawn over it.
+                front = new Material(lit) { name = "Jelly (its nearest face)", renderQueue = (int)RenderQueue.Transparent - 1 };
+                front.SetFloat("_SrcBlend", (float)BlendMode.Zero);
+                front.SetFloat("_DstBlend", (float)BlendMode.One);
+                front.SetFloat("_SrcBlendAlpha", (float)BlendMode.Zero);
+                front.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+                front.SetFloat("_ZWrite", 1f);
+                glass = new Material(clear) { name = "Jelly (seen through)", renderQueue = (int)RenderQueue.Transparent };
+                glass.SetFloat("_FrostRadius", 0.02f);
+                glass.SetFloat("_NoiseScale", 2.2f);
+                glass.SetFloat("_NoiseSpeed", 0f);
+                glass.SetFloat("_FresnelPower", 3f);
+                glass.SetFloat("_Smoothness", 0.92f);
+                glass.SetFloat("_Iridescence", 0f);
+                coat = new Material(lit) { name = "Jelly (lit)", renderQueue = (int)RenderQueue.Transparent + 1 };
+                coat.SetFloat("_Metallic", 0f);
+                var under = new GameObject("Its shadow");
+                under.transform.SetParent(transform, false);
+                shade = under.AddComponent<MeshFilter>();
+                shadeDrawn = under.AddComponent<MeshRenderer>();
+                shadeDrawn.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                shadeDrawn.enabled = false;
+            }
+            shadeDrawn.sharedMaterials = new[] { own, own };
+            drawn.sharedMaterials = new[] { own, front, glass, coat };
+            striped = own.HasProperty(Stripes) && own.GetFloat(Stripes) > 0.5f;
+            flavour = Color.white;
+            if (striped)
+            {
+                if (own.GetTexture(BaseMap) is Texture2D map && map.isReadable) flavour = map.GetPixelBilinear(1f / 16f, 0.5f);
+                flavour *= own.GetColor(BodyTint);
+                float light = flavour.maxColorComponent;
+                flavour = Color.Lerp(flavour, new Color(light, light * 0.97f, light * 0.9f), Clear) * Bright;
+            }
+            coat.SetTexture(BaseMap, striped ? null : own.GetTexture(BaseMap));
+            Shimmer(0f);
+        }
+
+        bool striped;
+        Color flavour;
+
+        /// <summary><paramref name="solid"/>: 0 jelly, 1 as good as itself.</summary>
+        void Shimmer(float solid)
+        {
+            if (glass == null) return;
+            Color c = flavour;
+            c.a = Mathf.Lerp(Through, 1f, solid);
+            glass.SetColor(BaseColor, c);
+            glass.SetFloat("_Frost", Frost);
+            glass.SetFloat("_Distortion", Bend);
+            glass.SetFloat("_Reflection", Mirror * (1f - solid));
+            glass.SetFloat("_Highlight", Shine * (1f - solid));
+            glass.SetFloat("_FresnelStrength", Edge * (1f - solid));
+            c.a = Mathf.Lerp(Coat, 1f, solid);
+            coat.SetColor(BaseColor, c);
+            coat.SetFloat("_Smoothness", Mathf.Lerp(0.92f, 0.4f, solid));
         }
 
         /// <summary>The faces and the paint of the skin: only its points move after this.</summary>
         void Wear(Mesh mesh)
         {
-            var is_ = Kept(skin.sharedMesh);
             mesh.Clear();
-            mesh.indexFormat = is_.format;
+            mesh.indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.SetVertices(points);
-            mesh.SetUVs(0, is_.paint);
-            mesh.subMeshCount = is_.parts.Length;
-            for (int i = 0; i < is_.parts.Length; i++) mesh.SetTriangles(is_.parts[i], i, false);
+            mesh.SetUVs(0, mould.paint);
+            if (glass == null) { mesh.SetTriangles(mould.all, 0, false); return; }
+            mesh.subMeshCount = 4;
+            mesh.SetTriangles(striped ? mould.rest : new int[0], 0, false);
+            for (int i = 1; i < 4; i++) mesh.SetTriangles(striped ? mould.body : mould.all, i, false);
         }
     }
 }

@@ -5,7 +5,7 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// A body as one lump of soft flesh, by physics alone (dy, 2026-12-31: "쉐이프키 애니메이션같은거 넣지마. 물리로만해"): a grid of
-    /// points round the skin as it is at that moment, filled with small pyramids that keep their volume and, weakly, their shape.
+    /// points round the skin as it was modelled, filled with small pyramids that keep their volume and, weakly, their shape.
     /// Every small step the points fall, run into what stands there, and the pyramids pull at them (extended position based dynamics
     /// with a stable neo-Hookean solid, Macklin and Müller 2021). The skin hangs in the grid and goes where the grid goes.
     /// It knows no scene: who uses it says what it runs into (Floor, Post) and what pulls at it (Pull, Push).
@@ -15,6 +15,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- what it is made of (all per kilogram: m²/s²)
 
         public float Shape = 14f;           // how hard it holds its shape: jelly some 10, rubber some 1000
+        public float Limit = 0f;            // how much harder it gets the farther it is stretched or pressed flat: jelly gives way at once, but not far
         public float Volume = 420f;         // how hard it holds its volume
         public float Thick = 55f;           // 1/s: how fast parts that move against each other come to rest in it (its viscosity)
         public float Even = 0.35f;          // 0 to 1, each second step: how much it is kept from creasing (never from giving way as a whole)
@@ -27,7 +28,7 @@ namespace ChessFight.RagdollLab
         readonly float[] x, was, v, light;  // three each: where, where a step ago, how fast; one each: 1 / mass
         readonly int[] pyramid;             // four points each, five pyramids to a cube
         readonly int[] corner;              // and which of its cube's eight each of the four is
-        readonly float[] rest, volume, share, first;    // nine each: the inverse of its three edges at rest; one each: m³, how full of flesh; and the nine as they were at first
+        readonly float[] rest, volume, share;           // nine each: the inverse of its three edges at rest; one each: m³, how full of flesh
         readonly int[] cube;                // eight points each: the grid's cells
         readonly Vector3[] home;            // every point in the skin's space of that moment (world)
         // The skin: every one of its points hangs on up to 27 of the grid's.
@@ -204,8 +205,7 @@ namespace ChessFight.RagdollLab
             share = fill.ToArray();
             volume = new float[share.Length];
             rest = new float[share.Length * 9];
-            Rest(home, true);
-            first = (float[])rest.Clone();
+            Rest(home);
 
             // ---- the skin on the grid: smooth over three points each way, and exact for whatever only moves, turns or stretches it
             from = new int[points + 1];
@@ -278,6 +278,47 @@ namespace ChessFight.RagdollLab
             floorHere = new bool[feel.Length];
         }
 
+        /// <summary>Another lump of the same mould: all that never changes is shared.</summary>
+        public JellyFlesh(JellyFlesh of)
+        {
+            count = of.count;
+            light = of.light;
+            pyramid = of.pyramid;
+            corner = of.corner;
+            rest = of.rest;
+            volume = of.volume;
+            share = of.share;
+            cube = of.cube;
+            home = of.home;
+            from = of.from;
+            on = of.on;
+            by = of.by;
+            feel = of.feel;
+            roundFrom = of.roundFrom;
+            round = of.round;
+            roundAt = of.roundAt;
+            roundInv = of.roundInv;
+            evenOf = of.evenOf;
+            Weight = of.Weight;
+            Flesh = of.Flesh;
+            x = (float[])of.x.Clone();
+            was = new float[x.Length];
+            v = new float[x.Length];
+            evenAt = new float[x.Length];
+            bend = new float[of.bend.Length];
+            floorAt = new float[feel.Length];
+            floorUp = new Vector3[feel.Length];
+            floorHere = new bool[feel.Length];
+        }
+
+        /// <summary>That point of the grid is there now, and goes this fast.</summary>
+        public void Put(int i, Vector3 at, Vector3 speed)
+        {
+            i *= 3;
+            x[i] = at.x; x[i + 1] = at.y; x[i + 2] = at.z;
+            v[i] = speed.x; v[i + 1] = speed.y; v[i + 2] = speed.z;
+        }
+
         static float Hat(float d)
         {
             d = Mathf.Abs(d);
@@ -287,23 +328,21 @@ namespace ChessFight.RagdollLab
         static readonly int[] EvenCut = { 1, 2, 4, 7, 0, 1, 2, 4, 3, 1, 7, 2, 5, 1, 4, 7, 6, 2, 7, 4 };
         static readonly int[] OddCut = { 0, 3, 5, 6, 1, 0, 5, 3, 2, 0, 3, 6, 4, 0, 6, 5, 7, 3, 5, 6 };
 
-        /// <summary>The shape it holds to from now on: where each of its points would be at rest.</summary>
-        public void Rest(Vector3[] at, bool begin = false)
+        /// <summary>The shape it holds to: where each of its points is at rest.</summary>
+        void Rest(Vector3[] at)
         {
             for (int i = 0; i < volume.Length; i++)
             {
                 int o = i * 4;
-                if (begin && Vector3.Dot(Vector3.Cross(at[pyramid[o + 1]] - at[pyramid[o]], at[pyramid[o + 2]] - at[pyramid[o]]), at[pyramid[o + 3]] - at[pyramid[o]]) < 0f)
+                if (Vector3.Dot(Vector3.Cross(at[pyramid[o + 1]] - at[pyramid[o]], at[pyramid[o + 2]] - at[pyramid[o]]), at[pyramid[o + 3]] - at[pyramid[o]]) < 0f)
                 {
                     (pyramid[o + 2], pyramid[o + 3]) = (pyramid[o + 3], pyramid[o + 2]);
                     (corner[o + 2], corner[o + 3]) = (corner[o + 3], corner[o + 2]);
                 }
                 Vector3 p = at[pyramid[o]], a = at[pyramid[o + 1]] - p, b = at[pyramid[o + 2]] - p, c = at[pyramid[o + 3]] - p;
                 Vector3 bc = Vector3.Cross(b, c), ca = Vector3.Cross(c, a), ab = Vector3.Cross(a, b);
-                float six = Vector3.Dot(a, bc);
-                if (begin) volume[i] = six / 6f;
-                else if (six < volume[i] * 2f) continue;        // folded over there (an armpit): it keeps the shape it had
-                float inv = 1f / six;
+                float six = Vector3.Dot(a, bc), inv = 1f / six;
+                volume[i] = six / 6f;
                 int q = i * 9;
                 rest[q] = bc.x * inv; rest[q + 1] = bc.y * inv; rest[q + 2] = bc.z * inv;
                 rest[q + 3] = ca.x * inv; rest[q + 4] = ca.y * inv; rest[q + 5] = ca.z * inv;
@@ -343,17 +382,6 @@ namespace ChessFight.RagdollLab
         public float Full(int i, float cell) => Mathf.Clamp01(1f / (light[i] * cell * cell * cell));
         public Vector3 At(int i) => new Vector3(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
 
-        /// <summary>All of it goes this fast, from here on, moved by <paramref name="shift"/> first.</summary>
-        public void Throw(Vector3 speed, Vector3 shift, Vector3 spin = default, Vector3 about = default)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                Vector3 s = speed + Vector3.Cross(spin, home[i] - about);
-                x[i * 3] += shift.x; x[i * 3 + 1] += shift.y; x[i * 3 + 2] += shift.z;
-                v[i * 3] = s.x; v[i * 3 + 1] = s.y; v[i * 3 + 2] = s.z;
-            }
-        }
-
         /// <summary>Its middle, and how fast that goes.</summary>
         public Vector3 Middle(out Vector3 speed)
         {
@@ -371,10 +399,11 @@ namespace ChessFight.RagdollLab
 
         /// <summary>What it is pulled back to, point by point, by its own bones: 0 none, else 1/s² (how fast it would swing on it).</summary>
         public Vector3[] PullTo;
-        public float[] PullShare;
-        public float[] PullNow;         // 0 to 1: how much of it each has back
+        public float[] PullNow;         // 0 to 1: how much each is pulled there now
+        public float[] FirmNow;         // 0 to 1: and how much of its strength each has back (Firm)
         public float Pull;
         public float PullCalm;          // 1/s: how fast what is pulled back comes to rest there
+        public float SwayCalm;          // 1/s: and how fast what has its strength back stops swaying
         public Vector3 PullSpeed;       // (there: this fast itself)
         public float Firm;              // and how hard what has all of it back holds its shape (Shape: what has none)
         float[] shapeOf;                // one for each cube
@@ -439,12 +468,12 @@ namespace ChessFight.RagdollLab
             for (int c = 0; c < shapeOf.Length; c++)
             {
                 float has = 0f;
-                if (Pull > 0f && PullNow != null)
+                if (Pull > 0f && FirmNow != null)
                 {
-                    for (int n = 0; n < 8; n++) has += PullNow[cube[c * 8 + n]];
+                    for (int n = 0; n < 8; n++) has += FirmNow[cube[c * 8 + n]];
                     has /= 8f;
                 }
-                shapeOf[c] = Shape + (Firm - Shape) * has * has;
+                shapeOf[c] = Shape + (Firm - Shape) * has;
             }
             for (int part = 0; part < parts; part++)
             {
@@ -457,7 +486,7 @@ namespace ChessFight.RagdollLab
                 if (Pull > 0f && PullTo != null)
                     for (int i = 0, o = 0; i < count; i++, o += 3)
                     {
-                        float k = Pull * PullShare[i] * PullNow[i] * h * h;
+                        float k = Pull * PullNow[i] * h * h;
                         k /= 1f + k;
                         Vector3 to = PullTo[i];
                         x[o] += (to.x - x[o]) * k; x[o + 1] += (to.y - x[o + 1]) * k; x[o + 2] += (to.z - x[o + 2]) * k;
@@ -467,10 +496,10 @@ namespace ChessFight.RagdollLab
                 Touch(h);
                 for (int o = 0; o < x.Length; o++) v[o] = (x[o] - was[o]) * back;
                 Calm(slow);
-                if (Pull > 0f && PullNow != null && PullCalm > 0f)
+                if (Pull > 0f && PullNow != null)
                     for (int i = 0, o = 0; i < count; i++, o += 3)
                     {
-                        float k = PullCalm * PullNow[i] * h;
+                        float k = (PullCalm * PullNow[i] + SwayCalm * FirmNow[i]) * h;
                         k /= 1f + k;
                         v[o] += (PullSpeed.x - v[o]) * k; v[o + 1] += (PullSpeed.y - v[o + 1]) * k; v[o + 2] += (PullSpeed.z - v[o + 2]) * k;
                     }
@@ -489,7 +518,7 @@ namespace ChessFight.RagdollLab
             for (int step = 0; step < cubes; step++)
             {
                 int at = forward ? step : cubes - 1 - step;
-                float softShape = back / shapeOf[at], softEach = softShape / 3f;
+                float softShape = back / shapeOf[at], softEach = softShape / 3f, limit = Limit / 3f;
                 at *= 5;
                 for (int i = at; i < at + 5; i++)
                 {
@@ -515,7 +544,7 @@ namespace ChessFight.RagdollLab
                             if (value < 1e-6f) continue;
                             float r = 1f / value;
                             g0 = f0 * r; g1 = f1 * r; g2 = f2 * r; g3 = f3 * r; g4 = f4 * r; g5 = f5 * r; g6 = f6 * r; g7 = f7 * r; g8 = f8 * r;
-                            soft = softShape * size;
+                            soft = softShape * size / (1f + limit * Mathf.Max(0f, value * value - 3f));
                         }
                         else
                         {
@@ -773,9 +802,9 @@ namespace ChessFight.RagdollLab
                 int p = i * 4, q = i * 9, a = pyramid[p] * 3, b = pyramid[p + 1] * 3, c = pyramid[p + 2] * 3, d = pyramid[p + 3] * 3;
                 float x0 = x[a], y0 = x[a + 1], z0 = x[a + 2];
                 float ax = x[b] - x0, ay = x[b + 1] - y0, az = x[b + 2] - z0, bx = x[c] - x0, by_ = x[c + 1] - y0, bz = x[c + 2] - z0, cx = x[d] - x0, cy = x[d + 1] - y0, cz = x[d + 2] - z0;
-                float f0 = ax * first[q] + bx * first[q + 3] + cx * first[q + 6], f1 = ay * first[q] + by_ * first[q + 3] + cy * first[q + 6], f2 = az * first[q] + bz * first[q + 3] + cz * first[q + 6];
-                float f3 = ax * first[q + 1] + bx * first[q + 4] + cx * first[q + 7], f4 = ay * first[q + 1] + by_ * first[q + 4] + cy * first[q + 7], f5 = az * first[q + 1] + bz * first[q + 4] + cz * first[q + 7];
-                float f6 = ax * first[q + 2] + bx * first[q + 5] + cx * first[q + 8], f7 = ay * first[q + 2] + by_ * first[q + 5] + cy * first[q + 8], f8 = az * first[q + 2] + bz * first[q + 5] + cz * first[q + 8];
+                float f0 = ax * rest[q] + bx * rest[q + 3] + cx * rest[q + 6], f1 = ay * rest[q] + by_ * rest[q + 3] + cy * rest[q + 6], f2 = az * rest[q] + bz * rest[q + 3] + cz * rest[q + 6];
+                float f3 = ax * rest[q + 1] + bx * rest[q + 4] + cx * rest[q + 7], f4 = ay * rest[q + 1] + by_ * rest[q + 4] + cy * rest[q + 7], f5 = az * rest[q + 1] + bz * rest[q + 4] + cz * rest[q + 7];
+                float f6 = ax * rest[q + 2] + bx * rest[q + 5] + cx * rest[q + 8], f7 = ay * rest[q + 2] + by_ * rest[q + 5] + cy * rest[q + 8], f8 = az * rest[q + 2] + bz * rest[q + 5] + cz * rest[q + 8];
                 float k = volume[i] * share[i];
                 float g0 = (f4 * f8 - f5 * f7) * k, g1 = (f5 * f6 - f3 * f8) * k, g2 = (f3 * f7 - f4 * f6) * k;
                 float g3 = (f7 * f2 - f8 * f1) * k, g4 = (f8 * f0 - f6 * f2) * k, g5 = (f6 * f1 - f7 * f0) * k;
@@ -803,6 +832,12 @@ namespace ChessFight.RagdollLab
                 len = 1f / Mathf.Sqrt(len);
                 to[s] = new Vector3(nx * len, ny * len, nz * len);
             }
+        }
+
+        /// <summary>The grid points round that one, itself too.</summary>
+        public void Near(int i, System.Action<int> each)
+        {
+            for (int n = roundFrom[i]; n < roundFrom[i + 1]; n++) each(round[n]);
         }
 
         /// <summary>The grid points a point of the skin hangs on: for who wants to know which bones a grid point goes by.</summary>
