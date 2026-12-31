@@ -181,7 +181,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.KnightLeap, "뜀틀 콱!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 앞의 적 (5.5 m 안)에게 달려가 머리를 짚고 다리를 벌려 4 m 높이로 솟음 (짚인 적은 0.5초 휘청) · 앞에 적이 없으면 안 나감 (쿨 없음) · 떠 있는 동안 이동 키로 움직임\n키 한 번 더 = 아래의 가장 가까운 적 (4.6 m 안)에게 저절로 내리꽂혀 납작이, 둘레 3.2 m로 충격파가 퍼져 닿은 적은 경직 0.5초 · 안 누르면 사뿐히 착지 · 초급 · 쿨 8초"),
             Made(PawnRushSkillIds.KnightRage, "나이트댄스", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Buff | SkillTag.Move | SkillTag.Block,
-                "키 = 15초 동안 F를 누를 때마다 이동 키 쪽으로 공중제비, 옆돌기, 뒤돌기로 휙 튐 · 공중에서도 세 번까지, 바닥이나 머리를 밟으면 다시 채워짐 · 안 움직이면 위로, 벽 앞이면 벽을 타고 오름\n가는 쪽의 적은 머리를 밟아 납작이로 만들고 다시 솟구침 (시간 +1.5초, 모두 25초까지) · 달리기와 점프도 좋아지고 스태미나가 거의 안 닳음 · 우클릭 = 뒷발차기 · 끝나면 5초 동안 뻗어서 아무것도 못 함 · 중급 · 쿨 30초"),
+                "키 = 15초 동안 F를 누를 때마다 이동 키 쪽으로 공중제비, 옆돌기, 뒤돌기로 휙 튐 · 공중에서도 세 번까지 (그다음 F는 바닥을 쿵 찍고 이어 감), 바닥이나 머리를 밟으면 다시 채워짐 · 안 움직이면 위로, 벽 앞이면 벽을 타고 오름\n가는 쪽의 적은 머리를 밟아 납작이로 만들고 다시 솟구침 (시간 +1.5초, 모두 25초까지) · 달리기와 점프도 좋아지고 스태미나가 거의 안 닳음 · 우클릭 = 뒷발차기 · 끝나면 5초 동안 뻗어서 아무것도 못 함 · 중급 · 쿨 30초"),
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 제자리에서 3 m 솟음 · 겨눈 곳의 걸을 수 있는 바닥 (6 m 안)에만 편자 표시 · 공중에서 키 한 번 더 = 그 표시로 내리꽂힘\n표시 1.5 m 안의 가장 가까운 적을 밟고 멈춤 · 납작이 (점프 다섯 번), 그 둘레 3 m의 적은 묶임 1.5초 (포크) · 표시가 없으면 빨리 내려옴 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.SwordThrow, "성검 던지기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Place,

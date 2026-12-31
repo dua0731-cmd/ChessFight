@@ -13,7 +13,7 @@ namespace ChessFight.RagdollLab
         // ---------------- F, 뜀틀 콱!
         /// <summary>Whom it can vault over: an enemy so near (m), so far off the way it looks or faces (degrees; right beside it the
         /// wider one), his feet so much higher and so much lower than its own (m), his head no higher than that (m).</summary>
-        public static float VaultReach = 5.5f, VaultCone = 55f, VaultBeside = 1.3f, VaultBesideCone = 110f, VaultUp = 2.6f, VaultDown = 4f, VaultTall = 4.2f;
+        public static float VaultReach = 5.5f, VaultCone = 55f, VaultBeside = 1.3f, VaultBesideCone = 110f, VaultUp = 3.3f, VaultDown = 4f, VaultTall = 4.8f;
         /// <summary>The run-up to him (m/s), how long it takes at least and at most (s), how much it gathers speed (1 = none); the hands
         /// on his head (s), its hips so far over and behind the head meanwhile (m); he staggers so long (s).</summary>
         public static float VaultSpeed = 13f, VaultMin = 0.15f, VaultMax = 0.44f, VaultGather = 1.35f, VaultPlant = 0.09f, VaultOver = 0.16f, VaultBack = 0.38f, VaultStagger = 0.5f;
