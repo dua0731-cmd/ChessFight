@@ -312,7 +312,50 @@ public static class SwordTrioTests
                 Check(SwordThird.MaxPush == 3.72f && SwordThird.Knockdown == 0.65f, "the shared numbers");
                 foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
                     Check(SwordSkillNames.Third(kind).Length > 1 && !SwordSkillNames.Third(kind).Contains("폰") && SwordSkillNames.ThirdLine(kind).Length > 10, kind + " has a name and a line");
-                Check(SwordSkillNames.Third(PieceKind.King) == "왕명" && SwordSkillNames.Third(PieceKind.Bishop) == "그림자 비숍", "the king's and the bishop's"); });
+                Check(SwordSkillNames.Third(PieceKind.King) == "왕명" && SwordSkillNames.Third(PieceKind.Bishop) == "그림자 비숍", "the king's and the bishop's");
+                foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
+                    Check(!SwordSkillNames.ThirdLine(kind).Contains("·") && !SwordSkillNames.ThirdLine(kind).Contains("—"), kind + ": no middle dot or dash in its third skill's line");
+                // 2026-12-31 (the user's words): from anywhere on the board, and steered under it - no longer from the edge at a foe he picked.
+                Check(!SwordSkillNames.ThirdLine(PieceKind.Bishop).Contains("가장자리") && SwordSkillNames.ThirdLine(PieceKind.Bishop).Contains("움직이"), "the bishop's line says how he goes now"); });
+
+            Test("왕관 검진: the swords go slowly round and come to rest on the rays she began with", () => {
+                Check(SwordThird.CrownTurn(0f, 90f) == 0f && Near(SwordThird.CrownTurn(1f, 90f), 90f) && Near(SwordThird.CrownTurn(7f, 90f), 90f) && SwordThird.CrownTurn(-1f, 90f) == 0f, "from none to the whole turn, and stays");
+                float last = 0f, most = 0f;
+                for (int i = 1; i <= 250; i++)
+                {
+                    float at = SwordThird.CrownTurn(i / 250f, 90f);
+                    Check(at >= last - 1e-4f, "never back");
+                    most = Math.Max(most, at - last);
+                    last = at;
+                }
+                Check(most < 0.46f, "slow: under 46 degrees a second of a 2.5 s hold");
+                Check(SwordThird.CrownTurn(1f, 90f) % 45f < 1e-3f, "a whole number of eighths"); });
+
+            Test("왕관 검진: the sword nearest an enemy, of those left, wherever they have turned to", () => {
+                Check(SwordThird.CrownNearest(255, 0f, 0f) == 0 && SwordThird.CrownNearest(255, 0f, 50f) == 1 && SwordThird.CrownNearest(255, 0f, -50f) == 7 && SwordThird.CrownNearest(255, 0f, 179f) == 4, "all eight");
+                Check(SwordThird.CrownNearest(255, 90f, 90f) == 0 && SwordThird.CrownNearest(255, 90f, 0f) == 6 && SwordThird.CrownNearest(255, 30f, 0f) == 7, "turned");
+                Check(SwordThird.CrownNearest(255 & ~1, 0f, 5f) == 1 && SwordThird.CrownNearest(255 & ~1, 0f, -5f) == 7, "the next one once it is spent");
+                Check(SwordThird.CrownNearest(1 << 4, 0f, 10f) == 4 && SwordThird.CrownNearest(0, 0f, 10f) == -1, "the last one; none"); });
+
+            Test("암전: the dark takes who is within its edge and keeps it a little past it; its wall lets nobody walk out", () => {
+                Check(SwordThird.DarkTakes(4f, 4f, false) && !SwordThird.DarkTakes(4.1f, 4f, false) && SwordThird.DarkTakes(4.1f, 4f, true) && !SwordThird.DarkTakes(4.4f, 4f, true), "in at its edge, out a little past it");
+                Check(SwordThird.DarkWall(1f) >= 9f && Near(SwordThird.DarkWall(0f), 0f) && SwordThird.DarkWall(-0.05f) < 0f && Near(SwordThird.DarkWall(-5f), -1.5f), "free away from the wall, stopped at it, gently back in past it");
+                for (float v = 1f; v <= 12f; v += 1f)
+                {
+                    float room = 2f;   // walked at the wall as fast as that, a physics step at a time
+                    for (int i = 0; i < 400; i++) room -= Math.Min(v, SwordThird.DarkWall(room)) * 0.02f;
+                    Check(room > -0.12f && room < 0.05f, "at " + v + " m/s it comes to rest at the wall: " + room);
+                } });
+
+            Test("암전: the dark standing goes over the wire in the edge block as it is (no new format)", () => {
+                var p = Packet();
+                var f = p.Fighters[0];
+                f.Edge = true; f.EdgeStage = 0; f.EdgeFlags = 1; f.EdgeTime = 2.87f; f.EdgeCooldown = 15f; f.EdgeCooldownTotal = 15f; f.EdgeTarget = SkillWire.Ref(1, 2);
+                p.Fighters[0] = f;
+                var q = new SwordWirePacket();
+                Check(Read(Bytes(p), q), "read");
+                var g = q.Fighters[0];
+                Check(g.Edge && g.EdgeStage == 0 && g.EdgeFlags == 1 && About(g.EdgeTime, 2.87f) && About(g.EdgeCooldown, 15f) && g.EdgeTarget == SkillWire.Ref(1, 2), "standing, its clock, whom"); });
 
             Test("개편판's names: only the queen's F and E are new; the other four pieces' and the fixed version's own are what they were", () => {
                 Check(SwordSkillNames.TrioSkill(PieceKind.Queen) == "왕관 검진" && SwordSkillNames.TrioEdge(PieceKind.Queen) == "암전", "the queen's two");

@@ -475,12 +475,14 @@ namespace ChessFight.RagdollLab
             {
                 left = sk.ThirdCooldown;
                 total = sk.ThirdCooldownTotal;
+                float under = sk.ShadeLeft;   // 2026-12-31: the bishop under the board (그림자 비숍)
+                bool below = under > 0f;
                 HudSkill.Draw(new Rect(first - step, y, box, box), new HudSkill.View
                 {
                     Icon = null, Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Grab),
-                    Name = Loc.T(SwordFightSkills.ThirdName(piece)),
-                    Look = !alive ? HudSkill.Look.Out : left > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
-                    Middle = left > 0f ? Seconds(left) : null, Done = left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(3, left > 0f)
+                    Name = Loc.T(below ? "솟구치기" : SwordFightSkills.ThirdName(piece)),
+                    Look = !alive ? HudSkill.Look.Out : below ? HudSkill.Look.Now : left > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
+                    Middle = below ? Seconds(under) : left > 0f ? Seconds(left) : null, Done = !below && left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(3, left > 0f)
                 }, s);
             }
 
@@ -490,15 +492,16 @@ namespace ChessFight.RagdollLab
                 left = sk != null ? sk.EdgeCooldown : 0f;
                 total = sk != null ? sk.EdgeCooldownTotal : 0f;
                 bool now = sk != null && sk.EdgeCondition && sk.EdgeStage == SfEdge.None;
+                bool dark = sk != null && sk.DarkOn;   // 2026-12-31 (개편판): her dark stands - E again is its last cut
                 // JY-sword-rework (Unlocks): E opens with the clock - locked until then, with the time left (0 in Classic).
                 float locked = EdgeLockLeft();
                 HudSkill.Draw(new Rect(last, y, box, box), new HudSkill.View
                 {
                     Icon = SkillIcon(piece, true, team), Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Skill),
-                    Name = Loc.T(SwordFightSkills.EdgeName(piece)),
-                    Look = !alive ? HudSkill.Look.Out : locked > 0f ? HudSkill.Look.Locked : left > 0f ? HudSkill.Look.Cooling : now ? HudSkill.Look.Now : HudSkill.Look.Quiet,
-                    Middle = locked > 0f ? Loc.T("잠김") : left > 0f ? Seconds(left) : null, Small = locked > 0f ? Clocked(locked) : null,
-                    Done = left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(2, left > 0f)
+                    Name = Loc.T(dark ? "마지막 베기" : SwordFightSkills.EdgeName(piece)),
+                    Look = !alive ? HudSkill.Look.Out : dark ? HudSkill.Look.Now : locked > 0f ? HudSkill.Look.Locked : left > 0f ? HudSkill.Look.Cooling : now ? HudSkill.Look.Now : HudSkill.Look.Quiet,
+                    Middle = dark ? Seconds(sk.DarkLeft) : locked > 0f ? Loc.T("잠김") : left > 0f ? Seconds(left) : null, Small = locked > 0f ? Clocked(locked) : null,
+                    Done = !dark && left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(2, left > 0f)
                 }, s);
                 GUI.color = colour;
                 if (ult) DrawUltSlot(new Rect(last - step, y, box, box), me, piece, team, alive, s);

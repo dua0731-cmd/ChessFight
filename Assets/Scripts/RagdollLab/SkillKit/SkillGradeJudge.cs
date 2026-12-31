@@ -292,6 +292,8 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.BishopSlideStop:   // R236: got out of the corner (saved himself, like the king's landing)
                     c.helped++; break;
                 case SfFxKind.KingStab: c.holdUntil = Now + 4f; break;              // hanging on the sword
+                case SfFxKind.QueenDarkCast: c.holdUntil = Now + 4f; break;         // 2026-12-31: her dark stands
+                case SfFxKind.QueenDarkCut: c.holdUntil = 0f; break;
                 case SfFxKind.KingLand: c.helped++; c.holdUntil = 0f; break;        // saved himself
                 case SfFxKind.KingDrop: c.holdUntil = 0f; break;
                 case SfFxKind.KingWhiff: case SfFxKind.QueenMiss:

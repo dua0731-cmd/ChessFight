@@ -61,5 +61,55 @@ namespace ChessFight.Network
 
         /// <summary>How far the <paramref name="order"/>th piece of a blow is thrown (m), never past <see cref="MaxPush"/>.</summary>
         public static float Push(float metres, int order) => Math.Min(MaxPush, Math.Max(0f, metres)) * Share(order);
+
+        // ---- 왕관 검진 (the reworked queen's F). 2026-12-31, the user: "f를 누르면 천천히 돌아가는 칼과 상대가 다가오면 그 특정 칼이 상대를 때리는".
+
+        /// <summary>The share of the hold the swords take to come up to their slow turn, and to come to rest on their rays.</summary>
+        const float CrownRise = 0.12f, CrownSettle = 0.2f;
+
+        /// <summary>How far round the eight swords have gone (degrees) <paramref name="u"/> (0..1) of the way through the
+        /// hold: slow and even, eased in and out, all of <paramref name="whole"/> at the end. A whole number of eighths, so
+        /// they come to rest on the rays she began with.</summary>
+        public static float CrownTurn(float u, float whole)
+        {
+            u = Math.Min(1f, Math.Max(0f, u));
+            float v = 1f / (1f - (CrownRise + CrownSettle) * 0.5f), s;
+            if (u < CrownRise) s = v * u * u / (2f * CrownRise);
+            else if (u < 1f - CrownSettle) s = v * (u - CrownRise * 0.5f);
+            else s = 1f - v * (1f - u) * (1f - u) / (2f * CrownSettle);
+            return whole * s;
+        }
+
+        /// <summary>The sword nearest a bearing: of the swords left (<paramref name="mask"/>, a bit each, sword i at
+        /// <paramref name="turn"/> + 45 i degrees), the one the fewest degrees from <paramref name="bearing"/> (the lower
+        /// number where two are as near). -1 with none left.</summary>
+        public static int CrownNearest(int mask, float turn, float bearing)
+        {
+            int best = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                if ((mask & (1 << i)) == 0) continue;
+                float off = Math.Abs((bearing - turn - 45f * i) % 360f);
+                if (off > 180f) off = 360f - off;
+                if (off >= least - 1e-3f) continue;
+                least = off;
+                best = i;
+            }
+            return best;
+        }
+
+        // ---- 암전 (the reworked queen's E). 2026-12-31, the user: "암전을 가장자리 말고 플레이어 위치에 따라서 판 전체에 할 수 있으며 상대 플레이어는 암전으로 가둬지고".
+
+        /// <summary>Someone the dark has is let go only this much past its edge (m), so that nobody at the wall flickers in and out of it.</summary>
+        public const float DarkSlack = 0.35f;
+
+        /// <summary>The dark has a piece this far from its middle (m): it takes who is within its edge, and keeps who it
+        /// has a little past it.</summary>
+        public static bool DarkTakes(float metres, float zone, bool caught) => metres <= zone + (caught ? DarkSlack : 0f);
+
+        /// <summary>The fastest a piece walking in the dark may go toward its wall (m/s) with <paramref name="room"/> metres
+        /// left to it: less the nearer it is, none at it, and gently back in past it.</summary>
+        public static float DarkWall(float room) => Math.Max(-1.5f, room / 0.1f);
     }
 }

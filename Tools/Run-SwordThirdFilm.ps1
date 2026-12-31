@@ -2,6 +2,7 @@
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [string]$After = '',
+    [string]$Only = '',
     [int]$WaitMinutes = 60
 )
 # 2026-12-31 (R1229, the king's and the queen's third skills made again): films 왕명 and 장미 사슬검 of the reworked version
@@ -11,7 +12,7 @@
 # <skill>_side.png, report.txt with what was measured), Unity's log <copy>/Logs/swordthirdfilm_unity.log. Exit code 0 when
 # nothing failed. Pictures only, not a play test with people, not online.
 #   ./Tools/Run-SwordThirdFilm.ps1
-# -After <script>: run on the copy (its folder as the one argument) once it is up to date - a draft laid over it.
+# -Only rook,king: only those skills. -After <script>: run on the copy (its folder as the one argument) once it is up to date - a draft laid over it.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 # One check at a time on the copy (its name is every newer Run-*.ps1's).
@@ -49,7 +50,11 @@ $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'Che
                '-logFile', "`"$unityLog`"")
 Write-Host "Running SwordThirdFilmCheck.RunPlayBatch in Unity (batch mode)..."
 $started = Get-Date
-$unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+if ($Only) { $arguments += @('-thirdfilm', $Only) }
+# (Not -Wait: that waits for the compiler servers Unity leaves running too, and never came back after a compile error.)
+$unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru
+$null = $unity.Handle   # kept, or the exit code is lost
+$unity.WaitForExit()
 $report = Join-Path $logs 'SwordThirdFilm/report.txt'
 # Only this run's report: a run that never got to its checks (a compile error, say) leaves the last one standing.
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {

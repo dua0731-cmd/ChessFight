@@ -27,6 +27,8 @@ namespace ChessFight.RagdollLab
         public int SoftContacts { get; private set; }
         public const float StrongCutEnergy = .65f, MinimumStroke = 18f;
         public bool Attacking => Alive && (ClassicControls ? SwingAge < CutLength : Drawn && gesture > 0 && drawAge >= DrawTime);
+        /// <summary>A cut of its is under way, on any screen: known where it is run, seen from its blade where it is only drawn.</summary>
+        public bool Cutting => Authority ? Attacking : Alive && remoteCut > 0f;
         public bool WeaponVisible => sword != null && sword.gameObject.activeInHierarchy && blade.enabled;
         public Rigidbody SwordBody { get; private set; }
         /// <summary>10-25 (승규 님, the bishop's F: "그떄 비숍의 칼은 가지고 있지 않아"): the sword is out of the hand (thrown,

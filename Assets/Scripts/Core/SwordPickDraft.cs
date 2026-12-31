@@ -216,9 +216,9 @@ namespace ChessFight.Network
         public static string TrioSkill(PieceKind kind) => kind == PieceKind.Queen ? "왕관 검진" : Skill(kind);
         public static string TrioEdge(PieceKind kind) => kind == PieceKind.Queen ? "암전" : Edge(kind);
         public static string TrioSkillLine(PieceKind kind) =>
-            kind == PieceKind.Queen ? "빛의 검 여덟 자루가 다가온 칼을 받아치고, 남은 검이 여덟 방향으로 날아간다" : SkillLine(kind);
+            kind == PieceKind.Queen ? "천천히 도는 빛의 검 여덟 자루가 다가온 적을 하나씩 쳐내고, 남은 검이 여덟 방향으로 날아간다" : SkillLine(kind);
         public static string TrioEdgeLine(PieceKind kind) =>
-            kind == PieceKind.Queen ? "가장자리의 적 둘레를 어둡게 하고, 그 옆에 나타나 둘레의 적을 판 밖으로 벤다" : EdgeLine(kind);
+            kind == PieceKind.Queen ? "판 위의 적을 어둠에 가두고 그 옆에 나타난다. 갇힌 적에게는 붉은 눈과 휘두르는 칼만 보인다" : EdgeLine(kind);
 
         public static string ThirdLine(PieceKind kind)
         {
@@ -227,7 +227,7 @@ namespace ChessFight.Network
                 case PieceKind.King: return "칼을 바닥에 내려쳐 갈라진 금이 닿은 적을 엎드리게 하고, 한 바퀴 크게 베어 밀쳐 낸다";
                 case PieceKind.Queen: return "사슬이 된 검을 겨눈 방향으로 던져 처음 닿은 적을 휘감아 돌리며 앞으로 끌어온다";
                 case PieceKind.Rook: return "탑만 한 칼로 앞 반원을 낮게 쓸어 옆으로 날린다. 뛰면 피한다";
-                case PieceKind.Bishop: return "가장자리에서 판 밑으로 사라져 적의 발밑에서 솟구치며 X자로 벤다";
+                case PieceKind.Bishop: return "바닥으로 가라앉아 판 밑을 직접 움직이고, 누르면 그 자리에서 솟구치며 X자로 벤다";
                 case PieceKind.Knight: return "ㄱ자로 세 번 번쩍이며 빠져나가고, 지나온 길이 한꺼번에 베인다";
                 default: return "폰은 스킬이 없다";
             }

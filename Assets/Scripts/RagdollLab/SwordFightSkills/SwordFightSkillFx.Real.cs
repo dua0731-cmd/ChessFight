@@ -597,6 +597,8 @@ namespace ChessFight.RagdollLab
             go.transform.SetParent(kit.root, false);
             Vector3 pos = skin.transform.position + shift;   // shift: a copy left where it was a moment ago
             go.transform.SetPositionAndRotation(pos, skin.transform.rotation);
+            // The bake leaves the renderer's own scale out, and the pieces' is 100: without it the copy was 1 cm tall (PITFALLS 166).
+            go.transform.localScale = skin.transform.lossyScale;
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = ghostRealMat;
@@ -822,7 +824,8 @@ namespace ChessFight.RagdollLab
                 Vector3 side = Vector3.Cross(Vector3.up, fwd);
                 foreach (var w in new[] { fwd, -fwd, side, -side })
                     Air.Kick(feet + w * 0.2f, w + Vector3.down * 0.1f, 0.9f, null, 0.04f, 1.6f, 1.4f);
-                SparkLight(king.bodies[(int)BodyId.Chest].position + fwd * 0.4f, 1.6f, 0.45f, 2.4f, KingGold);
+                // (The new one has its own light: this one only turned the floor white under it.)
+                if (!KingNew) SparkLight(king.bodies[(int)BodyId.Chest].position + fwd * 0.4f, 1.6f, 0.45f, 2.4f, KingGold);
                 KingGuardVfx(e.by);
             }
         }
@@ -854,7 +857,8 @@ namespace ChessFight.RagdollLab
             // king's gold flares at the meeting point.
             Air.Kick(at, toward, 1.5f, null, 0.06f, 2.2f, 1.5f);
             Air.Kick(at, Vector3.Slerp(toward, Vector3.up, 0.45f), 1.1f, null, 0.05f, 1.6f, 1.2f);
-            SparkLight(at, 3f, 0.22f, 3f, KingGold);
+            if (KingNew) KingCounterTold(e);
+            SparkLight(at, KingNew ? 1.3f : 3f, 0.22f, KingNew ? 1.6f : 3f, KingGold);
             KingVfx("F_Block", at, toward);
             LensShock(king, attacker, 0.75f, 0.2f);
             RealBlockBeat(king, attacker);
@@ -887,7 +891,7 @@ namespace ChessFight.RagdollLab
             // The grey blur is kept faint under the gold slash (it washed the gold out).
             BladeBlur(s.Fighter, cut, 0.5f);
             BladeGlint(s.Fighter, cut * 0.8f, 0.8f);
-            KingSlash(s.Fighter, cut);
+            if (!KingNew) KingSlash(s.Fighter, cut);   // (the new one's crescent is as wide as it strikes: SwordFightSkillFx.KingCounter.cs)
             // 10-26: the cut tears the air along its arc (bent air thrown off the tip the way it is going, about every
             // 0.03 s) and a gold light rides with it; the lens shudders as it comes round.
             var f = s.Fighter;
@@ -898,15 +902,16 @@ namespace ChessFight.RagdollLab
                 if (f == null || f.SwordBody == null) return false;
                 Vector3 tip = f.BladeTip, v = d > 1e-5f ? (tip - lastTip) / d : Vector3.zero;
                 lastTip = tip;
-                if (fx.age >= nextAir && v.sqrMagnitude > 4f)
+                // (Not with the new crescent: bent air draws whoever stands in it aside from where they hide it, a hole in it.)
+                if (fx.age >= nextAir && v.sqrMagnitude > 4f && !KingNew)
                 {
                     nextAir = fx.age + 0.03f;
                     Air.Kick(tip, v, Mathf.Clamp(v.magnitude / 6f, 0.8f, 1.5f), null, 0.08f, 1.8f, 1.6f);
                 }
                 return fx.age < cut;
             });
-            SparkLight(king.bodies[(int)BodyId.Chest].position + Kit.FlatDir(king.Facing, Vector3.forward) * 0.6f, 2.4f, cut, 3f, KingGold);
-            KingVfx("F_Counter", Kit.FloorUnder(king.Hips.position, 1.5f), Kit.FlatDir(king.Facing, Vector3.forward));
+            if (!KingNew) SparkLight(king.bodies[(int)BodyId.Chest].position + Kit.FlatDir(king.Facing, Vector3.forward) * 0.6f, 2.4f, cut, 3f, KingGold);
+            if (!KingNew) KingVfx("F_Counter", Kit.FloorUnder(king.Hips.position, 1.5f), Kit.FlatDir(king.Facing, Vector3.forward));
             LensShock(king, null, 0.55f, 0.16f);
             // (No bent air here: on the board's dark it read as grey smoke.) 10-26: no stop at the top of the swing either -
             // the block before it holds, and the hit as the blade crosses his front has its own (a second stop read as a stutter).
@@ -960,6 +965,11 @@ namespace ChessFight.RagdollLab
             Pair(ThirdMaterial(), quad);   // 2026-12-29: the third skills' discs (SwordFightSkillFx.Third.cs)
             WarmRose(Pair);                // 2026-12-31: the queen's rose chain (SwordFightSkillFx.RoseChain.cs)
             WarmDecree(Pair);              // 2026-12-31: the king's splits, circle, crown and light (SwordFightSkillFx.KingDecree.cs)
+            WarmKeep(Pair);                // 2026-12-31: the rook's castle sword (SwordFightSkillFx.RookKeep.cs)
+            WarmShade(Pair);               // 2026-12-31: the bishop's shadow and night vision (SwordFightSkillFx.ShadeBishop.cs)
+            WarmDark(Pair);                // 2026-12-31: the queen's dark, and the black screen of who is in it (SwordFightSkillFx.QueenDark.cs)
+            WarmCrown(Pair);               // 2026-12-31: the queen's crown of swords (SwordFightSkillFx.QueenCrown.cs)
+            WarmCounter(Pair);             // 2026-12-31: the king's seal, shield and answering cut (SwordFightSkillFx.KingCounter.cs)
             Pair(ShieldMaterial(), ShieldMesh());
             Pair(IconMaterial(), quad);
             if (BreachReady()) Pair(matBreach, quad);

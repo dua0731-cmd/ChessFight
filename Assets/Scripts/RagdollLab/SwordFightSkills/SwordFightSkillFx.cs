@@ -217,6 +217,7 @@ namespace ChessFight.RagdollLab
             }
             StepOrbit(cam);
             StepView(cam);
+            StepDarkScreen(cam);   // 2026-12-31 (개편판): caught in the queen's 암전, this screen is black and her eyes (SwordFightSkillFx.QueenDark.cs)
             TrackTips();
             ApplyTeamTint();   // last: after every effect has set its colours this frame
         }
@@ -691,6 +692,8 @@ namespace ChessFight.RagdollLab
 
         void KingMarks(SwordFightSkills s, SwordFightSkillParams S)
         {
+            // 2026-12-31 (개편판): his seal, his shield and the cut that answers (SwordFightSkillFx.KingCounter.cs).
+            if (KingNew) { KingCounterMarks(s); return; }
             // 10-25, for real: no shield, no shards, no rings on the floor - his stance is all there is to see.
             if (Real(PieceKind.King)) return;
             if (s.Stage == SfStage.Recovery && !s.KingCountered)
@@ -1471,7 +1474,7 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.KingCounterSpin: if (Real(PieceKind.King)) RealKingSpin(e); else KingSpin(e); break;
                 case SfFxKind.KingRepel: if (!Real(PieceKind.King)) KingRepelFx(e); break;
                 // R187: and on whoever the counter strikes, the gold cut of F4 (KingHitVfx).
-                case SfFxKind.KingCounterHit: if (Real(PieceKind.King)) { RealHit(e, 0, 0.14f); KingHitVfx(e); } else Hit(e, kit.king, 0, 0.16f); break;
+                case SfFxKind.KingCounterHit: if (Real(PieceKind.King)) { RealHit(e, 0, 0.14f); KingHitVfx(e); if (KingNew) KingCounterHitFx(e); } else Hit(e, kit.king, 0, 0.16f); break;
                 case SfFxKind.KingWhiff:
                     // R193 (F5): the gold on his blade scatters off it as the point drops (KingWhiffVfx).
                     if (Real(PieceKind.King)) KingWhiffVfx(e);

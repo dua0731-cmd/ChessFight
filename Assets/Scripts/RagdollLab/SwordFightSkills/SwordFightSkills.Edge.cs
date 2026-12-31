@@ -163,6 +163,7 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework: coolRate is the awakening's (exactly 1 in Classic, SwordFightSkills.Ult.cs).
             edgeCooldownLeft -= dt * coolRate;
             StepClearance(dt);
+            if (DarkOn) return StepDarkHold(press, dt);   // 2026-12-31 (개편판): her dark stands; she walks and cuts, her other skills wait
             if (EdgeStage == SfEdge.None)
             {
                 CheckEdge();
@@ -212,6 +213,7 @@ namespace ChessFight.RagdollLab
             ReleaseClearance(0.3f);
             carried = null;
             held = vaulted = knightAir = false;
+            DarkOn = false;
             EdgeStage = SfEdge.None;
             EdgeTime = 0f;
             EdgeDetail = "";
@@ -279,6 +281,14 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Queen:
                 {
                     if (!Standing(floor)) return;
+                    if (QueenNew)
+                    {
+                        // 2026-12-31 (개편판, 암전): any enemy on the board, not only one by its edge (no edge to light, then).
+                        EdgeTarget = DarkPick(floor);
+                        if (EdgeTarget == null) { EdgeWhy = DarkWhy; return; }
+                        EdgeCondition = true;
+                        return;
+                    }
                     var target = QueenPick(floor, out var e);
                     if (target == null) { EdgeWhy = $"가장자리 구역({X.edgeZone:0.#} m)에 있는 적이 {X.queenRange:0.#} m 안에 없음"; return; }
                     EdgeTarget = target;
@@ -505,7 +515,7 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Queen:
                 {
-                    // 2026-12-29 (개편판): the new queen's E is 암전 (SwordFightSkills.QueenTrio.cs), on the same condition.
+                    // 2026-12-29 (개편판): the new queen's E is 암전 (SwordFightSkills.QueenTrio.cs).
                     if (QueenNew) { BeginDark(floor); break; }
                     var target = EdgeTarget;
                     EdgeAt = target.Hips.position;
@@ -781,7 +791,7 @@ namespace ChessFight.RagdollLab
             var floor = SwordFightEdgeFloor.Current;
             if (EdgeStage == SfEdge.Windup)
             {
-                if (QueenNew) { StepDark(); return; }   // 2026-12-29 (개편판): 암전 holds nobody and is not called off
+                if (QueenNew) { StepDark(); return; }   // 2026-12-29 (개편판): 암전 is not called off
                 if (Pawn.State != PawnState.Active) { InterruptEdge("넘어짐"); return; }
                 if (!QueenHolds(floor, EdgeTarget, out string why)) { CancelEdge(why); return; }
                 if (EdgeTime >= X.queenLine) QueenStrikes(floor);

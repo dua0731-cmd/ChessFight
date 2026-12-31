@@ -188,6 +188,15 @@ namespace ChessFight.RagdollLab
             // 2026-12-06 (UltBox, RushUlt): a box near enough is cut open and its item walked onto; a Pawn Rush ultimate under
             // way is driven at the target (SwordFightMatch.Box.cs, SwordFightSkills.UltRush.cs).
             bool rushHold = false;
+            if (!down && skills != null && skills.ShadeBelow)
+            {
+                // Under the board (그림자 비숍): to its target's feet, and up.
+                move = target != null && dist > .35f ? way * Mathf.Clamp01(dist) : Vector3.zero;
+                sprint = false;
+                press = target != null && dist <= .7f;
+                me.SetInput(new PawnInput { move = move, aim = aim, ability2 = classic, shove = press });
+                return;
+            }
             if (!down && skills != null && skills.RushDriving) DriveRush(dt, ref move, ref press, ref rushHold);
             else if (!down && !busy && !holding && stepLeft <= 0f) GoForBox(game, skills, ref move, ref aim, ref sprint, ref press);
             if (!down) move = KeepOn(move);
@@ -382,8 +391,8 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Rook: return dist <= SwordFightSkills.Third.rookRadius - 1.5f;
                 // The knight's path runs 7.5 m ahead: at someone on its way, not right at its feet.
                 case PieceKind.Knight: return dist >= 1.5f && dist <= 6.5f && FloorAhead(way, 3f);
-                // The bishop's only at the edge with an enemy in reach (the skill says).
-                case PieceKind.Bishop: return skills.ThirdOpen(out _);
+                // The bishop's from anywhere on the board: at someone he can get under in his time.
+                case PieceKind.Bishop: return dist >= 2.5f && dist <= 11f && skills.ThirdOpen(out _);
                 // The queen's chain reaches 7 m: at someone too far for the sword.
                 case PieceKind.Queen: return dist >= 2.5f && dist <= SwordFightSkills.Third.queenChain - .7f;
                 default: return false;
@@ -426,6 +435,8 @@ namespace ChessFight.RagdollLab
                 }
                 // 대각선 미끄럼 is the way out of a corner: with an enemy close.
                 case PieceKind.Bishop: return target != null && dist <= 2.5f;
+                // 2026-12-31 (개편판): the new queen's dark reaches the whole board; at someone she is already fighting.
+                case PieceKind.Queen when skills.QueenNew: return target != null && target.Protection <= 0f && dist <= 7f;
                 // The king's catch, the queen's cut, the knight's flip: whenever they light up.
                 default: return true;
             }

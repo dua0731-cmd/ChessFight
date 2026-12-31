@@ -81,14 +81,15 @@ namespace ChessFight.RagdollLab
         public float knightRecovery = 0.3f;
 
         [Header("비숍 · 그림자 비숍")]
-        [Tooltip("He must stand within this of the edge, with an enemy within this (m).")]
-        public float bishopEdge = 2f;
-        public float bishopRange = 10f;
-        [Tooltip("The backward dive off the lip (s): he can be struck out of it.")]
-        public float bishopDive = 0.4f;
-        [Tooltip("Under the board: the shadow's speed (m/s) and how far it goes at most (m).")]
-        public float bishopSpeed = 12f;
-        public float bishopTravel = 10f;
+        [Tooltip("The shadow opens under him and he sinks into it (s); for this share of it he still stands, and can be struck out of it.")]
+        public float bishopDive = 0.5f;
+        public float bishopOpen = 0.4f;
+        [Tooltip("Under the board his player moves him: the speed (m/s), how fast he gathers it and turns (m/s2).")]
+        public float bishopSpeed = 7.5f;
+        public float bishopTurn = 48f;
+        [Tooltip("He is under it for at least this long (s) before he can be sent up, and at most this long: then he comes up by himself.")]
+        public float bishopLeast = 0.3f;
+        public float bishopUnder = 4f;
         [Tooltip("The spot shows this long before he comes up (s).")]
         public float bishopLock = 0.5f;
         [Tooltip("The burst: its reach (m), its throw (m), how hard it lifts.")]
@@ -97,10 +98,10 @@ namespace ChessFight.RagdollLab
         public float bishopLift = 2.2f;
         [Tooltip("He goes this high (m) and is down again in this long (s); then the opening (s).")]
         public float bishopRise = 2f;
-        public float bishopAir = 0.6f;
+        public float bishopAir = 0.7f;
         public float bishopRecovery = 0.5f;
-        [Tooltip("How far under the floor's top his hips are carried (m): less than the 3 m that rings a piece out.")]
-        public float bishopDepth = 2.2f;
+        [Tooltip("How far under the floor's top his hips are carried (m): just below the board (0.6 m thick), less than the 3 m that rings a piece out.")]
+        public float bishopDepth = 1.35f;
 
         [Header("퀸 · 장미 사슬검")]
         [Tooltip("The sword drawn back (s).")]
@@ -129,15 +130,28 @@ namespace ChessFight.RagdollLab
         public float crownHalf = 0.45f;
         [Tooltip("A cut taken on a sword: the cutter is shoved back about this far (m), at this speed (m/s), on its feet.")]
         public float crownParryPush = 1.5f;
-        public float crownParrySpeed = 6f;
+        public float crownParrySpeed = 8.5f;   // (6 slid a walking piece 0.8 m and 8 1.36 m, measured)
         [Tooltip("How far from her the swords float (m).")]
         public float crownRing = 1.1f;
+        [Tooltip("How far round the swords go through the hold (degrees). A whole number of eighths (45), so that they come to rest on the rays she began with.")]
+        public float crownTurn = 90f;
+        [Tooltip("An enemy on its feet that comes this near her (m) is struck by the sword nearest it and shoved back as a cut taken on a sword is; that sword is spent. 0: the swords only take cuts.")]
+        public float crownNear = 1.9f;
+        [Tooltip("The first strike comes no sooner than this after F (s: the swords are still coming up); the same enemy is struck again no sooner than this (s).")]
+        public float crownReady = 0.35f, crownAgain = 0.8f;
         [Tooltip("The opening after they fly (s).")]
         public float crownRecovery = 0.3f;
 
         [Header("퀸 · 암전 (개편판의 E)")]
+        [Tooltip("How far off an enemy may be for her to take it into the dark (m): anywhere on the board (2026-12-31, the user: \"가장자리 말고 플레이어 위치에 따라서 판 전체에\").")]
+        public float darkRange = 40f;
         [Tooltip("The dark and the red eyes before she is there (s).")]
         public float darkWarn = 0.5f;
+        [Tooltip("Then it stands this long (s), whoever is in it shut in, she free to walk and cut; as it ends she cuts all round her if anyone is in reach. E again ends it with that cut sooner (not within the first darkLeast s).")]
+        public float darkHold = 3f;
+        public float darkLeast = 0.3f;
+        [Tooltip("Its wall for whoever is in it: their hips no nearer its edge than this (m), nor nearer than this to the board's edge. On their own feet only: a blow sends them out.")]
+        public float darkWall = 0.35f;
         [Tooltip("The dark round the enemy (m); the eyes this far inside it (m); the cut's reach round the eyes (m).")]
         public float darkZone = 4f;
         public float darkEye = 1.2f;
@@ -223,6 +237,7 @@ namespace ChessFight.RagdollLab
                 return ThirdStage != SfThird.None;
             }
             ThirdTime += dt;
+            if (press) AskShadeRise();   // the bishop under the board: its key again sends him up
             // Floored in any part of it - a cut in its windup, a skill's blow that got through (HoldTier keeps a cut out
             // of its active part), the floor going: it ends here, and its cooldown starts.
             if (Pawn.State != PawnState.Active)
@@ -249,7 +264,7 @@ namespace ChessFight.RagdollLab
             if (thirdCooldownLeft > 0f) { Say($"{Pawn.DisplayName}: {ThirdName(Piece)} 쿨타임 {thirdCooldownLeft:0.0}초"); return; }
             if (Pawn.State != PawnState.Active) return;
             if (Stage != SfStage.None && Stage != SfStage.Aim) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return; }
-            // The bishop's needs the edge and an enemy (ThirdOpen): no cooldown is spent on a press without them.
+            // The bishop's needs the board under him (ThirdOpen): no cooldown is spent on a press without it.
             if (!ThirdOpen(out string why)) { Say($"{Pawn.DisplayName}: {ThirdName(Piece)} — {why}"); return; }
             if (Stage == SfStage.Aim) Clear();
             // Attacking ends the respawn protection (as F, E and Q: StepSkills).

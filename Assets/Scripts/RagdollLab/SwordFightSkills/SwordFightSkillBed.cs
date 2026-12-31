@@ -62,6 +62,8 @@ namespace ChessFight.RagdollLab
         public SwordFightSkillFx FxLayer { get; private set; }
         public SwordFightSkillSfx Sfx { get; private set; }
         public SwordFightEdgeFloor Floor { get; private set; }
+        /// <summary>2026-12-31: the enemy's own screen, shown beside mine (O).</summary>
+        public SwordRivalView RivalView { get; private set; }
         /// <summary>The probe or the film drives the local fighter: the bed does not read the mouse.</summary>
         public static bool Scripted { get; set; }
 
@@ -107,6 +109,9 @@ namespace ChessFight.RagdollLab
             SwordReworkNow.LiveOf = () => true;
             if (Game != null) Game.PlainF6Taken = true;
             if (Debug.isDebugBuild && GetComponent<SwordTrialBadge>() == null) gameObject.AddComponent<SwordTrialBadge>();
+            // 2026-12-31 (the user, of 암전: "상대 화면 시점도 보여줘"): what the enemy being tried on sees on their screen (O).
+            RivalView = gameObject.AddComponent<SwordRivalView>();
+            RivalView.Init(this);
         }
 
         // ---------------------------------------------------------------- the version and the unlimited skills (2026-12-29)
@@ -230,6 +235,7 @@ namespace ChessFight.RagdollLab
                 else Home();
             }
             if (Input.GetKeyDown(KeyCode.F10)) showPanel = !showPanel;
+            if (Input.GetKeyDown(KeyCode.O) && RivalView != null) Report(RivalView.Next());
         }
 
         // ---------------------------------------------------------------- the respawn protection's bubble (R1028)
@@ -713,6 +719,9 @@ namespace ChessFight.RagdollLab
             return best < float.MaxValue;
         }
 
+        /// <summary>The enemy dummy nearest to a piece, or null.</summary>
+        public SwordFightPawn NearestEnemy(SwordFightPawn of) => of != null ? NearestTo(of, of.Pawn.Team, false) : null;
+
         SwordFightPawn NearestTo(SwordFightPawn of, int team, bool sameTeam)
         {
             SwordFightPawn best = null;
@@ -872,7 +881,7 @@ namespace ChessFight.RagdollLab
             return kind switch
             {
                 PieceKind.King => how + "\n누르면 제자리에서 바로 시작",
-                PieceKind.Bishop => how + $"\n판 가장자리 {t.bishopEdge:0.#} m 안에 서 있고 적이 {t.bishopRange:0.#} m 안에 있어야 나감 · Shift+F7이 그 자리에 놓아 줌",
+                PieceKind.Bishop => how + $"\n판 어디서나 나감. 판 밑에서는 이동 키로 최대 {t.bishopUnder:0.#}초 움직이고, 좌클릭이나 우클릭이나 점프로 솟구침",
                 _ => how + "\n조준 없이 카메라가 보는 방향으로 바로 나감",
             };
         }
@@ -890,7 +899,7 @@ namespace ChessFight.RagdollLab
 
         static string EdgeHowTo(PieceKind kind, SwordFightEdgeParams e) => kind switch
         {
-            PieceKind.Queen when Trio => SwordSkillNames.TrioEdgeLine(kind) + $"\n가장자리 구역({e.edgeZone:0.#} m)의 적이 {e.queenRange:0.#} m 안에 있어야 나감 · Shift+F7이 그 자리에 놓아 줌",
+            PieceKind.Queen when Trio => SwordSkillNames.TrioEdgeLine(kind) + $"\n판 어디서든 E: 보고 있는 적을 {SwordFightSkills.Third.darkHold:0.#}초 가둠. 그동안 좌클릭으로 벰, E를 다시 누르면 둘레 {SwordFightSkills.Third.darkRadius:0.#} m를 베고 끝남. O로 상대 화면",
             PieceKind.King => $"밀려 떨어지는 {e.fallWindow:0.#}초 안에 E → 칼을 가장자리에 박고 {e.kingHang:0.#}초 매달림 → 힘차게 뛰어올라 쿵 착지, 반경 {e.kingLandRadius:0.#} m 적 {e.kingLandPush:0.#} m 밀림\n박힌 칼을 베면(F8) 떨어짐",
             PieceKind.Queen => $"가장자리 구역({e.edgeZone:0.#} m) 적이 {e.queenRange:0.#} m 안: E → 금색 선 {e.queenLine:0.#}초 → 순식간에 다가가 바깥 위로 {e.queenFling:0.#} m\n그 사이 적이 구역 밖으로 들어오면 취소(쿨 반) · 점프해도 맞음 · 킹 받아내기로 막힘",
             PieceKind.Rook => $"가장자리 구역에서 E → 보는 쪽 가장자리 {e.rookChunkWidth:0.#} × {e.rookChunkDepth:0.#} m에 {e.rookCrack:0.#}초 금 → 무너져 위의 기물이 모두 떨어짐(룩·아군도)\n{e.rookRestore:0.#}초 뒤 바닥이 다시 솟음",
@@ -947,7 +956,7 @@ namespace ChessFight.RagdollLab
             if (!LabNetLink.SwordOnline && TestSwitch.InEveryBuild && GUILayout.Button(Trio ? "확정판으로 (F6)" : "개편판으로 (F6)", button)) SwitchVariant();
             if (!LabNetLink.SwordClient && GUILayout.Button(unlimited ? "스킬 무제한 켜짐" : "스킬 무제한 꺼짐", unlimited ? selected : button)) unlimited = !unlimited;
             GUILayout.EndHorizontal();
-            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n" + (Trio ? "개편판: <b>우클릭</b> 셋째 스킬 · <b>Q</b> 궁극기 · G 게이지 채우기" : "확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기")
+            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n" + (Trio ? "개편판: <b>우클릭</b> 셋째 스킬 · <b>Q</b> 궁극기 · G 게이지 채우기 · <b>O</b> 상대가 보는 화면" : "확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기")
                 + " · F6 개편판과 확정판 · Shift+F6 칼 조작 바꾸기", small);
             GUILayout.BeginHorizontal();
             foreach (var kind in Pieces)
@@ -984,7 +993,7 @@ namespace ChessFight.RagdollLab
             GUILayout.Space(6f);
             GUILayout.Label($"<b>가장자리 스킬 (E) — {SwordFightSkills.EdgeName(me.Pawn.Piece)}</b>", text);
             GUILayout.Label(EdgeHowTo(me.Pawn.Piece, edge), small);
-            string state = s.EdgeStage != SfEdge.None ? $"<b>{s.EdgeDetail}</b>  {s.EdgeTime:0.00}초"
+            string state = s.DarkOn ? $"<b>적을 가둠</b>  남은 {s.DarkLeft:0.0}초" : s.EdgeStage != SfEdge.None ? $"<b>{s.EdgeDetail}</b>  {s.EdgeTime:0.00}초"
                 : s.EdgeCooldown > 0f ? "쿨타임" : s.EdgeCondition ? "<color=#7CFF8A><b>지금 쓸 수 있음</b></color>" : $"조건 안 됨: {s.EdgeWhy}";
             GUILayout.Label("상태: " + state, text);
             float ecd = s.EdgeCooldownTotal > 0f ? s.EdgeCooldown / s.EdgeCooldownTotal : 0f;
@@ -1108,11 +1117,11 @@ namespace ChessFight.RagdollLab
                     SkillKeyCard.Line(s.ThirdStage != SfThird.None ? s.ThirdDetail : null, s.ThirdCooldown, "우클릭"), pal, s.ThirdStage != SfThird.None || s.ThirdCooldown <= 0f, false,
                     s.ThirdCooldownTotal > 0f ? s.ThirdCooldown / s.ThirdCooldownTotal : 0f, board);
             if (s.EdgeParams == null) return;
-            bool ready = s.EdgeReady, running = s.EdgeStage != SfEdge.None;
-            string line = SkillKeyCard.Line(running ? s.EdgeDetail : null, s.EdgeCooldown,
+            bool ready = s.EdgeReady, running = s.EdgeStage != SfEdge.None || s.DarkOn;
+            string line = SkillKeyCard.Line(s.DarkOn ? $"가둠 {s.DarkLeft:0.0}초, E로 마지막 베기" : running ? s.EdgeDetail : null, s.EdgeCooldown,
                 ready ? "<color=#FFE07A><b>지금 쓸 수 있어요!</b></color>" : s.EdgeWhy);
             SkillKeyCard.Draw(SkillKeyCard.Slot(1), "E", SwordFightSkills.EdgeName(s.Piece), line, pal, ready || running, ready,
-                s.EdgeCooldownTotal > 0f ? s.EdgeCooldown / s.EdgeCooldownTotal : 0f, board);
+                s.EdgeCooldownTotal > 0f && !s.DarkOn ? s.EdgeCooldown / s.EdgeCooldownTotal : 0f, board);
         }
 
         void Bar(float fill, Color color, string label)

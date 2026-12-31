@@ -13,12 +13,8 @@
 //  4 spot   - where he will come up: a ring closing on the burst's reach as _Fill goes 0..1, the floor inside white.
 //  5 cross  - the burst: two cuts crossed through the middle (_Fill = its life).
 //  6 chain  - the queen's 장미 사슬검: a strip of links with thorns (+y along it; _Reach = its length over its width).
-//  7 star   - 왕관 검진's star: eight rays from the middle (ray i at a quarter turn plus i eighths, counted toward -x),
-//             only those whose bit is set in _Turn (0..255), drawn out as _Fill goes 0..1.
-//  8 burst  - the swords flying: the same rays as beams, bright and gone (_Fill = its life).
-//  9 sword  - one sword of light, upright (+y up the quad): a blade, a guard, a grip.
-// 10 dark   - 암전: the floor round the enemy gone dark out to the rim (_Fill = how far it has come on), a thin lit rim.
-// 11 eyes   - the red eyes: two, opening as _Fill goes 0..1 (an upright quad).
+// (7 to 9 were 왕관 검진's star, burst and sword, 10 and 11 암전's dark and eyes: ChessFight/Sword Crown and Sword Dark
+// have them since 2026-12-31.)
 // 12 cell   - one square of the board lit as the bishop's shadow passes under it (_Fill = its life).
 // The three colours are properties, so a foe's skill turns red on the other side's screens by itself (SkillTeamTint).
 // Built-in render pipeline pass (drawn as SRPDefaultUnlit under URP), as the other skill shaders here.
@@ -109,12 +105,6 @@ Shader "ChessFight/Sword Third More"
                 return on * step(0.0, along) * (1.0 - smoothstep(len - 0.01, len + 0.01, along));
             }
 
-            // Bit i (0..7) of a whole number 0..255.
-            float Bit(float bits, float i)
-            {
-                return step(0.5, fmod(floor(bits / exp2(i) + 0.001), 2.0));
-            }
-
             float4 frag(v2f i) : SV_Target
             {
                 float2 p = i.p;
@@ -149,9 +139,10 @@ Shader "ChessFight/Sword Third More"
                     float body = lit * inside * 0.14;
                     float last = pow(fill, 8.0);
                     float breath = 0.92 + 0.08 * sin(_Clock * 9.0);
-                    col = _Edge.rgb * (lines * (0.4 + 0.6 * lit) * breath + body + edgeOn * 0.9 + last * lines * 0.8)
-                        + _Lip.rgb * (edgeOn * 0.5 + last * rim * 0.9);
-                    cover = saturate(lines * 0.8 + body * 0.9 + edgeOn * 0.45);
+                    // (2026-12-31: the front of the fill was a wall of white; the castle on his sword is the light now.)
+                    col = _Edge.rgb * (lines * (0.30 + 0.35 * lit) * breath + body * 0.6 + edgeOn * 0.26 + last * lines * 0.35)
+                        + _Lip.rgb * (last * rim * 0.45);
+                    cover = saturate(lines * 0.6 + body * 0.7 + edgeOn * 0.2);
                     col *= front;
                     cover *= front;
                 }
@@ -246,77 +237,6 @@ Shader "ChessFight/Sword Third More"
                     float run = 0.8 + 0.2 * sin(v * 3.0 - _Clock * 30.0);
                     col = _Edge.rgb * (link * 1.0 + thorn * 0.8 + spine) * run + _Lip.rgb * link * 0.4;
                     cover = saturate(link * 0.8 + thorn * 0.6 + spine * 0.5);
-                }
-                else if (_Kind < 8.5)
-                {
-                    // The star (7) and the burst (8): the rays of the swords that are left.
-                    float isBurst = step(7.5, _Kind);
-                    float life = fill;
-                    float len = lerp(R * (1.0 - pow(1.0 - fill, 2.0)), R, isBurst);
-                    float width = lerp(0.006, 0.05 * (1.0 - smoothstep(0.1, 1.0, life)) + 0.004, isBurst);
-                    float rays = 0.0;
-                    float tips = 0.0;
-                    for (int k = 0; k < 8; k++)
-                    {
-                        float on = Bit(_Turn, k);
-                        float a = Pi * 0.5 + k * Pi * 0.25;
-                        rays += on * Ray(p, a, len, width, aa);
-                        float2 tipAt = float2(cos(a), sin(a)) * len;
-                        tips += on * exp(-Sq(length(p - tipAt) * 40.0));
-                    }
-                    rays = saturate(rays);
-                    tips = saturate(tips);
-                    // A small eight-pointed star at her feet.
-                    float points = 0.5 + 0.5 * cos(ang * 8.0);
-                    float heart = (1.0 - smoothstep(R * 0.05, R * (0.07 + 0.07 * points), r)) * (1.0 - isBurst);
-                    float ring = Band(r, R, 0.006, aa) * 0.35 * (1.0 - isBurst) * fill;
-                    float fade = lerp(1.0, 1.0 - smoothstep(0.3, 1.0, life), isBurst);
-                    float blink = lerp(0.75 + 0.25 * sin(_Clock * 24.0), 1.0, isBurst);
-                    col = _Edge.rgb * (rays * fade * blink * lerp(1.0, 1.4, isBurst) + ring + heart * 0.8)
-                        + _Lip.rgb * (tips * 1.6 * (1.0 - isBurst) + rays * fade * isBurst * 1.5 + heart * 0.6);
-                    cover = saturate(rays * fade * 0.7 + tips * 0.5 + ring * 0.5 + heart * 0.6);
-                }
-                else if (_Kind < 9.5)
-                {
-                    // A sword of light, point up.
-                    float ax = abs(p.x);
-                    float bladeHalf = 0.16 * saturate((0.98 - p.y) / 0.5);
-                    float blade = (1.0 - smoothstep(bladeHalf, bladeHalf + 0.03, ax)) * step(-0.3, p.y) * step(p.y, 0.98) * step(0.001, bladeHalf);
-                    float fuller = (1.0 - smoothstep(0.012, 0.03, ax)) * step(-0.25, p.y) * step(p.y, 0.7);
-                    float guard = (1.0 - smoothstep(0.42, 0.46, ax)) * (1.0 - smoothstep(0.035, 0.055, abs(p.y + 0.34)));
-                    float grip = (1.0 - smoothstep(0.045, 0.065, ax)) * step(-0.78, p.y) * step(p.y, -0.34);
-                    float pommel = 1.0 - smoothstep(0.07, 0.1, length(p - float2(0.0, -0.84)));
-                    float shape = saturate(blade + guard + grip + pommel);
-                    float halo = exp(-Sq(ax * 3.2)) * exp(-Sq(p.y * 1.05)) * 0.35;
-                    float pulse = 0.85 + 0.15 * sin(_Clock * 6.0 + _Seed);
-                    col = _Edge.rgb * (shape * 1.1 + halo) * pulse + _Lip.rgb * (fuller * 1.2 + blade * 0.35);
-                    cover = saturate(shape * 0.75 + halo * 0.3);
-                }
-                else if (_Kind < 10.5)
-                {
-                    // The dark.
-                    float inside = 1.0 - smoothstep(R * 0.72, R, r);
-                    float roil = 0.9 + 0.1 * sin(ang * 7.0 + _Clock * 3.0 + r * 9.0);
-                    black = inside * roil * 0.86 * fill;
-                    float rim = Bell(r, R * 0.97, 0.012) * 0.5 * fill;
-                    col = _Edge.rgb * rim;
-                    cover = rim * 0.3;
-                }
-                else if (_Kind < 11.5)
-                {
-                    // The eyes: two almonds, a slit in each, the lids parting as it fills.
-                    float open = fill;
-                    float sx = abs(p.x) - 0.42;
-                    float lidH = 0.2 * open + 0.004;
-                    float almond = Sq(sx / 0.3) + Sq(p.y / lidH);
-                    float eye = 1.0 - smoothstep(0.85, 1.0, almond);
-                    float slit = (1.0 - smoothstep(0.02, 0.05, abs(sx))) * step(abs(p.y), lidH * 0.9);
-                    float glow = exp(-almond * 0.9) * 0.5 * open;
-                    float flick = 0.9 + 0.1 * sin(_Clock * 20.0);
-                    col = _Edge.rgb * (eye * 1.3 + glow) * flick + _Lip.rgb * eye * (1.0 - slit) * 0.5;
-                    black = slit * eye * 0.9;
-                    col *= 1.0 - slit * eye;
-                    cover = saturate(eye * 0.8 + glow * 0.4);
                 }
                 else
                 {

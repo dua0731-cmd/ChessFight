@@ -343,7 +343,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The point of the sword as drawn: a model can reach well past the cut's own line (<see cref="BladeTip"/>; the king's
         /// by half a metre), where the charge's glint and sparks came out of the middle of its blade.</summary>
-        Vector3 DrawnTip
+        internal Vector3 DrawnTip
         {
             get
             {

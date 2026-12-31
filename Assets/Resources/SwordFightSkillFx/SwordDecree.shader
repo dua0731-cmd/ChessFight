@@ -304,7 +304,9 @@ Shader "ChessFight/Sword Decree"
             float4 Light(v2f i)
             {
                 float along = i.uv.x * Far;
-                float up = i.uv.y;
+                // Clamped: along a sheet's top edge the interpolated uv comes out a hair past 1, pow() of what is then below 0
+                // is NaN, and the bloom spreads one such pixel over the whole screen as white (PITFALLS 247).
+                float up = saturate(i.uv.y);
                 float open = smoothstep(0.0, 0.3, _Front - along);
                 float streak = 0.55 + 0.9 * Noise(float2(along * 14.0, up * 1.2 - _Clock * 2.4)) * Noise(float2(along * 41.0, 3.0));
                 float soft = pow(1.0 - up, 2.2) * smoothstep(0.0, 0.05, up + 0.03);

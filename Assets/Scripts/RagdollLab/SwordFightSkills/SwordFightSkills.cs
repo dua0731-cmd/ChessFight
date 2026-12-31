@@ -242,6 +242,7 @@ namespace ChessFight.RagdollLab
             if (Stage == SfStage.Aim && raw.shove) cancelEdge = true;
             // R236: a left click while the bishop picks his diagonal (R702: calls it off; E again sends him).
             if (EdgeStage == SfEdge.Aim && raw.shove) bishopClick = true;
+            if (raw.shove || raw.jump) AskShadeRise();   // 2026-12-31 (개편판): the bishop under the board comes up where he is
             if (Stage != SfStage.None || EdgeStage != SfEdge.None || ThirdStage != SfThird.None)
             {
                 raw.shove = raw.shoveHeld = false;
@@ -255,6 +256,7 @@ namespace ChessFight.RagdollLab
             bool rooted = !kingWalks && !crownWalks && (Stage == SfStage.Windup || Stage == SfStage.Recovery || (Stage == SfStage.Active && Piece != PieceKind.Knight)
                           || EdgeStage != SfEdge.None     // an edge skill holds the piece where it is (or carries it)
                           || ThirdStage != SfThird.None);   // 2026-12-29: and a third skill (every one made so far stands still)
+            if (Caged) raw.move = CagedMove(raw.move);   // 2026-12-31 (개편판): no walking through the wall of a queen's dark
             if (rooted || pinLeft > 0f)
             {
                 raw.move = Vector3.zero;
@@ -377,7 +379,7 @@ namespace ChessFight.RagdollLab
             Clearance(null, false);
             cooldownLeft = CooldownTotal = 0f;
             edgeCooldownLeft = EdgeCooldownTotal = 0f;
-            slowLeft = pinLeft = seizedLeft = 0f;
+            slowLeft = pinLeft = seizedLeft = cagedLeft = 0f;
             FallTime = -1f;
             ClearUlt();
             ResetThird();
@@ -407,11 +409,12 @@ namespace ChessFight.RagdollLab
             slowLeft -= dt;
             pinLeft -= dt;
             seizedLeft -= dt;
+            cagedLeft -= dt;
             if (!Fighter.Alive || !Fighter.Authority)
             {
-                seizedLeft = 0f;
+                seizedLeft = cagedLeft = 0f;
                 if (Stage != SfStage.None) Clear();
-                if (EdgeStage != SfEdge.None) ClearEdge();
+                if (EdgeStage != SfEdge.None || DarkOn) ClearEdge();
                 if (UltStage != SfUlt.None) StopUlt(true);
                 if (ThirdStage != SfThird.None) ClearThird();
                 if (clearedFrom != null) Clearance(null, false);
@@ -440,6 +443,8 @@ namespace ChessFight.RagdollLab
             // R1049 (D10): a seized piece (the queen's edge cut has gone through it, the bishop's ultimate chains it)
             // starts no skill and no ultimate until it is thrown.
             if (Seized) press = confirm = edge = ult = right = thirdPress = false;
+            // 2026-12-31 (개편판, 암전): shut in a queen's dark it has its sword, its feet and its ultimate; no skill carries it out.
+            if (Caged) press = confirm = edge = right = thirdPress = false;
             // (The chains floor it themselves: whatever skill carried it - a slide, a somersault - ends as they take it.)
             if (SwordFightPawn.PriorityOn && Pawn.HolyChained) Break("사슬에 묶임");
             TrackFall(dt);

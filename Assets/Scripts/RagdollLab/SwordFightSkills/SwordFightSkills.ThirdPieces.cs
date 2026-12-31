@@ -12,8 +12,9 @@ namespace ChessFight.RagdollLab
     ///   0.35 m off the floor as it passes (a jump clears it);
     /// - the knight's 달빛 행마 (plan 6-4): three knight's moves in a row (2.5 m ahead, 1.25 m aside, the sides in turn),
     ///   through anyone in the way; it turns its back, and 0.8 s on the whole path is cut at once;
-    /// - the bishop's 그림자 비숍 (plan 6-3, at the edge only): he throws himself backwards off the lip, flies under the
-    ///   board to the enemy he looked at, the spot is fixed under it for half a second, and he bursts up through it;
+    /// - the bishop's 그림자 비숍 (plan 6-3; the user, 2026-12-31: "판 전체 어디에서도 암살자처럼 내려갔다가 밑에 판에 적에서 조작을 할
+    ///   수 있게"): he sinks through the board where he stands, his player moves him about under it (bishopUnder at most),
+    ///   a click or a jump fixes the spot for half a second, and he bursts up through it;
     /// - the queen's 장미 사슬검 (plan 6-7): the sword thrown as a chain along her aim, the first enemy it reaches is
     ///   dragged to her feet and floored there.
     /// All of it is the host's (StepThird); a client draws what the state and the moments bring.
@@ -38,11 +39,11 @@ namespace ChessFight.RagdollLab
         readonly List<(SwordFightSkills other, Vector3 away, float along)> moonStruck = new List<(SwordFightSkills, Vector3, float)>();
         int moonHop, moonSide = 1;
 
-        // The bishop's dive: the lip he goes off, where he stood, where the shadow is, how far it has gone.
-        EdgeHit shadeLip, shadeLipPick;
-        RagdollPawn shadePick;
-        Vector3 shadeFrom, shadePos, shadeRiseFrom;
+        // The bishop under the board: where he went in, where he is, how he moves, how far he has gone, whether his player has
+        // asked to come up.
+        Vector3 shadeFrom, shadePos, shadeVel, shadeRiseFrom;
         float shadeTravelled;
+        bool shadeAsked;
         readonly List<(Rigidbody body, bool was)> ghosted = new List<(Rigidbody, bool)>();
 
         // The queen's chain: who it holds, where it took it from.
@@ -65,50 +66,17 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the condition (the bishop's)
 
         /// <summary>Whether this piece's third skill can be begun where it stands (the cooldown aside): always, but the
-        /// bishop's, which needs the edge and an enemy. Worked out from the bodies and the floor, so any PC can ask.</summary>
+        /// bishop's, which needs the board under him. Worked out from the bodies and the floor, so any PC can ask.</summary>
         public bool ThirdOpen(out string why)
         {
             why = "";
             if (Piece != PieceKind.Bishop) return true;
-            return ShadeOpen(out shadeLipPick, out shadePick, out why);
-        }
-
-        bool ShadeOpen(out EdgeHit lip, out RagdollPawn target, out string why)
-        {
-            var T = Third;
-            lip = default;
-            target = null;
-            why = "";
             var floor = SwordFightEdgeFloor.Current;
             if (floor == null || !floor.Find()) { why = "발판을 못 찾음"; return false; }
             if (Pawn == null || Pawn.State != PawnState.Active) { why = "넘어져 있음"; return false; }
             Vector3 hips = Pawn.Hips.position;
-            if (!floor.OnFloor(hips)) { why = "발판 위에서만"; return false; }
-            if (!floor.Nearest(hips, out lip) || lip.distance > T.bishopEdge) { why = $"가장자리 {T.bishopEdge:0.#} m 안에 서야 함"; return false; }
-            target = ShadePick(floor, T.bishopRange);
-            if (target == null) { why = $"{T.bishopRange:0.#} m 안에 적이 없음"; return false; }
+            if (!floor.OnFloor(hips) || hips.y < floor.Top) { why = "발판 위에서만"; return false; }
             return true;
-        }
-
-        /// <summary>The bishop's enemy: on the board, within range, the one the camera looks at most, then the nearest.</summary>
-        RagdollPawn ShadePick(SwordFightEdgeFloor floor, float range)
-        {
-            RagdollPawn best = null;
-            float bestScore = float.MaxValue;
-            Vector3 me = Flat(Pawn.Hips.position), aim = AimFlat();
-            foreach (var other in All)
-            {
-                if (!IsEnemy(other) || Untargetable(other)) continue;
-                Vector3 h = other.Pawn.Hips.position;
-                if (!floor.OnFloor(h)) continue;
-                Vector3 d = Flat(h) - me;
-                if (d.magnitude > range) continue;
-                float score = Vector3.Angle(aim, d) + d.magnitude * 2f;
-                if (score >= bestScore) continue;
-                bestScore = score;
-                best = other.Pawn;
-            }
-            return best;
         }
 
         // ---------------------------------------------------------------- the start and the end (the frame calls these)
@@ -130,15 +98,15 @@ namespace ChessFight.RagdollLab
                     Pawn.Face(ThirdDir);
                     break;
                 case PieceKind.Bishop:
-                    shadeLip = shadeLipPick;
-                    ThirdTarget = shadePick;
                     shadeFrom = Pawn.Hips.position;
+                    shadePos = Flat(shadeFrom);
+                    shadeVel = Vector3.zero;
                     shadeTravelled = 0f;
-                    // His back to the void: he goes off it backwards, and the shadow sets out the way he faced.
-                    ThirdDir = -Flat(shadeLip.outward).normalized;
+                    shadeAsked = false;
+                    ThirdDir = AimFlat();
                     ThirdDetail = ThirdDiveText;
                     Pawn.Face(ThirdDir);
-                    Raise(SfFxKind.BishopShadeDive, ThirdTarget, shadeLip.point, shadeLip.outward, Third.bishopDive);
+                    Raise(SfFxKind.BishopShadeDive, null, Floor(shadeFrom), ThirdDir, Third.bishopDive);
                     break;
             }
         }
@@ -154,8 +122,15 @@ namespace ChessFight.RagdollLab
             }
             if (Piece == PieceKind.Bishop && Pawn != null)
             {
-                if (Pawn.OuterFlying) Pawn.EndFlight();
+                if (Pawn.OuterFlying) Pawn.EndFlight(Vector3.zero);
                 PassThrough(false);
+                // However it ends while he is under the board (the host's role changing hands, say), he is put back on it: he never
+                // falls away from there.
+                if (ThirdStage != SfThird.None && !Pawn.NetworkPuppet && Pawn.State == PawnState.Active && Pawn.Hips.position.y < ShadeTop - 0.1f)
+                {
+                    Vector3 back = ShadeSpot(Flat(ThirdStage == SfThird.Active ? ThirdAt : Pawn.Hips.position));
+                    Pawn.Teleport(Floor(new Vector3(back.x, ShadeTop, back.z)) + Vector3.up * (Pawn.standHeight + 0.03f), ThirdDir);
+                }
             }
             Ghost(false);
             Submerged = false;
@@ -270,6 +245,41 @@ namespace ChessFight.RagdollLab
         }
 
         static float RookAngleOf(Vector3 d, Vector3 f, Vector3 side) => Mathf.Atan2(-Vector3.Dot(d, side), Vector3.Dot(d, f)) * Mathf.Rad2Deg;
+
+        /// <summary>When the parts of the great sword shut on it (s into the windup) and how far each knocks it down; the last is
+        /// the spearhead. The picture and his arm keep to it (SwordFightSkillFx.RookKeep.cs); no judgment does.</summary>
+        internal static readonly (float at, float jolt)[] RookBeats =
+        {
+            (0.40f, 0.035f), (0.52f, 0.045f), (0.64f, 0.035f), (0.77f, 0.04f), (0.89f, 0.045f), (1.01f, 0.05f), (1.14f, 0.10f),
+        };
+
+        /// <summary>Where his blade points as the castle is built on it, <paramref name="t"/> s into the windup: held out
+        /// ahead and to his right, where his own camera has all of it too, knocked by every part that shuts, then swung over to his right.</summary>
+        internal static Vector3 RookKeepBlade(float t, Vector3 f, Vector3 home)
+        {
+            float pace = Third.rookWindup / 1.5f;
+            t /= Mathf.Max(0.1f, pace);
+            Vector3 side = Vector3.Cross(Vector3.up, f);
+            Vector3 held = (f * 0.52f + Vector3.up * 0.46f + side * 0.72f).normalized;
+            Vector3 over = (Vector3.up * 0.50f + side * 0.85f - f * 0.22f).normalized;
+            float sag = 0f;
+            foreach (var (at, jolt) in RookBeats)
+            {
+                float since = (t - at) / 0.045f;
+                if (since > 0f) sag += jolt * since * Mathf.Exp(1f - since);
+            }
+            Vector3 way = Vector3.Slerp(home, held, Smooth(t / 0.30f));
+            way = (way + (f * 0.6f - Vector3.up) * sag).normalized;
+            way = Vector3.Slerp(way, over, Sm(1.22f, 1.38f, t));
+            return Vector3.Slerp(way, RookSweepBlade(0f, f), Sm(1.35f, 1.5f, t));
+        }
+
+        /// <summary>And in the sweep, <paramref name="share"/> (0..1) of the way round from his right to his left: the judged angle.</summary>
+        internal static Vector3 RookSweepBlade(float share, Vector3 f)
+        {
+            float a = Mathf.Lerp(-90f, 90f, share) * Mathf.Deg2Rad;
+            return (f * Mathf.Cos(a) - Vector3.Cross(Vector3.up, f) * Mathf.Sin(a) - Vector3.up * 0.16f).normalized;
+        }
 
         /// <summary>How far round the rook's sweep is (0..1), on any PC.</summary>
         public float RookSweep => Piece == PieceKind.Rook && ThirdStage == SfThird.Active ? Mathf.Clamp01(ThirdTime / Mathf.Max(0.02f, Third.rookSweep))
@@ -408,8 +418,14 @@ namespace ChessFight.RagdollLab
             get
             {
                 var floor = SwordFightEdgeFloor.Current;
-                return floor != null && floor.Find() ? floor.Top : shadeLip.point.y;
+                return floor != null && floor.Find() ? floor.Top : shadeFrom.y - (Pawn != null ? Pawn.standHeight : 0.9f);
             }
+        }
+
+        /// <summary>His player's click (or jump) while he is under the board: he comes up where he is (Filter, StepThird).</summary>
+        void AskShadeRise()
+        {
+            if (Piece == PieceKind.Bishop && ThirdStage == SfThird.Active && ThirdDetail == ThirdUnderText && ThirdTime >= Third.bishopLeast) shadeAsked = true;
         }
 
         void StepBishopShade(float dt)
@@ -419,20 +435,25 @@ namespace ChessFight.RagdollLab
             {
                 case SfThird.Windup:
                 {
-                    // Up and back over the lip, then down under the board, turning over backwards. He can be struck
-                    // all the way (a windup holds nothing): then it ends here and he falls where he is.
-                    float top = ShadeTop;
-                    Vector3 over = Flat(shadeLip.point + shadeLip.outward * 0.95f);
-                    Vector3 pos = ShadeDiveAt(ThirdTime / T.bishopDive, over, top), next = ShadeDiveAt((ThirdTime + dt) / T.bishopDive, over, top);
-                    float u = Mathf.Clamp01(ThirdTime / T.bishopDive);
-                    Pawn.Fly(pos, (next - pos) / dt, -150f * Smooth(u), default, 20f);
-                    // Past the lip his bodies go through the stone (the lip would catch his feet).
-                    if (u >= 0.5f) Ghost(true);
+                    // The shadow opens under him (he can still be struck, standing); then he goes straight down into it. From the
+                    // moment he leaves the floor nothing reaches him and his bodies touch nothing: he is never carried over the
+                    // edge, and cannot be knocked loose half way.
+                    float open = T.bishopDive * T.bishopOpen;
+                    if (ThirdTime < open) { Pawn.Face(ThirdDir); break; }
+                    if (!Submerged)
+                    {
+                        Submerged = true;
+                        Ghost(true);
+                        shadeFrom = Pawn.Hips.position;
+                        shadePos = Flat(shadeFrom);
+                    }
+                    Vector3 pos = ShadeSinkAt(ThirdTime), next = ShadeSinkAt(ThirdTime + dt);
+                    Pawn.Fly(pos, (next - pos) / dt, -90f * Sm(T.bishopDive * 0.72f, T.bishopDive, ThirdTime), default, 24f);
                     if (ThirdTime < T.bishopDive) break;
-                    Submerged = true;
-                    shadePos = over;
+                    shadeVel = Vector3.zero;
                     shadeTravelled = 0f;
-                    ThirdAt = new Vector3(shadePos.x, top, shadePos.z);
+                    shadeAsked = false;
+                    ThirdAt = new Vector3(shadePos.x, ShadeTop, shadePos.z);
                     SetThird(SfThird.Active, ThirdUnderText);
                     Say($"{Pawn.DisplayName}: 그림자 비숍 — 판 밑으로 사라짐");
                     break;
@@ -441,19 +462,25 @@ namespace ChessFight.RagdollLab
                     if (ThirdDetail == ThirdUnderText) ShadeTravel(dt);
                     else
                     {
-                        ShadeCarry(Flat(ThirdAt), Vector3.zero);
+                        // Drawn down and upright under the spot, then up.
+                        float u = Mathf.Clamp01(ThirdTime / Mathf.Max(0.05f, T.bishopLock));
+                        Pawn.Face(ThirdDir);
+                        Pawn.Fly(new Vector3(ThirdAt.x, ShadeTop - T.bishopDepth - 0.7f * Smooth(u * 1.3f), ThirdAt.z), Vector3.zero, -90f * (1f - Smooth(u * 1.6f)), default, 18f);
                         if (ThirdTime >= T.bishopLock) ShadeRise();
                     }
                     break;
                 case SfThird.Recovery:
                     if (ThirdDetail == ThirdRiseText)
                     {
-                        // Up two metres and down again on the spot, carried all the way (he lands on his feet).
-                        float u = Mathf.Clamp01(ThirdTime / Mathf.Max(0.1f, T.bishopAir));
-                        Vector3 pos = shadeRiseFrom + Vector3.up * (T.bishopRise * 4f * u * (1f - u));
-                        Vector3 vel = Vector3.up * (T.bishopRise * 4f * (1f - 2f * u) / Mathf.Max(0.1f, T.bishopAir));
-                        Pawn.Fly(pos, vel, 0f, default, 22f);
+                        // Out of the floor and two metres up, once round himself, and down again on the spot, carried all the way
+                        // (he lands on his feet). His bodies are solid again as his feet clear the floor.
+                        float air = Mathf.Max(0.1f, T.bishopAir), u = Mathf.Clamp01(ThirdTime / air);
+                        Vector3 pos = shadeRiseFrom + Vector3.up * ShadeAirAt(u), next = shadeRiseFrom + Vector3.up * ShadeAirAt(u + dt / air);
+                        if (pos.y >= shadeRiseFrom.y) Ghost(false);
+                        Pawn.Face(Quaternion.AngleAxis(-360f * Smooth(u / 0.55f), Vector3.up) * ThirdDir);
+                        Pawn.Fly(pos, (next - pos) / dt, 0f, default, 26f);
                         if (u < 1f) break;
+                        Ghost(false);
                         Pawn.EndFlight(Vector3.zero);
                         PassThrough(false);
                         SetThird(SfThird.Recovery, ThirdRecoverText);
@@ -464,92 +491,90 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>Where the camera follows while he is off the board (null: his body, as always): over where he left
-        /// it through the dive, over his shadow while he is under it. Worked out from what every PC is sent.</summary>
+        /// <summary>Where his hips are as he sinks, <paramref name="time"/> s into the windup.</summary>
+        Vector3 ShadeSinkAt(float time)
+        {
+            var T = Third;
+            float open = T.bishopDive * T.bishopOpen, u = Mathf.Clamp01((time - open) / Mathf.Max(0.05f, T.bishopDive - open));
+            return new Vector3(shadePos.x, Mathf.Lerp(shadeFrom.y, ShadeTop - T.bishopDepth, u * u * (1.6f - 0.6f * u)), shadePos.z);
+        }
+
+        /// <summary>His height over standing on the spot (m), <paramref name="u"/> (0..1) of the way through the leap.</summary>
+        static float ShadeAirAt(float u)
+        {
+            float top = Third.bishopRise;
+            u = Mathf.Clamp01(u);
+            if (u < 0.42f) { float k = 1f - u / 0.42f; return Mathf.Lerp(-1.1f, top, 1f - k * k * k); }
+            float d = (u - 0.42f) / 0.58f;
+            return top * (1f - d * d);
+        }
+
+        /// <summary>Where the camera follows while he is off the board (null: his body, as always): just under the board where he
+        /// is. Worked out from what every PC is sent. <see cref="ShadeBelow"/>: and it looks up from below.</summary>
         Vector3? ShadeCamera
         {
             get
             {
-                if (Piece != PieceKind.Bishop || Pawn == null) return null;
-                var floor = SwordFightEdgeFloor.Current;
-                if (floor == null || !floor.Find()) return null;
-                float y = floor.Top + Pawn.standHeight;
-                if (ThirdStage == SfThird.Windup)
-                {
-                    // Only once he has left the floor: his body goes over the lip and down.
-                    Vector3 hips = Pawn.Hips.position;
-                    if (floor.OnFloor(hips) && hips.y > floor.Top) return null;
-                    floor.Nearest(hips, out var lip);
-                    return new Vector3(lip.point.x, y, lip.point.z);
-                }
-                if (ThirdStage == SfThird.Active) return new Vector3(ThirdAt.x, y, ThirdAt.z);
-                return null;
+                if (!ShadeBelow || Pawn == null) return null;
+                return new Vector3(ThirdAt.x, ShadeTop - 1.25f, ThirdAt.z);
             }
         }
 
-        Vector3 ShadeDiveAt(float u, Vector3 over, float top)
-        {
-            u = Mathf.Clamp01(u);
-            Vector3 high = new Vector3(over.x, top + Pawn.standHeight + 0.45f, over.z);
-            Vector3 low = new Vector3(over.x, top - Third.bishopDepth, over.z);
-            return u < 0.5f ? Vector3.Lerp(shadeFrom, high, Out2(u / 0.5f)) : Vector3.Lerp(high, low, In2((u - 0.5f) / 0.5f));
-        }
+        /// <summary>He is under the board and his player looks up at it (any PC).</summary>
+        public bool ShadeBelow => Piece == PieceKind.Bishop && ThirdStage == SfThird.Active;
 
-        /// <summary>His body held under the board at <paramref name="flat"/>, lying back.</summary>
-        void ShadeCarry(Vector3 flat, Vector3 velocity)
-        {
-            Pawn.Fly(new Vector3(flat.x, ShadeTop - Third.bishopDepth, flat.z), velocity, -90f, default, 18f);
-        }
+        /// <summary>How long he can still stay under the board (s; 0: he is not, or he is on his way up already). Any PC.</summary>
+        public float ShadeLeft => ShadeBelow && ThirdDetail == ThirdUnderText ? Mathf.Max(0.01f, Third.bishopUnder - ThirdTime) : 0f;
 
-        /// <summary>Under the board: the shadow goes for the enemy it was sent at, wherever that goes, at its speed and
-        /// no further than its reach; under it, or out of reach, or with nobody left to go for, the spot is fixed.</summary>
+        /// <summary>Under the board his player moves him, as he would walk: on his back just below it, head first, at the shadow's
+        /// speed, never out past the board's edge. He comes up when he is asked to, or when his time is out.</summary>
         void ShadeTravel(float dt)
         {
             var T = Third;
             var floor = SwordFightEdgeFloor.Current;
-            var ts = ThirdSkillsOf(ThirdTarget);
-            bool gone = ts == null || ts.Fighter == null || !ts.Fighter.Alive || ts.Fighter.Protection > 0f
-                        || floor == null || !floor.OnFloor(ThirdTarget.Hips.position);
-            Vector3 goal = gone ? shadePos : Flat(ThirdTarget.Hips.position);
-            Vector3 to = goal - shadePos;
-            float left = T.bishopTravel - shadeTravelled;
-            float move = Mathf.Min(to.magnitude, Mathf.Min(T.bishopSpeed * dt, left));
-            Vector3 vel = Vector3.zero;
-            if (move > 1e-4f)
+            Vector3 want = Vector3.ClampMagnitude(Flat(rawMove), 1f) * T.bishopSpeed;
+            shadeVel = Vector3.MoveTowards(shadeVel, want, T.bishopTurn * dt);
+            Vector3 to = shadePos + shadeVel * dt;
+            if (floor != null && floor.Find())
             {
-                ThirdDir = to.normalized;
-                shadePos += ThirdDir * move;
-                shadeTravelled += move;
-                vel = ThirdDir * (move / dt);
+                const float In = 0.55f;
+                var a = floor.Area;
+                to.x = Mathf.Clamp(to.x, a.xMin + In, a.xMax - In);
+                to.z = Mathf.Clamp(to.z, a.yMin + In, a.yMax - In);
             }
+            Vector3 vel = (to - shadePos) / dt;
+            shadeTravelled += (to - shadePos).magnitude;
+            shadePos = to;
+            if (vel.sqrMagnitude > 0.6f) ThirdDir = vel.normalized;
             ThirdAt = new Vector3(shadePos.x, ShadeTop, shadePos.z);
-            ShadeCarry(shadePos, vel);
-            if (gone || to.magnitude - move < 0.15f || left - move <= 0.01f) ShadeLock();
+            Pawn.Face(-ThirdDir);   // on his back: his head goes first
+            Pawn.Fly(new Vector3(shadePos.x, ShadeTop - T.bishopDepth, shadePos.z), vel, -90f, default, 18f);
+            if (shadeAsked || ThirdTime >= T.bishopUnder) ShadeLock();
         }
 
-        /// <summary>The spot is fixed: under the enemy if it got there - moved to the nearest whole floor if that spot
-        /// is broken or erased. It shows for half a second, then he comes up through it.</summary>
+        /// <summary>The spot is fixed: where he is, or the nearest whole floor if that spot is broken or erased. It shows for half
+        /// a second, then he comes up through it.</summary>
         void ShadeLock()
         {
             var T = Third;
-            Vector3 spot = shadePos;
-            if (!ShadeSpotGood(spot))
-            {
-                bool found = false;
-                for (float r = 0.5f; r <= 5f && !found; r += 0.5f)
-                    for (int i = 0; i < 12 && !found; i++)
-                    {
-                        Vector3 p = shadePos + Quaternion.AngleAxis(30f * i, Vector3.up) * Vector3.forward * r;
-                        if (!ShadeSpotGood(p)) continue;
-                        spot = p;
-                        found = true;
-                    }
-            }
-            shadePos = spot;
-            ThirdAt = Floor(new Vector3(spot.x, ShadeTop, spot.z));
+            shadePos = ShadeSpot(shadePos);
+            shadeVel = Vector3.zero;
+            ThirdAt = Floor(new Vector3(shadePos.x, ShadeTop, shadePos.z));
             SetThird(SfThird.Active, ThirdLockText);
-            Raise(SfFxKind.BishopShadeLock, ThirdTarget, ThirdAt, ThirdDir, T.bishopRadius);
+            Raise(SfFxKind.BishopShadeLock, null, ThirdAt, ThirdDir, T.bishopRadius);
             Say($"{Pawn.DisplayName}: 그림자 비숍 — 자리 고정 ({shadeTravelled:0.0} m 이동)");
+        }
+
+        static Vector3 ShadeSpot(Vector3 flat)
+        {
+            if (ShadeSpotGood(flat)) return flat;
+            for (float r = 0.5f; r <= 6f; r += 0.5f)
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector3 p = flat + Quaternion.AngleAxis(30f * i, Vector3.up) * Vector3.forward * r;
+                    if (ShadeSpotGood(p)) return p;
+                }
+            return flat;
         }
 
         static bool ShadeSpotGood(Vector3 flat)
@@ -565,11 +590,10 @@ namespace ChessFight.RagdollLab
         void ShadeRise()
         {
             var T = Third;
-            Ghost(false);
             Submerged = false;
-            if (Pawn.OuterFlying) Pawn.EndFlight(Vector3.zero);
             shadeRiseFrom = ThirdAt + Vector3.up * (Pawn.standHeight + 0.03f);
-            Pawn.Teleport(shadeRiseFrom, ThirdDir);
+            if (Pawn.OuterFlying) Pawn.EndFlight(Vector3.zero);
+            Pawn.Teleport(shadeRiseFrom + Vector3.up * ShadeAirAt(0f), ThirdDir);   // (still through the floor: Ghost)
             PassThrough(true);   // through whoever stands on the spot, until he is down again
             var reached = ThirdReached(ThirdAt, T.bishopRadius);
             for (int i = 0; i < reached.Count; i++)
@@ -704,23 +728,12 @@ namespace ChessFight.RagdollLab
             {
                 case PieceKind.Rook:
                 {
-                    Vector3 high = (Vector3.up - f * 0.12f).normalized;
-                    Vector3 laid = (side - Vector3.up * 0.16f).normalized;   // out to his right, low
                     switch (ThirdStage)
                     {
-                        case SfThird.Windup:
-                        {
-                            // Up over his head while the stones gather, laid down to his right in the last fifth of a second.
-                            Vector3 up = Vector3.Slerp(home, high, Smooth(ThirdTime / 0.4f));
-                            return Vector3.Slerp(up, laid, Sm(T.rookWindup - 0.2f, T.rookWindup, ThirdTime));
-                        }
-                        case SfThird.Active:
-                        {
-                            float a = Mathf.Lerp(-90f, 90f, RookSweep) * Mathf.Deg2Rad;
-                            return (f * Mathf.Cos(a) - side * Mathf.Sin(a) - Vector3.up * 0.16f).normalized;
-                        }
-                        case SfThird.Recovery:
-                            return Vector3.Slerp((-side - Vector3.up * 0.16f).normalized, home, Smooth(ThirdTime / Mathf.Max(0.05f, T.rookRecovery)));
+                        // Held up ahead while the castle is built on it, laid down to his right in the last of it.
+                        case SfThird.Windup: return RookKeepBlade(ThirdTime, f, home);
+                        case SfThird.Active: return RookSweepBlade(RookSweep, f);
+                        case SfThird.Recovery: return Vector3.Slerp(RookSweepBlade(1f, f), home, Smooth(ThirdTime / Mathf.Max(0.05f, T.rookRecovery)));
                     }
                     return null;
                 }
@@ -742,14 +755,22 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Bishop:
                 {
-                    Vector3 held = (Vector3.up * 0.85f + side * 0.3f - f * 0.2f).normalized;
-                    Vector3 high = (side * 0.6f + Vector3.up * 0.8f).normalized, low = (-side * 0.7f - Vector3.up * 0.3f + f * 0.5f).normalized;
+                    // Point down as the shadow opens and he follows it in; ahead of him, the way he goes, under the board; then
+                    // up through the spot first, and across as he turns.
+                    Vector3 drop = (Vector3.down + f * 0.25f + side * 0.15f).normalized, held = (f + Vector3.up * 0.22f).normalized;
+                    Vector3 high = (Vector3.up + side * 0.12f).normalized, low = (-side * 0.7f - Vector3.up * 0.3f + f * 0.5f).normalized;
                     switch (ThirdStage)
                     {
-                        case SfThird.Windup: return Vector3.Slerp(home, held, Smooth(ThirdTime / 0.15f));
-                        case SfThird.Active: return held;
+                        case SfThird.Windup: return Vector3.Slerp(home, drop, Smooth(ThirdTime / 0.16f));
+                        case SfThird.Active:
+                            return ThirdDetail == ThirdLockText ? Vector3.Slerp(held, high, Smooth(ThirdTime / 0.25f)) : Vector3.Slerp(drop, held, Smooth(ThirdTime / 0.2f));
                         case SfThird.Recovery:
-                            if (ThirdDetail == ThirdRiseText) return Vector3.Slerp(high, low, Smooth(ThirdTime / 0.22f));
+                            if (ThirdDetail == ThirdRiseText)
+                            {
+                                // Up, and flung out level as he spins: the two cuts.
+                                Vector3 out_ = (Quaternion.AngleAxis(-360f * Smooth(ThirdTime / Mathf.Max(0.1f, T.bishopAir) / 0.55f), Vector3.up) * side - Vector3.up * 0.1f).normalized;
+                                return Vector3.Slerp(Vector3.Slerp(high, out_, Smooth(ThirdTime / 0.10f)), low, Sm(0.30f, 0.45f, ThirdTime));
+                            }
                             return Vector3.Slerp(low, home, Smooth(ThirdTime / Mathf.Max(0.05f, T.bishopRecovery)));
                     }
                     return null;
@@ -786,9 +807,10 @@ namespace ChessFight.RagdollLab
             {
                 case PieceKind.Rook:
                 {
-                    // Both hands up under the weight; then the whole body goes round with the blade, right to left.
-                    var raised = Upper(0f, -5f, new Vector3(-8f, 0f, 0f), new Vector3(-8f, 0f, 0f));
-                    raised.armL = new Vector3(0.25f, 0.9f, 0.3f).normalized; raised.armW = 1f;
+                    // Leaning back against the weight, the free hand out under it; then the whole body goes round with the
+                    // blade, right to left.
+                    var raised = Upper(8f, -9f, new Vector3(-9f, 6f, 0f), new Vector3(-10f, -4f, 0f));
+                    raised.armL = new Vector3(0.35f, 0.45f, 0.85f).normalized; raised.armW = 1f;
                     var wound = Upper(55f, 8f, new Vector3(10f, 18f, 0f), new Vector3(4f, -30f, 0f));
                     wound.armL = new Vector3(0.5f, -0.1f, 0.7f).normalized; wound.armW = 1f;
                     var through = Upper(-55f, 10f, new Vector3(12f, -18f, 0f), new Vector3(4f, 20f, 0f));
@@ -830,14 +852,17 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Bishop:
                 {
-                    // Arms crossed on his chest as he goes over; thrown wide as he comes up.
-                    var folded = Upper(0f, -14f, new Vector3(-16f, 0f, 0f), new Vector3(-12f, 0f, 0f));
-                    folded.armL = new Vector3(0.6f, 0.3f, 0.6f).normalized; folded.armW = 1f;
+                    // Bent over the shadow as it opens, an arm across his chest under the board; thrown wide as he comes up.
+                    var bent = Upper(-18f, 14f, new Vector3(20f, -10f, 0f), new Vector3(12f, 0f, 0f));
+                    bent.armL = new Vector3(0.35f, -0.7f, 0.5f).normalized; bent.armW = 1f;
+                    bent.legs = true; bent.thighL = -34f; bent.thighR = 16f; bent.splay = 6f;
+                    var folded = Upper(0f, 4f, new Vector3(4f, 0f, 0f), new Vector3(-14f, 0f, 0f));
+                    folded.armL = new Vector3(0.6f, 0.1f, 0.6f).normalized; folded.armW = 1f;
                     var burst = Upper(0f, -6f, new Vector3(-12f, 0f, 0f), new Vector3(-14f, 0f, 0f));
                     burst.armL = new Vector3(-0.8f, 0.5f, 0.1f).normalized; burst.armW = 1f;
                     switch (ThirdStage)
                     {
-                        case SfThird.Windup: k = folded; k.w = k.armW = Out2(ThirdTime / 0.12f); return true;
+                        case SfThird.Windup: k = Mix(bent, folded, Sm(T.bishopDive * 0.6f, T.bishopDive, ThirdTime)); k.w = k.armW = Out2(ThirdTime / 0.12f); return true;
                         case SfThird.Active: k = folded; return true;
                         case SfThird.Recovery:
                             k = burst;

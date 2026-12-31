@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
-    /// 2026-12-31 (the king's 왕명 and the queen's 장미 사슬검 made again): the match scene (SwordFight.unity) played alone in
-    /// Play Mode, in the reworked version, with SwordThirdFilmProbe on it, which films the two skills onto sheets and measures
+    /// 2026-12-31 (the third skills of the king, the rook, the bishop and the queen made again): the match scene (SwordFight.unity) played alone in
+    /// Play Mode, in the reworked version, with SwordThirdFilmProbe on it, which films the four skills onto sheets and measures
     /// them (Logs/SwordThirdFilm/*.png, report.txt). Batch on the test copy so the Editor can keep this project open:
     /// Tools/Run-SwordThirdFilm.ps1, which runs
     ///   Unity -batchmode -projectPath &lt;copy&gt; -executeMethod ChessFight.RagdollLab.Editor.SwordThirdFilmCheck.RunPlayBatch -logFile &lt;file&gt;
@@ -29,7 +29,7 @@ namespace ChessFight.RagdollLab.Editor
                 EditorApplication.delayCall += CompleteExit;
         }
 
-        [MenuItem("ChessFight/Sword Fight/Film King And Queen Third Skills (R1229)", false, 42)]
+        [MenuItem("ChessFight/Sword Fight/Film The Third Skills (R1229)", false, 42)]
         public static void RunMenu() => RunPlayBatch();
 
         public static void RunPlayBatch()

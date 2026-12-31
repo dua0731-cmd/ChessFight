@@ -133,7 +133,7 @@ namespace ChessFight.RagdollLab
                     break;
                 // 2026-12-29 (개편판): the new queen's E is the dark and the eyes (SwordFightSkillFx.ThirdPieces.cs).
                 case PieceKind.Queen when s.QueenNew:
-                    QueenDarkMarks(s);
+                    QueenDarkMarks(s, mine);
                     break;
                 case PieceKind.Queen:
                     if (s.EdgeStage == SfEdge.Windup && s.EdgeTarget != null) { if (RealEdge(PieceKind.Queen)) RealQueenLine(s, X); else QueenLine(s, X); }

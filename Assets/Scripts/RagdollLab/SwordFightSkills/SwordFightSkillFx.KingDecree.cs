@@ -309,13 +309,13 @@ namespace ChessFight.RagdollLab
                 float front = t < 0f ? 0f : SwordFightSkills.KingSplitFront(t) * 1.06f;
                 float raise = Mathf.InverseLerp(T.KingRaiseAt + 0.02f, T.KingPlantAt - 0.09f, t);
                 bool drawing = t > T.KingRaiseAt && after < 0f;
-                float flare = Mathf.Exp(-Mathf.Max(0f, t) / 0.10f) * 0.6f + (after >= 0f ? 0.95f * Mathf.Exp(-after / 0.20f) : 0f);
+                float flare = Mathf.Exp(-Mathf.Max(0f, t) / 0.10f) * 0.45f + (after >= 0f ? 0.5f * Mathf.Exp(-after / 0.16f) : 0f);
                 float heat = Mathf.Lerp(0.85f, 0.6f, Mathf.Clamp01((t - T.kingSplit) / 0.2f)) * (1f - close);
                 if (drawing) heat *= Mathf.Lerp(1f, 0.55f, raise);
 
                 // The circle: laid in as he draws back, a flare in it as the splits get to the rim and as the sword goes in.
                 float laid = Kit.EaseOut((t + T.kingWindup) / 0.3f);
-                float rim = Mathf.Exp(-Mathf.Abs(t - T.kingSplit) / 0.09f) * 0.8f + (after >= 0f ? 0.8f * Mathf.Exp(-after / 0.2f) : 0f);
+                float rim = Mathf.Exp(-Mathf.Abs(t - T.kingSplit) / 0.09f) * 0.45f + (after >= 0f ? 0.4f * Mathf.Exp(-after / 0.16f) : 0f);
                 float ringOff = off ? left : 1f - Mathf.Clamp01((t - T.KingSpinAt) / 0.35f);
                 circle.t.SetPositionAndRotation(king + Vector3.up * 0.018f, Quaternion.LookRotation(Vector3.up, ahead));
                 circle.t.localScale = new Vector3(7f, 7f, 1f);
@@ -352,7 +352,7 @@ namespace ChessFight.RagdollLab
                 light.block.SetVector(DecreeCircleId, new Vector4(king.x, king.z, T.kingCircle, 0f));
                 light.block.SetVector(DecreeFloorId, room);
                 light.block.SetFloat(DecreeFrontId, front);
-                light.block.SetFloat(DecreeHeatId, 0.85f * stay * stay * Mathf.Lerp(0.6f, 1f, GameSettings.FlashScale));
+                light.block.SetFloat(DecreeHeatId, 0.6f * stay * stay * Mathf.Lerp(0.6f, 1f, GameSettings.FlashScale));
                 light.block.SetFloat(DecreeRiseId, 0.85f * up);
                 light.Show(after >= 0f && !off ? stay : 0f, pal, t + 10f);
 
@@ -374,12 +374,16 @@ namespace ChessFight.RagdollLab
                 StepPlates(plates, t, after, close, off, gone);
 
                 // The light on everything round it: out of the split at the blade, up the blade as he lifts it, and out again.
-                Vector3 lampAt = blow + Vector3.up * 0.32f;
-                float glow = t < 0f ? 0f : 0.5f * (1f - close) + 1.7f * flare;
+                // Never on a surface: a point light's falloff has no floor, and the lamp that went to the blade's own point
+                // lit it some 60,000 times over, which the bloom spread over the whole screen as white (PITFALLS 247).
+                Vector3 lampAt = blow + Vector3.up * 0.55f + ahead * 0.22f;
+                float glow = t < 0f ? 0f : 0.6f * (1f - close) + 1.5f * flare;
                 if (drawing && held && s.Fighter != null && s.Fighter.SwordBody != null)
                 {
-                    lampAt = Vector3.Lerp(lampAt, s.Fighter.BladeTip, Mathf.Clamp01(raise * 1.6f));
-                    glow = Mathf.Lerp(glow, 1.4f, raise);
+                    // Up beside the blade, before his face: clear of the sword and of him.
+                    Vector3 beside = s.Fighter.BladeRoot + ahead * 0.62f + Vector3.up * 0.1f;
+                    lampAt = Vector3.Lerp(lampAt, beside, Mathf.Clamp01(raise * 1.6f));
+                    glow = Mathf.Lerp(glow, 1.1f, raise);
                 }
                 lamp.color = KingGold;
                 lamp.transform.position = lampAt;

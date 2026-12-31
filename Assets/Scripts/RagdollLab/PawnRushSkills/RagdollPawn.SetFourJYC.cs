@@ -86,6 +86,10 @@ namespace ChessFight.RagdollLab
         /// skill - leaves the camera as it was.</summary>
         public Vector3? SkillCameraPoint { get; set; }
 
+        /// <summary>2026-12-31 (Sword Fight's 개편판): that point is under the board and the camera looks up at it from below
+        /// (LabCamera). False - as it always is outside that skill - leaves the camera as it was.</summary>
+        public bool SkillCameraBelow { get; set; }
+
         /// <summary>Where the camera follows instead of the body (LabCamera): the clone while building.</summary>
         public Vector3? CameraFollowOverride => JyBuilding
             ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)

@@ -76,6 +76,7 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:   // 2026-12-29 (Third)
                 case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:
                 case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
+                case SfFxKind.QueenCrownParry:   // 2026-12-31: a sword of her crown strikes whoever comes near
                     return true;
                 default:
                     return false;

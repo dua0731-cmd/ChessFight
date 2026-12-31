@@ -136,6 +136,7 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:
                 case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:
                 case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
+                case SfFxKind.QueenCrownParry:   // 2026-12-31: a sword of her crown strikes whoever comes near
                     cause = SwordCause.Skill; return true;
                 default: cause = SwordCause.Self; return false;
             }

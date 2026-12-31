@@ -25,13 +25,10 @@ namespace ChessFight.RagdollLab
     {
         // The shader's kinds.
         const int MoreFan = 0, MoreScythe = 1, MorePath = 2, MoreShade = 3, MoreSpot = 4, MoreCross = 5, MoreChain = 6,
-            MoreStar = 7, MoreBurst = 8, MoreSword = 9, MoreDark = 10, MoreEyes = 11, MoreCell = 12;
+            MoreCell = 12;
 
         /// <summary>The board's squares (m): the ones the bishop's shadow lights as it passes under them.</summary>
         const float BoardSquare = 2.5f;
-
-        // The eyes of 암전: red on every screen.
-        static readonly Color EyeEdge = new Color(2.2f, 0.12f, 0.08f, 1f), EyeLip = new Color(2.6f, 0.9f, 0.5f, 1f), EyeDeep = new Color(0.25f, 0f, 0f, 1f);
 
         Material matThirdMore;
         bool thirdMoreLooked;
@@ -52,6 +49,11 @@ namespace ChessFight.RagdollLab
         {
             if (matThirdMore != null) Destroy(matThirdMore);
             DestroyRoseParts();   // the queen's chain (SwordFightSkillFx.RoseChain.cs)
+            DestroyKeepParts();   // the rook's castle (SwordFightSkillFx.RookKeep.cs)
+            DestroyShadeParts();  // the bishop's shadow (SwordFightSkillFx.ShadeBishop.cs)
+            DestroyDarkParts();   // the queen's dark (SwordFightSkillFx.QueenDark.cs)
+            DestroyCrownParts();   // the queen's swords (SwordFightSkillFx.QueenCrown.cs)
+            DestroyCounterParts();   // the king's counter (SwordFightSkillFx.KingCounter.cs)
         }
 
         /// <summary>One quad of the shader: flat on the floor, a strip between two points, or upright toward the camera.</summary>
@@ -189,243 +191,19 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>성채검: the half circle ahead filling through the windup, the blade's line going round it, both gone
-        /// through the recovery.</summary>
+        /// <summary>성채검: the castle built on his sword, the sweep, the half circle on the floor (SwordFightSkillFx.RookKeep.cs).</summary>
         void RookKeepMarks(SwordFightSkills s)
         {
-            var material = ThirdMoreMaterial();
-            if (material == null || s.Pawn == null) return;
-            var owner = s;
-            kit.Keep(s, "rook keep", () =>
-            {
-                var f = new Kit.Fx();
-                var fan = new MoreQuad(kit, material, "Rook keep (fan)");
-                var scythe = new MoreQuad(kit, material, "Rook keep (sweep)");
-                float released = -1f, fanFill = 0f, fanAlpha = 0f, cutFill = 0f, cutAlpha = 0f;
-                Vector3 centre = Kit.FloorUnder(owner.Pawn.Hips.position, 1.5f), along = Kit.FlatDir(owner.ThirdDir, Vector3.forward);
-                f.end = () =>
-                {
-                    fan.Destroy();
-                    scythe.Destroy();
-                };
-                f.step = (x, d) =>
-                {
-                    bool held = owner != null && owner.Pawn != null && kit.Held(x) && owner.ThirdStage != SfThird.None;
-                    if (!held && released < 0f) released = x.age;
-                    float gone = released < 0f ? 0f : Mathf.Clamp01((x.age - released) / 0.2f);
-                    if (gone >= 1f) return false;
-                    var T = SwordFightSkills.Third;
-                    if (held)
-                    {
-                        along = Kit.FlatDir(owner.ThirdDir, Vector3.forward);
-                        centre = owner.ThirdStage == SfThird.Windup ? Kit.FloorUnder(owner.Pawn.Hips.position, 1.5f) : owner.ThirdAt;
-                        switch (owner.ThirdStage)
-                        {
-                            case SfThird.Windup:
-                                fanFill = Mathf.Clamp01(owner.ThirdTime / Mathf.Max(0.05f, T.rookWindup));
-                                fanAlpha = Mathf.Clamp01(owner.ThirdTime / 0.12f);
-                                cutFill = cutAlpha = 0f;
-                                break;
-                            case SfThird.Active:
-                                fanFill = fanAlpha = 1f;
-                                cutFill = owner.RookSweep;
-                                cutAlpha = 1f;
-                                break;
-                            default:
-                                fanFill = 1f;
-                                fanAlpha = 1f - Mathf.Clamp01(owner.ThirdTime / 0.25f);
-                                cutFill = 1f;
-                                cutAlpha = 1f - Mathf.Clamp01(owner.ThirdTime / 0.2f);
-                                break;
-                        }
-                    }
-                    var pal = PieceColors(PieceKind.Rook);
-                    float left = 1f - gone;
-                    fan.Lay(centre + Vector3.up * ThirdLift, along, T.rookRadius);
-                    fan.Paint(MoreFan, fanFill, fanAlpha * left, pal, ThirdReach, 0f, x.age);
-                    // The blade goes low: a hand over the floor.
-                    scythe.Lay(centre + Vector3.up * 0.22f, along, T.rookRadius);
-                    scythe.Paint(MoreScythe, cutFill, cutAlpha * left, pal, ThirdReach, 0f, x.age);
-                    return true;
-                };
-                return f;
-            });
+            if (s.Pawn == null || !KeepReady()) return;
+            kit.Keep(s, KeepKeys[ThirdUse(s)], () => MakeRookKeep(s));   // (SwordFightSkillFx.KingDecree.cs)
         }
 
-        /// <summary>그림자 비숍: his shadow on the floor over where he is under it, the squares it passes lit one after
-        /// another, and the spot where he will come up - a ring closing on the burst's reach, the floor in it white.</summary>
+        /// <summary>그림자 비숍: the hole he goes down into, his shadow, his own night vision, the burst
+        /// (SwordFightSkillFx.ShadeBishop.cs).</summary>
         void BishopShadeMarks(SwordFightSkills s)
         {
-            var material = ThirdMoreMaterial();
-            if (material == null || s.Pawn == null) return;
-            var owner = s;
-            kit.Keep(s, "bishop shade", () =>
-            {
-                var f = new Kit.Fx();
-                var shade = new MoreQuad(kit, material, "Bishop shade (shadow)");
-                var spot = new MoreQuad(kit, material, "Bishop shade (spot)");
-                float released = -1f, shadeAlpha = 0f, spotFill = 0f, spotAlpha = 0f;
-                Vector3 at = owner.ThirdAt, along = Kit.FlatDir(owner.ThirdDir, Vector3.forward);
-                int cellX = int.MinValue, cellZ = int.MinValue;
-                f.end = () =>
-                {
-                    shade.Destroy();
-                    spot.Destroy();
-                };
-                f.step = (x, d) =>
-                {
-                    bool held = owner != null && owner.Pawn != null && kit.Held(x) && owner.ThirdStage != SfThird.None;
-                    if (!held && released < 0f) released = x.age;
-                    float gone = released < 0f ? 0f : Mathf.Clamp01((x.age - released) / 0.2f);
-                    if (gone >= 1f) return false;
-                    var T = SwordFightSkills.Third;
-                    var pal = PieceColors(PieceKind.Bishop);
-                    bool under = held && owner.ThirdStage == SfThird.Active;
-                    bool locked = under && owner.ThirdDetail == SwordFightSkills.ThirdLockText;
-                    if (under)
-                    {
-                        // (Between two of the host's packets a client's shadow runs on at its speed.)
-                        Vector3 to = owner.ThirdAt;
-                        at = Vector3.Distance(at, to) > 3f || locked ? to : Vector3.MoveTowards(at, to, T.bishopSpeed * 1.3f * d);
-                        along = Kit.FlatDir(owner.ThirdDir, along);
-                        if (!locked) ShadeSquare(at, ref cellX, ref cellZ, pal);
-                    }
-                    shadeAlpha = Mathf.MoveTowards(shadeAlpha, under ? 1f : 0f, d * 8f);
-                    spotFill = locked ? Mathf.Clamp01(owner.ThirdTime / Mathf.Max(0.05f, T.bishopLock)) : spotFill;
-                    spotAlpha = Mathf.MoveTowards(spotAlpha, locked ? 1f : 0f, d * (locked ? 20f : 6f));
-                    float left = 1f - gone;
-                    shade.LayOval(at + Vector3.up * ThirdLift, along, 0.75f, 1.25f);
-                    shade.Paint(MoreShade, 0f, shadeAlpha * left, pal, 1f, 0f, x.age);
-                    // The ring starts at 1.9 reaches out and closes on the reach: the quad is twice the reach across each way.
-                    spot.Lay(at + Vector3.up * (ThirdLift + 0.01f), along, T.bishopRadius, 0.5f);
-                    spot.Paint(MoreSpot, spotFill, spotAlpha * left, pal, 0.5f, 0f, x.age);
-                    return true;
-                };
-                return f;
-            });
-        }
-
-        /// <summary>The board's square over the shadow lights as the shadow comes under it (once a square).</summary>
-        void ShadeSquare(Vector3 at, ref int cellX, ref int cellZ, Kit.Palette pal)
-        {
-            var floor = SwordFightEdgeFloor.Current;
-            if (floor == null || !floor.Find()) return;
-            Vector2 min = floor.Area.min;
-            int cx = Mathf.FloorToInt((at.x - min.x) / BoardSquare), cz = Mathf.FloorToInt((at.z - min.y) / BoardSquare);
-            if (cx == cellX && cz == cellZ) return;
-            cellX = cx;
-            cellZ = cz;
-            Vector3 centre = new Vector3(min.x + (cx + 0.5f) * BoardSquare, floor.Top, min.y + (cz + 0.5f) * BoardSquare);
-            if (!floor.OnFloor(centre)) return;
-            MoreOnce(MoreCell, centre, Vector3.forward, BoardSquare * 0.5f, 0.5f, pal, "Bishop shade (square)", 0f, 0.96f);
-        }
-
-        /// <summary>왕관 검진 (the reworked queen's F, in place of 꼬치 베기's marks): the swords that are left floating
-        /// round her, each on its ray, and the star on the floor as it draws out before they fly.</summary>
-        void QueenCrownMarks(SwordFightSkills s)
-        {
-            if (!s.CrownUp) return;
-            var material = ThirdMoreMaterial();
-            if (material == null || s.Pawn == null) return;
-            var owner = s;
-            kit.Keep(s, "queen crown", () =>
-            {
-                var f = new Kit.Fx();
-                var swords = new MoreQuad[8];
-                for (int i = 0; i < 8; i++) swords[i] = new MoreQuad(kit, material, "Queen crown (sword)");
-                var star = new MoreQuad(kit, material, "Queen crown (star)");
-                var shown = new float[8];
-                float released = -1f, starFill = 0f;
-                int mask = 255;
-                Vector3 hips = owner.Pawn.Hips.position, floorAt = Kit.FloorUnder(hips, 1.5f), along = Kit.FlatDir(owner.Dir, Vector3.forward);
-                f.end = () =>
-                {
-                    for (int i = 0; i < 8; i++) swords[i].Destroy();
-                    star.Destroy();
-                };
-                f.step = (x, d) =>
-                {
-                    bool held = owner != null && owner.Pawn != null && kit.Held(x) && owner.CrownUp;
-                    if (!held && released < 0f) released = x.age;
-                    // (As they fly the moment draws them: these are gone at once.)
-                    float gone = released < 0f ? 0f : Mathf.Clamp01((x.age - released) / 0.06f);
-                    if (gone >= 1f) return false;
-                    var T = SwordFightSkills.Third;
-                    if (held)
-                    {
-                        mask = owner.CrownSwords;
-                        along = Kit.FlatDir(owner.Dir, along);
-                        starFill = owner.CrownStar;
-                        hips = owner.Pawn.Hips.position;
-                        floorAt = starFill > 0f ? owner.Point : Kit.FloorUnder(hips, 1.5f);
-                    }
-                    var pal = PieceColors(PieceKind.Queen);
-                    var cam = ViewCamera;
-                    float left = 1f - gone;
-                    for (int i = 0; i < 8; i++)
-                    {
-                        bool on = (mask & (1 << i)) != 0;
-                        shown[i] = Mathf.MoveTowards(shown[i], on ? 1f : 0f, d * (on ? 6f : 14f));
-                        Vector3 way = SwordFightSkills.CrownWay(along, i);
-                        float bob = 0.05f * Mathf.Sin(x.age * 3f + i * 0.8f);
-                        // Round her at hip height; out and up a little as the star draws out.
-                        Vector3 pos = hips + way * (T.crownRing + 0.25f * starFill) + Vector3.up * (0.3f + bob + 0.2f * starFill);
-                        swords[i].LayUp(pos, cam != null ? cam.transform.position - pos : -way, 0.16f, 0.48f);
-                        swords[i].Paint(MoreSword, 0f, shown[i] * left, pal, 1f, 0f, x.age);
-                    }
-                    star.Lay(floorAt + Vector3.up * ThirdLift, along, T.crownReach);
-                    star.Paint(MoreStar, starFill, starFill > 0f ? left : 0f, pal, ThirdReach, mask, x.age);
-                    return true;
-                };
-                return f;
-            });
-        }
-
-        /// <summary>암전 (the reworked queen's E, in place of the gold line): the floor round the enemy gone dark, and the
-        /// red eyes open where she will be - until she is.</summary>
-        void QueenDarkMarks(SwordFightSkills s)
-        {
-            if (s.EdgeStage != SfEdge.Windup) return;
-            var material = ThirdMoreMaterial();
-            if (material == null || s.Pawn == null) return;
-            var owner = s;
-            kit.Keep(s, "queen dark", () =>
-            {
-                var f = new Kit.Fx();
-                var dark = new MoreQuad(kit, material, "Queen dark (zone)");
-                var eyes = new MoreQuad(kit, material, "Queen dark (eyes)");
-                float released = -1f, t = 0f;
-                Vector3 at = owner.EdgeAt, eyeAt = owner.EdgeLand;
-                f.end = () =>
-                {
-                    dark.Destroy();
-                    eyes.Destroy();
-                };
-                f.step = (x, d) =>
-                {
-                    bool held = owner != null && owner.Pawn != null && kit.Held(x) && owner.EdgeStage == SfEdge.Windup && owner.QueenNew;
-                    if (!held && released < 0f) released = x.age;
-                    float gone = released < 0f ? 0f : Mathf.Clamp01((x.age - released) / 0.14f);
-                    if (gone >= 1f) return false;
-                    var T = SwordFightSkills.Third;
-                    if (held)
-                    {
-                        at = owner.EdgeAt;
-                        eyeAt = owner.EdgeLand;
-                        t = owner.EdgeTime;
-                    }
-                    else t += d;
-                    float left = 1f - gone;
-                    dark.Lay(at + Vector3.up * (ThirdLift + 0.02f), Vector3.forward, T.darkZone);
-                    dark.Paint(MoreDark, Mathf.Clamp01(t / 0.15f), left, PieceColors(PieceKind.Queen), ThirdReach, 0f, x.age);
-                    var cam = ViewCamera;
-                    Vector3 eyePos = eyeAt + Vector3.up * 1.25f;
-                    eyes.LayUp(eyePos, cam != null ? cam.transform.position - eyePos : Vector3.forward, 0.55f, 0.3f);
-                    eyes.Paint(MoreEyes, Mathf.Clamp01((t - 0.08f) / 0.22f), left, EyeEdge, EyeLip, EyeDeep, 1f, 0f, x.age);
-                    return true;
-                };
-                return f;
-            });
+            if (s.Pawn == null || !ShadeReady()) return;
+            kit.Keep(s, ShadeKeys[ThirdUse(s)], () => MakeShadeBishop(s));   // (SwordFightSkillFx.KingDecree.cs)
         }
 
         // ---------------------------------------------------------------- the moments (OnThirdFx)
@@ -435,11 +213,10 @@ namespace ChessFight.RagdollLab
         {
             switch (e.kind)
             {
-                // The rook: the sweep starts - a jolt (its blade is drawn from his state); thrown by it - a real hit.
-                case SfFxKind.RookKeepSweep:
-                    if (e.by.Pawn != null) { Shake(e.by.Pawn, null, 0.12f, 8); Punch(e.by.Pawn, null, 4f, 12); }
-                    return true;
-                case SfFxKind.RookKeepHit: RealHit(e, 3, 0.16f); return true;
+                // The rook (SwordFightSkillFx.RookKeep.cs): the sweep starts - a jolt (its blade is drawn from his state);
+                // thrown by it - a real hit, with stone knocked off the great sword.
+                case SfFxKind.RookKeepSweep: RookKeepSweepFx(e); return true;
+                case SfFxKind.RookKeepHit: RealHit(e, 3, 0.18f); RookKeepHitFx(e); return true;
                 // The knight.
                 case SfFxKind.KnightMoonHop: KnightMoonHopFx(e); return true;
                 case SfFxKind.KnightMoonCut:
@@ -447,14 +224,11 @@ namespace ChessFight.RagdollLab
                     return true;
                 case SfFxKind.KnightMoonHit: RealHit(e, 3, 0.12f); return true;
                 // The bishop.
-                case SfFxKind.BishopShadeDive:
-                    ThirdOnce(DiscPulse, e.at - Kit.FlatDir(e.dir, Vector3.forward) * 0.5f, Kit.FlatDir(e.dir, Vector3.forward), 0.9f, 0.3f, PieceColors(PieceKind.Bishop), "Bishop shade (dive)");
-                    return true;
-                case SfFxKind.BishopShadeLock:
-                    SparkLight(e.at + Vector3.up * 0.25f, 2.4f, 0.14f, 3f, Color.white);
-                    return true;
+                // (SwordFightSkillFx.ShadeBishop.cs; the dive is drawn from his state)
+                case SfFxKind.BishopShadeDive: return true;
+                case SfFxKind.BishopShadeLock: BishopShadeLockFx(e); return true;
                 case SfFxKind.BishopShadeRise: BishopShadeRiseFx(e); return true;
-                case SfFxKind.BishopShadeHit: RealHit(e, 3, 0.14f); return true;
+                case SfFxKind.BishopShadeHit: RealHit(e, 3, 0.16f); return true;
                 // The queen's chain.
                 case SfFxKind.QueenChainThrow: QueenChainThrowFx(e); return true;
                 case SfFxKind.QueenChainCatch: QueenChainCatchFx(e); return true;
@@ -462,16 +236,12 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.QueenChainHit: QueenChainHitFx(e); return true;
                 // The reworked queen's F.
                 case SfFxKind.QueenCrownCast:
-                    ThirdOnce(DiscPulse, e.at, Kit.FlatDir(e.dir, Vector3.forward), SwordFightSkills.Third.crownRing + 0.3f, 0.3f, PieceColors(PieceKind.Queen), "Queen crown (cast)");
+                    // (The swords coming down are drawn from her state.)
                     if (e.by.Pawn != null) Punch(e.by.Pawn, null, 2.5f, 10);
                     return true;
-                case SfFxKind.QueenCrownParry:
-                    SparkLight(e.at, 3f, 0.14f, 3f, PieceColors(PieceKind.Queen).main);
-                    HotSparks(e.at, Kit.FlatDir(e.dir, Vector3.forward) + Vector3.up * 0.4f, 6, 3f);
-                    if (e.by.Pawn != null && e.target != null) Shake(e.by.Pawn, e.target, 0.08f, 6);
-                    return true;
+                case SfFxKind.QueenCrownParry: QueenCrownStrikeFx(e); return true;
                 case SfFxKind.QueenCrownBurst: QueenCrownBurstFx(e); return true;
-                case SfFxKind.QueenCrownHit: RealHit(e, 3, 0.14f); return true;
+                case SfFxKind.QueenCrownHit: QueenCrownHitFx(e); return true;
                 // The reworked queen's E.
                 case SfFxKind.QueenDarkCast:
                     if (e.by.Pawn != null && e.target != null) Punch(e.by.Pawn, e.target, 3f, 10);
@@ -521,71 +291,6 @@ namespace ChessFight.RagdollLab
                 ahead.Destroy();
                 aside.Destroy();
             };
-        }
-
-        /// <summary>He comes up through the floor: the two cuts crossed over the spot, the floor's shock out to their
-        /// reach, a light, a jolt.</summary>
-        void BishopShadeRiseFx(SfFxEvent e)
-        {
-            var pal = PieceColors(PieceKind.Bishop);
-            Vector3 along = Kit.FlatDir(e.dir, Vector3.forward);
-            MoreOnce(MoreCross, e.at + Vector3.up * 0.02f, along, e.size * 1.2f, 0.45f, pal, "Bishop shade (cross)");
-            ThirdOnce(DiscShock, e.at, along, e.size, 0.7f, pal, "Bishop shade (burst)");
-            SparkLight(e.at + Vector3.up * 0.6f, 3.2f, 0.2f, 3.6f, pal.main);
-            if (e.by.Pawn == null) return;
-            Shake(e.by.Pawn, null, 0.1f, 8);
-            Punch(e.by.Pawn, null, 3.5f, 12);
-        }
-
-        /// <summary>The swords fly: the rays as beams on the floor, and each sword itself out along its ray.</summary>
-        void QueenCrownBurstFx(SfFxEvent e)
-        {
-            var T = SwordFightSkills.Third;
-            var pal = PieceColors(PieceKind.Queen);
-            Vector3 along = Kit.FlatDir(e.dir, Vector3.forward);
-            int mask = Mathf.Clamp(e.order, 0, 255);
-            MoreOnce(MoreBurst, e.at, along, e.size, 0.4f, pal, "Queen crown (burst)", mask);
-            SparkLight(e.at + Vector3.up * 0.6f, 3.2f, 0.16f, 4f, pal.main);
-            if (e.by.Pawn != null)
-            {
-                Shake(e.by.Pawn, null, 0.1f, 8);
-                Punch(e.by.Pawn, null, 3.5f, 12);
-            }
-            var material = ThirdMoreMaterial();
-            if (material == null || mask == 0) return;
-            var flying = new MoreQuad[8];
-            for (int i = 0; i < 8; i++) if ((mask & (1 << i)) != 0) flying[i] = new MoreQuad(kit, material, "Queen crown (flying)");
-            Vector3 from = e.at + Vector3.up * 0.5f;
-            const float flight = 0.16f;
-            var fx = kit.Run(flight + 0.1f, (x, d) =>
-            {
-                float u = Mathf.Clamp01(x.age / flight), alpha = 1f - Mathf.Clamp01((x.age - flight) / 0.1f);
-                for (int i = 0; i < 8; i++)
-                {
-                    if (flying[i] == null) continue;
-                    Vector3 way = SwordFightSkills.CrownWay(along, i);
-                    // Point first along its ray, flat over the floor.
-                    Vector3 head = from + way * Mathf.Lerp(T.crownRing + 0.9f, e.size, u);
-                    flying[i].LayStrip(head - way * 0.96f, head, 0.16f);
-                    flying[i].Paint(MoreSword, 0f, alpha, pal, 1f, 0f, x.age);
-                }
-                return true;
-            });
-            fx.end = () =>
-            {
-                for (int i = 0; i < 8; i++) if (flying[i] != null) flying[i].Destroy();
-            };
-        }
-
-        /// <summary>The light comes back on with her in it: a shock out to the cut's reach, a bright light, a jolt.</summary>
-        void QueenDarkCutFx(SfFxEvent e)
-        {
-            var pal = PieceColors(PieceKind.Queen);
-            ThirdOnce(DiscShock, e.at, Kit.FlatDir(e.dir, Vector3.forward), e.size, 0.6f, pal, "Queen dark (cut)");
-            SparkLight(e.at + Vector3.up * 0.7f, 4.5f, 0.2f, 5f, Color.Lerp(pal.light, Color.white, 0.5f));
-            if (e.by.Pawn == null) return;
-            Shake(e.by.Pawn, null, 0.1f, 8);
-            Punch(e.by.Pawn, null, 3.5f, 12);
         }
     }
 }

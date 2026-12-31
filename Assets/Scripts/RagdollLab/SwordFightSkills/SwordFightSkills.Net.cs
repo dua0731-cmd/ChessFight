@@ -88,12 +88,12 @@ namespace ChessFight.RagdollLab
                 w.Pin = Mathf.Max(0f, pinLeft);
             }
 
-            w.Edge = EdgeStage != SfEdge.None || edgeCooldownLeft > 0f;
+            w.Edge = EdgeStage != SfEdge.None || edgeCooldownLeft > 0f || DarkOn;
             if (w.Edge)
             {
                 w.EdgeStage = (byte)EdgeStage;
                 w.EdgeDetail = Code(EdgeDetailCodes, EdgeDetail);
-                w.EdgeFlags = (byte)((held ? 1 : 0) | (vaulted ? 2 : 0));
+                w.EdgeFlags = (byte)((held || DarkOn ? 1 : 0) | (vaulted ? 2 : 0));   // (2026-12-31: a queen's 1: her dark stands, EdgeTime its clock)
                 w.EdgeTime = EdgeTime;
                 w.EdgeCooldown = Mathf.Max(0f, edgeCooldownLeft);
                 w.EdgeCooldownTotal = EdgeCooldownTotal;
@@ -179,6 +179,8 @@ namespace ChessFight.RagdollLab
             if (w.Edge) EdgeCooldownTotal = w.EdgeCooldownTotal;
             EdgeDetail = w.Edge ? Text(EdgeDetailCodes, w.EdgeDetail) : "";
             held = w.Edge && (w.EdgeFlags & 1) != 0;
+            DarkOn = held && QueenNew && EdgeStage == SfEdge.None;
+            if (QueenNew) held = false;
             vaulted = w.Edge && (w.EdgeFlags & 2) != 0;
             carried = w.Edge ? pawnOf(w.Carried) : null;
             if (w.Edge)
@@ -221,7 +223,7 @@ namespace ChessFight.RagdollLab
             if (Stage != SfStage.None) StageTime += dt;
             if (netStage != SfStage.None) netStageTime += dt;
             cooldownLeft -= coolDt;
-            if (EdgeStage != SfEdge.None) EdgeTime += dt;
+            if (EdgeStage != SfEdge.None || DarkOn) EdgeTime += dt;
             edgeCooldownLeft -= coolDt;
             slowLeft -= dt;
             pinLeft -= dt;
@@ -357,7 +359,7 @@ namespace ChessFight.RagdollLab
         {
             NetPuppet = NetOwn = false;
             predictLeft = 0f;
-            bool midF = Stage != SfStage.None && Stage != SfStage.Aim, midE = EdgeStage != SfEdge.None;
+            bool midF = Stage != SfStage.None && Stage != SfStage.Aim, midE = EdgeStage != SfEdge.None || DarkOn;
             float cd = cooldownLeft, total = CooldownTotal, ecd = edgeCooldownLeft, etotal = EdgeCooldownTotal;
             Clear();
             ClearEdge();
@@ -416,6 +418,7 @@ namespace ChessFight.RagdollLab
                 "폰은 스킬이 없어요",
                 EdgeLockedWhy,   // JY-sword-rework: E not open yet (the Unlocks switch); appended, every older code as it was
                 EdgeOffWhy,      // JY-sword-rework: the rook's E over a square the board's bishop move took out for a moment
+                DarkWhy,         // 2026-12-31 (개편판): the new queen's E with nobody to take
             };
             return whyTexts;
         }

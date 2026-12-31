@@ -109,8 +109,12 @@ namespace ChessFight.RagdollLab
         {
             StepSkills();
             if (!NetPuppet) StepBodyMotion(Time.fixedDeltaTime);
-            // 2026-12-29 (개편판): the camera stays over the board while the bishop is under it (any PC, from the state).
-            if (Pawn != null && Piece == PieceKind.Bishop) Pawn.SkillCameraPoint = ShadeCamera;
+            // 2026-12-31 (개편판): the camera is under the board with the bishop, looking up at it (any PC, from the state).
+            if (Pawn != null && (Piece == PieceKind.Bishop || Pawn.SkillCameraBelow))
+            {
+                Pawn.SkillCameraPoint = ShadeCamera;
+                Pawn.SkillCameraBelow = ShadeBelow;
+            }
         }
 
         void StepBodyMotion(float dt)
@@ -328,7 +332,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- king · 왕의 반격
 
         /// <summary>The share of the counter's swing at which it meets whoever he blocked (the hits land there).</summary>
-        const float KingStrikeAt = 0.25f;
+        internal const float KingStrikeAt = 0.25f;
         /// <summary>Where the blade pointed as F was pressed (the guard is drawn up from there).</summary>
         Vector3 kingPressBlade;
         bool spinRaised;

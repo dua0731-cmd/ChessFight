@@ -44,6 +44,7 @@ namespace ChessFight.RagdollLab
         Vector3 focus, focusVelocity, lastWant, travel;
         float heightVelocity, shown, fovKick, lastFacingYaw, climbTurn, wallView;
         bool wasClimbing;
+        bool wasBelow;
         bool initialized;
         RagdollPawn followed;
         float freeYaw, freePitch;
@@ -200,7 +201,17 @@ namespace ChessFight.RagdollLab
             // "swinging around its root". CameraPoint is the body's centre of mass, at standing
             // height over the floor.
             // 11-26: a piece may hand its camera to something else for a while (the rook's wall-building clone).
-            Vector3 want = (pawn.CameraFollowOverride ?? pawn.CameraPoint) + Vector3.up * lookHeight;
+            // 2026-12-31 (Sword Fight's 개편판): and the bishop under the board looks up at it from below: a cut there and a cut back.
+            bool below = pawn.SkillCameraBelow;
+            Vector3 want = (pawn.CameraFollowOverride ?? pawn.CameraPoint) + Vector3.up * (below ? 0f : lookHeight);
+            if (below != wasBelow && initialized && pawn == followed)
+            {
+                focus = lastWant = want;
+                focusVelocity = travel = Vector3.zero;
+                heightVelocity = 0f;
+                shown = distance;
+            }
+            wasBelow = below;
             if (!initialized || pawn != followed || (want - focus).sqrMagnitude > 36f)
             {
                 // First frame, a new pawn, or a respawn: cut rather than swoop across the arena.
@@ -250,6 +261,7 @@ namespace ChessFight.RagdollLab
 
             wallView = Mathf.MoveTowards(wallView, pawn.JyBuilding ? 1f : 0f, dt / 0.18f);
             float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
+            if (below) viewPitch = Mathf.Lerp(-64f, -30f, Mathf.InverseLerp(maxPitch, minPitch, pitch));   // the mouse still tilts it: up looks further up
             Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
             Vector3 back = rot * Vector3.back;
             // Swinging the hook, the view slides over the right shoulder and closer in: aiming up past

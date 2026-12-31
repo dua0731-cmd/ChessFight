@@ -51,6 +51,8 @@ namespace ChessFight.RagdollLab
                     arena != null ? (BoardSquareFinder)arena.SquareAt : null);
                 // The wave off the border rises as far as his belly (a little over his hips).
                 grid.waveHeight = Mathf.Clamp(king.Hips.position.y - Kit.FloorUnder(king.Hips.position, 1.5f).y + 0.1f, 0.4f, 1.6f);
+                // 2026-12-31 (개편판): his seal lies there now (SwordFightSkillFx.KingCounter.cs); of the square only its motes are left.
+                if (KingNew) grid.flash = grid.intensity = grid.waveLight = 0f;
             }
             var f = s.Fighter;
             if (blade != null)
