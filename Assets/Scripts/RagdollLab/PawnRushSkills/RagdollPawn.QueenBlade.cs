@@ -44,7 +44,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A bump with another body does not floor her at it: those she threw up come down on her head (OnPartCollision). A tackle
         /// does.</summary>
         /// <summary>While she is up there her camera stays with her shadow (CameraFollowOverride).</summary>
-        Vector3? QueenBladeEye => QueenBladeStep == (QueenChainTuning.On ? 2 : 4) && planPhase == PlanPhase.Active ? planPoint + Vector3.up * 0.7f : (Vector3?)null;
+        Vector3? QueenBladeEye => !QueenChainTuning.On && QueenBladeStep == 4 && planPhase == PlanPhase.Active ? planPoint + Vector3.up * 0.7f : (Vector3?)null;
 
         bool QueenBladeBumpProof => activeSkill == PawnRushSkillIds.QueenBlade && planPhase != PlanPhase.None;
 
@@ -85,6 +85,7 @@ namespace ChessFight.RagdollLab
             qbGhost = on;
             foreach (var b in bodies)
                 if (b != null) b.detectCollisions = !on;
+            if (!on && QueenChainTuning.On) QcPassThrough();
         }
 
         /// <summary>One it can take: any enemy in play, on its feet, down or in the air (UltFoe: only standing ones).</summary>

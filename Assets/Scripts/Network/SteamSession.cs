@@ -505,7 +505,8 @@ namespace ChessFight.Network
         //      given them their weight.
         // v144 (R1251, 2026-12-31): the bishop's alms, wheel, stake and ban: skill numbers 211 to 214 in a loadout, and their things and
         //      moments in the prayer's packets.
-        public const string Protocol = "chessfight.dua0731.network.v144";
+        // v145 (R1252, 2026-12-31): the queen's greatsword combo planned anew: its moments mean other things (QueenBladeFx, Chain).
+        public const string Protocol = "chessfight.dua0731.network.v145";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -96,11 +96,6 @@ namespace ChessFight.RagdollLab
             public Vector3 grip;
             public Quaternion blade = Quaternion.identity;
             public float drawn, glow;
-            /// <summary>So many times her size she is drawn (QueenChainTuning's second blow).</summary>
-            public float big = 1f;
-            /// <summary>Its third: how high over the floor the one from the left and the one from the right come in.</summary>
-            public float meetLow, meetHigh;
-            public bool kept;
             public bool live, missed;
             /// <summary>Not to be seen: up there, or inside what came down.</summary>
             public bool away;
@@ -211,8 +206,7 @@ namespace ChessFight.RagdollLab
             if (qbGoldMat != null) Destroy(qbGoldMat);
             DestroyQbShow();
             DestroyQbLooks();
-            DestroyQcShapes();
-            if (matQcFlat != null) Destroy(matQcFlat);
+            DestroyQueenChain();
         }
 
         void QbLetGo(QbLook a)
@@ -234,7 +228,11 @@ namespace ChessFight.RagdollLab
             stopTarget = e.target;
             hush = e.Old;
             // (Guarded: an effect that throws must not stop the host's skill that raised the moment.)
-            try { QbMoment(e); }
+            try
+            {
+                if (QueenChainTuning.On) QcMoment(e);
+                else QbMoment(e);
+            }
             catch (Exception ex) { FxFault("queen's greatsword", ex); }
             finally { hush = false; }
         }
@@ -293,11 +291,6 @@ namespace ChessFight.RagdollLab
         {
             var a = QbLookOf(e.by);
             if (a == null) return;
-            if (M.OfChain(e.count))
-            {
-                QcMoment(a, e);
-                return;
-            }
             switch (e.count)
             {
                 case M.OpenWind:
@@ -362,11 +355,6 @@ namespace ChessFight.RagdollLab
         /// past it is taken away (1: none is left).</summary>
         void QbPull(QbLook a, float t, out float[] to, out float rate, out float calm)
         {
-            if (M.OfChain(a.what))
-            {
-                QcPull(a, t, out to, out rate, out calm);
-                return;
-            }
             float all = Mathf.Max(0.05f, a.size);
             rate = 9f;
             calm = 0.9f;
@@ -550,7 +538,7 @@ namespace ChessFight.RagdollLab
             float back = 1f - gone;
             a.body = mine * Quaternion.Euler(0f, p[Qp.Turn] * back, 0f) * Quaternion.Euler(p[Qp.Lean] * back, 0f, -p[Qp.Tilt] * back) * Quaternion.Inverse(mine);
             float low = p[Qp.Low] * back;
-            a.squash = new Vector3(1f + low * 0.45f, 1f - low, 1f + low * 0.45f) * a.big;
+            a.squash = new Vector3(1f + low * 0.45f, 1f - low, 1f + low * 0.45f);
             // (All of her is turned about her feet: WantPose.)
             Vector3 feet = QbFeetOf(a), hand = Vector3.Lerp(a.right.Mitt, (a.right.Mitt + a.left.Mitt) * 0.5f, Mathf.Clamp01(p[Qp.Two]));
             a.grip = feet + a.body * Vector3.Scale(hand - feet, a.squash);
@@ -575,13 +563,12 @@ namespace ChessFight.RagdollLab
                     a.grip = Vector3.Lerp(a.stuck ? a.stuckAt : Vector3.Lerp(over, a.stuckAt, QbAt(now, 0f, 0.05f)), a.grip, gone);
                 }
             }
-            if (a.what == M.FallDown || a.what == M.Chain + 22)
+            if (a.what == M.FallDown)
             {
                 // It stands in the floor before her.
-                a.stuckAt = feet + ahead * (0.40f * a.big) + Vector3.up * ((T.Tip - 0.42f) * T.Sword * a.big);
+                a.stuckAt = feet + ahead * 0.40f + Vector3.up * ((T.Tip - 0.42f) * T.Sword);
                 a.grip = Vector3.Lerp(a.stuckAt, a.grip, gone);
             }
-            if (M.OfChain(a.what) && QcBladePitch(a, Clock - a.at, out float pitch)) a.blade = mine * Quaternion.Euler(-pitch, 0f, 0f);
             if (a.what == M.MateDrop || a.what == M.MateLand)
             {
                 // It leans, slowly; then nothing holds it.
@@ -589,7 +576,7 @@ namespace ChessFight.RagdollLab
                 a.blade = mine * Quaternion.Euler(-90f + 92.2f * fall, 0f, 0f);
             }
             if (a.away) a.squash = Vector3.one * 0.004f;
-            a.sword.Place(a.grip + a.Along * QcHeldAt(a), a.blade, a.away ? 0f : a.drawn * a.big);
+            a.sword.Place(a.grip, a.blade, a.away ? 0f : a.drawn);
         }
 
         /// <summary>The point she is turned about: her feet, also when she is carried over the floor.</summary>
@@ -669,25 +656,14 @@ namespace ChessFight.RagdollLab
             {
                 QbSpring(a, t, d);
                 // Into her hands out of the light, and back into it at the end.
-                bool chain = M.OfChain(a.what);
-                a.big = chain && a.overAt < 0f && up ? QcBig(a, t) : 1f;
-                if (a.what != M.Chain + 11) a.kept = false;
-                else if (!a.kept && up && t > QueenChainTuning.DashTime * 0.8f)
-                {
-                    a.kept = true;
-                    QcKeep(a);
-                }
-                a.drawn = T.Sword * (chain && a.overAt < 0f ? QcSword(a, t) : a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.15f, 0.50f)) : a.what == M.TakeWind ? 1f + 0.3f * QbSmooth(t, a.size * 0.16f, a.size * 0.8f) : 1f);
+                a.drawn = T.Sword * (a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.15f, 0.50f)) : a.what == M.TakeWind ? 1f + 0.3f * QbSmooth(t, a.size * 0.16f, a.size * 0.8f) : 1f);
                 if (up)
                 {
                     WantPose(by, a.body, false);
                     if ((a.squash - Vector3.one).sqrMagnitude > 1e-5f) WantStretch(by, a.squash);
                 }
             }
-            if (a.overAt < 0f)
-            {
-                if (!M.OfChain(a.what)) QbShow(a, t, d);
-            }
+            if (a.overAt < 0f) QbShow(a, t, d);
             else a.stage.Fade(d);
             a.glow = Mathf.MoveTowards(a.glow, a.overAt >= 0f ? 0f : a.stage.glow, 9f * d);
             a.sword.Glow(QueenGoldOf(by), a.glow);

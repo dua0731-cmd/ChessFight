@@ -8,75 +8,47 @@ using M = ChessFight.RagdollLab.QueenBladeFx;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1252, the third plan of the queen's combo (dy 2026-12-31 06:24 KST, "1안 에버그린"; the names 06:26, "그래 좋다. 이걸로 만들어봐"): its numbers, for
-    /// the host's rules (below) and every PC's picture (PawnRushSkillFx.QueenChain.cs). A LIGHT PROTOTYPE of the whole skill (dy 06:12:
-    /// "가벼운 프로토타입으로 끝까지"): no effects yet, only marks that show where it strikes and how hard.
-    /// Of the dark one before it dy said (06:12): "너무 느려 … 당하는 적들도 억지로 묶어두는 느낌이잖아. 물리적으로 설득력이 없는데". So: a short wind-up anyone sees,
-    /// the blow in an instant, and whoever is struck is off that very moment, the way the force goes. Nobody is ever held.
-    /// The order is that of three famous games (Evergreen 1852, Ed. Lasker 1912, Réti 1910): in, the queen thrown at them, both ways at
-    /// once, mate. Metres, seconds; a piece is about 1 m tall.
+    /// R1252, the fourth plan of the queen's combo (dy 2026-12-31, QueenChainTuning in QueenMoves.cs) as the host runs it: her path, whom each
+    /// blow takes and where it throws them. Whoever is struck is off at once, the way the force goes; one or many, on the floor or in the air,
+    /// up to <see cref="C.Over"/> above and <see cref="C.Low"/> below. Every PC draws it from the moments (PawnRushSkillFx.QueenChain.cs).
     /// </summary>
-    public static class QueenChainTuning
-    {
-        /// <summary>false: the five dark blows before it (RagdollPawn.QueenBlade.cs), to compare.</summary>
-        public static bool On = true;
-        public const int Steps = 4;
-        /// <summary>The names as they are called and written (to be changed here alone; the voices: Resources/QueenBladeSfx/QcName1..4).</summary>
-        public static readonly string[] Names = { "Queen's Gambit", "Brilliant!!", "Double Check", "Checkmate" };
-
-        /// <summary>The wind-ups: knocked over in one, that was all.</summary>
-        public static readonly float[] Wind = { 0.45f, 0.32f, 0.38f, 0.80f };
-        /// <summary>After a blow: from when on the key plays the next (asked for sooner, it comes then); until when; how long she stands there if
-        /// nothing follows.</summary>
-        public static readonly float[] LinkFrom = { 0.30f, 0.34f, 0.42f }, LinkUntil = { 2.0f, 2.0f, 2.0f }, Rest = { 0.55f, 0.60f, 0.60f, 0.95f };
-        public const float AskEarly = 0.7f;
-        /// <summary>How long whoever it struck stays down, at least.</summary>
-        public static readonly float[] Lies = { 1.7f, 1.7f, 2.1f, 2.0f };
-        /// <summary>How far below and above the blow's own floor it reaches.</summary>
-        public static float Low = 3.2f, Over = 5.5f;
-
-        // 1 Queen's Gambit: straight through them; aside.
-        public static float DashFar = 7.0f, DashTime = 0.15f, DashHalf = 3.2f, DashFront = 1.3f;
-        // 2 Brilliant!!: up, and down into the thick of them with all of her; up.
-        /// <summary>From the leap until she is down; its first part up, its last part down; the place stays for the last bit.</summary>
-        public static float LeapAir = 0.62f, LeapUp = 0.24f, LeapDown = 0.11f, LeapLock = 0.16f, LeapHigh = 4.0f, LeapFar = 5f, LeapSteer = 8f;
-        public static float SlamRound = 7.0f;
-        /// <summary>How fast a blow into the floor runs out through it (m/s).</summary>
-        public static float Wave = 38f;
-        // 3 Double Check: a queen from either side at once; inward.
-        /// <summary>The middle, so far before her; how far to each side of it whoever stands there is taken along, how deep before and behind it.</summary>
-        public static float MeetAhead = 3.2f, MeetSide = 8.5f, MeetDeep = 5.2f;
-        /// <summary>The two of her: how many times her size, how far off they start and where they stop, the points of their swords so far before
-        /// them; how long they take. Whoever a point reaches is off with it, and all of them are in the middle as the two meet.</summary>
-        public static float MeetBig = 2.3f, MeetFrom = 9.6f, MeetStop = 2.1f, MeetTip = 3.1f, MeetTime = 0.28f, MeetAt = 0.31f;
-        // 4 Checkmate: the sword, as big as the hall, down on the heap; every way.
-        public static float MateDrop = 0.10f, MateRound = 8.5f, MateLong = 8.6f;
-        /// <summary>How many times its size the sword is in the fourth.</summary>
-        public static float MateSword = 6.6f;
-        /// <summary>How big she is as she comes down in the second.</summary>
-        public static float SlamBig = 2.7f;
-    }
-
     public partial class RagdollPawn
     {
-        /// <summary>When the key was last asked for a next blow (qbClock).</summary>
-        float qcAsked = -9f;
-        /// <summary>Where the last blow struck: the landing, the heap.</summary>
-        Vector3 qcSpot;
-        /// <summary>Those on their way into each other.</summary>
-        readonly List<RagdollPawn> qcMeet = new List<RagdollPawn>();
+        /// <summary>planNote in the first blow: the lane is laid.</summary>
+        const int QcLaidNote = QbHeavyNote;
 
-        /// <summary>Degrees wider, metres further back and higher (CameraStandBack): near enough to feel it, far enough to see where they go.</summary>
+        /// <summary>When the key was last asked for a next blow (qbClock); the hit stop still to go; how far she goes.</summary>
+        float qcAsked = -9f, qcHold, qcFar;
+        /// <summary>How fast she herself has moved just now.</summary>
+        float qcSwift;
+        /// <summary>A foot or an arm of hers that knocks against a stair or a wall as she turns about where she stands is no fall (OnPartCollision).</summary>
+        bool QueenChainSteady => QueenChainTuning.On && QueenBladeBumpProof && qcSwift < 3.5f;
+        /// <summary>So far before her stands a wall, as far as the board goes.</summary>
+        float qcRoom;
+        /// <summary>The board: its middle, the way up from it, its turn (z: her way); the middle of what she can come to of it (no wall before it).</summary>
+        Vector3 qcMid, qcIn, qcUp = Vector3.up;
+        Quaternion qcTurn = Quaternion.identity;
+        /// <summary>Those the blow under way has; it has come together; they have been let go again.</summary>
+        readonly List<RagdollPawn> qcTaken = new List<RagdollPawn>();
+        bool qcMet, qcLoose;
+        /// <summary>The hop back before the second: from there.</summary>
+        Vector3 qcHopFrom;
+        bool qcHops;
+        /// <summary>Those she stood in as she could be touched again (a heap at her feet), and how long at most they pass through one another.</summary>
+        readonly List<(RagdollPawn who, float left)> qcThrough = new List<(RagdollPawn, float)>();
+
+        /// <summary>Degrees wider, metres further back and higher (CameraStandBack): near while she gathers strength, far enough to see all of what it does.</summary>
         Vector3 QcStandBack
         {
             get
             {
+                bool wind = planPhase == PlanPhase.Windup;
                 switch (QueenBladeStep)
                 {
-                    case 1: return planPhase == PlanPhase.Windup ? new Vector3(-4f, -1.2f, 0f) : new Vector3(4f, 0.5f, 0.3f);
-                    case 2: return planPhase == PlanPhase.Windup ? new Vector3(2f, 0.4f, 0.4f) : new Vector3(5f, 1.2f, 1.1f);
-                    case 3: return new Vector3(6f, 1.0f, 0.9f);
-                    case 4: return new Vector3(8f, 1.3f, 1.2f);
+                    case 1: return wind ? planTime < C.Locks - 0.1f ? new Vector3(-10f, -2.2f, -0.1f) : new Vector3(-2f, -0.6f, 0.2f) : new Vector3(3f, -0.2f, 0.4f);
+                    case 2: return wind ? new Vector3(-2f, -0.8f, 0.4f) : new Vector3(6f, 1.3f, 1.2f);
+                    case 3: return new Vector3(6f, 1.3f, 1.3f);
+                    case 4: return wind ? new Vector3(4f, 0.6f, 1.2f) : new Vector3(9f, 2.2f, 1.3f);
                     default: return Vector3.zero;
                 }
             }
@@ -92,7 +64,6 @@ namespace ChessFight.RagdollLab
                 if (!press || !CanStartSkill()) return;
                 SkillUses++;
                 QbForget();
-                qcMeet.Clear();
                 QcBegin(1);
                 return;
             }
@@ -102,24 +73,34 @@ namespace ChessFight.RagdollLab
                 QbOver(s);
                 return;
             }
-            planTime += dt;
             qbClock += dt;
             if (press) qcAsked = qbClock;
+            qcSwift = Mathf.Max(qcSwift - 20f * dt, bodies[0].linearVelocity.magnitude);
+            // A hit stop: her time stands still, here as on every screen.
+            float held = Mathf.Min(qcHold, dt);
+            qcHold -= held;
+            dt -= held;
+            planTime += dt;
             int step = planNote & QbStepMask;
-            facing = planDir;
-            // (Not while she is up there: SetInput would keep the keys that push the landing from her.)
-            if (step != 2 || planPhase != PlanPhase.Active) HoldStill(0.05f);
-            if (planPhase != PlanPhase.Windup) skillGrace = Mathf.Max(skillGrace, 0.2f);
+            bool rests = planPhase == PlanPhase.Recovery, walks = rests && step < C.Steps && planTime > C.WalkFrom;
+            if (!walks) HoldStill(0.05f);
+            // (Only while she strikes: in the pause and in the next wind-up a tackle has her.)
+            if (planPhase == PlanPhase.Active || rests && planTime < 0.12f) skillGrace = Mathf.Max(skillGrace, 0.08f);
             switch (step)
             {
-                case 1: QcGambit(); break;
-                case 2: QcBrilliant(dt); break;
+                case 1: QcGambit(dt); break;
+                case 2: QcBrilliant(); break;
                 case 3: QcDouble(); break;
                 default: QcMate(); break;
             }
             if (planPhase != PlanPhase.Recovery) return;
-            bool goes = step < C.Steps && (planNote & QbWonNote) != 0;
-            if (goes && planTime >= C.LinkFrom[step - 1])
+            if (step >= C.Steps)
+            {
+                if (planTime >= C.LastRest) QbOver(s);
+                return;
+            }
+            // Struck or not, the next one may follow for a while; or she walks away from it.
+            if (planTime >= C.LinkFrom[step - 1])
             {
                 planNote |= QbReadyNote;
                 if (qbClock - qcAsked < C.AskEarly && CanGoOnQb())
@@ -128,7 +109,7 @@ namespace ChessFight.RagdollLab
                     return;
                 }
             }
-            if (planTime >= (goes ? C.LinkUntil[step - 1] : C.Rest[step - 1])) QbOver(s);
+            if (planTime >= C.LinkUntil || walks && Flat(skillMoveRaw).sqrMagnitude > 0.2f) QbOver(s);
         }
 
         void QcBegin(int step)
@@ -136,55 +117,51 @@ namespace ChessFight.RagdollLab
             planNote = (byte)step;
             planPhase = PlanPhase.Windup;
             planTime = 0f;
-            qbBeat = 0;
+            qcHold = 0f;
             qcAsked = -9f;
+            qcMet = qcLoose = qcHops = false;
             qbDue.Clear();
             qbPassed.Clear();
-            qcMeet.Clear();
+            qcTaken.Clear();
             QbGhost(false);
-            qbFeet = FeetPoint;
-            planDir = AimFlat();
+            SkillDetail = C.Names[step - 1];
+            if (step < 3)
+            {
+                qbFeet = FeetPoint;
+                planDir = AimFlat();
+            }
             switch (step)
             {
-                case 1: planPoint = qbFeet; break;
-                case 2: planPoint = QcFloorAt(QcThick(C.LeapFar)); break;
-                case 3: planPoint = QcFloorAt(planDir * C.MeetAhead); break;
+                case 1:
+                    planPoint = qbFeet;
+                    QcTell(1, 0, qbFeet, C.Wind[0]);
+                    break;
+                case 2:
+                    QcMakeRoom();
+                    QcLayBoard();
+                    // Where they fly together and where she comes down: the middle of the board, or as far that way as there is floor and no wall.
+                    qcFar = Mathf.Max(0.3f, QcMarch(qbFeet, planDir, Mathf.Min(C.Ahead, qcRoom - 0.5f), 1.6f, 3.5f, true));
+                    qcIn = QcOnPlane(qbFeet + planDir * qcFar);
+                    planPoint = qcMid;
+                    QcTell(2, 0, qcMid, C.Wind[1], qcUp);
+                    break;
+                case 3:
+                    QcTell(3, 0, qcMid, C.Wind[2], qcUp);
+                    break;
                 default:
-                    // At the heap, if she looks about that way.
-                    Vector3 heap = Flat(qcSpot - qbFeet);
-                    bool there = heap.magnitude > 0.8f && heap.magnitude < 6.5f && Vector3.Angle(heap, planDir) < 80f;
-                    if (there) planDir = heap.normalized;
-                    planPoint = QcFloorAt(there ? heap : planDir * C.MeetAhead);
+                    planPoint = qcIn;
+                    QcTell(4, 0, planPoint, C.Wind[3], qcUp);
                     break;
             }
             facing = planDir;
-            SkillDetail = C.Names[step - 1];
-            QcTell(step, 0, planPoint, C.Wind[step - 1]);
         }
 
-        /// <summary>The middle of all enemies near enough, from her feet, at most <paramref name="most"/> metres off; nobody there: before her.</summary>
-        Vector3 QcThick(float most)
-        {
-            Vector3 sum = Vector3.zero;
-            int n = 0;
-            foreach (var o in All)
-            {
-                if (!QbFoe(o)) continue;
-                Vector3 off = o.bodies[0].position - qbFeet;
-                if (Mathf.Abs(off.y) > 4.5f || Flat(off).magnitude > most + 3.5f) continue;
-                sum += Flat(off);
-                n++;
-            }
-            return n > 0 ? Vector3.ClampMagnitude(sum / n, most) : planDir * 2.5f;
-        }
+        // ---------------------------------------------------------------- what all four share
 
-        /// <summary>The floor so far from her feet, or as far that way as it goes on, up to a wall or a drop.</summary>
-        Vector3 QcFloorAt(Vector3 to)
+        bool QcAtHeight(RagdollPawn o, Vector3 floor)
         {
-            float l = to.magnitude;
-            if (l < 0.05f) return qbFeet;
-            Vector3 way = to / l, at = qbFeet + way * Mathf.Min(l, QbClear(way, l));
-            return SolidRay(at + Vector3.up * 1.7f, Vector3.down, 4.6f, out var floor) ? floor.point : at;
+            float y = o.bodies[0].position.y - floor.y;
+            return y > -C.Low && y < C.Over;
         }
 
         /// <summary>No wall between that place (from low, from higher) and him.</summary>
@@ -199,243 +176,505 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
-        bool QcAtHeight(RagdollPawn o, Vector3 floor)
-        {
-            float y = o.bodies[0].position.y - floor.y;
-            return y > -C.Low && y < C.Over;
-        }
-
-        /// <summary>Struck: the rules every skill's hit goes by, then all of him off exactly at <paramref name="v"/>.</summary>
+        /// <summary>Struck: the rules every skill's hit goes by, then all of him off exactly at <paramref name="v"/>. False: it did not take him (a
+        /// guard, a giant).</summary>
         bool QcHit(RagdollPawn o, Vector3 v, Vector3 spin, int step)
         {
             if (o.CurrentCc == Cc4.Frozen) o.EndCc(true);
             string said = SkillHit(o, v, true, C.Names[step - 1], false, C.Lies[step - 1]);
             if (said == "대상 아님" || said == "멈춤" || said == "거인") return false;
             planNote |= QbWonNote;
-            QbTell(M.Chain + step * 10 + 3, o, o.bodies[(int)BodyId.Chest].position, v.normalized, v.magnitude);
+            QbTell(M.Chain + step * 10 + 3, o, o.bodies[(int)BodyId.Chest].position, v.sqrMagnitude > 1e-4f ? v.normalized : planDir, v.magnitude);
             if (!skillHitFloored) return false;
             QbFling(o, v, spin, C.Lies[step - 1]);
             return true;
         }
 
-        void QcMissed(bool any)
+        /// <summary>He hangs where he is for this step (a hit stop, never longer).</summary>
+        static void QcStill(RagdollPawn o)
         {
-            if (!any) QbTell(M.Miss, null, FeetPoint, planDir, 1f);
+            foreach (var rb in o.bodies)
+            {
+                if (rb.isKinematic) continue;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
         }
 
-        // ---------------------------------------------------------------- 1 Queen's Gambit: aside
-
-        void QcGambit()
+        /// <summary>The throw that has him at <paramref name="to"/> after <paramref name="time"/> seconds (a limp body falls faster than it rises).</summary>
+        Vector3 QcThrow(Vector3 from, Vector3 to, float time)
         {
+            QbPull(out float rising, out float falling);
+            float want = to.y - from.y, low = -25f, high = 40f;
+            for (int i = 0; i < 22; i++)
+            {
+                float v = (low + high) * 0.5f, up = Mathf.Max(0f, v / rising), y;
+                if (time <= up) y = v * time - 0.5f * rising * time * time;
+                else if (v > 0f) y = v * v / (2f * rising) - 0.5f * falling * (time - up) * (time - up);
+                else y = v * time - 0.5f * falling * time * time;
+                if (y < want) low = v;
+                else high = v;
+            }
+            return Flat(to - from) / Mathf.Max(0.05f, time) + Vector3.up * low;
+        }
+
+        static Vector3 QcTumble(float most) => new Vector3(Random.Range(-1f, 1f), Random.Range(-0.4f, 0.4f), Random.Range(-1f, 1f)).normalized * most;
+
+        /// <summary>From her place or from the middle of the board there is no wall before him.</summary>
+        bool QcReaches(RagdollPawn o) => QcSees(qcIn, o) || QcSees(qbFeet, o);
+
+        /// <summary>She can be touched again: whoever lies where she stands she must not be thrown up by.</summary>
+        void QcPassThrough()
+        {
+            foreach (var o in All)
+            {
+                if (o == null || o == this || o.bodies == null || !IsEnemyOf(o)) continue;
+                Vector3 off = o.bodies[0].position - bodies[0].position;
+                if (Flat(off).magnitude > 1.1f || Mathf.Abs(off.y) > 1.4f || qcThrough.Exists(x => x.who == o)) continue;
+                IgnorePiece(o, true);
+                qcThrough.Add((o, 4f));
+            }
+        }
+
+        /// <summary>Each step: those are solid to one another again as soon as they are apart.</summary>
+        void QcApart(float dt)
+        {
+            for (int i = qcThrough.Count - 1; i >= 0; i--)
+            {
+                var (o, left) = qcThrough[i];
+                left -= dt;
+                if (o != null && o.bodies != null && o.bodies[0] != null)
+                {
+                    Vector3 off = o.bodies[0].position - bodies[0].position;
+                    if (left > 0f && Flat(off).magnitude < 1.1f && Mathf.Abs(off.y) < 1.4f)
+                    {
+                        qcThrough[i] = (o, left);
+                        continue;
+                    }
+                    IgnorePiece(o, false);
+                }
+                qcThrough.RemoveAt(i);
+            }
+        }
+
+        // ---------------------------------------------------------------- 1 Queen's Gambit: dragged along into a heap
+
+        void QcGambit(float dt)
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, planDir);
             if (planPhase == PlanPhase.Windup)
             {
+                if ((planNote & QcLaidNote) == 0)
+                {
+                    // She turns with her player's look until the point stops dead on them.
+                    planDir = facing = Vector3.RotateTowards(planDir, AimFlat(), 10f * dt, 0f).normalized;
+                    if (planTime < C.Locks) return;
+                    planNote |= QcLaidNote;
+                    planPoint = qbFeet = FeetPoint;
+                    qcFar = QcMarch(qbFeet, planDir, C.DashFar, 0.45f, 1.7f, true);
+                    QcTell(1, 5, qbFeet, C.Wind[0] - planTime, new Vector3(qcFar, 0f, 0f));
+                }
+                facing = planDir;
                 if (planTime < C.Wind[0]) return;
                 qbFeet = FeetPoint;
                 qbHips = bodies[0].position.y - qbFeet.y;
                 QbStance();
-                QbLayTrack(QbClear(planDir, C.DashFar));
+                qcFar = QcMarch(qbFeet, planDir, C.DashFar, 0.45f, 1.7f, true);
+                QbLayTrack(Mathf.Max(0.05f, qcFar));
                 planPoint = qbFeet;
                 planPhase = PlanPhase.Active;
                 planTime = 0f;
                 QbGhost(true);
-                QcTell(1, 1, qbFeet, C.DashTime, new Vector3(qbLong, 0f, 0f));
+                QcTell(1, 1, qbFeet, C.DashTime, new Vector3(qcFar, 0f, 0f));
                 return;
             }
-            if (planPhase == PlanPhase.Recovery)
+            facing = planDir;
+            float t = planPhase == PlanPhase.Active ? planTime : C.DashTime + planTime, along = qcFar * C.DashAt(t);
+            if (t < C.DashEnd + 0.05f) QbCarryTo(QbOnTrack(along, 0f));
+            else QbGhost(false);
+            if (planPhase == PlanPhase.Active)
             {
-                if (planTime > 0.1f) QbGhost(false);
-                else QbCarryTo(QbOnTrack(qbLong, 0f));
-                return;
+                foreach (var o in All)
+                {
+                    if (!QbFoe(o) || qbPassed.Contains(o)) continue;
+                    Vector3 off = o.bodies[0].position - qbFeet;
+                    float l = Vector3.Dot(off, planDir), c = Vector3.Dot(off, right);
+                    if (l < -1.2f || l > along + C.DashFront || Mathf.Abs(c) > C.DashHalf) continue;
+                    Vector3 beside = QbOnTrack(Mathf.Clamp(l, 0f, qcFar), 0f) - Vector3.up * qbHips;
+                    if (!QcAtHeight(o, beside) || !QcSees(beside, o)) continue;
+                    // (The first one stops her for a blink; then she has them all.)
+                    if (qbPassed.Count == 0) qcHold = C.HoldDash;
+                    qbPassed.Add(o);
+                    if (QcHit(o, Vector3.up * 0.5f, Vector3.zero, 1)) qbDue.Add((o, planTime));
+                }
             }
-            float u = Mathf.Clamp01(planTime / C.DashTime), along = qbLong * u;
-            QbCarryTo(QbOnTrack(along, 0f));
-            Vector3 right = Vector3.Cross(Vector3.up, planDir);
-            foreach (var o in All)
+            // Off with them ahead of her, tumbling: all into the same heap, just beyond where she stops.
+            float room = qbDue.Count > 0 ? QcMarch(qbFeet, planDir, qcFar + C.HeapTo + 0.3f, 1.2f, 6f, false) - 0.3f : 0f;
+            for (int i = qbDue.Count - 1; i >= 0; i--)
             {
-                if (!QbFoe(o) || qbPassed.Contains(o)) continue;
-                Vector3 off = o.bodies[0].position - qbFeet;
-                float l = Vector3.Dot(off, planDir), c = Vector3.Dot(off, right);
-                if (l < -1.2f || l > along + C.DashFront || Mathf.Abs(c) > C.DashHalf) continue;
-                Vector3 beside = QbOnTrack(Mathf.Clamp(l, 0f, qbLong), 0f) - Vector3.up * qbHips;
-                if (!QcAtHeight(o, beside) || !QcSees(beside, o)) continue;
-                qbPassed.Add(o);
-                // Right before her: rammed on ahead; beside her: swept out by the wave she drives.
-                float near = 1f - Mathf.Clamp01((Mathf.Abs(c) - 0.35f) / (C.DashHalf - 0.35f)), side = Mathf.Abs(c) > 0.15f ? Mathf.Sign(c) : (qbPassed.Count & 1) == 0 ? 1f : -1f;
-                Vector3 way = right * (side * Mathf.Lerp(1f, 0.75f, near)) + planDir * Mathf.Lerp(0.25f, 0.8f, near);
-                QcHit(o, QbArc(way, Mathf.Lerp(1.9f, 4.0f, near) * Random.Range(0.9f, 1.15f), Mathf.Lerp(1.3f, 2.3f, near) * Random.Range(0.85f, 1.2f)), QbAnyTurn(way, 19f), 1);
+                var (o, at) = qbDue[i];
+                if (planPhase == PlanPhase.Active && planTime <= at) continue;
+                qbDue.RemoveAt(i);
+                if (!QbFoe(o)) continue;
+                float far = Mathf.Min(qcFar + Random.Range(C.HeapFrom, C.HeapTo), Mathf.Max(room, 0.6f));
+                Vector3 to = qbFeet + planDir * far + right * Random.Range(-0.9f, 0.9f) - o.bodies[0].position;
+                // (Up a stair with her: over its edges first.)
+                float rise = QcRise(o, far);
+                if (rise > 0.25f) QcMove(o, Vector3.zero, Quaternion.identity, Vector3.up * 0.4f);
+                QbFling(o, Flat(to) / C.HeapAir + Vector3.up * (Random.Range(2.4f, 3.6f) + rise / C.HeapAir + (rise > 0.25f ? 1.4f : 0f)), right * 11f + planDir * Random.Range(-5f, 5f) + Vector3.up * Random.Range(-3f, 3f), C.Lies[0]);
             }
-            if (u < 1f) return;
-            QcMissed(qbPassed.Count > 0);
+            if (planPhase != PlanPhase.Active || planTime < C.DashTime) return;
             planPhase = PlanPhase.Recovery;
             planTime = 0f;
         }
 
-        // ---------------------------------------------------------------- 2 Brilliant!!: up
+        /// <summary>So much higher than the floor under him is the floor at the heap (up a stair with her, or down one).</summary>
+        float QcRise(RagdollPawn o, float far)
+        {
+            Vector3 there = qbFeet + planDir * far, here = o.bodies[0].position;
+            there.y = QbOnTrack(qcFar, 0f).y + 2.4f;
+            return SolidRay(there, Vector3.down, 5.5f, out var to) && SolidRay(here + Vector3.up * 0.3f, Vector3.down, 4f, out var from) ? Mathf.Clamp(to.point.y - from.point.y, -2.5f, 3.5f) : 0f;
+        }
 
-        void QcBrilliant(float dt)
+        /// <summary>How far one comes that way, up over whatever is no higher than <paramref name="climb"/> (a stair, a ledge), down as much as
+        /// <paramref name="drop"/> at once: 0.4 m before a wall, or to where the floor ends (<paramref name="floors"/>).</summary>
+        float QcMarch(Vector3 feet, Vector3 dir, float most, float climb, float drop, bool floors)
+        {
+            const float Pace = 0.3f, Body = 0.4f;
+            float y = feet.y;
+            for (float l = 0f; l < most; l += Pace)
+            {
+                Vector3 at = feet + dir * l;
+                at.y = y + climb + 0.12f;
+                if (SolidRay(at, dir, Pace + Body, out var wall) && wall.normal.y < 0.6f) return Mathf.Clamp(l + wall.distance - Body, 0f, most);
+                at += dir * Pace;
+                if (SolidRay(at, Vector3.down, climb + 0.12f + drop, out var floor)) y = floor.point.y;
+                else if (floors) return Mathf.Max(0f, l - 0.2f);
+            }
+            return most;
+        }
+
+        // ---------------------------------------------------------------- the board
+
+        /// <summary>A wall close before her (a ledge is none): she goes back as far as the board wants, if she can.</summary>
+        void QcMakeRoom()
+        {
+            const float Whole = C.Ahead + C.Half;
+            qcRoom = QcMarch(qbFeet, planDir, Whole, 1.6f, 6f, false);
+            if (qcRoom < Whole) qcRoom += 0.4f;
+            if (Whole - qcRoom < 0.5f) return;
+            float back = QcMarch(qbFeet, -planDir, Mathf.Min(Whole - qcRoom, C.BackMost), 0.45f, 1.7f, true);
+            if (back < 0.5f) return;
+            Vector3 to = qbFeet - planDir * back;
+            if (!SolidRay(to + Vector3.up * 1.2f, Vector3.down, 3.4f, out var floor)) return;
+            to.y = floor.point.y;
+            qbHips = bodies[0].position.y - qbFeet.y;
+            QbStance();
+            qcHopFrom = qbFeet;
+            qcRoom += back;
+            qbFeet = to;
+            qcHops = true;
+            QbGhost(true);
+        }
+
+        /// <summary>The board lies on the floor before her, level or as that slopes (a stair: on its edges).</summary>
+        void QcLayBoard()
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, planDir), mid = qbFeet + planDir * C.Ahead;
+            var row = new float[5];
+            var on = new List<Vector3>();   // (x to her right, z before the middle, the floor's height there)
+            for (int i = 0; i < 5; i++) row[i] = qbFeet.y;
+            for (int z = -2; z <= 2; z++)
+                for (int x = -2; x <= 2; x++)
+                {
+                    Vector3 at = mid + planDir * (z * 1.65f) + right * (x * 1.65f);
+                    at.y = row[x + 2] + 1.5f;
+                    if (!SolidRay(at, Vector3.down, 3.2f, out var floor) || floor.normal.y < 0.55f) continue;
+                    row[x + 2] = floor.point.y;
+                    on.Add(new Vector3(x * 1.65f, floor.point.y, z * 1.65f));
+                }
+            float a = qbFeet.y, b = 0f, c = 0f;
+            if (on.Count >= 7)
+            {
+                // The plane that fits best: y = a + b x + c z (least squares).
+                double n = on.Count, sx = 0, sz = 0, sy = 0, sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0;
+                foreach (var p in on) { sx += p.x; sz += p.z; sy += p.y; sxx += p.x * p.x; szz += p.z * p.z; sxz += p.x * p.z; sxy += p.x * p.y; szy += p.z * p.y; }
+                double cxx = sxx - sx * sx / n, czz = szz - sz * sz / n, cxz = sxz - sx * sz / n, cxy = sxy - sx * sy / n, czy = szy - sz * sy / n, det = cxx * czz - cxz * cxz;
+                if (det > 1e-3)
+                {
+                    b = Mathf.Clamp((float)((cxy * czz - czy * cxz) / det), -0.55f, 0.55f);
+                    c = Mathf.Clamp((float)((czy * cxx - cxy * cxz) / det), -0.55f, 0.55f);
+                }
+                a = (float)((sy - b * sx - c * sz) / n);
+                float over = 0f;
+                foreach (var p in on) over = Mathf.Max(over, p.y - (a + b * p.x + c * p.z));
+                a += Mathf.Min(over, 0.3f);
+            }
+            qcMid = new Vector3(mid.x, a, mid.z);
+            qcUp = Vector3.Cross(planDir + Vector3.up * c, right + Vector3.up * b).normalized;
+            qcTurn = C.BoardTurn(planDir, qcUp);
+        }
+
+        Vector3 QcOnPlane(Vector3 at)
+        {
+            Vector3 off = Flat(at - qcMid);
+            at.y = qcMid.y - (qcUp.x * off.x + qcUp.z * off.z) / Mathf.Max(0.3f, qcUp.y);
+            return at;
+        }
+
+        /// <summary>Where that is on the board: x to her right, y off it, z away from her, from its middle.</summary>
+        Vector3 QcOnBoard(Vector3 at) => Quaternion.Inverse(qcTurn) * (at - qcMid);
+
+        bool QcOver(RagdollPawn o, float low)
+        {
+            Vector3 p = QcOnBoard(o.bodies[0].position);
+            return Mathf.Abs(p.x) < C.Half + C.Beside && p.z < C.Half + C.Beside && p.z > -C.Half - 1.3f && p.y > -low && p.y < C.Over && QcReaches(o);
+        }
+
+        void QcTakeAll(int step, float low)
+        {
+            qcTaken.Clear();
+            foreach (var o in All)
+                if (QbFoe(o) && QcOver(o, low) && QcHit(o, qcUp * 0.5f, Vector3.zero, step)) qcTaken.Add(o);
+        }
+
+        /// <summary>All of him moved as one, so that no joint is torn.</summary>
+        static void QcMove(RagdollPawn o, Vector3 about, Quaternion turn, Vector3 shift)
+        {
+            foreach (var rb in o.bodies)
+            {
+                if (rb.isKinematic) continue;
+                rb.position = about + turn * (rb.position - about) + shift;
+                rb.rotation = turn * rb.rotation;
+            }
+        }
+
+        // ---------------------------------------------------------------- 2 Brilliant!!: the board thrown over her shoulder
+
+        void QcBrilliant()
         {
             if (planPhase == PlanPhase.Windup)
             {
+                if (qcHops)
+                {
+                    float u = C.BackAt(planTime, out float high);
+                    QbCarryTo(Vector3.Lerp(qcHopFrom, qbFeet, u) + Vector3.up * (high + qbHips));
+                    if (planTime > C.BackTime + 0.02f)
+                    {
+                        qcHops = false;
+                        QbGhost(false);
+                    }
+                }
                 if (planTime < C.Wind[1]) return;
-                qbFeet = FeetPoint;
-                qbHips = bodies[0].position.y - qbFeet.y;
+                planPhase = PlanPhase.Active;
+                planTime = 0f;
+                qcHold = C.HoldHeave;
+                facing = -planDir;
+                QcTell(2, 1, qcMid, C.CarryTime, qcUp);
+                QcTakeAll(2, C.Low);
+                return;
+            }
+            facing = -planDir;
+            if (planPhase != PlanPhase.Active) return;
+            // Up with the floor they stand on: it turns about its far edge.
+            float slope = Mathf.Tan(C.Lift(planTime) * Mathf.Deg2Rad);
+            foreach (var o in qcTaken)
+            {
+                if (o == null) continue;
+                float need = 0f;
+                foreach (var rb in o.bodies)
+                {
+                    Vector3 p = QcOnBoard(rb.position);
+                    if (p.y > -0.6f && Mathf.Abs(p.x) < C.Half + 0.3f && Mathf.Abs(p.z) < C.Half + 0.3f) need = Mathf.Max(need, (C.Half - p.z) * slope + 0.18f - p.y);
+                }
+                if (need > 0f) QcMove(o, Vector3.zero, Quaternion.identity, qcUp * need);
+                if (qcHold > 0f) QcStill(o);
+            }
+            if (planTime < C.CarryTime) return;
+            int n = 0;
+            foreach (var o in qcTaken)
+            {
+                if (o == null || !QbFoe(o)) continue;
+                bool one = qcTaken.Count == 1;
+                float side = one ? 0.9f : ((n++ & 1) == 0 ? -1f : 1f) * Random.Range(0.7f, 1.7f), high = C.AirHigh + (one ? 0.5f : Random.Range(-0.7f, 0.7f));
+                Vector3 to = qcIn + qcTurn * new Vector3(side, 0f, one ? Mathf.Min(0f, QcBeyond) : Random.Range(Mathf.Min(-1.1f, QcBeyond - 0.8f), Mathf.Min(1.1f, QcBeyond))) + Vector3.up * high;
+                QbFling(o, QcThrow(o.bodies[0].position, to, C.AirTime), QcTumble(7f), C.Lies[1]);
+            }
+            planPhase = PlanPhase.Recovery;
+            planTime = 0f;
+        }
+
+        // ---------------------------------------------------------------- 3 Double Check: the board shut on them
+
+        void QcDouble()
+        {
+            facing = -planDir;
+            if (planPhase == PlanPhase.Windup)
+            {
+                // Its halves rise like wings, and with them whoever is on it: who is quick is off it still.
+                float slope = Mathf.Tan(C.Wing(planTime - C.WingsFrom) * Mathf.Deg2Rad);
+                foreach (var o in All)
+                {
+                    if (!QbFoe(o) || !QcOver(o, 1f)) continue;
+                    float need = 0f;
+                    foreach (var rb in o.bodies)
+                    {
+                        Vector3 p = QcOnBoard(rb.position);
+                        if (p.y > -0.6f && Mathf.Abs(p.x) < C.Half * 0.92f && Mathf.Abs(p.z) < C.Half) need = Mathf.Max(need, Mathf.Abs(p.x) * slope + 0.12f - p.y);
+                    }
+                    if (need <= 0f) continue;
+                    QcMove(o, Vector3.zero, Quaternion.identity, qcUp * need);
+                    foreach (var rb in o.bodies)
+                        if (!rb.isKinematic && rb.linearVelocity.y < 0f) rb.linearVelocity = Flat(rb.linearVelocity);
+                }
+                if (planTime < C.Wind[2]) return;
+                planPhase = PlanPhase.Active;
+                planTime = 0f;
+                QcTell(3, 1, qcMid, C.Snap, qcUp);
+                QcTakeAll(3, C.Low);
+                return;
+            }
+            if (planPhase == PlanPhase.Active)
+            {
+                foreach (var o in qcTaken) if (o != null) QcPress(o, C.Shut(planTime + 0.02f));
+                if (planTime < C.Snap) return;
+                if (!qcMet)
+                {
+                    qcMet = true;
+                    qcHold = C.HoldClap;
+                    return;
+                }
+                if (planTime < C.Snap + 0.02f) return;
+                // Out at the top like a piece of soap, all of them, each to his place in a ring: there when a leap that follows at once comes down.
+                foreach (var o in qcTaken)
+                {
+                    if (o == null || !QbFoe(o)) continue;
+                    Vector3 at = o.bodies[0].position, up = QcThrow(at, qcIn + Vector3.up * Random.Range(1.5f, 2.6f), QcToStrike);
+                    Vector3 along = qcTurn * Vector3.forward;
+                    QbFling(o, Vector3.up * up.y + along * Vector3.Dot(up, along), Vector3.zero, C.Lies[2]);
+                }
+                planPhase = PlanPhase.Recovery;
+                planTime = 0f;
+                return;
+            }
+            if (qcLoose || planTime < 0.20f) return;
+            // (The halves fall open: now they may go to the sides.)
+            qcLoose = true;
+            for (int i = 0; i < qcTaken.Count; i++)
+            {
+                var o = qcTaken[i];
+                if (o == null || !QbFoe(o)) continue;
+                bool one = qcTaken.Count == 1;
+                Vector3 ring = Quaternion.Euler(0f, one ? 40f : 360f * (i + 0.5f) / qcTaken.Count + Random.Range(-10f, 10f), 0f) * planDir * (one ? 1.1f : Random.Range(1.45f, 2f));
+                float ahead = Vector3.Dot(ring, planDir);
+                if (ahead > QcBeyond) ring -= (ahead + Mathf.Max(ahead, 0.4f)) * planDir;   // (a wall there: on this side of it)
+                QbFling(o, QcThrow(o.bodies[0].position, qcIn + ring + Vector3.up * (one ? 2f : Random.Range(1.5f, 2.6f)), QcToStrike - planTime), QcTumble(8f), C.Lies[2]);
+            }
+        }
+
+        /// <summary>So far beyond the middle they can fly before a wall is there.</summary>
+        float QcBeyond => qcRoom - qcFar - 0.5f;
+
+        /// <summary>From the soap to the strike of a fourth blow that follows as soon as it may.</summary>
+        static float QcToStrike => C.LinkFrom[2] + C.Wind[3] + C.LeapTime;
+
+        /// <summary>He is swept between the halves, laid along the board as they close on him.</summary>
+        void QcPress(RagdollPawn o, float angle)
+        {
+            Vector3 hips = o.bodies[0].position, h = QcOnBoard(hips);
+            if (angle < 4f || h.y > C.Half + 0.5f) return;
+            Vector3 way = Vector3.zero;
+            foreach (var rb in o.bodies)
+            {
+                Vector3 off = rb.position - hips;
+                if (off.sqrMagnitude > way.sqrMagnitude) way = off;
+            }
+            // His length from side to side goes: up and along is where there is room.
+            Quaternion turn = Quaternion.identity;
+            Vector3 side = qcTurn * Vector3.right, upright = Vector3.ProjectOnPlane(way, side);
+            if (upright.sqrMagnitude < 0.02f) upright = qcUp;
+            if (way.sqrMagnitude > 0.01f) turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(way, upright), Mathf.InverseLerp(25f, 80f, angle));
+            float room = Mathf.Max(0f, Mathf.Max(0f, h.y) / Mathf.Tan(angle * Mathf.Deg2Rad) + 0.16f * Mathf.Sin(angle * Mathf.Deg2Rad) - 0.27f);
+            Vector3 shift = side * (Mathf.Clamp(h.x, -room, room) - h.x);
+            QcMove(o, hips, turn, shift);
+            float low = 0f;
+            foreach (var rb in o.bodies)
+            {
+                low = Mathf.Max(low, 0.12f - QcOnBoard(rb.position).y);
+                if (rb.isKinematic) continue;
+                rb.linearVelocity = qcHold > 0f ? Vector3.zero : Vector3.ProjectOnPlane(rb.linearVelocity, side);
+                rb.angularVelocity = Vector3.zero;
+            }
+            if (low > 0f) QcMove(o, Vector3.zero, Quaternion.identity, qcUp * Mathf.Min(low, 0.4f));
+        }
+
+        // ---------------------------------------------------------------- 4 Checkmate: everything off from the middle, eight ways
+
+        void QcMate()
+        {
+            facing = planDir;
+            if (planPhase == PlanPhase.Windup)
+            {
+                if (planTime < C.Wind[3]) return;
+                qbHips = bodies[0].position.y - FeetPoint.y;
                 QbStance();
                 planPhase = PlanPhase.Active;
                 planTime = 0f;
                 QbGhost(true);
-                QcTell(2, 1, qbFeet, C.LeapAir);
+                QcTell(4, 1, planPoint, C.LeapTime, qcUp);
                 return;
             }
             if (planPhase == PlanPhase.Active)
             {
-                float t = planTime, fall = C.LeapAir - C.LeapDown;
-                if (t < C.LeapAir - C.LeapLock) QcSteer(dt);
-                float high = t < C.LeapUp ? Mathf.Sin(t / C.LeapUp * Mathf.PI * 0.5f) : t < fall ? 1f : 1f - Mathf.Pow(Mathf.Clamp01((t - fall) / C.LeapDown), 1.4f);
-                Vector3 at = Vector3.Lerp(qbFeet, planPoint, Mathf.SmoothStep(0f, 1f, t / fall));
-                QbCarryTo(at + Vector3.up * (qbHips + C.LeapHigh * high));
-                if (t < C.LeapAir) return;
-                qbFeet = qcSpot = planPoint;
+                C.LeapAt(planTime, qcFar, out float ahead, out float high);
+                Vector3 at = qbFeet + planDir * ahead;
+                at.y = Mathf.Lerp(qbFeet.y, planPoint.y, Mathf.Clamp01(ahead / qcFar)) + high + qbHips;
+                QbCarryTo(at);
+                if (planTime < C.LeapTime) return;
                 planPhase = PlanPhase.Recovery;
                 planTime = 0f;
-                QcTell(2, 2, qbFeet, C.SlamRound);
+                qcHold = C.HoldStrike;
+                QcTell(4, 2, planPoint, C.MateRound, qcUp);
+                qcTaken.Clear();
                 foreach (var o in All)
-                {
-                    float r = o != null ? Flat(o.bodies[0].position - qbFeet).magnitude : 99f;
-                    if (r < C.SlamRound && QbFoe(o) && QcAtHeight(o, qbFeet) && QcSees(qbFeet, o)) qbDue.Add((o, r / C.Wave));
-                }
-                QcMissed(qbDue.Count > 0);
+                    if (QbFoe(o) && Flat(o.bodies[0].position - planPoint).magnitude < C.MateRound && QcAtHeight(o, planPoint) && QcSees(planPoint, o)) qcTaken.Add(o);
             }
-            if (planTime < 0.12f) QbCarryTo(planPoint + Vector3.up * qbHips);
+            if (planTime < 0.95f)
+            {
+                // She ends beside the sword she has planted.
+                float u = Mathf.SmoothStep(0f, 1f, (planTime - 0.62f) / 0.30f);
+                Vector3 at = planPoint + planDir * Mathf.Lerp(-0.26f, 0f, u) + Vector3.Cross(Vector3.up, planDir) * (QueenMoves.EndsBeside * u);
+                QbCarryTo(at + Vector3.up * qbHips);
+            }
             else QbGhost(false);
-            for (int i = qbDue.Count - 1; i >= 0; i--)
+            if (qcLoose) return;
+            if (qcHold > 0f)
             {
-                var (o, at) = qbDue[i];
-                if (planTime < at) continue;
-                qbDue.RemoveAt(i);
-                if (!QbFoe(o)) continue;
-                // The floor kicks them up: the nearer, the higher.
-                Vector3 way = Flat(o.bodies[0].position - qbFeet);
-                float near = 1f - Mathf.Clamp01(way.magnitude / C.SlamRound);
-                if (way.sqrMagnitude < 0.04f) way = Quaternion.Euler(0f, 70f * i, 0f) * planDir;
-                QcHit(o, QbArc(way, Mathf.Lerp(0.7f, 1.7f, near) * Random.Range(0.8f, 1.2f), Mathf.Lerp(2.0f, 4.4f, near) * Random.Range(0.85f, 1.15f)), QbAnyTurn(way, 13f), 2);
-            }
-        }
-
-        /// <summary>The landing goes where her keys push it, over the floor, not through a wall nor over a drop.</summary>
-        void QcSteer(float dt)
-        {
-            Vector3 keys = Vector3.ClampMagnitude(Flat(skillMoveRaw), 1f);
-            if (keys.sqrMagnitude < 0.01f) return;
-            Vector3 to = planPoint + keys * (C.LeapSteer * dt), off = Flat(to - qbFeet);
-            if (off.magnitude > C.LeapFar) to = new Vector3(qbFeet.x, to.y, qbFeet.z) + off.normalized * C.LeapFar;
-            Vector3 step = Flat(to - planPoint);
-            if (step.sqrMagnitude < 1e-8f || SolidRay(planPoint + Vector3.up * 1.35f, step.normalized, step.magnitude + 0.5f, out _)) return;
-            if (!SolidRay(to + Vector3.up * 1.3f, Vector3.down, 3.2f, out var floor) || floor.normal.y < 0.6f) return;
-            planPoint = floor.point;
-        }
-
-        // ---------------------------------------------------------------- 3 Double Check: inward
-
-        void QcDouble()
-        {
-            Vector3 right = Vector3.Cross(Vector3.up, planDir);
-            if (planPhase == PlanPhase.Windup)
-            {
-                if (planTime < C.Wind[2]) return;
-                planPhase = PlanPhase.Active;
-                planTime = 0f;
-                qcSpot = planPoint;
-                float[] high = new float[2];
-                int[] many = new int[2];
-                foreach (var o in All)
-                {
-                    if (!QbFoe(o) || !QcAtHeight(o, planPoint) || !QcSees(planPoint, o)) continue;
-                    Vector3 off = o.bodies[0].position - planPoint;
-                    float c = Mathf.Abs(Vector3.Dot(off, right)), l = Vector3.Dot(off, planDir);
-                    if (c > C.MeetSide || Mathf.Abs(l) > C.MeetDeep) continue;
-                    qbDue.Add((o, C.MeetTime * Mathf.Clamp((C.MeetFrom - C.MeetTip - c) / (C.MeetFrom - C.MeetStop), 0f, 0.8f)));
-                    int side = Vector3.Dot(off, right) < 0f ? 0 : 1;
-                    high[side] += off.y;
-                    many[side]++;
-                }
-                // (How high they come in: at the height of those they are after.)
-                QcTell(3, 1, planPoint, C.MeetTime, new Vector3(High(0), 0f, High(1)));
-                QcMissed(qbDue.Count > 0);
-                return;
-                float High(int side) => many[side] > 0 ? Mathf.Clamp(high[side] / many[side] - 0.6f * C.MeetBig, 0f, 3.5f) : 0f;
-            }
-            if (planPhase == PlanPhase.Active)
-            {
-                QbPull(out float rising, out float falling);
-                for (int i = qbDue.Count - 1; i >= 0; i--)
-                {
-                    var (o, at) = qbDue[i];
-                    if (planTime < at) continue;
-                    qbDue.RemoveAt(i);
-                    if (!QbFoe(o)) continue;
-                    // Swept along into the middle, all of them there at the same moment.
-                    Vector3 hips = o.bodies[0].position, to = planPoint + Vector3.ProjectOnPlane(Random.insideUnitSphere, Vector3.up) * 0.5f + Vector3.up * Random.Range(1.2f, 2.0f), off = to - hips;
-                    float air = Mathf.Max(0.12f, C.MeetAt - planTime), g = off.y > 0f ? rising : falling;
-                    Vector3 v = Vector3.ClampMagnitude(Flat(off) / air, 30f) + Vector3.up * Mathf.Clamp(off.y / air + 0.5f * g * air, -14f, 12f);
-                    if (QcHit(o, v, QbAnyTurn(off, 15f), 3)) qcMeet.Add(o);
-                }
-                if (planTime < C.MeetAt) return;
-                // Head on into each other: what they brought from both sides is spent, and they drop in a heap.
-                int met = 0;
-                foreach (var o in qcMeet)
-                {
-                    if (o == null || o.State != PawnState.Ragdoll || o.NetworkPuppet || Flat(o.bodies[0].position - planPoint).magnitude > 2.4f) continue;
-                    met++;
-                    Vector3 v = Vector3.ClampMagnitude(Flat(o.bodies[0].linearVelocity) * -0.05f, 0.8f) + Vector3.up * Random.Range(1.6f, 3.0f);
-                    QbFling(o, v, Random.insideUnitSphere * 9f, C.Lies[2]);
-                }
-                qcMeet.Clear();
-                QcTell(3, 4, planPoint, met);
-                planPhase = PlanPhase.Recovery;
-                planTime = 0f;
-            }
-        }
-
-        // ---------------------------------------------------------------- 4 Checkmate: every way
-
-        void QcMate()
-        {
-            if (planPhase == PlanPhase.Windup)
-            {
-                if (planTime < C.Wind[3]) return;
-                planPhase = PlanPhase.Active;
-                planTime = 0f;
-                QcTell(4, 1, planPoint, C.MateDrop);
+                foreach (var o in qcTaken) if (o != null && o.State == PawnState.Ragdoll) QcStill(o);
                 return;
             }
-            if (planPhase == PlanPhase.Active)
+            qcLoose = true;
+            // The ways are shared out: each goes the one of the eight that is nearest to where he is and still free (and no wall close by in it).
+            var free = new List<int>();
+            bool lone = qcTaken.Count == 1;
+            var ways = new List<int>();
+            for (int k = 0; k < 8; k++)
+                if (!SolidRay(planPoint + Vector3.up, Quaternion.Euler(0f, k * 45f, 0f) * planDir, 2.6f, out _)) ways.Add(k);
+            if (ways.Count == 0) for (int k = 0; k < 8; k++) ways.Add(k);
+            foreach (var o in qcTaken)
             {
-                if (planTime < C.MateDrop) return;
-                planPhase = PlanPhase.Recovery;
-                planTime = 0f;
-                QcTell(4, 2, planPoint, C.MateRound);
-                foreach (var o in All)
-                {
-                    float r = o != null ? Flat(o.bodies[0].position - planPoint).magnitude : 99f;
-                    if (r < C.MateRound && QbFoe(o) && QcAtHeight(o, planPoint) && QcSees(planPoint, o)) qbDue.Add((o, r / C.Wave));
-                }
-                QcMissed(qbDue.Count > 0);
-            }
-            Vector3 right = Vector3.Cross(Vector3.up, planDir);
-            for (int i = qbDue.Count - 1; i >= 0; i--)
-            {
-                var (o, at) = qbDue[i];
-                if (planTime < at) continue;
-                qbDue.RemoveAt(i);
-                if (!QbFoe(o)) continue;
-                // Out from where it struck; those of the heap, who all lie in one place, share the ways out among them.
-                Vector3 way = Flat(o.bodies[0].position - planPoint);
-                float near = 1f - Mathf.Clamp01(way.magnitude / C.MateRound);
-                Vector3 fan = Quaternion.Euler(0f, 137.5f * i + Random.Range(-20f, 20f), 0f) * right;
-                way = Vector3.Slerp(FlatDir(way.sqrMagnitude > 0.01f ? way : fan), fan, Mathf.Clamp01(near * 1.6f - 0.7f));
-                // (Not back over her: past her.)
-                if (Vector3.Dot(way, planDir) < -0.75f) way = (way + right * Mathf.Sign(Vector3.Dot(way, right) + 0.001f) * 0.9f).normalized;
-                QcHit(o, QbArc(way, Mathf.Lerp(5f, 12f, near) * Random.Range(0.85f, 1.15f), Mathf.Lerp(1.8f, 4.6f, near) * Random.Range(0.8f, 1.2f)), QbAnyTurn(way, 22f), 4);
+                if (o == null || !QbFoe(o)) continue;
+                if (free.Count == 0) free.AddRange(ways);
+                Vector3 off = Flat(o.bodies[0].position - planPoint);
+                float yaw = Vector3.SignedAngle(planDir, off.sqrMagnitude > 0.01f ? off : planDir, Vector3.up);
+                int best = 0;
+                for (int i = 1; i < free.Count; i++)
+                    if (Mathf.Abs(Mathf.DeltaAngle(yaw, free[i] * 45f)) < Mathf.Abs(Mathf.DeltaAngle(yaw, free[best] * 45f))) best = i;
+                Vector3 way = Quaternion.Euler(0f, free[best] * 45f, 0f) * planDir;
+                free.RemoveAt(best);
+                float near = 1f - Mathf.Clamp01((off.magnitude - 2.2f) / (C.MateRound - 2.2f));
+                Vector3 v = way * (Mathf.Lerp(6f, lone ? 14f : Random.Range(11f, 14f), near)) + Vector3.up * Mathf.Lerp(4.5f, lone ? 8.5f : Random.Range(5.5f, 8f), near);
+                QcHit(o, v, QbAnyTurn(way, 16f), 4);
             }
         }
     }

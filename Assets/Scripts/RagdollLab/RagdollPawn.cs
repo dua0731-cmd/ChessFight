@@ -3674,7 +3674,7 @@ namespace ChessFight.RagdollLab
             // wall it hits (other == null) floors it as ever: a fall is a fall.
             // R1252: nor is the queen at her greatsword, by a body she has thrown about or a piece in her way (QueenBladeBumpProof); a
             // dive tackle floors her (above), and so does a fall.
-            if (impact >= p.knockdownImpulseThreshold && !(other != null && (UltBumpProof || QueenBladeBumpProof)))
+            if (impact >= p.knockdownImpulseThreshold && !(other != null ? UltBumpProof || QueenBladeBumpProof : QueenChainSteady))
             {
                 KnockCause(other, c.collider);   // R1116: the pawn bumped into, or what the body hit
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");

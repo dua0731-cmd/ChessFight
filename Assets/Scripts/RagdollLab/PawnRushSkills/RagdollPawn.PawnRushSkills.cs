@@ -680,6 +680,7 @@ namespace ChessFight.RagdollLab
             if (CordOn) UpdateCordDrag(s, dt);   // (R1250: 폰 러쉬 추가판's rope)
             else UpdateLassoDrag(s, dt);   // 10-26: a bishop's rope round its waist, or held taut by it
             UpdateHillStates(dt);     // a close guard on it, squashed and sliding (RagdollPawn.HillSkills.cs)
+            if (qcThrough.Count > 0) QcApart(dt);   // R1252: the queen and whoever lay where she came to stand (RagdollPawn.QueenChain.cs)
             UpdateBookStates(s, dt);  // touched, numb, a ghost, sent flying by a rook (RagdollPawn.BookSkills.cs)
             UpdateKitStates(s, dt);   // heavy feet, how long it has lain down (RagdollPawn.KitSkills.cs)
             TrackGetUp(s);

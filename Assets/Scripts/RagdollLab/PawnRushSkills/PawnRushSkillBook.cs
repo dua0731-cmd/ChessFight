@@ -649,7 +649,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.GatePig, "성문을 벌려 앞의 적을 빨아들인다 (먹지는 않음)" },
             { PawnRushSkillIds.Mower, "머리 톱니를 돌리며 닿는 적을 띄운다" },
             { PawnRushSkillIds.RookLift, "탑을 솟게 해 위의 모두를 가둔 채 들어 올린다" },
-            { PawnRushSkillIds.QueenBlade, "대검으로 적진을 휩쓴다. 맞히면 다음 기술이 열려 네 번까지 이어진다" },
+            { PawnRushSkillIds.QueenBlade, "대검을 불러내 적진을 뒤엎는다. 잠깐 멈출 때마다 한 번 더 누르면 네 번까지 이어진다. 준비 동작 때 밀려 넘어지면 끊긴다" },
             { PawnRushSkillIds.CrownToss, "왕관을 던져 씌운다. 쓴 적은 무거워진다" },
             { PawnRushSkillIds.Insolent, "호통을 쳐 앞의 적들을 쪼꼬미로 만든다" },
             { PawnRushSkillIds.Procession, "붉은 카펫을 굴려 적을 김밥처럼 만다" },

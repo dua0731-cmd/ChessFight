@@ -127,13 +127,15 @@ namespace ChessFight.RagdollLab
                          /* Wind: it grows; Drop: size how long it falls; Land: the silence; Split; Cut: one under it; Down: he has tipped over; Hit: one thrown off (target). */
                          MateWind = 41, MateDrop = 42, MateLand = 43, MateSplit = 44, MateCut = 45, MateHit = 46, MateDown = 47,
                          Over = 50, Miss = 51,
-                         /* The four of QueenChainTuning: Chain + 10 times the step + 0 the wind-up (at: where it will strike, size: how long), 1 it goes (size:
-                            how long; the first's normal.x: how far), 2 it lands (size: how far round), 3 one struck (target; size: how fast), 4 they have met (size: how many). */
+                         /* The four of QueenChainTuning (QueenMoves.cs): Chain + 10 times the step + 0 the wind-up (size: how long), 1 it goes, 2 it has landed
+                            (the fourth; size: how far round), 3 one struck (target; size: how fast), 5 the lane is laid (the first: from here on she turns no more).
+                            at: the first: her feet, normal.x how far she goes; the second, the third: the board's middle, normal the way up from it; the fourth:
+                            where she comes down. */
                          Chain = 100;
         public static bool OfChain(int what) => what >= Chain + 10 && what < Chain + 50;
         public static int ChainStep(int what) => OfChain(what) ? (what - Chain) / 10 : 0;
         public static int ChainPart(int what) => OfChain(what) ? (what - Chain) % 10 : -1;
         /// <summary>It has gone off: whatever becomes of her now, the blow was dealt.</summary>
-        public static bool Dealt(int what) => ChainPart(what) > 0 || what == OpenBurst || what == TakeRise || what == CheckBurst || what == FallUp || what == FallDown || what == MateDrop || what == MateLand || what == MateSplit;
+        public static bool Dealt(int what) => what == OpenBurst || what == TakeRise || what == CheckBurst || what == FallUp || what == FallDown || what == MateDrop || what == MateLand || what == MateSplit;
     }
 }

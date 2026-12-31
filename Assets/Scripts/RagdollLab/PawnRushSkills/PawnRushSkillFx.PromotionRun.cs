@@ -703,12 +703,13 @@ namespace ChessFight.RagdollLab
                 g.kicking = false;
                 if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && !kicking && outline == null)
                 {
-                    skin.forceRenderingOff = false;
+                    skin.forceRenderingOff = QcDraws(g.p);
                     if (g.baked != null) Destroy(g.baked);
                     giantsGone.Add(kv.Key);
                     continue;
                 }
                 skin.forceRenderingOff = true;
+                if (QcDraws(g.p)) continue;   // (R1252: a queen at her combo is drawn by her own figure, at this size)
                 // R1034 (D6, the respawn's blink: PawnRushSkillFx.RespawnBlink.cs turns the skin off on an enemy's screen):
                 // this drawing goes with it.
                 if (!skin.enabled) continue;
