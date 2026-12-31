@@ -199,6 +199,13 @@ namespace ChessFight.RagdollLab
         public float stoleSpring = 17f, stoleDrag = 1.2f, stoleSlide = 11f, stoleMost = 9f, stoleHop = 3f;
         [Tooltip("영대: 이만큼 늘어나면 더는 안 늘어남 (m), 1 m 늘어날 때 비숍의 걸음이 느려지는 정도 (m/s), 힘세지기로 커진 룩은 몇 배 더 버티는지")]
         public float stoleGive = 2.6f;
+        [Tooltip("영대 패대기 (사용자 2027-01-01 \"휘리릭 하면서 왼쪽으로 패대기 치고 오른쪽으로 패대기 치고 그대로 벽에 박기도 하고\"): 휘두르는 시간 = 앞의 초 + 한 바퀴에 뒤의 초, 메치고 다음으로 넘어가기까지 (초), 한 번 감고 칠 수 있는 횟수")]
+        public float stoleSlamTime = 0.2f;
+        public float stoleSlamTurn = 0.52f, stoleBeat = 0.08f;
+        public int stoleSlams = 4;
+        [Tooltip("영대 패대기: 그쪽으로 이 거리 (m) 안에 벽이 있으면 바닥 대신 벽에 박는다, 벽에 붙어 있는 시간 (초)")]
+        public float stoleSlamWall = 3.1f;
+        public float stoleStick = 0.6f;
         [Tooltip("영대가 날아가는 속도 (m/s): 천이라 밧줄보다 느리다")]
         public float stoleThrow = 12f;
         /// <summary>How fast what the bishop throws flies: the stole (폰 러쉬 추가판 only) or the rope.</summary>

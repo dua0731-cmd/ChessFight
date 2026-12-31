@@ -511,6 +511,7 @@ namespace ChessFight.RagdollLab
                 var turns = new List<StoleRow>();
                 var route = new List<Vector3>();   // from the hand to him, round what is in between
                 float worn = 1f, take = 0f, caught = -1f, turn0 = 0f, wave = Random.Range(0f, 10f), narrow = 1f, rise = 0f, twist = 0f;
+                Vector3 whip = default, whipAt = default;
                 bool fresh = true;
                 Vector3 whirl = default, tipWas = default;
                 fx.step = (x, d) =>
@@ -683,6 +684,12 @@ namespace ChessFight.RagdollLab
                         if (both) c.Goal(StoleNear, rear, acrossHand, 1f, 0.45f);
                         c.Goal(StoleOut - 1, startAt, startAcross, 1f, narrow);
                         bool taut = span > own * 0.99f;
+                        // Swung round, the cloth lags behind in a bow.
+                        Vector3 reachNow = startAt - near;
+                        Vector3 side0 = b.BishopCordPhase == CordPhase.Slam && whipAt.sqrMagnitude > 0f && d > 1e-4f
+                            ? Vector3.ClampMagnitude(Vector3.ProjectOnPlane((reachNow - whipAt) / d, lead) * 0.022f, 0.34f) : Vector3.zero;
+                        whip = Vector3.Lerp(whip, side0, 1f - Mathf.Exp(-22f * d));
+                        whipAt = reachNow;
                         if (taut || bent || caught < 0.12f)
                         {
                             // Taut: straight, trembling; plucked back it swings (the cloth's own weight does the rest).
@@ -691,6 +698,7 @@ namespace ChessFight.RagdollLab
                             {
                                 float u = (i - StoleHand) / (float)(StoleOut - 1 - StoleHand);
                                 Vector3 at = (bent ? StoleAlong(route, u * span) : Vector3.Lerp(near, startAt, u)) + Vector3.up * (hum * Mathf.Sin(wave * 70f + u * 9f) * Mathf.Sin(u * Mathf.PI));
+                                at -= whip * Mathf.Sin(u * Mathf.PI);
                                 float roll = twist * (1f - u);
                                 Vector3 across = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, lead) * Vector3.Slerp(acrossHand, startAcross, u);
                                 c.Goal(i, at, across, bent ? 0.8f : 0.35f, narrow);
@@ -830,6 +838,88 @@ namespace ChessFight.RagdollLab
                 }
             });
         }
+
+        // ---------------------------------------------------------------- 패대기 (RagdollPawn.StoleSlam.cs)
+
+        /// <summary>Swung round: a purple streak after him, dust from under the bishop's turning feet.</summary>
+        void StoleWhirlFx(SkillFxEvent e)
+        {
+            var him = e.target;
+            var by = e.by;
+            float until = Clock + e.size;
+            foreach (var part in new[] { BodyId.Head, BodyId.Hips, BodyId.FootL }) StoleStreak(him, part, until);
+            if (by == null) return;
+            float next = 0f;
+            kit?.Run(e.size, (fx, d) =>
+            {
+                if (by == null || by.BishopCordPhase != CordPhase.Slam) return false;
+                if ((next -= d) > 0f || !by.Grounded) return true;
+                next = 0.13f;
+                RealLowDust(FloorUnder(by), 0.42f, 0.17f, 4, 0.2f);
+                return true;
+            });
+        }
+
+        static readonly Kit.Palette StoleAir = new Kit.Palette("#B48AE0", "#E9DBFA", "#9A6CCB", "#8A5CC0");
+
+        /// <summary>A thin line in the air where a part of him went by.</summary>
+        void StoleStreak(RagdollPawn him, BodyId part, float until)
+        {
+            var body = him != null ? him.bodies[(int)part] : null;
+            if (kit == null || body == null) return;
+            var strip = new Kit.Strip(kit, StoleAir) { coreShare = 0.55f, inkShare = 0f };
+            var pts = new List<Vector3>();
+            var times = new List<float>();
+            kit.Run(30f, (fx, d) =>
+            {
+                bool on = body != null && Clock < until;
+                if (on)
+                {
+                    pts.Add(body.position);
+                    times.Add(fx.age);
+                }
+                while (times.Count > 0 && fx.age - times[0] > 0.15f) { pts.RemoveAt(0); times.RemoveAt(0); }
+                if (pts.Count < 2)
+                {
+                    strip.Hide();
+                    return on;
+                }
+                strip.Build(pts, i => (part == BodyId.Hips ? 0.15f : 0.08f) * i / Mathf.Max(1f, pts.Count - 1f), kit.Eye);
+                strip.opacity = 0.6f;
+                strip.Apply();
+                return true;
+            }).strips.Add(strip);
+        }
+
+        /// <summary>Into the wall: splinters and dust off it, dust down it as he slides, a thump as he lands under it.</summary>
+        void StoleWallFx(SkillFxEvent e)
+        {
+            var him = e.target;
+            Vector3 off = -e.dir, wall = e.at + e.dir * 0.24f;
+            RealChips(wall, off + Vector3.up * 0.3f, FloorColor(e.at), 14, 3.6f);
+            RealPuff(wall, CmDust, 7, 0.34f, 0.34f, 0.5f, 0.3f, off * 0.6f);
+            RealChips(e.at, off + Vector3.up * 0.5f, BodyColor(him), 6, 3.4f, 1.2f);
+            HitStop(6f * Frame);
+            Shake(0.2f, 12f * Frame);
+            float stick = Params != null ? Params.stoleStick : 0.6f, next = 0f;
+            bool down = false;
+            kit?.Run(stick + 0.8f, (fx, d) =>
+            {
+                if (him == null || Vector3.Dot(him.Hips.position - e.at, off) > 0.7f || Flat(him.Hips.position - e.at).magnitude > 1.2f) return false;   // (pulled off it)
+                Vector3 floor = FloorUnder(him);
+                if (him.Hips.position.y - floor.y < 0.34f)
+                {
+                    if (!down) RealLowDust(floor, 0.8f, 0.2f, 8, 0.2f);
+                    down = true;
+                    return false;
+                }
+                if ((next -= d) > 0f || fx.age < stick * 0.45f) return true;
+                next = 0.07f;
+                RealPuff(him.Hips.position + e.dir * 0.2f + Vector3.up * 0.2f, CmDust, 1, 0.08f, 0.16f, 0.35f, 0.1f, off * 0.4f);
+                return true;
+            });
+        }
+
         const int Sub = 3;                    // drawn rows between two rows of the cloth
         const float StoleNeckLong = 0.8f;     // round the neck from collar edge to collar edge (m)
     }

@@ -444,7 +444,14 @@ namespace ChessFight.RagdollLab
         /// <summary>R1250: slammed down (2) or against a wall on the way (3).</summary>
         void RopeSlamFx(SkillFxEvent e)
         {
-            if (e.count < 2 || e.target == null) return;
+            if (e.target == null) return;
+            if (StoleOn && e.count != 2)
+            {
+                if (e.count == 3) StoleWallFx(e);
+                else StoleWhirlFx(e);
+                return;
+            }
+            if (e.count < 2) return;
             RealThrownDown(e.target);
             if (e.count == 3) RealChips(e.at, -e.dir + Vector3.up * 0.4f, FloorColor(e.at), 10, 3f);
             else RealDustRing(FloorUnder(e.target), 10, 0.5f, 0.3f);

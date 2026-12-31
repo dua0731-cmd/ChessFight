@@ -84,6 +84,7 @@ namespace ChessFight.RagdollLab
                     case CordPhase.Hold:
                     case CordPhase.Anchor: return 20f * cordPull * (1f - cordReel);
                     case CordPhase.Yank: return cordT < s.ropeYankPre ? -10f : 24f;
+                    case CordPhase.Slam when s.ropeStole: return StoleSlamLean;   // (RagdollPawn.StoleSlam.cs)
                     case CordPhase.Slam:
                         float u = Mathf.Clamp01((cordT - s.ropeSlamPre) / Mathf.Max(0.05f, s.ropeSlamSwing));
                         return slamDown ? -20f : cordT < s.ropeSlamPre ? 14f : Mathf.Lerp(16f, -20f, u * u);
@@ -97,7 +98,7 @@ namespace ChessFight.RagdollLab
         public float CordTurn => skillPiece == PieceKind.Bishop && PawnRushSkills != null && CordSway(PawnRushSkills, out float turn, out _) ? turn : 0f;
         /// <summary>The body leaning over against the weight going round (degrees; +: to its left).</summary>
         public float CordRoll => skillPiece == PieceKind.Bishop && PawnRushSkills != null && cordPhase == CordPhase.Swing
-            ? 11f * Mathf.Clamp01(cordT / 0.2f) * Mathf.Cos(CordRound(PawnRushSkills, cordT) * Mathf.PI * 2f) : 0f;
+            ? 11f * Mathf.Clamp01(cordT / 0.2f) * Mathf.Cos(CordRound(PawnRushSkills, cordT) * Mathf.PI * 2f) : StoleDizzy(11f);
 
         /// <summary>Its arms are short: the whole body goes round with the loop over its head (the user: "크게 팔을 천천히 휘두르면서").</summary>
         bool CordSway(PawnRushSkillParams s, out float turn, out float back)
@@ -268,6 +269,7 @@ namespace ChessFight.RagdollLab
                 case CordPhase.Slam:   // (kept for the next one)
                     if (input.shove) cordSlamAsk = -1;
                     else if (right) cordSlamAsk = 1;
+                    slamHeld = input.shoveHeld ? -1 : input.grab ? 1 : 0;
                     break;
                 case CordPhase.Anchor:
                     cordTieAsk |= input.shove;
@@ -277,7 +279,7 @@ namespace ChessFight.RagdollLab
             bool still = cordPhase == CordPhase.Slam || cordPhase == CordPhase.Yank || cordPhase == CordPhase.Tie;
             if (still)
             {
-                input.move = Vector3.zero;
+                input.move = cordPhase == CordPhase.Slam && PawnRushSkills.ropeStole ? StoleSlamSteps() : Vector3.zero;
                 input.jump = false;
             }
             if (!(cordPhase == CordPhase.Hold && cordStretch < -0.1f)) input.sprint = false;
@@ -933,6 +935,11 @@ namespace ChessFight.RagdollLab
         /// swung up over the bishop's head and down on the floor on the left (-1) or the right (1) of the view.</summary>
         void StartSlam(PawnRushSkillParams s, int side)
         {
+            if (s.ropeStole)
+            {
+                StartStoleSlam(s, side);   // (RagdollPawn.StoleSlam.cs)
+                return;
+            }
             var on = cordOn;
             if (on.JyGiantNow || on.Frozen4 || on.LiftedBy4 != null)
             {
@@ -975,6 +982,11 @@ namespace ChessFight.RagdollLab
 
         void StepSlam(PawnRushSkillParams s, bool press, float dt)
         {
+            if (s.ropeStole)
+            {
+                StepStoleSlam(s, press, dt);
+                return;
+            }
             var on = cordOn;
             var r = cordRope;
             cordHeld += dt;
@@ -1326,6 +1338,7 @@ namespace ChessFight.RagdollLab
                 cordBy = null;
                 by = null;
             }
+            if (swungPast.Count > 0 && (by == null || by.cordPhase != CordPhase.Slam)) SwungPast(null);   // (RagdollPawn.StoleSlam.cs)
             bool firm = false;
             if (by != null)
             {
@@ -1428,7 +1441,7 @@ namespace ChessFight.RagdollLab
         {
             var on = cordOn;
             Vector3 at = on != null ? on.LassoBelly : cordTip;
-            if (cordPhase == CordPhase.Slam && on != null) on.EndFlight();
+            if (cordPhase == CordPhase.Slam && on != null) on.EndFlight(SlamLoose);
             if (cordPhase != CordPhase.Rewind && cordPhase != CordPhase.Snap)
                 Fx(SkillFxKind.BishopRopeRelease, on, at, Flat(LassoHands - at), 0, 0f);
             Log($"비숍 밧줄: 놓음 ({why})");
@@ -1481,7 +1494,7 @@ namespace ChessFight.RagdollLab
             cordSlamAsk = 0;
             if (cordPhase == CordPhase.None) return;
             var on = cordOn;
-            if (cordPhase == CordPhase.Slam && on != null) on.EndFlight();
+            if (cordPhase == CordPhase.Slam && on != null) on.EndFlight(SlamLoose);
             if (cordPhase == CordPhase.Fly || CordOut)
                 Fx(SkillFxKind.BishopRopeRelease, on, on != null ? on.LassoBelly : cordTip, cordDir, 0, 0f);
             DropRope(cordRope);
@@ -1541,6 +1554,11 @@ namespace ChessFight.RagdollLab
                 head = Quaternion.Euler(4f, 12f, 0f);
                 thighR = Quaternion.Slerp(thighR, Quaternion.Euler(22f, 0f, 4f), 0.7f * k);
                 thighL = Quaternion.Slerp(thighL, Quaternion.Euler(-20f, 0f, -4f), 0.7f * k);
+                return true;
+            }
+            if (cordPhase == CordPhase.Slam && cordOn != null && s.ropeStole)
+            {
+                StoleSlamPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
                 return true;
             }
             if (cordPhase == CordPhase.Slam && cordOn != null)
