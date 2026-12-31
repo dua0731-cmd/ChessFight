@@ -11,8 +11,9 @@ namespace ChessFight.RagdollLab
     /// 팀원 방해 막기 (dy, 2026-12-30), 폰 러쉬 추가판 only (PawnRushPlus.On; off, nothing here runs): a player's own shield against
     /// teammates who throw themselves at it, picked in the Esc menu (TeamGuardSetting). Two ways:
     ///   딱딱하게 - "내가 딱딱해져서 안 밀리는": to a teammate who pushes, this body is a wall. A diver bounces off it.
-    ///   말랑하게 - "미는 쪽이 말랑해져가지고 나는 살짝만 밀리고 밀려고 한 쪽은 흐물흐물해져가지고 옆으로 쏙 빠지고": the one who pushes
-    ///   goes soft and slips round this body, the side where there is floor. A dive or a sprint into it flops, a walk only wobbles.
+    ///   말랑하게 - "미는 쪽이 말랑해져가지고 나는 살짝만 밀리고 밀려고 한 쪽은 흐물흐물해져가지고 옆으로 쏙 빠지고", and on 12-31:
+    ///   "팀원한테 다이빙하면 푸딩, 젤리처럼 되는걸 원했던거야": the one who pushes is pudding for a moment. It is pressed flat on this
+    ///   body, slides off to the side where there is floor and stands there quivering (JellyBody draws it); a walk into it only quivers.
     /// It is only against being pushed: the one who wears it and walks into a teammate itself pushes as ever, so it is no ram.
     /// Runs where the bodies are simulated (offline, the host). The bodies' masses are changed for that one contact alone
     /// (Physics.ContactModifyEvent), so floors, enemies and machines push the shielded one as they always did.
@@ -26,16 +27,18 @@ namespace ChessFight.RagdollLab
         // wobbles from the third; slower than that is just a touch, until it keeps pushing.
         const float GuardDiveSpeed = 1.2f, GuardFlopSpeed = 6.5f, GuardWobbleSpeed = 2.6f;
         const float GuardPushTime = 0.3f;       // s of leaning on the shielded one before it slips off standing
-        const float GuardFlopTime = 0.95f, GuardWobbleTime = 0.6f;   // s of being soft
-        const float GuardFlopSide = 4.6f, GuardFlopOn = 2.6f, GuardFlopUp = 1.3f;   // m/s: aside, on past, up
+        const float GuardFlopTime = 1.3f, GuardWobbleTime = 0.6f;   // s of being pudding: its keys do nothing
+        const float GuardStick = 0.14f;         // s a diver stays pressed on the shielded one (JellyBody's splat)
+        const float GuardSlide = 0.34f;         // s of sliding off it
+        const float GuardFlopSide = 2.9f, GuardFlopOn = 0.6f;        // m/s: aside, on past
         const float GuardWobbleSide = 3.4f, GuardWobbleOn = 2.4f;
-        const float GuardSlideFree = 0.3f;      // s of the flop's slide before it slows down
         const float GuardNudge = 0.7f;          // m/s: the little the shielded one gives way
         const float GuardBounce = 2.6f, GuardBounceUp = 1.8f;        // m/s: a diver off 딱딱하게
         const float GuardAbove = 0.45f;         // m its hips are over the teammate's: it stands on it, that is no push
 
-        /// <summary>The count of a slip's moment (S3Slip) that is this shield's: every PC draws the one who slips as jelly for `size` seconds.</summary>
-        internal const int GuardJelly = 7;
+        /// <summary>The counts of a slip's moment (S3Slip) that are this shield's: every PC draws the one who slips as pudding for
+        /// `size` seconds (JellyBody), `dir` the way it came: a dive, and a push on foot.</summary>
+        internal const int GuardJelly = 7, GuardJellySmall = 8;
 
         // ---------------------------------------------------------------- who wears it
 
@@ -283,39 +286,23 @@ namespace ChessFight.RagdollLab
             off.GuardedOff++;
             GuardPass(off, !here);
             Vector3 aside = across * guardAside;
-            Vector3 com = ComVelocity();
-            Vector3 want = flop ? (here ? aside * GuardFlopSide : Vector3.zero) + go * (here ? GuardFlopOn : 5f) + Vector3.up * GuardFlopUp
-                                : (here ? aside * GuardWobbleSide : Vector3.zero) + go * GuardWobbleOn;
-            guardWay = Flat(want).normalized;
-            if (flop)
+            guardWay = flop ? (here ? aside * GuardFlopSide : Vector3.zero) + go * (here ? GuardFlopOn : 5f)
+                            : (here ? aside * GuardWobbleSide : Vector3.zero) + go * GuardWobbleOn;
+            if (State == PawnState.Ragdoll)
             {
-                if (Diving) diveCooldown = P.diveCooldown;   // (as after any dive: Knockdown ends this one)
-                Knockdown("팀원 방해 막기", 0.5f);
-                if (State == PawnState.Ragdoll)
+                // Out of the dive: no limp body, it comes to stand like a pudding turned out of its mould.
+                diveCooldown = P.diveCooldown;
+                BeginGetUp(P);
+                foreach (var rb in bodies)
                 {
-                    SetRagdollFriction(true, true);
-                    SetSlideFriction(0.01f);
+                    if (rb.isKinematic) continue;
+                    rb.angularVelocity *= 0.2f;
+                    rb.linearVelocity = carryVel + Vector3.up * Mathf.Clamp(rb.linearVelocity.y, -0.5f, 0.6f);
                 }
-            }
-            else
-            {
-                LandSoft(guardSoft, 0.16f);
-                Reel(aside, guardSoft, 26f);
-                anchorVel = Flat(want);
-                want.y = Mathf.Max(com.y, 0f);
-            }
-            AddVelocity(want - com);
-            // It turns round the one it slips off, the top of it first.
-            float hipsY = bodies[0].position.y;
-            for (int i = 0; i < Count; i++)
-            {
-                if (bodies[i].isKinematic) continue;
-                float up = bodies[i].position.y - hipsY;
-                bodies[i].linearVelocity += aside * (up * (flop ? 3f : 1.5f));
-                if (flop) bodies[i].angularVelocity += Vector3.up * (guardAside * 5f) + go * (-guardAside * 3f);
+                facing = go;
             }
             off.AddVelocity(go * GuardNudge);
-            Fx(SkillFxKind.S3Slip, this, FeetPoint, aside, GuardJelly, guardSoft + 0.25f);
+            Fx(SkillFxKind.S3Slip, this, FeetPoint, go, flop ? GuardJelly : GuardJellySmall, guardSoft + 0.6f);
         }
 
         /// <summary>Floor to land on and no wall in the way, that side of the shielded one.</summary>
@@ -360,45 +347,16 @@ namespace ChessFight.RagdollLab
                 return;
             }
             guardSoft -= dt;
-            float t = guardSoftAll - guardSoft, left = Mathf.Clamp01(guardSoft / guardSoftAll);
-            if (guardSoft <= 0f)
-            {
-                if (guardFlop && State == PawnState.Ragdoll && !Diving) SetRagdollFriction(true);
-                return;
-            }
-            // Past it, it has slipped far enough: it slows down, and hard where the floor ends (it is not to be thrown off a course).
-            Vector3 way = Flat(bodies[0].linearVelocity);
-            bool edge = way.sqrMagnitude > 0.25f && !GuardSolid(bodies[0].position + way.normalized * 0.7f, Vector3.down, standHeight + 1.1f);
-            if (!guardFlop)
-            {
-                // On its feet: they carry it round, whatever the keys say.
-                input.move = edge ? Vector3.zero : guardWay;
-                input.jump = input.shove = false;
-                if (edge) GuardBrake(12f, dt);
-                return;
-            }
-            if (edge) GuardBrake(14f, dt);
-            else if (t > GuardSlideFree) GuardBrake(5f, dt);
-            if (State != PawnState.Ragdoll) return;
-            // Limp: a wave runs down it from the head, like a fish on the floor.
-            float amp = 95f * left * dt, turn = t * 2f * Mathf.PI * 3.6f;
-            Wave(BodyId.Head, turn, amp * 1.3f);
-            Wave(BodyId.Chest, turn - 0.9f, amp);
-            Wave(BodyId.Hips, turn - 2.6f, amp);
-        }
-
-        void GuardBrake(float rate, float dt)
-        {
-            float gone = 1f - Mathf.Exp(-rate * dt);
-            foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity -= Flat(rb.linearVelocity - carryVel) * gone;
-            anchorVel -= (anchorVel - carryVel) * gone;
-        }
-
-        void Wave(BodyId id, float phase, float amp)
-        {
-            var rb = bodies[(int)id];
-            if (rb.isKinematic) return;
-            rb.angularVelocity += Vector3.up * (Mathf.Cos(phase) * amp) + rb.transform.right * (Mathf.Sin(phase * 0.8f) * amp * 0.5f);
+            float t = guardSoftAll - guardSoft, stick = guardFlop ? GuardStick : 0f;
+            if (guardSoft <= 0f) return;
+            // It slides off as one lump, whatever its keys say, and stays where it stops; never off the course.
+            input.move = Vector3.zero;
+            input.jump = input.shove = input.sprint = false;
+            Vector3 ask = t < stick || t > stick + GuardSlide ? Vector3.zero : guardWay;
+            if (ask != Vector3.zero && !GuardSolid(bodies[0].position + ask.normalized * 0.7f, Vector3.down, standHeight + 1.1f)) ask = Vector3.zero;
+            float gone = 1f - Mathf.Exp(-(ask != Vector3.zero ? 22f : t < stick ? 45f : 11f) * dt);
+            foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity += (ask - Flat(rb.linearVelocity - carryVel)) * gone;
+            anchorVel += (carryVel + ask - anchorVel) * gone;
         }
 
         void ClearTeamGuard()   // ClearActions: a respawn

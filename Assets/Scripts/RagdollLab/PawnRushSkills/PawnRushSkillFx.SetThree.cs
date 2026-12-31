@@ -139,7 +139,11 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S3StoneBreak: CmStoneBreak(e); UltClip(UltClipId.Crack, 0.8f * lvl, 0.8f); break;
                 case SkillFxKind.S3WaterThrow: CmFlaskThrow(e); break;
                 case SkillFxKind.S3Puddle: CmPuddle(e); if (!SkSayFor(e.by, "BpSplash", lvl)) UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f); break;
-                case SkillFxKind.S3Slip: CmSlip(e); if (e.count == RagdollPawn.GuardJelly) kit?.AddSquash(e.target, Kit.SquashKind.Jelly, e.size); if (!SkSlip(e.by, lvl)) UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
+                case SkillFxKind.S3Slip when e.count == RagdollPawn.GuardJelly || e.count == RagdollPawn.GuardJellySmall:   // 말랑하게 (dy 12-31: "이펙트는 필요없고"): the body alone
+                    JellyBody.Begin(e.target, e.dir, e.count == RagdollPawn.GuardJelly ? 1f : 0.45f, e.size);
+                    JellySay(e, lvl);
+                    break;
+                case SkillFxKind.S3Slip: CmSlip(e); if (!SkSlip(e.by, lvl)) UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
                 case SkillFxKind.S3Kick: CmKick(e, lvl); break;
                 case SkillFxKind.S3Hit: CmHit(e); break;
             }
