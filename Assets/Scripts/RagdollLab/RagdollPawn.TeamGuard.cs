@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
         const float GuardAbove = 0.45f;         // m its hips are over the teammate's: it stands on it, that is no push
 
         /// <summary>The counts of a slip's moment (S3Slip) that are this shield's: every PC draws the one who slips as pudding for
-        /// `size` seconds (JellyBody), `dir` the way it came: a dive, and a push on foot.</summary>
+        /// `size` seconds (JellyBody), `dir` the way it leaves by: a dive, and a push on foot.</summary>
         internal const int GuardJelly = 7, GuardJellySmall = 8;
 
         // ---------------------------------------------------------------- who wears it
@@ -302,7 +302,7 @@ namespace ChessFight.RagdollLab
                 facing = go;
             }
             off.AddVelocity(go * GuardNudge);
-            Fx(SkillFxKind.S3Slip, this, FeetPoint, go, flop ? GuardJelly : GuardJellySmall, guardSoft + 0.6f);
+            Fx(SkillFxKind.S3Slip, this, FeetPoint, guardWay.normalized, flop ? GuardJelly : GuardJellySmall, guardSoft + 0.6f);
         }
 
         /// <summary>Floor to land on and no wall in the way, that side of the shielded one.</summary>
@@ -353,6 +353,7 @@ namespace ChessFight.RagdollLab
             input.move = Vector3.zero;
             input.jump = input.shove = input.sprint = false;
             Vector3 ask = t < stick || t > stick + GuardSlide ? Vector3.zero : guardWay;
+            if (JellyBody.Leads(this, out Vector3 lump)) ask = Vector3.ClampMagnitude(Flat(lump - bodies[0].position) * 12f, 7f);
             if (ask != Vector3.zero && !GuardSolid(bodies[0].position + ask.normalized * 0.7f, Vector3.down, standHeight + 1.1f)) ask = Vector3.zero;
             float gone = 1f - Mathf.Exp(-(ask != Vector3.zero ? 22f : t < stick ? 45f : 11f) * dt);
             foreach (var rb in bodies) if (!rb.isKinematic) rb.linearVelocity += (ask - Flat(rb.linearVelocity - carryVel)) * gone;
