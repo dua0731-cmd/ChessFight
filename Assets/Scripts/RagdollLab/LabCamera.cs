@@ -254,7 +254,7 @@ namespace ChessFight.RagdollLab
 
             wallView = Mathf.MoveTowards(wallView, pawn.JyBuilding ? 1f : 0f, dt / 0.18f);
             float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
-            // R1253: high up in the knight's jump it looks down on the place it will stomp (the aim stays the player's own).
+            // R1253: high up in the knight's vault it looks down on the one it will stomp (the aim stays the player's own).
             aloftView = Mathf.MoveTowards(aloftView, pawn.KrAloft ? 1f : 0f, dt / 0.32f);
             viewPitch = Mathf.Lerp(viewPitch, Mathf.Max(viewPitch, Mathf.Min(74f, viewPitch + KnightRushFeel.ViewTilt)), Mathf.SmoothStep(0f, 1f, aloftView));
             Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
@@ -265,7 +265,7 @@ namespace ChessFight.RagdollLab
             bool aiming = pawn.HookCharging || pawn.Hook == HookPhase.Flying;   // and while it flies, to see it land
             aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * 4f);
             float aim = aimBlend * aimBlend * (3f - 2f * aimBlend);
-            // (The knight up in its jump stands aside too: its own body would hide the mark under it.)
+            // (The knight up in its vault stands aside too: its own body would hide the mark under it.)
             Vector3 pivot = focus + rot * Vector3.right * (AimShoulder * Mathf.Max(aim, Mathf.SmoothStep(0f, 1f, aloftView))) + Vector3.up * (0.2f * aim);
             // 11-26: and stand further back for a while (a giant's 2.5 times), eased.
             reachScale = Mathf.Lerp(reachScale, pawn.CameraReachScale, 1f - Mathf.Exp(-3f * dt));
@@ -292,7 +292,7 @@ namespace ChessFight.RagdollLab
                 float span = Mathf.Max(0.1f, p.sprintSpeed - p.moveSpeed);
                 // From the smoothed travel, not the hips' own speed, which pulses with every stride.
                 float kick = sprintFov * GameSettings.SprintFovScale * Mathf.Clamp01((travel.magnitude - p.moveSpeed) / span);
-                if (pawn.KgGallops) kick += KnightRideFeel.CameraWide * GameSettings.SprintFovScale * Mathf.Clamp01(travel.magnitude / KnightRideFeel.Speed);   // (the knight at a gallop)
+                if (pawn.KdSteps) kick += KnightRushFeel.StepWide * GameSettings.SprintFovScale * Mathf.Clamp01(travel.magnitude / 8f);   // (R1253: the knight's dance)
                 fovKick = Mathf.Lerp(fovKick, kick, 1f - Mathf.Exp(-3f * dt));
                 // Settings → 화면 → 시야 범위 (R77), relative to the default 60 so a camera tuned otherwise keeps its offset.
                 Cam.fieldOfView = baseFov + (MouseDriven ? GameSettings.Fov - 60f : 0f) + fovKick + (reachScale - 1f) * 8f;   // (wider, standing back)

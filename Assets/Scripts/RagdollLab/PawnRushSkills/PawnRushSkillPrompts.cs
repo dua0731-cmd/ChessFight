@@ -16,10 +16,8 @@ namespace ChessFight.RagdollLab
     ///                낚아채기 (held 묶기; over a drop 놓기) · the wheel 밧줄 길이; on the course: left click 묶기 · right click 거두기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
-    ///   껑충 콱!     in the air: the move keys 방향 · the skill's key 밟기 (R1253)
-    ///   고삐 풀린 망아지  while it lasts: right click 뒷발차기 (R1253)
-    ///   태우고 달리기 at the gallop: the skill's key 급정거; on its back: the move keys 잡아당기기 · the jump key 뛰어내리기
-    ///   콩콩 밟기    the move keys 방향
+    ///   뜀틀 콱!     ready and an enemy before it: its key over his head; in the air: the skill's key 밟기 (R1253)
+    ///   나이트댄스   while it lasts: F's key 연타! · right click 뒷발차기 (R1253)
     ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
     ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
     ///   기도의 성물함 left click 쏟기 (R1251)
@@ -48,6 +46,7 @@ namespace ChessFight.RagdollLab
         /// <summary>From OnGUI's repaint. <paramref name="slotKey"/>: the key of the slot whose skill runs.</summary>
         public static void Draw(RagdollPawn me, string slotKey, PawnRushSkillParams s)
         {
+            VaultMark(me);
             int now = Case(me);
             if (now == 0 || GameMenu.IsOpen || !InMiddle(me, out float at))
             {
@@ -133,17 +132,8 @@ namespace ChessFight.RagdollLab
                     Key(right, slotKey, Loc.T("밟기"));
                     break;
                 case Rage:
+                    Key(left, FirstKey, Loc.T("연타!"));
                     Control(right, GameKey.Grab, false, Loc.T("뒷발차기"), true);
-                    break;
-                case Gallop:
-                    Key(right, slotKey, me.KgCarries > 0 ? Loc.T("급정거: 날리기") : Loc.T("급정거"));
-                    break;
-                case Carried:
-                    MoveKeys(left, Loc.T("잡아당기기"), true);
-                    Key(right, GameSettings.KeyCap(GameKey.Jump), Loc.T("뛰어내리기"));
-                    break;
-                case Hops:
-                    MoveKeys(left, Loc.T("방향"), true);
                     break;
                 case Blade:
                     Key(right, slotKey, QueenBladeNext(me.QueenBladeStep));
@@ -176,9 +166,31 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The key of the slot that holds what the bishop's prayer has given him (PawnRushSkillBar).</summary>
         public static string GiftKey = "E";
+        /// <summary>The first slot's key: the knight's F, and while it dances its steps, whatever stands there (PawnRushSkillBar).</summary>
+        public static string FirstKey = "F";
+
+        /// <summary>R1253 (dy 2026-12-31: "더 쉽고 초보자들도 쓸수있지만 적이 앞에있어야"): over the head of the enemy the knight would vault now,
+        /// its key.</summary>
+        static void VaultMark(RagdollPawn me)
+        {
+            if (me.SkillRunning || me.RageSeen || me.SpentSeen || me.State != PawnState.Active || GameMenu.IsOpen
+                || PawnRushSkillIds.BaseOf(me.SlotSkill(0)) != PawnRushSkillIds.KnightLeap || me.SlotCooldown(0) > 0f) return;
+            var cam = Camera.main;
+            var who = cam != null ? me.KvAhead(cam.transform.forward) : null;
+            if (who == null) return;
+            var at = cam.WorldToScreenPoint(who.CameraPoint + Vector3.up * .5f);
+            if (at.z <= 0f) return;
+            var was = GUI.color;
+            alpha = was.a;
+            u = HudGlass.Scale * Size;
+            Fade(true);
+            float tall = Cap * .8f * u;
+            OneCap(at.x, Screen.height - at.y - tall - 3f * u * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), tall, FirstKey);
+            GUI.color = was;
+        }
 
         const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9, PrayerPole = 10, PrayerBox = 11,
-            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16, Gallop = 17, Carried = 18, Hops = 19;
+            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16;
 
         /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
         static string QueenBladeNext(int step) =>
@@ -193,9 +205,6 @@ namespace ChessFight.RagdollLab
             if (me.JyCanStomp) return Stomp;
             if (me.KrCanStomp) return Leap;
             if (me.RageSeen) return Rage;
-            if (me.KgCarrier != null) return Carried;
-            if (me.KgGallops) return Gallop;
-            if (me.KhHopping) return Hops;
             if (me.QueenBladeReady) return Blade;
             if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
             if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;

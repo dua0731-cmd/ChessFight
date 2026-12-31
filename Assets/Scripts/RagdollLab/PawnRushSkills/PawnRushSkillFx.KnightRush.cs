@@ -7,13 +7,13 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1253: the knight's leap (220) and its rage (221) as every PC draws them, from their own moments (SkillFxKind.KnightRush,
-    /// RagdollPawn.KnightRush.cs). Of R1227's stuff: dust, steam, bare metal, chips; no words, no light round the body - what is
-    /// to laugh at is the horse itself, bent bone by bone over the pose its body has (PawnRushSkillFx.KickPose.cs).
-    ///   the jump    straight up like a spring, then it hangs there paddling; the horseshoe and its ring on the floor where the
-    ///               second press would stomp, and on its own player's screen the way there; the hind legs driven down, the
-    ///               shock running out over the floor, a somersault off the flat one - or its hooves shoot away from under it.
-    ///   the rage    up on its hind legs, the bridle bursts off its head, then a gallop with steam and flying dust, in the
+    /// R1253: the knight's vault (220) and its dance (221) as every PC draws them, from their own moments (SkillFxKind.KnightRush,
+    /// RagdollPawn.KnightRush.cs; the motions of the vault itself and of the dance's steps: PawnRushSkillFx.KnightDance.cs). Of
+    /// R1227's stuff: dust, steam, bare metal, chips; no words, no light round the body - what is to laugh at is the horse itself,
+    /// bent bone by bone over the pose its body has (PawnRushSkillFx.KickPose.cs).
+    ///   the vault   the horseshoe and its ring under whoever the second press would stomp; the hind legs driven down, the shock
+    ///               running out over the floor, a somersault off the flat one.
+    ///   the dance   up on its hind legs, a stamp with all four thrown wide, then a gallop with steam and flying dust, in the
     ///               user's own asks a blue aurora round it and one along its player's screen (PawnRushSkillFx.KnightAurora.cs),
     ///               its time left a ring over its head (as the strong rook's), red at the last; then its legs give, it drops,
     ///               and lies there heaving with a tired face, "헥헥" coming out of its mouth, until the blue ring is full.
@@ -28,11 +28,12 @@ namespace ChessFight.RagdollLab
             public Mesh faceWas, faceOn;        // the tired face it wears, and the one under it
             public float popped = -9f;          // when its ring last jumped (time won)
             public float busyUntil;             // a pose of its own runs: no gallop
-            public float gait;                  // strides run with the reins off: its legs and its hoofbeats go by it
+            public float gait;                  // strides run in the dance: its legs and its hoofbeats go by it
             // The mark.
             public bool on, drawn;
-            public Vector3 at, shown, up = Vector3.up;
-            public float born, radius = 1.1f, top, floor;   // (the jump's top and the floor under it: its own screen reckons the mark by them)
+            public RagdollPawn under;                       // whom it lies under
+            public Vector3 shown, up = Vector3.up;
+            public float born, radius = 1f;
         }
 
         readonly Dictionary<RagdollPawn, KrShow> krShows = new Dictionary<RagdollPawn, KrShow>();
@@ -43,13 +44,10 @@ namespace ChessFight.RagdollLab
             return show;
         }
 
-        // Springing up, front legs thrown over its head; up there, looking down, all four in the air; reaching down for the floor.
-        static readonly KickPose KrSpring = KickKey(-12f, -10f, -20f, 128f, 0.26f, 6f), KrOverTop = KickKey(14f, 12f, 26f, 74f, 0.08f, 40f),
-            KrReachDown = KickKey(4f, 6f, 16f, 30f, 0.06f, 2f);
+        // Up there, looking down, all four in the air; reaching down for the floor.
+        static readonly KickPose KrOverTop = KickKey(14f, 12f, 26f, 74f, 0.08f, 40f), KrReachDown = KickKey(4f, 6f, 16f, 30f, 0.06f, 2f);
         // Gathered over the one below; both hind legs driven down.
         static readonly KickPose KrGather = KickKey(-14f, 14f, 18f, 100f, -0.05f, -34f), KrStampDown = KickKey(-8f, -8f, -10f, 118f, 0.32f, -4f);
-        // Up on the hind legs: they stay under it.
-        static readonly KickPose KrRearUp = KickKey(-30f, -8f, 8f, 100f, 0.14f, 26f, 0.16f);
 
         void KnightRushFx(SkillFxEvent e)
         {
@@ -59,62 +57,35 @@ namespace ChessFight.RagdollLab
             var show = KrOf(by);
             float lvl = S3Heard(e.at);
             Vector3 dir = FlatDirOr(e.dir);
-            if (e.count >= RagdollPawn.KhOff)
-            {
-                KnightRideFx(e, show, lvl, dir);
-                return;
-            }
             switch (e.count)
             {
-                case RagdollPawn.KrCrouch:
-                {
-                    float press = Mathf.Max(0.04f, e.size);
-                    SkSay("KnReady", 0.7f * lvl, 1.1f);
-                    KrPose(by, press + 0.1f, t => WantStretch(by, KrPress(0.34f * Mathf.Sin(Mathf.Clamp01(t / press) * Mathf.PI * 0.5f))));
+                case RagdollPawn.KvRun:
+                case RagdollPawn.KvPlant:
+                case RagdollPawn.KdStep:
+                case RagdollPawn.KdOnto:
+                case RagdollPawn.KdOff:
+                case RagdollPawn.KdFloor:
+                case RagdollPawn.KdStamp:
+                    KnightDanceFx(e, lvl);
                     break;
-                }
                 case RagdollPawn.KrLeapOff:
                 {
-                    float air = Mathf.Max(0.3f, e.size), rise = Mathf.Clamp(e.normal.z, 0.08f, 1f);
-                    bool raging = by.RageSeen;
-                    show.top = e.normal.x;
-                    show.floor = e.normal.y;
-                    SkSay("KnJump", lvl, raging ? 1.16f : 1f);
-                    Vector3 floor = RealGround(e.at + Vector3.up * 0.3f);
-                    if (e.at.y - floor.y < 0.2f)
-                    {
-                        RealDustRing(floor, 5, 0.9f, 0.2f);
-                        RealPuff(floor + Vector3.up * 0.1f, ToneDust, 3, 0.6f, 0.26f, 0.42f, 0.5f);
-                        RealThud(floor, 0.9f, 1, 0.2f, 8);
-                    }
-                    KrPose(by, air + 0.12f, t =>
-                    {
-                        // Up like a spring let go; up there it paddles with all fours, looking down; then it reaches for the floor.
-                        float up = Mathf.Clamp01(t / rise), down = Mathf.Clamp01((t - air + 0.3f) / 0.3f), paddle = (t - rise) * 19f;
-                        var top = KrOverTop;
-                        top.arms += 34f * Mathf.Sin(paddle);
-                        top.swing += 26f * Mathf.Sin(paddle + 1.9f);
-                        top.pitch += 5f * Mathf.Sin(paddle * 0.5f);
-                        top.head += 6f * Mathf.Sin(paddle * 0.5f + 1f);
-                        WantKick(by, up < 1f ? KickPose.Lerp(KickPose.Lerp(KickRest, KrSpring, Mathf.Clamp01(up / 0.3f)), top, Mathf.SmoothStep(0f, 1f, (up - 0.55f) / 0.45f))
-                            : KickPose.Lerp(top, KrReachDown, Mathf.SmoothStep(0f, 1f, down)));
-                        float stretch = 0.24f * (1f - up) - 0.1f * Mathf.Sin(Mathf.Clamp01((up - 0.6f) / 0.4f) * Mathf.PI);
-                        WantStretch(by, new Vector3(1f - 0.45f * stretch, 1f + stretch, 1f - 0.45f * stretch));
-                    });
-                    KrStreak(by, rise + 0.1f, 0.3f, 0.2f, 0.7f);
+                    float rise = Mathf.Clamp(e.normal.z, 0.08f, 1f);
+                    SkSay("KnJump", lvl);
+                    SkSay("KnUnflat", 0.6f * lvl, 1.1f);
+                    KvRiseLook(by, dir, rise, Mathf.Max(0.3f, e.size));
+                    KrStreak(by, rise + 0.1f, 0.34f, 0.26f, 0.85f);
                     break;
                 }
                 case RagdollPawn.KrMarkOn:
-                    show.top = e.normal.x;
-                    show.floor = e.normal.y;
-                    KrMark(by, show, e.at, true, e.size);
+                    KrMark(by, show, e.target, e.size);
                     break;
                 case RagdollPawn.KrMarkOff:
-                    KrMark(by, show, e.at, false, e.size);
+                    KrMark(by, show, null, 0f);
                     break;
                 case RagdollPawn.KrDive:
                 {
-                    KrMark(by, show, e.at, false, 0f);
+                    KrMark(by, show, null, 0f);
                     float dive = Mathf.Max(0.1f, e.size);
                     SkSay("KnDive", lvl);
                     KrPose(by, dive + 0.08f, t =>
@@ -138,7 +109,8 @@ namespace ChessFight.RagdollLab
                     RealThud(floor, 1.2f, 1, 0.1f, 12);
                     HitStop(0.09f);
                     JyShake(floor, 0.24f);
-                    KrPose(by, 0.2f, t => WantKick(by, KickPose.Lerp(KrStampDown, KrGather, Mathf.Clamp01(t / 0.12f))));
+                    if (KdMoving(by)) KdMove(by, 0.12f, t => KdAs(KickPose.Lerp(KrStampDown, KrGather, Mathf.Clamp01(t / 0.08f)), 0.86f), 0.03f);   // (in the dance: up again at once)
+                    else KrPose(by, 0.2f, t => WantKick(by, KickPose.Lerp(KrStampDown, KrGather, Mathf.Clamp01(t / 0.12f))));
                     break;
                 }
                 case RagdollPawn.KrShock:
@@ -147,18 +119,20 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.KrStiff:
                     KrStiffLook(e.target, Mathf.Max(0.2f, e.size), dir, lvl);
                     break;
-                case RagdollPawn.KrMiss:
-                    KrMissLook(by, e.at, dir, Mathf.Max(0.2f, e.size), lvl);
-                    break;
+                case RagdollPawn.KrThud:
                 case RagdollPawn.KrLand:
                 {
-                    KrMark(by, show, e.at, false, 0f);
+                    // (Hard, straight onto the floor with nobody there, or on its feet from up there.)
+                    bool hard = e.count == RagdollPawn.KrThud;
+                    KrMark(by, show, null, 0f);
                     show.deed++;
-                    SkSay("KnLand", lvl);
+                    SkSay(hard ? "KnStomp" : "KnLand", (hard ? 0.8f : 1f) * lvl, hard ? 0.9f : 1f);
                     Vector3 c = RealGround(e.at + Vector3.up * 0.3f);
-                    RealThud(c, 0.8f, 3, 0.24f, 5);
+                    RealThud(c, hard ? 1.2f : 0.8f, 3, 0.24f, hard ? 10 : 5);
+                    if (hard) RealDustRing(c, 5, 1f, 0.18f);
                     Hoofprints(c, dir, 0.1f, 1f);
-                    KrPose(by, 0.2f, t => WantStretch(by, KrPress(0.14f * Mathf.Sin(Mathf.Clamp01(t / 0.2f) * Mathf.PI))));
+                    float low = hard ? 0.3f : 0.14f, up = hard ? 0.28f : 0.2f;
+                    KrPose(by, up, t => WantStretch(by, KrPress(low * Mathf.Sin(Mathf.Clamp01(t / up) * Mathf.PI))));
                     break;
                 }
                 case RagdollPawn.KrHopOff:
@@ -179,7 +153,7 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.KrBonk:
                 {
                     // Into the wall: pressed flat against it, plaster and dust, then down it slides.
-                    KrMark(by, show, by.FeetPoint, false, 0f);
+                    KrMark(by, show, null, 0f);
                     SkSay("KnKickHit", lvl, 0.85f);
                     JyShake(e.at, 0.12f);
                     RealBlowRing(e.at, -dir, 0.9f, 0.2f, ToneDust.main);
@@ -200,26 +174,25 @@ namespace ChessFight.RagdollLab
                     SkSay("KnReady", lvl);
                     KrNeigh(lvl);
                     RealSnort(by);
-                    show.busyUntil = Clock + up + 0.12f;
-                    KrPose(by, up + 0.12f, t =>
+                    KdMove(by, up + 0.02f, t =>
                     {
-                        var rear = KrRearUp;
-                        rear.arms += 24f * Mathf.Sin(t * 34f);
-                        rear.head += 8f * Mathf.Sin(t * 26f);
-                        WantKick(by, t < up * 0.45f ? KickPose.Lerp(KickRest, rear, Kit.EaseOut(t / (up * 0.45f)))
-                            : t < up * 0.8f ? rear : KickPose.Lerp(rear, KickKey(10f, 6f, 10f, 20f, 0f, 0f), Kit.EaseIn((t - up * 0.8f) / (up * 0.2f))));
-                    });
+                        // (All its weight on the hind legs, neck thrown back, the front legs striking out by turns; then down.)
+                        float rise = Kit.EaseOut(Mathf.Clamp01(t / (up * 0.42f))), fall = KdEase(t, up * 0.8f, up);
+                        var rear = KickKey(-34f, -10f, -14f + 9f * Mathf.Sin(t * 26f), 122f, 0.16f, 28f, 0.17f).Apart(12f).Out(0.26f, 12f, 40f * Mathf.Sin(t * 32f));
+                        return KdKey.Lerp(KdKey.Lerp(KdAs(KickRest), KdAs(rear, 1.12f), rise), KdAs(KickKey(10f, 6f, 10f, 40f, 0f, 0f).Out(0.1f, 20f), 0.86f), fall);
+                    }, 0.03f);
                     RealScrape(by, 1f);
                     break;
                 }
                 case RagdollPawn.KrFree:
                 {
-                    // Down again with a thud: the bridle bursts off its head.
+                    // Down again with a stamp, all four thrown wide.
                     Vector3 floor = RealGround(e.at + Vector3.up * 0.3f);
                     SkSay("KnStomp", 0.8f * lvl, 1.15f);
                     RealThud(floor, 1.4f, 3, 0.2f, 12);
                     JyShake(floor, 0.1f);
-                    KrBridleOff(by, dir);
+                    KdMove(by, 0.34f, t => KdKey.Lerp(KdAs(KickKey(0f, 4f, -16f, 70f, 0.02f, 0f).Apart(64f).Out(0.24f, 62f), 0.64f),
+                        KdKey.Lerp(KdAs(KickKey(0f, -10f, -14f, 150f, 0.1f, 0f).Apart(40f).Out(0.26f, 38f), 1.16f), KdAs(KickRest), KdEase(t, 0.2f, 0.33f)), KdEase(t, 0.05f, 0.15f)), 0.02f);
                     RealSnort(by);
                     show.popped = Clock;
                     KrRageLook(by, show);
@@ -306,7 +279,7 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>A soft streak behind it, its side's colour - the aurora's with the reins off.</summary>
+        /// <summary>A soft streak behind it, its side's colour - the aurora's in the dance.</summary>
         void KrStreak(RagdollPawn by, float seconds, float width, float tail, float opacity)
         {
             var p = S3Colors(by);
@@ -331,20 +304,20 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the mark of the second press
 
-        /// <summary>The horseshoe and its ring on the floor, gliding after where the camera looks; the enemies see it red. On its
-        /// own player's screen also the way it would come down there.</summary>
-        void KrMark(RagdollPawn by, KrShow show, Vector3 at, bool on, float radius)
+        /// <summary>The horseshoe and its ring on the floor under whoever the next press would stomp (null: nobody), gliding from one to
+        /// the next and after him; the enemies see it red. On its own player's screen also the way it would come down there.</summary>
+        void KrMark(RagdollPawn by, KrShow show, RagdollPawn under, float radius)
         {
-            if (on && NoAim) return;
-            if (on && !show.on)
+            if (under != null && NoAim) return;
+            if (under != null && !show.on)
             {
                 show.born = Clock;
-                show.shown = at;
-                show.up = by.KrFloorUp(at, out _);
+                show.shown = under.FeetPoint;
+                show.up = by.KrFloorUp(show.shown, out _);
             }
-            show.on = on;
-            if (!on) return;
-            show.at = at;
+            show.on = under != null;
+            show.under = under;
+            if (under == null) return;
             show.radius = Mathf.Max(0.4f, radius);
             if (show.drawn) return;
             show.drawn = true;
@@ -355,27 +328,22 @@ namespace ChessFight.RagdollLab
             var warn = LightStrip(ToneWarn);
             var way = LightStrip(ToneLine(by));
             var pts = new List<Vector3>(50);
-            float caught = 0f;
             var f = kit.Run(5f, (fx, dt) =>
             {
-                if (by == null || !show.on) return false;
-                // (On a client its own player's mark goes by the camera here, not by the host's word of a round trip ago.)
-                if (by == Viewer && by.NetworkPuppet && show.top > show.floor && by.KrMarkFor(by.Hips.position, show.top, show.floor, ViewAim(ViewCamera), by.RageSeen, out var own)) show.at = own;
+                if (by == null || !show.on || show.under == null) return false;
                 float d = Mathf.Max(0f, dt);
-                show.shown = Vector3.Lerp(show.shown, show.at, 1f - Mathf.Exp(-26f * d));
-                bool foe = FoeWithin(by, show.at, show.radius, KnightRushFeel.HitHigh);
-                caught = Mathf.MoveTowards(caught, foe ? 1f : 0f, d * 9f);
-                float pop = Kit.EaseOut(Mathf.Clamp01((Clock - show.born) / 0.12f)), beat = 1f + 0.05f * Mathf.Sin(fx.age * 14f) - 0.1f * caught, r = show.radius * beat * Mathf.Lerp(0.6f, 1f, pop);
+                Vector3 at = show.under.FeetPoint;
+                show.shown = (show.shown - at).sqrMagnitude > 25f ? at : Vector3.Lerp(show.shown, at, 1f - Mathf.Exp(-26f * d));
+                float pop = Kit.EaseOut(Mathf.Clamp01((Clock - show.born) / 0.12f)), beat = 0.92f + 0.06f * Mathf.Sin(fx.age * 14f), r = show.radius * beat * Mathf.Lerp(0.6f, 1f, pop);
                 Vector3 c = show.shown, from = Flat(c - by.FeetPoint);
                 Vector3 up = Vector3.Slerp(show.up, by.KrFloorUp(c, out float lift), 1f - Mathf.Exp(-22f * d));   // (it lies as the floor does)
                 show.up = up;
                 c += Vector3.up * lift;
                 Quaternion tilt = Quaternion.FromToRotation(Vector3.up, up);
                 Quaternion lie = tilt * Quaternion.LookRotation(from.sqrMagnitude > 0.04f ? from.normalized : FlatDirOr(by.Facing), Vector3.up);
-                Vector3 size = new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Lerp(0.6f, 1f + 0.12f * caught, pop);
+                Vector3 size = new Vector3(0.75f, 0.15f, 0.75f) * Mathf.Lerp(0.6f, 1.1f, pop);
                 CmPlace(shoe, c + up * 0.04f, lie, size);
                 CmPlace(holes, c + up * 0.04f, lie, size);
-                // The ring: as wide as the stomp catches; closed in and thicker when somebody is in it.
                 pts.Clear();
                 for (int i = 0; i <= 48; i++)
                 {
@@ -384,8 +352,8 @@ namespace ChessFight.RagdollLab
                 }
                 bool red = kit.Threat(by);
                 var line = red ? warn : ring;
-                line.Build(pts, i => 0.055f + 0.05f * caught, kit.Eye, true);
-                line.opacity = pop * (0.72f + 0.28f * caught);
+                line.Build(pts, i => 0.1f, kit.Eye, true);
+                line.opacity = pop;
                 line.Apply();
                 (red ? ring : warn).Hide();
                 if (by != Viewer)
@@ -502,104 +470,9 @@ namespace ChessFight.RagdollLab
             f.strips.Add(jolt);
         }
 
-        /// <summary>Nobody under its hooves: they shoot away over the floor, it comes down on its back, all fours in the air.</summary>
-        void KrMissLook(RagdollPawn by, Vector3 at, Vector3 dir, float seconds, float lvl)
-        {
-            Vector3 floor = RealGround(at + Vector3.up * 0.4f), side = Vector3.Cross(Vector3.up, dir);
-            SkSay("KnScrape", lvl, 1.25f);
-            RealSparks(floor + Vector3.up * 0.06f, dir + Vector3.up * 0.4f, 8, 4f, ToneLight(by));
-            // Two skid marks as long as the hooves slide, dust thrown up before them.
-            var skids = new[] { LightStrip(new Color(0.2f, 0.17f, 0.14f)), LightStrip(new Color(0.2f, 0.17f, 0.14f)) };
-            var pts = new List<Vector3>(2);
-            float slid = 0f, spray = 0f;
-            bool down = false;
-            var f = kit.Run(2.4f, (fx, d) =>
-            {
-                if (by == null) return false;
-                if (!down) slid = Mathf.Clamp(Mathf.Max(slid, Vector3.Dot(by.FeetPoint - at, dir) + 0.25f), 0.15f, 1.7f);
-                for (int k = 0; k < 2; k++)
-                {
-                    Vector3 a = floor + side * (k == 0 ? -0.13f : 0.13f) + Vector3.up * 0.035f;
-                    pts.Clear();
-                    for (int i = 0; i <= 8; i++) pts.Add(a + dir * (slid * i / 8f));
-                    skids[k].Build(pts, i => 0.07f * Mathf.Sin(Mathf.PI * (i + 1.4f) / 10.5f), kit.Eye, true);
-                    skids[k].opacity = 0.55f * Mathf.Clamp01((2.4f - fx.age) / 0.8f);
-                    skids[k].Apply();
-                }
-                spray += d;
-                if (!down && spray > 0.05f)
-                {
-                    spray = 0f;
-                    RealPuff(floor + dir * slid + Vector3.up * 0.06f, ToneDust, 1, 0.2f, 0.2f, 0.36f, 0.3f, dir * 2f, 0.75f, 0.42f);
-                }
-                if (!down && fx.age > 0.16f && by.Hips.position.y - floor.y < 0.42f && fx.age > 0.24f)
-                {
-                    // Down on its back.
-                    down = true;
-                    Vector3 c = RealGround(by.Hips.position + Vector3.up * 0.3f);
-                    SkSay("KnLand", 1.25f * lvl, 0.72f);
-                    RealThud(c, 1.2f, 2, 0.16f, 12);
-                    RealDustRing(c, 5, 1f, 0.16f);
-                    JyShake(c, 0.12f);
-                }
-                return true;
-            });
-            f.strips.Add(skids[0]);
-            f.strips.Add(skids[1]);
-            KrPose(by, seconds + 0.2f, t =>
-            {
-                // Front legs rowing for something to hold, then feebler kicks at the air.
-                float k = 1f - 0.75f * Mathf.Clamp01(t / seconds), row = Mathf.Sin(t * 24f);
-                WantKick(by, KickKey(0f, -10f * k, -14f * k, 96f * k + 40f * k * row, 0.1f * k, 26f * k * Mathf.Sin(t * 21f + 1f)));
-            });
-        }
+        // ---------------------------------------------------------------- the dance: what lasts as long as it does
 
-        // ---------------------------------------------------------------- the rage
-
-        /// <summary>The straps of a bridle and its two rings, flung off its head.</summary>
-        void KrBridleOff(RagdollPawn by, Vector3 dir)
-        {
-            Vector3 head = DrawnHead(by), side = Vector3.Cross(Vector3.up, dir);
-            var leather = new Color(0.33f, 0.18f, 0.09f);
-            for (int i = 0; i < 6; i++)
-            {
-                bool ring = i >= 4;
-                var piece = ring ? RealMetal(kit.meshTorus, new Color(0.62f, 0.6f, 0.56f), "Bridle ring")
-                                 : RealSolid(kit.RoundBox(new Vector3(0.055f, 0.014f, 0.3f + 0.09f * (i % 2)), 0.006f), leather, "Bridle strap");
-                float turn = i * 60f + Random.Range(-18f, 18f);
-                Vector3 v = Quaternion.AngleAxis(turn, Vector3.up) * dir * Random.Range(2.2f, 3.6f) + Vector3.up * Random.Range(3f, 4.6f);
-                KrFling(piece, head + side * Random.Range(-0.12f, 0.12f) + Vector3.up * Random.Range(-0.05f, 0.12f), v, ring ? 0.11f : 1f, 1.7f);
-            }
-            RealBurst(head, Vector3.up, 9, 0.6f, 0.04f, ToneDust.light, 88f);
-        }
-
-        /// <summary>A thing thrown: it turns, falls, bounces once or twice and lies a moment, then sinks away.</summary>
-        void KrFling(Kit.Prop thing, Vector3 at, Vector3 v, float size, float life)
-        {
-            Quaternion turn = Random.rotation;
-            Vector3 axis = Random.onUnitSphere;
-            float spin = Random.Range(500f, 900f);
-            float floor = RealGround(at).y + 0.03f;
-            var f = kit.Run(life, (fx, d) =>
-            {
-                v += Physics.gravity * d;
-                at += v * d;
-                if (at.y < floor && v.y < 0f)
-                {
-                    at.y = floor;
-                    v = new Vector3(v.x * 0.45f, -v.y * 0.35f, v.z * 0.45f);
-                    spin *= 0.3f;
-                    if (v.y < 0.6f) v.y = 0f;
-                }
-                turn = Quaternion.AngleAxis(spin * d, axis) * turn;
-                float gone = Mathf.Clamp01((fx.age - life + 0.25f) / 0.25f);
-                CmPlace(thing, at, turn, Vector3.one * (size * Mathf.Max(0.01f, 1f - gone)));
-                return true;
-            });
-            f.props.Add(thing);
-        }
-
-        /// <summary>While the reins are off: the gallop (standing, it paws and tosses its head), steam, dust and prints at each
+        /// <summary>While the dance is on: the gallop (standing, it paws and tosses its head), steam, dust and prints at each
         /// stride, and over its head the ring of its time left: jumping when it wins some, red and beating at the last.</summary>
         void KrRageLook(RagdollPawn by, KrShow show)
         {

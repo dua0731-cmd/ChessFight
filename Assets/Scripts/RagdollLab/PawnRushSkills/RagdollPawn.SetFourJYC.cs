@@ -62,7 +62,7 @@ namespace ChessFight.RagdollLab
         /// 누르거나 점프를하면 풀리는 문제가 있어": the left click with empty hands is the plain dive, limp as a fall is, and cut it
         /// short in RunSlots), then any ("힘세기지 적에도 다이빙이나 이런걸로 맞았을 때 풀리지 않게 해줘"): it goes down as ever and
         /// lets go of the one it holds (JyHoldStep), its time runs on, and it gets up as strong. The water still ends it.</summary>
-        bool KeepsThroughFall4 => PlanSkill == PawnRushSkillIds.Strongman || KgGallops;   // (and a galloping knight: RagdollPawn.KnightRide.cs)
+        bool KeepsThroughFall4 => PlanSkill == PawnRushSkillIds.Strongman;
         /// <summary>The enemy a strongman holds over its head (its PlanTarget while the hold note is up), or null. For the screens
         /// (the rules go by jyHeld). R1138: nobody while 멈춤 has the rook - its hands carry no one then, the one it held fell at
         /// once, and the note goes only at the thaw (JyHoldStep): that one was drawn lying and kicking as it walked away.</summary>
@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
             ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)
             : QueenBladeEye;   // (R1252)
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
-        public float CameraReachScale => JyGiantNow ? 2.5f : GiantNow ? 1f + 0.12f * GiantScale : KgGallops ? KnightRideFeel.CameraBack : JySwordAiming ? 0.45f : QueenBladeTower ? 2.4f : 1f;
+        public float CameraReachScale => JyGiantNow ? 2.5f : GiantNow ? 1f + 0.12f * GiantScale : RageSeen ? KnightRushFeel.RageCamera : KrAloft ? KnightRushFeel.ViewBack : JySwordAiming ? 0.45f : QueenBladeTower ? 2.4f : 1f;
 
         /// <summary>How far pushes take it (RagdollPawn.PushScale): a strongman 30%.</summary>
         float JyPushScale => JyStrongNow && PawnRushSkills != null ? PawnRushSkills.jyStrongPush : 1f;

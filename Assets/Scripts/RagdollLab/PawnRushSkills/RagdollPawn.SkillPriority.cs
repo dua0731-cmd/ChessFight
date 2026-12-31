@@ -127,7 +127,7 @@ namespace ChessFight.RagdollLab
             {
                 foreach (var o in All)
                     if (o != null && o != this && o.jyHeld == this && o.JyStrongNow) return o;
-                return KgCarrier;   // (on a knight's back: RagdollPawn.KnightRide.cs)
+                return null;
             }
         }
 
@@ -193,8 +193,7 @@ namespace ChessFight.RagdollLab
         /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop), the knight's leap of R1253.</summary>
         static bool MovesBody4(int id) =>
             id == PawnRushSkillIds.StepsDiag || id == PawnRushSkillIds.DiagHit || id == PawnRushSkillIds.JumpStomp
-            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap || id == PawnRushSkillIds.KnightHops
-            || id == PawnRushSkillIds.KnightRide || id == PawnRushSkillIds.QueenBlade;
+            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap || id == PawnRushSkillIds.QueenBlade;
 
         /// <summary>§4-6, bound: a key for a skill that carries the body is turned away (no cooldown).</summary>
         void BoundRefuse4(int id)

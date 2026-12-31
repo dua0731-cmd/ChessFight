@@ -191,7 +191,7 @@ namespace ChessFight.RagdollLab
             { 340f, 180f, 0.65f, 2.00f, 0.13f, 0.9f  },
         };
 
-        /// <summary>The aurora round the knight as long as its reins are off: curtains turning slowly round it from the floor up,
+        /// <summary>The aurora round the knight as long as it dances: curtains turning slowly round it from the floor up,
         /// their tops drawn after it when it moves; a glow on the floor. It breaks out with a flare and sinks away at the end.</summary>
         void KrAurora(RagdollPawn by, KrShow show)
         {
@@ -204,13 +204,15 @@ namespace ChessFight.RagdollLab
             var glow = LightStrip(KrAuroraMid);
             var ringPts = new List<Vector3>(42);
             var was = new List<Vector3>(kept);
-            float born = Clock, level = 0f, turn = Random.Range(0f, 360f), kept01 = 0f;
+            float born = Clock, level = 0f, turn = Random.Range(0f, 360f), kept01 = 0f, veil = 1f;
             var f = kit.Run(130f, (fx, d) =>
             {
                 bool on = by != null && by.RageSeen;
                 if (by == null || (!on && level <= 0.01f)) return false;
                 float age = Clock - born;
                 level = Mathf.MoveTowards(level, on ? 1f : 0f, d * (on ? 4f : 2.2f));
+                // (Thin round it once it has broken out, and next to nothing in its steps: what counts then is what the body does.)
+                veil = Mathf.MoveTowards(veil, by.KdSteps ? 0.12f : age < 0.6f ? 1f : 0.42f, d * 5f);
                 turn += d * 34f;
                 // Where its feet were, forty steps of 1/60 s back.
                 Vector3 feet = by.FeetPoint;
@@ -245,7 +247,7 @@ namespace ChessFight.RagdollLab
                 }
                 float reveal = Mathf.Clamp01(age / 0.45f) * 1.3f, flare = 3.2f * Mathf.Exp(-Mathf.Max(0f, age - 0.1f) / 0.35f) + 1.6f * (pulse - 1f);
                 var cam = ViewCamera;
-                lights.Show(steps, rows, KrAuroraTint * (1.3f * level * flicker), reveal, flare, age, 0.03f, 0.3f * level * flicker, cam != null ? cam.transform.position : feet + Vector3.back * 4f);
+                lights.Show(steps, rows, KrAuroraTint * (1.3f * level * flicker * veil), reveal, flare, age, 0.03f, 0.3f * level * flicker * veil, cam != null ? cam.transform.position : feet + Vector3.back * 4f);
                 // The light it throws on the floor.
                 Vector3 floor = RealGround(feet + Vector3.up * 0.3f) + Vector3.up * 0.04f;
                 ringPts.Clear();
@@ -269,7 +271,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- along the screen
 
-        /// <summary>The same light on the screen of the one whose reins are off: hanging in from its edges, strong as it breaks
+        /// <summary>The same light on the screen of the one who dances: hanging in from its edges, strong as it breaks
         /// out and each time it wins time, then only a border, trembling at the last.</summary>
         void KrScreenAurora(RagdollPawn by, KrShow show)
         {

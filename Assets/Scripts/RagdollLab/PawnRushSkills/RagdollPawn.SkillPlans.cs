@@ -180,6 +180,7 @@ namespace ChessFight.RagdollLab
                 // (A variant - a set's own numbers - runs on its skill's code: PawnRushSkillIds.BaseOf, RagdollPawn.SetSkills.cs.)
                 int id = PawnRushSkillIds.BaseOf(SlotSkill(k));
                 if (PawnRushSkillIds.GivesGift(id) && prayGift != 0 && prayGiftSlot == k) id = prayGift;   // R1251: what he has drawn, or his wheel has stopped on
+                if (k == 0 && RageNow) id = PawnRushSkillIds.KnightLeap;   // R1253: while the knight dances F is a step, whatever stands there
                 if (id == 0) continue;
                 if (SlotLocked(k))
                 {
@@ -379,8 +380,6 @@ namespace ChessFight.RagdollLab
                 // The knight's two of R1253 (RagdollPawn.KnightRush.cs).
                 case PawnRushSkillIds.KnightLeap: UpdateKnightLeap(s, press, dt); break;
                 case PawnRushSkillIds.KnightRage: UpdateKnightRage(s, press, dt); break;
-                case PawnRushSkillIds.KnightHops: UpdateKnightHops(s, press, dt); break;   // (RagdollPawn.KnightRide.cs)
-                case PawnRushSkillIds.KnightRide: UpdateKnightRide(s, press, dt); break;
                 case PawnRushSkillIds.RookBuild: UpdateRookBuild(s, press, dt); break;   // R1260 (RagdollPawn.RookBuild.cs)
                 case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
                 // R1251: the bishop's prayer and what it gives (RagdollPawn.Prayer.cs, RagdollPawn.PrayerGifts.cs).
@@ -507,6 +506,7 @@ namespace ChessFight.RagdollLab
         /// still aimed (but the air barrage, spent as it rises), nor a pawn's rope only in the hand.</summary>
         bool PlanSpent => planPhase != PlanPhase.None && (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
                           && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup)
+                          && !(activeSkill == PawnRushSkillIds.KnightLeap && (planNote & KdNote) != 0)   // (R1253: a step of the knight's dance has no cooldown)
                           // (R1251: a prayer cut short costs nothing but what was gathered; nor does a book or a feather only raised.)
                           && !(PawnRushSkillIds.OfPrayer(activeSkill) && (planPhase == PlanPhase.Windup || activeSkill == PawnRushSkillIds.Prayer));
 

@@ -110,12 +110,10 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
-        // R1253 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
-        // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
+        // R1253 (dy, 12-30 and 12-31): the knight's two made anew - the vault off an enemy's head with a stomp on the second press,
+        // and 나이트댄스, F mashed into steps, that ends flat out (RagdollPawn.KnightRush.cs, KnightDance.cs). 220..224 are the knight's: 183..207 the bishop's
         // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
         public const int KnightLeap = 220, KnightRage = 221;
-        /// <summary>The same two planned anew (the user, 2026-12-31): 콩콩 밟기 and 태우고 달리기 (RagdollPawn.KnightRide.cs).</summary>
-        public const int KnightHops = 222, KnightRide = 223;
         // R1260 (dy 2026-12-30: "건축 모드. 이건 딱 마인크래프트야"): the rook's stone blocks (RagdollPawn.RookBuild.cs, RookBlocks.cs).
         public const int RookBuild = 230;
         // R1251 (dy 2026-12-30: "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer, a
@@ -151,7 +149,7 @@ namespace ChessFight.Network
         public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade || id == RookBuild;
 
         /// <summary>One of the knight's two of R1253 (220, 221).</summary>
-        public static bool KnightRush(int id) => id >= KnightLeap && id <= KnightRide;
+        public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
         public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
@@ -217,11 +215,11 @@ namespace ChessFight.Network
                 case PawnStorm: case PromoCountdown: case ForkBonk: case Burrow: case Bell: case Crook: case SafetyPin:
                 case Charge4: case Mower: case RookLift: case PerpetualCheck:
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
-                case KnightLeap: case KnightHops:
+                case KnightRage:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
-                case KnightRage: case KnightRide: case QueenBlade: case RookBuild:
+                case QueenBlade: case RookBuild:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;

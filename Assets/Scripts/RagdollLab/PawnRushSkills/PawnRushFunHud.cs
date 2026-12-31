@@ -199,7 +199,7 @@ namespace ChessFight.RagdollLab
                 loadout.Set(row, 0, f);
                 loadout.Set(row, 1, e);
             }
-            Pair(PieceKind.Knight, PawnRushSkillIds.KnightHops, PawnRushSkillIds.KnightRide);   // (planned anew 12-31; 220 and 221 stay in the tree)
+            Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
             Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
             Pair(PieceKind.Rook, PawnRushSkillIds.Strongman, PawnRushSkillIds.RookBuild);   // R1260
             loadout.Set(PawnRushLoadout.Row(PieceKind.Queen), 0, PawnRushSkillIds.QueenBlade);
@@ -209,7 +209,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The key a PC keeps its skill tree loadout under: its own while the old step plays, so a loadout kept
         /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it. 폰 러쉬 추가판 has
         /// one of its own too (R1257), and a new one whenever what it starts with changes, or a loadout kept before would hide it.</summary>
-        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus3" : OldStepOn ? key + ".funTest" : key;
+        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus2" : OldStepOn ? key + ".funTest" : key;
 
         // ---------------------------------------------------------------- 3. which skills ask "?"
 
@@ -221,7 +221,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.TwoSteps, PawnRushSkillIds.TurnLeap, PawnRushSkillIds.DiagHit,
             PawnRushSkillIds.Brick, PawnRushSkillIds.ForkBonk, PawnRushSkillIds.ButtSlam, PawnRushSkillIds.Neigh,
             PawnRushSkillIds.Bell, PawnRushSkillIds.RainCloud, PawnRushSkillIds.Sermon, PawnRushSkillIds.StoneCap,
-            PawnRushSkillIds.ScholarMate, PawnRushSkillIds.PerpetualCheck, PawnRushSkillIds.CheckChain,
+            PawnRushSkillIds.ScholarMate, PawnRushSkillIds.PerpetualCheck, PawnRushSkillIds.CheckChain, PawnRushSkillIds.KnightLeap,
         };
 
         /// <summary>The list above, for the notes.</summary>
@@ -247,10 +247,8 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.DiagHit, "{0}: 옆 대각선 적" },
             { PawnRushSkillIds.RopePassant, "{0}: 밧줄 던지기" },
             { PawnRushSkillIds.JumpStomp, "{0} 두 번: 내리꽂기" },
-            { PawnRushSkillIds.KnightLeap, "{0}: 높이, 또 {0}: 콱" },
-            { PawnRushSkillIds.KnightRage, "{0}: 날뛰고 우클릭 뒷발" },
-            { PawnRushSkillIds.KnightHops, "{0}: 콩, 콩, 쾅! 이동 키로 조종" },
-            { PawnRushSkillIds.KnightRide, "{0}: 태우고, 또 {0}: 날리기" },
+            { PawnRushSkillIds.KnightLeap, "{0}: 앞의 적 짚고, 또 {0}: 콱" },
+            { PawnRushSkillIds.KnightRage, "{0} 뒤 F 연타: 휙휙" },
             { PawnRushSkillIds.BackKick4, "{0}: 뒤의 적 뻥" },
             { PawnRushSkillIds.Neigh, "{0}: 등 뒤로 히힝" },
             { PawnRushSkillIds.PinBeam, "{0}: 겨눈 쪽 빔" },
