@@ -22,7 +22,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Off his head: its hips so high over standing on his floor (m: twice his height), how long that takes (s), how long it
         /// hangs up there (s) and sinks meanwhile (m); then it falls as anyone does, past him and not onto his head (m/s). The move keys
         /// carry it (m/s, m/s²).</summary>
-        public static float LeapHigh = 1.95f, LeapRise = 0.34f, LeapHang = 0.2f, LeapSink = 0.1f, LeapSteer = 3.4f, LeapTurn = 20f, LeapOn = 1.8f, LeapPast = 2.4f;
+        public static float LeapHigh = 1.7f, LeapRise = 0.34f, LeapHang = 0.2f, LeapSink = 0.1f, LeapSteer = 3.4f, LeapTurn = 20f, LeapOn = 1.8f, LeapPast = 2.4f;
         /// <summary>The key again, from so long after the take-off (s): down onto the nearest enemy this near under it (m), where the
         /// move keys point rather (m), who stands no more than this over or under the floor it vaulted from (m).</summary>
         public static float StompFrom = 0.12f, StompReach = 1.8f, StompKeys = 0.6f, StompAbove = 1.1f, StompBelow = 7f;
