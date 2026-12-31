@@ -78,14 +78,17 @@ namespace ChessFight.Network
         public const int Wedges = 8, Wheels = 3;
 
         // 0: 꽝. Behind, every wedge reaches those ahead however far they are (dy 2026-12-31 06:16: "어쨌든 앞에 있는 1등 적이나 앞서 나가는 적 무리들을
-        // 공격해야 하는 건데"); the dearer the wheel, the stronger what stands on it.
+        // 공격해야 하는 건데"); the dearer the wheel, the stronger what stands on it. Only what dy has said is fine or has thought of himself (dy 2027-01-01
+        // 07:18: "비숍 룰렛으로 나오는 스킬은 내가 괜찮다고 했던 거나 직접 기획한 것만 넣을게"), twelve in all: at 07:23 dy had the stake, the tithe of stamina and the
+        // hand bell put in too. The hand bell only ahead: it does nothing to somebody far off. (The stake's post: to be looked at again before
+        // release, dy 05:48: "서양권은 이런거에 안 민감해?")
         static readonly int[][] wheels =
         {
-            new[] { PawnRushSkillIds.Doves, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Doves, PawnRushSkillIds.GreatBell, 0, PawnRushSkillIds.Doves, PawnRushSkillIds.Choir },
-            new[] { PawnRushSkillIds.Ban, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Doves, PawnRushSkillIds.Greed, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Greed },
+            new[] { PawnRushSkillIds.Doves, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Tithe, PawnRushSkillIds.GreatBell, 0, PawnRushSkillIds.Doves, PawnRushSkillIds.Choir },
+            new[] { PawnRushSkillIds.Ban, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Tithe, PawnRushSkillIds.Greed, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Greed },
             new[] { PawnRushSkillIds.Genesis, PawnRushSkillIds.Stake, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Greed, PawnRushSkillIds.Genesis, PawnRushSkillIds.Ban, PawnRushSkillIds.Stake, PawnRushSkillIds.ChurchGate },
-            new[] { PawnRushSkillIds.Pole, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Pole, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Pole, PawnRushSkillIds.Doves },
-            new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.Choir, PawnRushSkillIds.Pole, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.Ban },
+            new[] { PawnRushSkillIds.Pole, 0, PawnRushSkillIds.Choir, PawnRushSkillIds.HandBell, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Pole, PawnRushSkillIds.Doves },
+            new[] { PawnRushSkillIds.Confession, PawnRushSkillIds.Choir, PawnRushSkillIds.HandBell, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Confession, 0, PawnRushSkillIds.Tithe, PawnRushSkillIds.Ban },
             new[] { PawnRushSkillIds.Genesis, PawnRushSkillIds.Confession, PawnRushSkillIds.GreatBell, PawnRushSkillIds.Choir, PawnRushSkillIds.Stake, PawnRushSkillIds.Confession, PawnRushSkillIds.ChurchGate, PawnRushSkillIds.Choir },
         };
 

@@ -201,7 +201,7 @@ namespace ChessFight.RagdollLab
                 loadout.Set(row, 1, e);
             }
             Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
-            Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
+            Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Roulette);   // dy 2027-01-01: his stole and the tithe's wheel (the prayer stays in the tree)
             Pair(PieceKind.Rook, PawnRushSkillIds.Strongman, PawnRushSkillIds.RookBuild);   // R1260
             Pair(PieceKind.Queen, PawnRushSkillIds.QueenBlade, PawnRushSkillIds.Insolent);
             return loadout;
@@ -264,7 +264,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.RingShove, "{0}: 둘레 밀치기" },
             { PawnRushSkillIds.Prayer, "{0} 누르기: 기도" },
             { PawnRushSkillIds.TitheWalk, "{0}: 헌금 걷기" },
-            { PawnRushSkillIds.Roulette, "{0}: 룰렛 돌리기" },
+            { PawnRushSkillIds.Roulette, "{0}: 걷기, 3닢부터 룰렛" },
         };
 
         /// <summary>A skill's few words for its key (in the player's language: Strings.txt), or null.</summary>

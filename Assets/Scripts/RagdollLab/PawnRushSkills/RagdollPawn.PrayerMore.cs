@@ -289,7 +289,11 @@ namespace ChessFight.RagdollLab
         void UpdateHandBell(PawnRushSkillParams s, bool press)
         {
             if (HandBellOut != null) { prayRing |= press; return; }
-            if (!press || !CanStartSkill()) return;
+            if (press && CanStartSkill()) TakeBell(s);
+        }
+
+        void TakeBell(PawnRushSkillParams s)
+        {
             SkillUses++;
             // (It stays what his key holds until it is used up: prayGift.)
             var t = PrayThing(PawnRushSkillIds.HandBell, null, HeadAt, AimFlat(), s.pray.ringSeconds);

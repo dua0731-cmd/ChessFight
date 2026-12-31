@@ -30,10 +30,14 @@ namespace ChessFight.RagdollLab
             return 1;
         }
 
-        /// <summary>The bishop's two ways to his results, both keys at once (dy 2026-12-31 06:12, to compare them): rope and prayer, or the tithe
-        /// and the wheel.</summary>
-        static readonly string[] SetText = { "밧줄 + 기도", "십일조 + 룰렛" };
-        static readonly int[][] SetOf = { new[] { PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer }, new[] { PawnRushSkillIds.TitheWalk, PawnRushSkillIds.Roulette } };
+        /// <summary>The bishop's ways to his results, both keys at once: the stole and the wheel (dy 2027-01-01: what he has from the start), the stole and
+        /// the prayer, or the tithe and the wheel (2026-12-31).</summary>
+        static readonly string[] SetText = { "영대 + 십일조 룰렛", "영대 + 기도", "십일조 걷기 + 룰렛" };
+        static readonly int[][] SetOf =
+        {
+            new[] { PawnRushSkillIds.CrossRope, PawnRushSkillIds.Roulette }, new[] { PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer },
+            new[] { PawnRushSkillIds.TitheWalk, PawnRushSkillIds.Roulette },
+        };
 
         int SetNow(PawnRushLoadout lo)
         {
@@ -46,7 +50,8 @@ namespace ChessFight.RagdollLab
             Put(BishopRow, 0, SetOf[i][0]);
             if (messageWarn && Time.unscaledTime < messageUntil) return;
             Put(BishopRow, 1, SetOf[i][1]);
-            Say(i == 1 ? "비숍 F ← 십일조 걷기, E ← 룰렛 · 창을 닫고 F로 적의 동전을 걷어 E로 룰렛을 돌려요" : "비숍 F ← 교차 밧줄, E ← 기도", false);
+            Say(i == 0 ? "비숍 F ← 영대, E ← 십일조 룰렛 · 영대로 끌고 패대기쳐 동전을 털고, E로 룰렛을 돌려요"
+                : i == 1 ? "비숍 F ← 영대, E ← 기도" : "비숍 F ← 십일조 걷기, E ← 십일조 룰렛 · F로 동전을 걷어 E로 룰렛을 돌려요", false);
         }
 
         void PutPrayer(PawnRushLoadout lo, int id)
@@ -71,8 +76,8 @@ namespace ChessFight.RagdollLab
             var n = PrayNumbers;
             var own = PawnRushSkillBook.Find(PawnRushSkillIds.Prayer);
             if (own != null) lines.Add(new Line { entry = own });
-            lines.Add(new Line { head = "십일조 + 룰렛 (시제품: 돈을 걷어 룰렛을 돌려요)" });
-            foreach (int id in SetOf[1])
+            lines.Add(new Line { head = "십일조 룰렛 (동전을 모아 룰렛을 돌려요)" });
+            foreach (int id in new[] { PawnRushSkillIds.Roulette, PawnRushSkillIds.TitheWalk })
             {
                 var entry = PawnRushSkillBook.Find(id);
                 if (entry != null && listed.Add(id)) lines.Add(new Line { entry = entry });
@@ -95,7 +100,7 @@ namespace ChessFight.RagdollLab
         {
             float x = r.x, w = TextW("비숍 F · E", smallOne) + 10f;
             GUI.Label(new Rect(x, r.y, w, 26f), "비숍 F · E", smallOne);
-            int set = Segments(x + w, r.y, 26f, SetText, SetNow(lo), TextW(SetText[1], label) + 26f);
+            int set = Segments(x + w, r.y, 26f, SetText, SetNow(lo), TextW(SetText[0], label) + 22f);
             if (set >= 0 && set != SetNow(lo)) PutSet(set);
             r.y += 32f;
             return 32f + DrawPrayerWays(lo, r);

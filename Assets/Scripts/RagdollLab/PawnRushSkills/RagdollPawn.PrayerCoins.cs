@@ -13,6 +13,9 @@ namespace ChessFight.RagdollLab
     ///   with them. They swell the sack on his back for all to see; knocked down he spills half of it, and anybody may pick it up.
     ///   E, 룰렛: 3, 6 or 10 coins turn a wheel over his head while he runs on; a blow meanwhile knocks it one wedge further. What it stops
     ///   on is in his hand like a prayer's result, and the same key uses it.
+    /// Since 2027-01-01 (dy: "비숍도 영대로 가서 F 스킬이 그거고, 이 스킬은 11조 룰렛으로 가자") E does both by itself and F is his stole: whoever is on the stole
+    /// pays - a coin as it winds round him and with every hop he is hauled along, two for a slam or a yank - and with too few for any
+    /// wheel E thrusts out the offering bag. The wheel can be turned while he has somebody on the stole.
     /// Behind, every wedge reaches those ahead (dy 06:16), in the ways dy named at 06:19: by itself ("바로 자동으로 날아가서": the doves), or set
     /// down out of the sky from a view over the foremost enemy ("그 하나의 시점으로 이동해 가지고 앞에 공중에서 설치해야 하는 그 방식": bell, choir, gate). With
     /// them two new ones for the foremost (06:24): 화형 and 파문. The host's, as every skill's judgement; looks: PawnRushSkillFx.PrayerCoins.cs.
@@ -22,12 +25,14 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the sack
 
         /// <summary>What a moment of the coins tells (a PrayHit's normal.y): taken from an enemy, from a team mate, picked up, fallen from the
-        /// sky, and how the wheel does (knocked on, stopped, stopped on nothing).</summary>
-        public const int CoinFoe = 0, CoinMate = 1, CoinPicked = 2, CoinFound = 3, WheelJolt = 1, WheelWon = 2, WheelLost = 3;
+        /// sky, shaken or beaten out of one on his stole; and how the wheel does (knocked on, stopped, stopped on nothing).</summary>
+        public const int CoinFoe = 0, CoinMate = 1, CoinPicked = 2, CoinFound = 3, CoinShaken = 4, CoinBeaten = 5, WheelJolt = 1, WheelWon = 2, WheelLost = 3;
 
         float coinClock;      // until the next coin out of the sky
         bool coinDown;        // knocked down already in this fall
         bool wheelStruck;     // the blow the wheel has already felt
+        RagdollPawn stolePayer;                    // who is on his stole and has paid for that
+        bool stoleHop, stoleDown, stoleHauled;     // this hop, this slam, this yank is paid for
         readonly HashSet<RagdollPawn> coinMet = new HashSet<RagdollPawn>();
 
         PrayerThing MyThing(int id, int phase)
@@ -43,7 +48,11 @@ namespace ChessFight.RagdollLab
         /// <summary>The wheel turning (or just stopped) over his head.</summary>
         public PrayerThing WheelOut => MyThing(PawnRushSkillIds.Roulette, -1);
         /// <summary>His pole is out for the tithe now.</summary>
-        public bool PrayerCollects => planPhase != PlanPhase.None && activeSkill == PawnRushSkillIds.TitheWalk;
+        public bool PrayerCollects => planPhase != PlanPhase.None && (activeSkill == PawnRushSkillIds.TitheWalk || activeSkill == PawnRushSkillIds.Roulette);
+        /// <summary>He has a sack for coins: either of the two is in his slots.</summary>
+        public bool TakesCoins => HasSkill(PawnRushSkillIds.TitheWalk) || HasSkill(PawnRushSkillIds.Roulette);
+        /// <summary>The wheel his coins would turn now (0: none, or one is turning, or he has still to use what it gave him), on every PC.</summary>
+        public int WheelToTurn => PawnRushSkills != null && prayGift == 0 && HasSkill(PawnRushSkillIds.Roulette) && WheelOut == null ? PawnRushSkills.pray.WheelFor(PrayerCoins) : 0;
 
         void AddCoins(int k)
         {
@@ -60,7 +69,8 @@ namespace ChessFight.RagdollLab
         /// <summary>Every step on the host (UpdatePrayerStates): the coins out of the sky, and what a fall spills.</summary>
         void UpdateCoins(PrayerNumbers n, float dt)
         {
-            if (!HasSkill(PawnRushSkillIds.TitheWalk) && !HasSkill(PawnRushSkillIds.Roulette)) return;
+            if (!TakesCoins) return;
+            StoleTithe(n);
             bool down = State == PawnState.Ragdoll && !Diving;
             int have = PrayerCoins;
             if (down && !coinDown && have >= 2)
@@ -80,6 +90,37 @@ namespace ChessFight.RagdollLab
             coinClock = 0f;
             AddCoins(1);
             PrayFx(PrayHit, this, HeadAt, Vector3.up, PawnRushSkillIds.TitheWalk, new Vector3(1f, CoinFound, 0f));
+        }
+
+        /// <summary>The one on his stole pays (RagdollPawn.BishopCord.cs and BishopStole.cs, only read here): as it winds round him, with every
+        /// hop he is hauled along, for each slam and for the yank.</summary>
+        void StoleTithe(PrayerNumbers n)
+        {
+            var on = cordPhase == CordPhase.Hold || cordPhase == CordPhase.Slam || cordPhase == CordPhase.Yank ? cordOn : null;
+            if (on == null) { stolePayer = null; return; }
+            bool hop = stoleLoose, slammed = cordPhase == CordPhase.Slam && slamDown, hauled = cordPhase == CordPhase.Yank && yankDone;
+            if (stolePayer != on)
+            {
+                stolePayer = on;
+                stoleHop = hop;
+                stoleDown = stoleHauled = false;
+                StolePays(on, n, n.stoleCaught, CoinShaken);
+            }
+            if (hop && !stoleHop) StolePays(on, n, n.stoleHopped, CoinShaken);
+            if (slammed && !stoleDown) StolePays(on, n, n.stoleSlammed, CoinBeaten);
+            if (hauled && !stoleHauled) StolePays(on, n, n.stoleYanked, CoinBeaten);
+            stoleHop = hop;
+            stoleDown = slammed;
+            stoleHauled = hauled;
+        }
+
+        void StolePays(RagdollPawn e, PrayerNumbers n, int coins, int how)
+        {
+            if (coins <= 0 || e.bodies == null) return;
+            float full = Mathf.Max(0.01f, e.P.climbStaminaMax);
+            e.UseStamina(e.P, Mathf.Min(full * n.coinWorth * coins, e.stamina - full * n.stoleLeaves));
+            AddCoins(coins);
+            PrayFx(PrayHit, e, e.bodies[0].position, FlatDir(bodies[0].position - e.bodies[0].position), PawnRushSkillIds.TitheWalk, new Vector3(coins, how, Random.Range(0, 24)));
         }
 
         /// <summary>He runs ahead of at least half of his enemies.</summary>
@@ -210,7 +251,7 @@ namespace ChessFight.RagdollLab
             if (t.phase == 0)
             {
                 t.at = Chest;
-                if (!HasSkill(PawnRushSkillIds.TitheWalk) && !HasSkill(PawnRushSkillIds.Roulette)) t.over = true;
+                if (!TakesCoins) t.over = true;
                 return;
             }
             if (t.age >= t.life || t.count == 0) { t.over = true; return; }
@@ -222,7 +263,7 @@ namespace ChessFight.RagdollLab
                 if (Flat(rel).magnitude > 1.35f || Mathf.Abs(rel.y) > 1.7f) continue;
                 t.clock = 0.13f;
                 t.count--;
-                if (p.HasSkill(PawnRushSkillIds.TitheWalk)) p.AddCoins(1);
+                if (p.TakesCoins) p.AddCoins(1);
                 else p.GiveStamina(n.coinWorth);
                 PrayFx(PrayHit, p, p.HeadAt, Vector3.up, PawnRushSkillIds.TitheWalk, new Vector3(1f, CoinPicked, t.met.Add(p) ? 1f : 0f));
                 return;
@@ -231,17 +272,47 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- E: 룰렛
 
-        void UpdateRoulette(PawnRushSkillParams s, bool press)
+        /// <summary>Its key: coins enough turn the dearest wheel they pay for; with too few it holds out the offering bag instead (the
+        /// tithe's own thrust), so that E alone does all of it.</summary>
+        void UpdateRoulette(PawnRushSkillParams s, bool press, float dt)
         {
+            if (planPhase != PlanPhase.None) { UpdateTitheWalk(s, press, dt); return; }
             if (!press || WheelOut != null || !CanStartSkill(true)) return;
-            var n = s.pray;
-            int have = PrayerCoins, wheel = n.WheelFor(have);
-            if (wheel == 0)
+            if (s.pray.WheelFor(PrayerCoins) > 0) TurnWheel(s.pray);
+            else UpdateTitheWalk(s, true, dt);
+        }
+
+        /// <summary>The wheel's key while his stole is out (RunSlots, before the stole gets its own): the wheel turns over his head meanwhile. What it
+        /// has given him he wants now: he lets go of the one on the stole, and it goes as soon as his hands are free. Only the hand bell he takes
+        /// out as he is and rings at the one he drags along (then RingByKey; dy 2026-12-30: "밧줄과 연계해서 효과적으로 농락 가능").</summary>
+        void WheelByKey(PawnRushSkillParams s)
+        {
+            if (!SkillRunning || activeSkill != PawnRushSkillIds.CrossRope || cordPhase == CordPhase.None && skillStage == SkillStage.None) return;
+            for (int k = 0; k < PawnRushLoadout.MaxNormal && k < slotPress.Length; k++)
             {
-                SkillDetail = $"룰렛: 동전이 {n.wheelBronze}닢은 있어야 합니다 (지금 {have}닢)";
-                PrayFx(PrayMiss, null, HeadAt, Vector3.up, PawnRushSkillIds.Roulette, new Vector3(have, n.wheelBronze, 0f));
+                if (!slotPress[k] || BaseOfSlot(k) != PawnRushSkillIds.Roulette) continue;
+                slotPress[k] = false;
+                if (State != PawnState.Active || SlotLocked(k)) return;
+                if (prayGift == PawnRushSkillIds.HandBell) { if (HandBellOut == null) TakeBell(s); }
+                else if (prayGift != 0)
+                {
+                    if (cordPhase == CordPhase.None) ClearSkills();   // (only aiming)
+                    else if (cordPhase != CordPhase.Rewind && cordPhase != CordPhase.Snap) LetGoCord(s, "룰렛에서 뽑은 것을 쓰려고");
+                    feelKept[k] = 0.7f;
+                }
+                else if (WheelOut == null && slotCd[k] <= 0f)
+                {
+                    int have = PrayerCoins;
+                    if (s.pray.WheelFor(have) > 0) TurnWheel(s.pray);
+                    else PrayFx(PrayMiss, null, HeadAt, Vector3.up, PawnRushSkillIds.Roulette, new Vector3(have, s.pray.wheelBronze, 0f));
+                }
                 return;
             }
+        }
+
+        void TurnWheel(PrayerNumbers n)
+        {
+            int wheel = n.WheelFor(PrayerCoins);
             SkillUses++;
             AddCoins(-n.WheelCost(wheel));
             bool ahead = PrayAhead;
@@ -577,6 +648,7 @@ namespace ChessFight.RagdollLab
                 if (t.owner == this && (t.id == PawnRushSkillIds.Roulette || t.id == PawnRushSkillIds.TitheWalk)) t.over = true;
             coinClock = 0f;
             coinDown = wheelStruck = false;
+            stolePayer = null;
             coinMet.Clear();
         }
     }

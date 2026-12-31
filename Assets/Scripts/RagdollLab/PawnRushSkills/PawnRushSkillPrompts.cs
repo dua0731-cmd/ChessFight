@@ -165,6 +165,13 @@ namespace ChessFight.RagdollLab
                 y += RowStep * u;
                 Key(right, GiftKey, $"{Loc.T("종 울리기")} ({me.HandBellOut.count})");
             }
+            // And his wheel turns while he has somebody on the stole; what it gave him makes him let go (RagdollPawn.WheelByKey).
+            else if ((now == RopeAim || now == CordHeld || now == RopeAnchored) && (me.WheelToTurn > 0 || (me.PrayerGift != 0 && me.HasSkill(PawnRushSkillIds.Roulette))))
+            {
+                y += RowStep * u;
+                int wheel = me.WheelToTurn;
+                Key(right, PrayerSky.KeyOf(me, PawnRushSkillIds.Roulette), wheel > 0 ? $"{(wheel == 3 ? "금" : wheel == 2 ? "은" : "동")} 룰렛 돌리기" : (me.PrayerGift == PawnRushSkillIds.HandBell ? "" : "놓고 ") + PawnRushSkillBook.Name(me.PrayerGift));
+            }
             GUI.color = was;
         }
 
