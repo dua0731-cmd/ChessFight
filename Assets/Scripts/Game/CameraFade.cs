@@ -10,9 +10,13 @@ namespace ChessFight.Game
     //
     // Which: the piece's six sight lines (CameraSight.Obstacles) say where they enter an obstacle. A model whose own box has
     // such a point in it on StartLines of them, and that covers StartArea of the screen, begins to fade; it stays so while one
-    // line still enters it, and HoldFor longer. Never a wall, a broad slab or a floor (the camera comes in to those), nothing
-    // longer than MaxSide (a run of railing, a merged stretch of a map), nothing the piece stands in or on, no person (a
-    // skinned model), and nothing whose material cannot be blended (Blendable): there the silhouette alone shows, as before.
+    // line still enters it, and HoldFor longer. Never a wall, a broad slab or a floor (the camera comes in to those),
+    // nothing the piece stands in or on, no person (a skinned model), nothing cut out or see-through already: there the
+    // silhouette alone shows, as before.
+    //
+    // R1240 (12-31, the user: "이런 난간같은 것도 전부 반투명한 소품으로 보이게 하면 안 돼?"): an obstacle no model of its own stands
+    // for - a railing that is one model with its floor - fades too, that part of the model alone (Cuts, CameraFadeCut); and
+    // a material that cannot be blended is drawn as it is with what is behind it laid over it (Resources/Gfx/CameraFadeVeil).
     //
     // How: the model wears copies of its own materials, blended, their colour's alpha eased to SeenAlpha: lit exactly as it
     // was, its shadow kept (the shadow pass does not mind the queue). They are drawn after the opaque things and before the
@@ -24,14 +28,25 @@ namespace ChessFight.Game
         // Off: nothing fades (a switch for comparing).
         public static bool On = true;
 
-        public const float SeenAlpha = .5f;
+        // How much of it is left.
+        const float SeenAlpha = .5f;
+        // R1239 (12-31, the user: "반투명화된 오브젝트의 테두리 선만 따서 해당 오브젝트의 사이즈와 형태가 어떻게 되어 있는지 정도는 구분
+        // 가능하게 해줘"): a light line round the outline of what is faded, LineWidth pixels of a screen 1080 high
+        // (Resources/Gfx/CameraFadeLine). The pawn behind it: CameraSilhouette.Through.
+        const float LineWidth = 2.5f;
+        static readonly Color LineColor = new Color(1f, .97f, .88f, .85f);
+        const int MarkQueue = 2986, LineQueue = 2987;
+        static readonly int LineColorId = Shader.PropertyToID("_Color"), ShiftId = Shader.PropertyToID("_Shift");
+        Material mark;
+        readonly Material[] round = new Material[8];
         const float FadeIn = .18f, FadeOut = .3f, StartAfter = .1f, HoldFor = .35f;
-        const float StartArea = .04f, MinSide = .7f, MaxSide = 6f;
+        const float StartArea = .04f, MinSide = .7f;
         const int StartLines = 3;
         // How far a sight line's entry (on a grey box) may lie off the drawn model's box; how often the lines are looked at (s);
         // how long the list of the models near the piece lasts (s) and how far it reaches (m).
-        const float Near = .2f, LookEvery = .08f, ListFor = 3f, ListReach = 40f;
+        const float Near = .2f, LookEvery = .08f, ListFor = 3f, BareFor = 20f, ListReach = 40f;
         const int DepthQueue = 2980, ColourQueue = 2984, OpaqueLast = 2500;
+        static readonly int VeilId = Shader.PropertyToID("_Veil");
         const string ShaderPath = "Gfx/CameraFade";
 
         static readonly int SurfaceId = Shader.PropertyToID("_Surface"), SrcId = Shader.PropertyToID("_SrcBlend"), DstId = Shader.PropertyToID("_DstBlend"),
@@ -54,6 +69,13 @@ namespace ChessFight.Game
             public Mesh mesh;
             public Material[] own, worn, depth;
             public float shown = 1f, seenAt;
+            // R1240: its own shader is not blended, what is behind it is laid over it (CameraFadeVeil); the part of a model it
+            // is (CameraFadeCut) and the obstacle it stands for; its levels of detail.
+            public Material veil;
+            public CameraFadeCut.Part part;
+            public Collider by;
+            public LODGroup levels;
+            public int level;
         }
 
         readonly Camera view;
@@ -63,7 +85,12 @@ namespace ChessFight.Game
         readonly Dictionary<MeshRenderer, Prop> props = new Dictionary<MeshRenderer, Prop>();
         readonly List<MeshRenderer> gone = new List<MeshRenderer>();
         readonly List<MeshRenderer> parts = new List<MeshRenderer>();
-        Shader shader;
+        Shader shader, veilShader;
+        readonly CameraFadeCut cut = new CameraFadeCut();
+        readonly List<MeshRenderer> large = new List<MeshRenderer>();
+        readonly Dictionary<Collider, int> met = new Dictionary<Collider, int>();
+        readonly Dictionary<Collider, float> metSince = new Dictionary<Collider, float>();
+        readonly Dictionary<Collider, float> bare = new Dictionary<Collider, float>();
         float listedAt = float.NegativeInfinity, lookedAt = float.NegativeInfinity;
 
         public CameraFade(Camera view)
@@ -75,9 +102,12 @@ namespace ChessFight.Game
                 Debug.LogWarning("[CameraFade] Resources/" + ShaderPath + " is missing or unsupported: nothing fades");
                 shader = null;
             }
+            veilShader = Resources.Load<Shader>("Gfx/CameraFadeVeil");
             RenderPipelineManager.beginCameraRendering += Draw;
         }
 
+        // The longest the cutting took of a frame (ms; the check).
+        public double Longest => cut.Longest;
         // The models faded now, wholly or in part (the check).
         public int Count => props.Count;
         public IEnumerable<MeshRenderer> Faded => props.Keys;
@@ -90,12 +120,13 @@ namespace ChessFight.Game
             float now = Time.unscaledTime;
             bool works = On && shader != null && own != null && GraphicsSettings.currentRenderPipeline != null
                          && (eye - body).sqrMagnitude > CameraSilhouette.MinDepth * CameraSilhouette.MinDepth;
-            if (!works) waiting.Clear();
+            if (!works) { waiting.Clear(); listedAt = float.NegativeInfinity; }
             else if (now >= lookedAt + LookEvery)
             {
                 lookedAt = now;
                 Look(eye, body, own, now);
             }
+            cut.Step();
             if (props.Count == 0) return;
             gone.Clear();
             foreach (var pair in props)
@@ -104,9 +135,10 @@ namespace ChessFight.Game
                 bool hides = works && now - p.seenAt < HoldFor;
                 p.shown = Mathf.MoveTowards(p.shown, hides ? SeenAlpha : 1f, dt * (1f - SeenAlpha) / (hides ? FadeIn : FadeOut));
                 if (p.renderer == null || (p.shown >= 1f && !hides)) { gone.Add(pair.Key); continue; }
+                if (p.veil != null) p.veil.SetFloat(VeilId, 1f - p.shown);
                 for (int i = 0; i < p.worn.Length; i++)
                 {
-                    if (p.worn[i] == null) continue;
+                    if (p.worn[i] == null || p.veil != null) continue;
                     var c = p.own[i] != null ? p.own[i].GetColor(BaseColorId) : p.worn[i].GetColor(BaseColorId);
                     c.a = p.shown;
                     p.worn[i].SetColor(BaseColorId, c);
@@ -150,7 +182,122 @@ namespace ChessFight.Game
                     if (other != null && other != r && !props.ContainsKey(other) && PartOf(other, r)) Wear(other, now);
             }
             parts.Clear();
+            Cuts(body, now);
         }
+
+        // R1240: the obstacles no faded model stands for - a railing that is one model with its floor: the part of the models
+        // that stands in the obstacle's box is taken out and faded.
+        void Cuts(Vector3 body, float now)
+        {
+            met.Clear();
+            int mask = 0;
+            foreach (var e in entries)
+            {
+                if (e.by == null) continue;
+                bool known = false;
+                foreach (var p in props.Values)
+                {
+                    if (p.by == e.by) { p.seenAt = now; known = true; }
+                    else if (p.by == null && !known && p.renderer != null && Within(p.renderer, e.point)) known = true;
+                }
+                if (known) continue;
+                met.TryGetValue(e.by, out int lines);
+                met[e.by] = lines | 1 << e.line;
+                mask |= 1 << e.line;
+            }
+            int count = 0;
+            for (int m = mask; m != 0; m &= m - 1) count++;
+            // (with something faded already, what is left on a single line goes as well: a run of railing is several boxes)
+            if (count < (props.Count > 0 || asked.Count > 0 ? 1 : StartLines)) { metSince.Clear(); return; }
+            foreach (var pair in met)
+            {
+                var c = pair.Key;
+                if (asked.ContainsKey(c)) continue;
+                if (bare.TryGetValue(c, out float until) && now < until) continue;
+                if (!metSince.TryGetValue(c, out float since)) { metSince[c] = now; continue; }
+                if (now - since < StartAfter) continue;
+                metSince.Remove(c);
+                CutFor(c, body);
+            }
+        }
+
+        static bool Within(MeshRenderer r, Vector3 point)
+        {
+            var b = r.bounds;
+            b.Expand(2f * Near);
+            return b.Contains(point);
+        }
+
+        // The obstacles whose parts are being taken out: how many models are still looked through, and whether one had some.
+        readonly Dictionary<Collider, (int left, bool any)> asked = new Dictionary<Collider, (int, bool)>();
+
+        void Cut(Collider c, MeshRenderer from, CameraFadeCut.Part part)
+        {
+            bool worn = false;
+            float now = Time.unscaledTime;
+            if (part != null)
+            {
+                worn = Wear(part.renderer, now);
+                if (!worn) cut.Back(part);
+                else
+                {
+                    var p = props[part.renderer];
+                    p.part = part;
+                    p.by = c;
+                }
+            }
+            if (!asked.TryGetValue(c, out var one)) return;
+            one = (one.left - 1, one.any || worn);
+            if (one.left > 0) { asked[c] = one; return; }
+            asked.Remove(c);
+            if (!one.any) bare[c] = now + BareFor;
+        }
+
+        void CutFor(Collider c, Vector3 body)
+        {
+            // (a wall among the obstacles is a railing whose box reaches far down: CameraSight.Rail)
+            bool rail = CameraFadeCut.BoxOf(c, 0f, out var box, out var sides) && CameraSight.IsWall(sides);
+            if (!CameraFadeCut.BoxOf(c, rail ? CameraSight.RailTall : 0f, out box, out sides)
+                || Mathf.Max(sides.x, Mathf.Max(sides.y, sides.z)) < MinSide) { bare[c] = Time.unscaledTime + BareFor; return; }
+            var feet = box.to.MultiplyPoint3x4(body + Vector3.down * (CameraSight.FeetBelow + .1f));
+            if (CameraFadeCut.Holds(box, feet) || CameraFadeCut.Holds(box, box.to.MultiplyPoint3x4(body))) return;
+            var bounds = c.bounds;
+            parts.Clear();
+            foreach (var r in large)
+                if (r != null && r.enabled && r.gameObject.activeInHierarchy && r.bounds.Intersects(bounds) && !props.ContainsKey(r) && Shown(r, out _, out _)
+                    && (Blendable(r) || Veiled(r))) parts.Add(r);
+            if (parts.Count == 0) { bare[c] = Time.unscaledTime + ListFor; return; }   // (it may not be in the list yet)
+            asked[c] = (parts.Count, false);
+            foreach (var r in parts) { var from = r; cut.Take(r, box, part => Cut(c, from, part)); }
+            parts.Clear();
+        }
+
+        // Whether this is the level of detail the camera draws of it (a model without levels: always).
+        bool Shown(MeshRenderer r, out LODGroup group, out int level)
+        {
+            level = 0;
+            group = null;
+            if (!levelOf.TryGetValue(r, out var one) || one.group == null) return true;
+            group = one.group;
+            level = one.level;
+            return Level(group, group.GetLODs()) == level;
+        }
+
+        readonly Dictionary<Renderer, (LODGroup group, int level)> levelOf = new Dictionary<Renderer, (LODGroup, int)>();
+
+        int Level(LODGroup group, LOD[] levels)
+        {
+            var s = group.transform.lossyScale;
+            float size = group.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Max(Mathf.Abs(s.y), Mathf.Abs(s.z)));
+            float off = Vector3.Distance(group.transform.TransformPoint(group.localReferencePoint), view.transform.position);
+            float height = size * QualitySettings.lodBias / Mathf.Max(2f * off * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad), 1e-3f);
+            for (int i = QualitySettings.maximumLODLevel; i < levels.Length; i++)
+                if (height >= levels[i].screenRelativeTransitionHeight) return i;
+            return levels.Length;
+        }
+
+        bool Drawn(Prop p) => p.renderer != null && p.mesh != null && p.renderer.enabled && p.renderer.gameObject.activeInHierarchy
+                              && (p.levels == null || Level(p.levels, p.levels.GetLODs()) == p.level);
 
         // Its parts stay with it.
         void Keep(Prop prop, float now)
@@ -210,7 +357,7 @@ namespace ChessFight.Game
         {
             var sides = Sides(r);
             float longest = Mathf.Max(sides.x, Mathf.Max(sides.y, sides.z));
-            return longest >= MinSide && longest <= MaxSide && !CameraSight.IsWall(sides);
+            return longest >= MinSide && !CameraSight.IsWall(sides);
         }
 
         // Whether the piece is in its box, or stands on it.
@@ -244,15 +391,23 @@ namespace ChessFight.Game
         {
             listedAt = now;
             near.Clear();
+            large.Clear();
+            levelOf.Clear();
+            foreach (var g in Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!g.enabled) continue;
+                var levels = g.GetLODs();
+                for (int i = levels.Length - 1; i >= 0; i--)
+                    foreach (var r in levels[i].renderers) if (r != null) levelOf[r] = (g, i);
+            }
             Refused.RemoveWhere(r => r == null);
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
                 var b = r.bounds;
-                var size = b.size;
-                // (a box MaxSide long turned any way is at most that much times the root of three across)
-                if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) > MaxSide * 1.75f || b.SqrDistance(body) > ListReach * ListReach) continue;
-                near.Add(r);
+                if (b.SqrDistance(body) > ListReach * ListReach || (props.TryGetValue(r, out var p) && p.part != null)) continue;
+                (CameraSight.IsWall(Sides(r)) ? large : near).Add(r);
+                if (large.Count == 0 || large[large.Count - 1] != r) large.Add(r);
             }
         }
 
@@ -263,7 +418,7 @@ namespace ChessFight.Game
             r.GetSharedMaterials(slots);
             bool all = slots.Count > 0;
             foreach (var m in slots)
-                all &= m != null && m.renderQueue <= OpaqueLast && Blended.ContainsKey(m.shader.name) && !m.IsKeywordEnabled("_ALPHATEST_ON");
+                all &= m != null && Blended.ContainsKey(m.shader.name) && m.renderQueue <= OpaqueLast && !m.IsKeywordEnabled("_ALPHATEST_ON");
             if (all && r.HasPropertyBlock())
             {
                 // a colour given to the renderer itself would win over the copies' alpha
@@ -279,33 +434,55 @@ namespace ChessFight.Game
             return all;
         }
 
+        // Whether what is behind it can be laid over it: opaque and not cut out, whatever its shader.
+        bool Veiled(MeshRenderer r)
+        {
+            if (veilShader == null || r.isPartOfStaticBatch || r.forceRenderingOff || !r.TryGetComponent(out MeshFilter f) || f.sharedMesh == null) return false;
+            r.GetSharedMaterials(slots);
+            bool any = false;
+            foreach (var m in slots)
+            {
+                if (m == null || m.renderQueue > OpaqueLast) continue;
+                if (m.IsKeywordEnabled("_ALPHATEST_ON") || m.renderQueue >= (int)RenderQueue.AlphaTest) return false;
+                any = true;
+            }
+            return any;
+        }
+
         bool Wear(MeshRenderer r, float now)
         {
-            if (!Blendable(r)) return false;
+            bool blends = Blendable(r);
+            if (!blends && !Veiled(r)) return false;
             var p = new Prop { renderer = r, mesh = r.GetComponent<MeshFilter>().sharedMesh, own = r.sharedMaterials, seenAt = now };
             p.worn = new Material[p.own.Length];
             p.depth = new Material[p.own.Length];
             for (int i = 0; i < p.own.Length; i++)
             {
+                if (p.own[i] == null || p.own[i].renderQueue > OpaqueLast) { p.worn[i] = p.own[i]; continue; }   // (its glass stays as it is)
                 var m = new Material(p.own[i]) { name = p.own[i].name + " (seen through)", hideFlags = HideFlags.HideAndDontSave, renderQueue = ColourQueue };
+                p.worn[i] = m;
+                if (!blends) continue;
                 m.SetFloat(SurfaceId, Blended[m.shader.name]);
                 m.SetFloat(SrcId, (float)BlendMode.SrcAlpha);
                 m.SetFloat(DstId, (float)BlendMode.OneMinusSrcAlpha);
                 m.SetFloat(SrcAlphaId, (float)BlendMode.One);
                 m.SetFloat(DstAlphaId, (float)BlendMode.OneMinusSrcAlpha);
-                p.worn[i] = m;
                 var d = new Material(shader) { name = "Camera fade (depth)", hideFlags = HideFlags.HideAndDontSave, renderQueue = DepthQueue };
                 if (m.HasProperty(CullId)) d.SetFloat(CullId, m.GetFloat(CullId));
                 p.depth[i] = d;
             }
+            if (!blends) p.veil = new Material(veilShader) { name = "Camera fade (veil)", hideFlags = HideFlags.HideAndDontSave, renderQueue = ColourQueue + 1 };
+            Shown(r, out p.levels, out p.level);
             r.sharedMaterials = p.worn;
             props[r] = p;
             return true;
         }
 
         // Its own materials back. A slot that somebody else gave another material meanwhile is left alone.
-        static void Whole(Prop p)
+        void Whole(Prop p)
         {
+            Gone(p.veil);
+            if (p.part != null) cut.Back(p.part);
             if (p.renderer != null)
             {
                 var worn = p.renderer.sharedMaterials;
@@ -313,7 +490,7 @@ namespace ChessFight.Game
                     if (worn[i] == null || worn[i].renderQueue == ColourQueue) worn[i] = p.own[i];
                 p.renderer.sharedMaterials = worn;
             }
-            foreach (var m in p.worn) Gone(m);
+            for (int i = 0; i < p.worn.Length; i++) if (p.worn[i] != p.own[i]) Gone(p.worn[i]);
             foreach (var m in p.depth) Gone(m);
         }
 
@@ -321,12 +498,51 @@ namespace ChessFight.Game
         void Draw(ScriptableRenderContext context, Camera camera)
         {
             if (camera != view || props.Count == 0) return;
+            Lines();
             foreach (var p in props.Values)
             {
                 var r = p.renderer;
-                if (r == null || p.mesh == null || !r.enabled || !r.isVisible || !r.gameObject.activeInHierarchy) continue;
+                if (!Drawn(p)) continue;
                 for (int s = 0; s < p.mesh.subMeshCount && s < p.depth.Length; s++)
-                    Graphics.DrawMesh(p.mesh, r.localToWorldMatrix, p.depth[s], r.gameObject.layer, view, s, null, false, false, false);
+                    if (p.veil != null && p.worn[s] != p.own[s]) Graphics.DrawMesh(p.mesh, r.localToWorldMatrix, p.veil, r.gameObject.layer, view, s, null, false, false, false);
+                    else if (p.depth[s] != null) Graphics.DrawMesh(p.mesh, r.localToWorldMatrix, p.depth[s], r.gameObject.layer, view, s, null, false, false, false);
+            }
+        }
+
+        // The lines come and go with the fade.
+        void Lines()
+        {
+            if (mark == null)
+            {
+                var s = Resources.Load<Shader>("Gfx/CameraFadeLine");
+                if (s == null) return;
+                Material Make(int queue) => new Material(s) { name = "Camera fade (line)", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
+                mark = Make(MarkQueue);
+                mark.SetFloat("_ColorMask", 0f);
+                mark.SetFloat("_ZTest", (float)CompareFunction.Always);
+                mark.SetFloat("_StencilComp", (float)CompareFunction.Always);
+                for (int i = 0; i < round.Length; i++) round[i] = Make(LineQueue);
+            }
+            float shown = 1f;
+            foreach (var p in props.Values) shown = Mathf.Min(shown, p.shown);
+            var c = LineColor;
+            c.a *= Mathf.Clamp01((1f - shown) / (1f - SeenAlpha));
+            for (int i = 0; i < round.Length; i++)
+            {
+                float turn = i * Mathf.PI / 4f;
+                round[i].SetColor(LineColorId, c);
+                round[i].SetVector(ShiftId, new Vector4(Mathf.Cos(turn), Mathf.Sin(turn), 0f, 0f) * LineWidth);
+            }
+            foreach (var p in props.Values)
+            {
+                var r = p.renderer;
+                if (!Drawn(p)) continue;
+                for (int s = 0; s < p.mesh.subMeshCount; s++)
+                {
+                    if (s < p.own.Length && p.worn[s] == p.own[s]) continue;
+                    Graphics.DrawMesh(p.mesh, r.localToWorldMatrix, mark, r.gameObject.layer, view, s, null, false, false, false);
+                    foreach (var m in round) Graphics.DrawMesh(p.mesh, r.localToWorldMatrix, m, r.gameObject.layer, view, s, null, false, false, false);
+                }
             }
         }
 
@@ -337,6 +553,15 @@ namespace ChessFight.Game
             props.Clear();
             waiting.Clear();
             near.Clear();
+            large.Clear();
+            metSince.Clear();
+            bare.Clear();
+            asked.Clear();
+            cut.Finish();
+            foreach (var p in props.Values) Whole(p);   // (parts that came out just now)
+            props.Clear();
+            cut.Finish();
+            cut.Forget();
             Refused.Clear();
             listedAt = lookedAt = float.NegativeInfinity;
         }
@@ -345,6 +570,8 @@ namespace ChessFight.Game
         {
             RenderPipelineManager.beginCameraRendering -= Draw;
             Clear();
+            Gone(mark);
+            foreach (var m in round) Gone(m);
         }
 
         static void Gone(Object o)
