@@ -1118,7 +1118,7 @@ namespace ChessFight.RagdollLab
                     PrPart(to, PrBox(0.42f, 0.07f, 0.12f, 0.012f), PrM("#7A4B2A", 0.4f), V(0f, -0.16f, 0.02f), Vector3.one);
                     break;
                 case PawnRushSkillIds.Reliquary: Fit(PrCasket(to), 0.36f, V(0f, -0.12f, 0f)); break;
-                default: if (!PrIconMore(id, to)) PrPart(to, PrStar, PrM("#FFD23F", 0.6f, 0.2f, 1f), Vector3.zero, V(0.15f)); break;
+                default: if (!PrIconMore(id, to) && !PrIconCoins(id, to)) PrPart(to, PrStar, PrM("#FFD23F", 0.6f, 0.2f, 1f), Vector3.zero, V(0.15f)); break;
             }
         }
     }

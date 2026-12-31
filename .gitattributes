@@ -226,6 +226,11 @@ Assets/Resources/PawnRushSkillIcons/SaintSandals.png !filter binary
 Assets/Resources/PawnRushSkillIcons/SinWeight.png !filter binary
 Assets/Resources/PawnRushSkillIcons/Skewer.png !filter binary
 Assets/Resources/PawnRushSkillIcons/Tithe.png !filter binary
+# R1251 (2026-12-31): the bishop's alms, his wheel and two more results (0.2 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/Ban.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Roulette.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Stake.png !filter binary
+Assets/Resources/PawnRushSkillIcons/TitheWalk.png !filter binary
 # R1253: the pictures of the knight's two new skills (0.3 MB), for the same reason.
 Assets/Resources/PawnRushSkillIcons/KnightLeap.png !filter binary
 Assets/Resources/PawnRushSkillIcons/KnightRage.png !filter binary

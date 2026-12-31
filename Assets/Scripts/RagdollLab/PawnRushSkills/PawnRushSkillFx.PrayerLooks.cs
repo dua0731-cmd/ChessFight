@@ -25,6 +25,11 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.GreatBell: PrGreatBell(l); break;
                 case PawnRushSkillIds.Choir: PrChoir(l); break;
                 case PawnRushSkillIds.Confession: PrConfession(l); break;
+                // (PawnRushSkillFx.PrayerCoins.cs)
+                case PawnRushSkillIds.TitheWalk: PrSack(l); break;
+                case PawnRushSkillIds.Roulette: PrWheel(l); break;
+                case PawnRushSkillIds.Stake: PrStake(l); break;
+                case PawnRushSkillIds.Ban: PrBan(l); break;
                 default: PrBuildPlain(l); break;
             }
         }
@@ -127,8 +132,8 @@ namespace ChessFight.RagdollLab
             }
             // The one who wears them sees wings: two big ones beating before his eyes.
             var veil = new List<PrDove>();
-            float coo = 0.3f, feathers = 0f, arrived = -1f;
-            Vector3 last = t.at;
+            float coo = 0.3f, feathers = 0f, arrived = -1f, beatAt = 0f;
+            Vector3 last = t.at, start = t.owner != null && t.owner.bodies != null ? PrAt(t.owner, BodyId.Head) + Vector3.up * 0.5f : t.at;
 
             Vector3 Perch(RagdollPawn who, int i, out Quaternion turn)
             {
@@ -176,10 +181,17 @@ namespace ChessFight.RagdollLab
                     Vector3 to = Perch(who, i, out var turn);
                     if (k < 1f)
                     {
-                        // Down in a spiral, each a moment after the other.
-                        float u = Mathf.Clamp01((k - i * 0.03f) / 0.76f), e1 = u * u * (3f - 2f * u);
-                        Vector3 off = Quaternion.Euler(0f, 260f * (1f - e1), 0f) * d.from * (1f - e1);
-                        Vector3 p = to + off;
+                        if (i == 0 && Clock > beatAt)
+                        {
+                            beatAt = Clock + 0.28f;
+                            PrSound(PrSnd.Flap, d.root.position, 0.45f, Random.Range(0.95f, 1.2f), 30f);
+                            PrFeather(d.root.position, 1, 0.6f);
+                        }
+                        // Out of the bishop's arms and all the way to that one, however far: a loose flock, one behind the other, down onto the
+                        // head at the end (dy 2026-12-31 06:19: "내 위치에서 그냥 스킬 쓰면 바로 자동으로 날아가서 앞에 있는 적 공격하는 게 될 수도 있고").
+                        float u = Mathf.Clamp01((k - i * 0.018f) / 0.85f), e1 = Mathf.Lerp(u, u * u * (3f - 2f * u), 0.7f), wide = Mathf.Sin(Mathf.PI * Mathf.Clamp01(0.12f + 0.88f * e1));
+                        Vector3 off = Quaternion.Euler(0f, 200f * (1f - e1) + 40f * Mathf.Sin(Clock * 2f + i), 0f) * V(d.from.x, 0f, d.from.z) * (0.3f * wide) + Vector3.up * (0.35f * (i % 3) * wide);
+                        Vector3 p = Vector3.Lerp(start, to, e1) + off + Vector3.up * (4f * e1 * (1f - e1) * Mathf.Min(3.5f, 0.6f + (to - start).magnitude * 0.07f));
                         Vector3 way = p - d.root.position;
                         d.root.position = p;
                         if (way.sqrMagnitude > 1e-6f) d.root.rotation = Quaternion.Slerp(d.root.rotation, Quaternion.LookRotation(way.normalized, Vector3.up), 1f - Mathf.Exp(-14f * dt));
@@ -350,7 +362,7 @@ namespace ChessFight.RagdollLab
             Text3D num = null;
             string numIs = null;
 
-            void Rope(RagdollPawn who, float k, float tight, bool cut = false)
+            void Rope(RagdollPawn who, float k, float tight)
             {
                 // Round and round from the shins to the chest, then up to the circle.
                 Vector3 hips = PrAt(who, BodyId.Hips), head = DrawnHead(who), up = (head - hips).normalized;
@@ -370,14 +382,13 @@ namespace ChessFight.RagdollLab
                     path.Add(foot + up * y + (a * Mathf.Cos(ang) + b * Mathf.Sin(ang)) * r);
                 }
                 PrCord(ropeMesh, path, 0.027f, 7, v, nn, tri);
-                // (Cut loose from the sky, its end wags over his head.)
-                Vector3 end = path[path.Count - 1], top = cut ? end + up * 0.5f + a * (0.16f * Mathf.Sin(Clock * 9f)) + b * 0.12f : ring.position;
+                Vector3 end = path[path.Count - 1], top = ring.position;
                 path.Clear();
                 for (int i = 0; i <= 20; i++)
                 {
                     float u = i / 20f;
                     Vector3 p = Vector3.Lerp(end, top, u);
-                    float w = Mathf.Sin(u * Mathf.PI) * (cut ? 0.09f : k < 1f ? 0.35f : 0.05f);
+                    float w = Mathf.Sin(u * Mathf.PI) * (k < 1f ? 0.35f : 0.05f);
                     path.Add(p + (a * Mathf.Sin(Clock * 7f + u * 6f) + b * Mathf.Cos(Clock * 6f + u * 5f)) * w);
                 }
                 PrCord(hangMesh, path, 0.024f, 7, v, nn, tri);
@@ -423,13 +434,8 @@ namespace ChessFight.RagdollLab
                 bool up = t.phase == 1 || t.phase == 2;
                 ring.gameObject.SetActive(up);
                 beam.gameObject.SetActive(up);
-                rope.gameObject.SetActive(true);
-                if (!up)
-                {
-                    // Slammed down, bouncing, hopping: wound up like a ham all the while.
-                    Rope(who, 1f, 1f, true);
-                    return;
-                }
+                rope.gameObject.SetActive(up);
+                if (!up) return;
                 float rise = t.phase == 1 ? Mathf.Clamp01(t.age / Mathf.Max(0.1f, t.life)) : 1f;
                 Vector3 top = mid + Vector3.up * Mathf.Lerp(3.4f, 1.75f, rise);
                 ring.SetPositionAndRotation(top, E(0f, Clock * 50f, 0f));
@@ -449,19 +455,7 @@ namespace ChessFight.RagdollLab
                     PrSound(PrSnd.Coin, mid, 0.25f, 1.2f, 20f);
                 }
             };
-            l.leave = gone =>
-            {
-                // The rope gives: "팅!", and it flies in pieces.
-                if (!rope.gameObject.activeSelf) return false;
-                rope.gameObject.SetActive(false);
-                PrSound(PrSnd.Snap, mid, 0.8f, 1.5f, 35f);
-                PrSound(PrSnd.Ting, mid, 0.5f, 1f, 30f, 0.04f);
-                for (int i = 0; i < 26; i++)
-                    PrBitAt(PrBox(0.05f, 0.13f, 0.05f, 0.02f), gold, mid + Random.insideUnitSphere * 0.4f, Random.onUnitSphere * 3f + Vector3.up * 1.5f, Vector3.one, 1f, 7f, 0f, 700f);
-                PrCoins(mid, 8, 2f);
-                PrWord("팅!", mid + Vector3.up * 0.9f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.36f, 0.7f);
-                return false;
-            };
+            l.leave = gone => false;
             l.end = () =>
             {
                 num?.Destroy();
@@ -754,13 +748,24 @@ namespace ChessFight.RagdollLab
             var halos = new Dictionary<RagdollPawn, Transform>();
             AudioSource song = null, song2 = null;
             float note = 0f, born = 0f, vol = 0f;
+            bool down = false;
             Vector3 mid = t.at;
             l.step = dt =>
             {
                 born += dt;
                 mid = t.drawn;
                 stand.SetPositionAndRotation(t.drawn, Quaternion.LookRotation(t.dir.sqrMagnitude > 0.1f ? t.dir : Vector3.forward, Vector3.up));
-                stand.localScale = V(Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(born / 0.4f))));
+                // Set down out of the sky: steps, candles, singers and all.
+                float fall = Mathf.Clamp01(born / 0.34f), bump = Mathf.Clamp01((born - 0.34f) / 0.25f);
+                stand.position += Vector3.up * (11f * (1f - fall * fall));
+                stand.localScale = V(1f + 0.12f * Mathf.Sin(bump * Mathf.PI), 1f - 0.22f * Mathf.Sin(bump * Mathf.PI), 1f + 0.12f * Mathf.Sin(bump * Mathf.PI));
+                if (fall >= 1f && !down)
+                {
+                    down = true;
+                    PrSound(PrSnd.Thud, t.drawn, 1f, 0.75f, 45f);
+                    CmPoof(t.drawn + Vector3.up * 0.3f, CmDust, 11, 1.3f, 0.5f, 0.45f);
+                    Shake(0.06f * PrNear(t.drawn, 20f), 0.2f);
+                }
                 circle.position = t.drawn + Vector3.up * 0.05f;
                 circle.rotation = lie * E(0f, Clock * 6f, 0f);
                 circle.localScale = V(Kit.EaseOut(Mathf.Clamp01((born - 0.2f) / 0.6f)) * (1f + 0.012f * Mathf.Sin(Clock * 4f)) + 0.001f);
@@ -949,7 +954,15 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Doves: PrSound(PrSnd.Flap, e.at, 0.8f, 1f, 40f); PrSound(PrSnd.Coo, e.at, 0.6f, 1.05f, 40f, 0.25f); break;
                 case PawnRushSkillIds.Greed: PrSound(PrSnd.Coin, e.at, 0.8f, 0.9f, 60f); PrSound(PrSnd.Chime, e.at, 0.5f, 0.7f, 60f); break;
                 case PawnRushSkillIds.GreatBell: PrSound(PrSnd.Slip, e.at, 0.7f, 0.6f, 60f); break;
-                case PawnRushSkillIds.Choir: PrSound(PrSnd.Chime, e.at, 0.6f, 1.2f, 35f); CmPoof(e.at + Vector3.up * 0.4f, CmDust, 9, 0.8f, 0.4f, 0.45f); break;
+                case PawnRushSkillIds.Choir: PrSound(PrSnd.Slip, e.at, 0.6f, 0.9f, 45f); PrSound(PrSnd.Chime, e.at, 0.6f, 1.2f, 45f, 0.4f); break;
+                case PawnRushSkillIds.TitheWalk: PrSound(PrSnd.Swish, e.at, 0.7f, 1.25f, 25f); PrSound(PrSnd.Ting, e.at, 0.4f, 1.3f, 25f, 0.12f); break;
+                case PawnRushSkillIds.Roulette:
+                    for (int i = 0; i < 4; i++) PrSound(PrSnd.Coin, e.at, 0.6f, 1f + 0.12f * i, 40f, 0.07f * i);
+                    PrSound(PrSnd.Rise, e.at, 0.4f, 1.2f, 40f, 0.1f);
+                    PrCoins(e.at + Vector3.up * 0.6f, 8, 2.4f);
+                    break;
+                case PawnRushSkillIds.Stake: break;   // (it comes at once: PrStakeFx)
+                case PawnRushSkillIds.Ban: PrSound(PrSnd.Slip, e.at, 0.5f, 0.6f, 60f); break;
                 case PawnRushSkillIds.Confession:
                 {
                     // Smack on the head with the book.
@@ -1000,34 +1013,13 @@ namespace ChessFight.RagdollLab
                         PrSound(PrSnd.Swish, e.at, 0.8f, 0.9f, 35f, 0.3f);
                         PrSound(PrSnd.Swish, e.at, 0.8f, 1.1f, 35f, 0.6f);
                     }
-                    else if (extra == 2)
-                    {
-                        // The line to the sky is cut; down he goes.
-                        PrSound(PrSnd.Snap, e.at, 0.9f, 1f, 40f);
-                        PrSound(PrSnd.Swish, e.at, 0.9f, 0.6f, 40f, 0.05f);
-                        if (who != null) CmStreak(who, CmDust, 0.5f);
-                    }
-                    else if (extra == 3)
-                    {
-                        PrSound(PrSnd.Boom, e.at, 1f, 0.9f, 55f);
-                        PrSound(PrSnd.Thud, e.at, 1f, 0.8f, 45f);
-                        PrSound(PrSnd.Coin, e.at, 0.9f, 0.9f, 45f, 0.05f);
-                        RealThud(e.at, 2.2f, 14, 0.7f, 8);
-                        PrCoins(e.at + Vector3.up * 0.5f, 26, 3.6f);
-                        PrRingOut(e.at + Vector3.up * 0.06f, 0.4f, 3.2f, "#FFC23A", 0.45f);
-                        PrWord("쿵!", e.at + Vector3.up * 1.7f, Vector3.up * 0.5f, Hex("#FFD23F"), 0.7f, 0.8f, 0.4f, -8f);
-                        Shake(0.14f * PrNear(e.at, 22f), 0.3f);
-                    }
                     else
                     {
-                        // "통! 통! 통!"
-                        int b = extra - 4;
-                        PrSound(PrSnd.Pop, e.at, 0.9f - 0.15f * b, 0.75f + 0.17f * b, 35f);
-                        PrSound(PrSnd.Bonk, e.at, 0.4f, 0.7f + 0.15f * b, 30f);
-                        PrRingOut(e.at + Vector3.up * 0.06f, 0.2f, 1.1f, "#FFE08A", 0.3f);
-                        RealPuff(e.at, CmDust, 4, 0.4f, 0.3f, 0.4f);
-                        PrCoins(e.at + Vector3.up * 0.6f, 3, 1.6f);
-                        PrWord("통!", e.at + Vector3.up * 1.4f + Random.insideUnitSphere * 0.3f, Vector3.up * 0.5f, Color.white, 0.46f - 0.07f * b, 0.6f, 0.3f, b % 2 == 0 ? 12f : -12f);
+                        PrSound(PrSnd.Snap, e.at, 0.8f, 1.2f, 40f);
+                        PrSound(PrSnd.Thud, e.at, 0.8f, 1f, 40f, 0.45f);
+                        for (int i = 0; i < 22; i++)
+                            PrBitAt(PrBox(0.05f, 0.12f, 0.05f, 0.02f), PrM("#FFCB45", 0.62f, 0.2f, 0.75f), e.at + Random.insideUnitSphere * 0.35f, Random.onUnitSphere * 2.6f, Vector3.one, 0.9f, 7f, 0f, 700f);
+                        PrRingOut(Kit.FloorUnder(e.at) + Vector3.up * 0.06f, 0.3f, 1.6f, "#FFE08A", 0.4f);
                     }
                     break;
                 case PawnRushSkillIds.GreatBell:
@@ -1090,6 +1082,10 @@ namespace ChessFight.RagdollLab
                     RealPuff(Kit.FloorUnder(e.at) + Vector3.up * 0.1f, CmDust, 18, 1.6f, 0.6f, 0.6f, 0.5f);
                     Shake(0.13f * PrNear(e.at, 20f), 0.35f);
                     break;
+                case PawnRushSkillIds.TitheWalk: PrTitheFx(e); break;
+                case PawnRushSkillIds.Roulette: PrWheelFx(e); break;
+                case PawnRushSkillIds.Stake: PrStakeFx(e); break;
+                case PawnRushSkillIds.Ban: PrBanFx(e); break;
                 default: PrHitPlain(e, id, extra); break;
             }
         }

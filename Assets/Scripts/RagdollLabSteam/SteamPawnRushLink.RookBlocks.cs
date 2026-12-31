@@ -13,9 +13,8 @@ namespace ChessFight.RagdollLab.Net
     public sealed partial class SteamPawnRushLink
     {
         const float RookEvery = 1f / 14f, RookEcho = 0.13f, RookAgain = 0.5f;   // s
-        // How late the host hears a client's ask: so much farther than the reach it may be (m), so much it may have come down on the
-        // block it puts under its own feet (m).
-        const float RookSlack = 1.2f, RookLift = 0.45f;
+        // How late the host hears a client's ask: so much farther than the reach it may be (m).
+        const float RookSlack = 1.2f;
         byte rookNumber, rookHeard, rookAsks;
         bool rookKnown;
         float rookAt = -10f;
@@ -74,7 +73,7 @@ namespace ChessFight.RagdollLab.Net
         {
             if (r.Pawn == null || !RagdollNetProtocol.ReadRookAsk(bytes, session.Match, out byte seq, out byte what, out int x, out float y, out int z, out ushort uid, out byte tag) || seq == r.RookSeq) return;
             r.RookSeq = seq;
-            r.Pawn.RookAsked(what, x, y, z, uid, tag, RookSlack, RookLift);
+            r.Pawn.RookAsked(what, x, y, z, tag, RookSlack);
         }
 
         /// <summary>A new host (the pieces have been woken): the blocks and who builds go on here; or this PC only follows now.</summary>

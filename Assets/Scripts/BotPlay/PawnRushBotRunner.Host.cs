@@ -433,6 +433,7 @@ namespace ChessFight.BotPlay
             TurnRound(b, clock, ref input);       // (.Hand.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
+            b.Pawn.RunHome(ref input);           // (R1259, 폰 러쉬 추가판: on the 7th rank)
             b.Pawn.SetInput(input);
             if (Turns) { TurnMark(5, input); TurnSeen(b, clock); }
             WatchState(b, clock);

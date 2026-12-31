@@ -5,43 +5,47 @@ using UnityEngine;
 
 namespace ChessFight.RagdollLab
 {
-    /// <summary>The numbers of the rook's build mode (R1260), by hand: starting numbers of Claude's, none confirmed by the user.
-    /// The rook's jump rises 0.83 m, so one jump is one block, as in Minecraft.</summary>
+    /// <summary>The numbers of the rook's build mode (R1260), by hand: Claude's, none confirmed by the user. A block is as tall as a
+    /// pawn (dy 2026-12-31: "각각의 블럭이 더 컸으면 좋겠어"; it was 0.7 m): too high for a jump, so one put under the rook's own feet
+    /// carries it up.</summary>
     public static class RookBuildFeel
     {
         /// <summary>A block's edge (m).</summary>
-        public const float Size = 0.7f;
+        public const float Size = 1.2f;
         /// <summary>How many a mode has, how long the mode lasts, the skill's cooldown from its end (s).</summary>
         public static int Blocks = 24;
         public static float ModeSeconds = 20f, Cooldown = 20f;
-        /// <summary>How long a block stands (s), the last of it shaking and cracked.</summary>
-        public static float BlockLife = 20f, BlockLast = 2f;
-        /// <summary>From the chest to a cell's middle (m); looking at nothing, this far off (m).</summary>
-        public static float Reach = 6f, AirReach = 4f;
-        /// <summary>The left click held: one every so long (s). The right click: one every so long, held this long all of them fall, one
-        /// after another this far apart (s).</summary>
-        public static float PlaceEvery = 0.18f, DropEvery = 0.35f, DropHold = 0.4f, DropApart = 0.045f;
-        /// <summary>The foot of a block at most this high over a real floor (m: five blocks, a wall to climb but no way out of the course),
-        /// or, over a drop, this many blocks from one.</summary>
-        public static float HighOver = 3.2f;
+        /// <summary>How long a block stands (s), the last of it shaking and cracked; how long at most once it has come down.</summary>
+        public static float BlockLife = 20f, BlockLast = 2f, FallenLife = 8f;
+        /// <summary>The grid before the rook: a wall of cells so far ahead (m), a roof so many blocks over the floor it stands on.</summary>
+        public static float GridAhead = 3f;
+        public static int GridRoof = 2;
+        /// <summary>From the chest to a cell's middle (m).</summary>
+        public static float Reach = 7.5f;
+        /// <summary>The left click held: one every so long, under its own feet every so long (s).</summary>
+        public static float PlaceEvery = 0.12f, RiseEvery = 0.35f;
+        /// <summary>How fast a block under its own feet carries the rook up (m/s).</summary>
+        public static float RiseSpeed = 10f;
+        /// <summary>The foot of a block at most this high over a real floor (m: four blocks, a wall to climb but no way out of the
+        /// course), or, over a drop, this many blocks from one.</summary>
+        public static float HighOver = 3.7f;
         public static int OverVoid = 3;
         /// <summary>Broken by an enemy pressing against it so long, by a team mate (s), at once by whoever meets it faster than this (m/s:
         /// a dive, a charge, someone thrown).</summary>
         public static float PushFoe = 0.55f, PushMate = 1.1f, HardSpeed = 7.5f;
         /// <summary>It trembles, then falls: that long (s), the pull (m/s²) and the most it gets to (m/s).</summary>
         public static float FallShake = 0.12f, FallPull = 25f, FallMost = 22f;
-        /// <summary>Under it: the hips this near its middle, each way (m). Over an enemy pointed at, this much over the head (m), this
-        /// long ahead of where it runs (s).</summary>
-        public static float CrushNear = 0.55f, OverHead = 0.55f, Lead = 0.3f;
+        /// <summary>Under it: the hips this near its middle, each way (m).</summary>
+        public static float CrushNear = 0.75f;
         /// <summary>The thud: enemies this near stagger (m, s).</summary>
-        public static float ThudNear = 1.6f, ThudStagger = 0.25f;
-        /// <summary>Pressed into the floor: in all (s), pressed down in (s), the block on it (s), popping out (s); then not again for (s).</summary>
+        public static float ThudNear = 1.9f, ThudStagger = 0.25f;
+        /// <summary>Pressed into the floor: in all (s), pressed down in (s), the blocks on it (s), popping out (s); then not again for (s).</summary>
         public static float PrintSeconds = 2.4f, PrintPress = 0.08f, PrintUnder = 0.9f, PrintPop = 0.16f, PrintAgain = 3f;
         /// <summary>How deep the hips' middle lies under the floor (less than nothing: over it, so that the hands and the face still look
         /// out of the hole), how high it pops (m), with what speed (m/s).</summary>
         public static float PrintDeep = -0.03f, PrintLift = 0.35f, PrintUp = 2.4f;
         /// <summary>How far the camera comes in over the shoulder while building (0 not at all .. 1 as for the bishop's rope).</summary>
-        public static float CameraIn = 0.45f;
+        public static float CameraIn = 0.35f;
     }
 
     /// <summary>One stone block: its column, its foot, what it is doing. The host's list is the match's (<see cref="RookBlocks"/>).</summary>
@@ -62,9 +66,11 @@ namespace ChessFight.RagdollLab
         /// <summary>0 whole .. 1 breaking (an enemy leaning on it).</summary>
         public float crack;
 
+        /// <summary>Its rook has given its blocks their weight: it falls again whenever what is under it goes.</summary>
+        public bool heavy;
+
         // Only on the host.
         public float fallAt = -1f, breakAt = -1f, looked;
-        public bool hard;
         public readonly HashSet<RagdollPawn> met = new HashSet<RagdollPawn>();
         public readonly List<RagdollPawn> through = new List<RagdollPawn>();
         public float throughAt;
@@ -99,9 +105,10 @@ namespace ChessFight.RagdollLab
 
     /// <summary>
     /// The rook's stone blocks (R1260, dy 2026-12-30: "건축 모드. 이건 딱 마인크래프트야. 석재 블록같은걸 챱 소리나며 쌓는건데 기본은
-    /// 중력의 영향을 안받지만 우클릭하면 무겁게 떨어져"). They stand on a grid of <see cref="RookBuildFeel.Size"/> in the course, hang in the
-    /// air as they are put, and fall when their rook says so. The PC that runs the skills decides all of it: where one may go, what
-    /// breaks it, who is under it as it comes down (RagdollPawn.RookBuild.cs presses them into the floor). The others are told the
+    /// 중력의 영향을 안받지만 우클릭하면 무겁게 떨어져"; 2026-12-31: "블록을 공중에다가도 설치 가능해야 하는데 그리드가 생겨서 우클릭을
+    /// 하면 설치한 벽들이 한꺼번에 중력이 생겨가지고 떨어지는"). They stand on a grid of <see cref="RookBuildFeel.Size"/> in the course,
+    /// hang in the air as they are put, and all fall at once when their rook says so. The PC that runs the skills decides all of it:
+    /// where one may go, what breaks it, who is under it as it comes down (RagdollPawn.RookBuild.cs presses them into the floor). The others are told the
     /// whole list (<see cref="Write"/>) as it changes and twice a second besides, so one who comes in late and one who takes the match
     /// over have it too; a rook's own PC stands its block at once and the host's word settles it.
     /// </summary>
@@ -121,14 +128,14 @@ namespace ChessFight.RagdollLab
         public static float Behind;
         /// <summary>The list has changed since it was last sent.</summary>
         public static bool Changed;
-        /// <summary>Another PC's rook asks its host: what (Ask*), the cell, the block's number (RookBlocks.Place / Drop on the host).</summary>
+        /// <summary>Another PC's rook asks its host: what (Ask*), the cell, the block's tag (RookBlocks.Place / DropAll on the host).</summary>
         public static Action<byte, int, float, int, ushort, byte> Asks;
         /// <summary>The camera the player looks through (the effects set it).</summary>
         public static Camera Eye;
         /// <summary>What just happened to a block, on every PC (sounds and dust).</summary>
         public static event Action<RookMoment, RookBlock> Happened;
 
-        public const byte AskPlace = 1, AskPlaceDrop = 2, AskDrop = 3, AskDropAll = 4;
+        public const byte AskPlace = 1, AskDropAll = 4;
 
         static readonly Dictionary<Collider, RookBlock> of = new Dictionary<Collider, RookBlock>();
         static readonly RaycastHit[] hits = new RaycastHit[48];
@@ -205,7 +212,8 @@ namespace ChessFight.RagdollLab
             return rb == null || rb.isKinematic;
         }
 
-        static readonly Vector2[] Corners = { new Vector2(0f, 0f), new Vector2(0.27f, 0.27f), new Vector2(-0.27f, 0.27f), new Vector2(0.27f, -0.27f), new Vector2(-0.27f, -0.27f) };
+        const float Out = 0.385f * S;
+        static readonly Vector2[] Corners = { new Vector2(0f, 0f), new Vector2(Out, Out), new Vector2(-Out, Out), new Vector2(Out, -Out), new Vector2(-Out, -Out) };
 
         /// <summary>The highest floor under a cell's five spots, looked for from <paramref name="from"/> down so far.
         /// <paramref name="blocks"/>: a block's top is one too (but not <paramref name="not"/>'s).</summary>
@@ -228,13 +236,38 @@ namespace ChessFight.RagdollLab
             return y > float.NegativeInfinity;
         }
 
-        /// <summary>Its foot on the heights of the blocks beside it, if they are nearly the same (a wall in the air stays a wall).</summary>
+        /// <summary>The floor of the course a cell with its foot at <paramref name="y"/> is to stand on: from <paramref name="under"/> below
+        /// to three quarters of a block above it, but not what lies over a ceiling.</summary>
+        public static bool Settles(int x, float y, int z, float under, out float floor)
+        {
+            float over = S * 0.75f;
+            if (!FloorAt(x, z, y + over, over + under, false, out floor)) return false;
+            if (floor < y + 0.05f) return true;
+            Vector3 c = CentreOf(x, y, z);
+            float roof = floor;
+            int n = Physics.RaycastNonAlloc(new Vector3(c.x, y + 0.04f, c.z), Vector3.up, hits, floor - y, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (hits[i].normal.y < -0.5f && World(hits[i].collider)) roof = Mathf.Min(roof, hits[i].point.y);
+            return roof >= floor || FloorAt(x, z, roof - 0.03f, roof - 0.03f - y + under, false, out floor);
+        }
+
+        /// <summary>The floor right under a spot (a block's top is one too).</summary>
+        public static bool Ground(Vector3 from, float down, out float y)
+        {
+            y = float.NegativeInfinity;
+            int n = Physics.RaycastNonAlloc(from, Vector3.down, hits, down, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (hits[i].normal.y > 0.5f && hits[i].point.y > y && (BlockOf(hits[i].collider) != null || World(hits[i].collider))) y = hits[i].point.y;
+            return y > float.NegativeInfinity;
+        }
+
+        /// <summary>That height on the rows of the blocks round about, if it is nearly one of them (walls put from here and from there
+        /// fit together).</summary>
         public static float Even(int x, float y, int z)
         {
-            float best = 0.3f, to = y;
+            float best = S * 0.3f, to = y;
             foreach (var b in All)
             {
-                if (b.state == RookBlock.Falls || Mathf.Abs(b.x - x) > 1 || Mathf.Abs(b.z - z) > 1) continue;
+                if (b.state == RookBlock.Falls || Mathf.Abs(b.x - x) > 5 || Mathf.Abs(b.z - z) > 5) continue;
                 float even = b.y + Mathf.Round((y - b.y) / S) * S, off = Mathf.Abs(even - y);
                 if (off >= best) continue;
                 best = off;
@@ -246,22 +279,23 @@ namespace ChessFight.RagdollLab
         public enum Why : byte { Fine, Far, Taken, Somebody, Wall, Buried, High, None }
 
         /// <summary>May <paramref name="by"/> put one there? <paramref name="slack"/>: how much farther than the reach (the host, who hears it
-        /// a moment later). <paramref name="lift"/>: over its own feet, how far it may have to be lifted onto it.</summary>
-        public static Why Check(RagdollPawn by, int x, float y, int z, float slack, float lift)
+        /// a moment later); how much lower than the cell's foot its own feet may be, if it is to be carried up by it.</summary>
+        public static Why Check(RagdollPawn by, int x, float y, int z, float slack)
         {
             Vector3 c = CentreOf(x, y, z);
             if ((c - by.BuildChest).magnitude > RookBuildFeel.Reach + slack) return Why.Far;
             if (At(x, y, z) != null) return Why.Taken;
-            int n = Physics.OverlapBoxNonAlloc(c + Vector3.up * 0.05f, new Vector3(0.3f, 0.27f, 0.3f), overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            // A piece anywhere in it; the course may be partly in it (Filled).
+            int n = Physics.OverlapBoxNonAlloc(c + Vector3.up * 0.05f, new Vector3(S * 0.45f, S * 0.42f, S * 0.45f), overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            bool own = false;
             for (int i = 0; i < n; i++)
             {
-                if (RagdollPawn.ColliderOwner.TryGetValue(overlap[i], out var who))
-                {
-                    if (who == by && by.BuildFeet >= y + S - lift) continue;
-                    return Why.Somebody;
-                }
-                if (World(overlap[i])) return Why.Buried;
+                if (!RagdollPawn.ColliderOwner.TryGetValue(overlap[i], out var who)) continue;
+                if (who != by || by.BuildFeet < y - 0.15f - slack * 0.3f) return Why.Somebody;
+                own = true;
             }
+            if (Filled(c, 0.28f, 0.36f)) return Why.Buried;
+            if (own && !Headroom(by, y + S)) return Why.Buried;
             // A real floor not far under it, or not far beside it: neither a stair to the sky nor a bridge over the abyss.
             if (!FloorAt(x, z, y + S * 0.5f, RookBuildFeel.HighOver + S * 0.5f, false, out _))
             {
@@ -270,18 +304,47 @@ namespace ChessFight.RagdollLab
                     near = Beside(x + k, y, z) || Beside(x - k, y, z) || Beside(x, y, z + k) || Beside(x, y, z - k);
                 if (!near) return Why.High;
             }
-            Vector3 head = by.BuildHead;
-            if (!Clear(head, c) && !Clear(head + Vector3.up * 1.1f, c)) return Why.Wall;
+            // (To its middle, or to what of it is nearest: along a narrow way the middle may be in the wall.)
+            Vector3 head = by.BuildHead, side = new Vector3(Mathf.Clamp(head.x, c.x - S * 0.4f, c.x + S * 0.4f), c.y, Mathf.Clamp(head.z, c.z - S * 0.4f, c.z + S * 0.4f));
+            if (!Clear(head, c, S * 0.45f) && !Clear(head, side, 0.1f) && !Clear(head + Vector3.up * 1.1f, c, S * 0.45f)) return Why.Wall;
             return Why.Fine;
         }
 
-        static bool Beside(int x, float y, int z) => FloorAt(x, z, y + S * 0.5f, RookBuildFeel.HighOver + S * 0.5f, false, out _);
+        /// <summary>The course is in its heart, and in the hearts of all four halves too: beside a wall, or in a way narrower than two of
+        /// them, one goes partly into the wall.</summary>
+        static bool Filled(Vector3 c, float wide, float tall)
+        {
+            if (!Part(c, wide, wide, tall)) return false;
+            const float Off = 0.27f;
+            for (int k = -1; k <= 1; k += 2)
+                if (!Part(c + new Vector3(k * S * Off, 0f, 0f), wide * 0.6f, wide, tall) || !Part(c + new Vector3(0f, 0f, k * S * Off), wide, wide * 0.6f, tall)) return false;
+            return true;
+        }
+
+        static bool Part(Vector3 c, float x, float z, float tall)
+        {
+            int n = Physics.OverlapBoxNonAlloc(c + Vector3.up * 0.08f, new Vector3(S * x, S * tall, S * z), overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (World(overlap[i])) return true;
+            return false;
+        }
+
+        /// <summary>Room for it to stand on that height where it is.</summary>
+        static bool Headroom(RagdollPawn by, float y)
+        {
+            Vector3 hips = by.Hips.position;
+            int n = Physics.OverlapBoxNonAlloc(new Vector3(hips.x, y + 0.6f, hips.z), new Vector3(0.2f, 0.45f, 0.2f), overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (World(overlap[i]) || of.ContainsKey(overlap[i])) return false;
+            return true;
+        }
+
+        // (From its top on: one put against the edge of a floor, level with it, is a bridge's first.)
+        static bool Beside(int x, float y, int z) => FloorAt(x, z, y + S + 0.1f, RookBuildFeel.HighOver + S, false, out _);
 
         /// <summary>Nothing of the course between the two (a block there is no matter).</summary>
-        static bool Clear(Vector3 from, Vector3 to)
+        static bool Clear(Vector3 from, Vector3 to, float but)
         {
             Vector3 way = to - from;
-            float d = way.magnitude - S * 0.45f;
+            float d = way.magnitude - but;
             if (d <= 0.05f) return true;
             int n = Physics.RaycastNonAlloc(from, way.normalized, hits, d, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++) if (World(hits[i].collider)) return false;
@@ -291,7 +354,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the host: placing, dropping, breaking
 
         /// <summary>The host's: one more block (the caller has checked).</summary>
-        public static RookBlock Place(RagdollPawn by, int x, float y, int z, byte tag, bool drop)
+        public static RookBlock Place(RagdollPawn by, int x, float y, int z, byte tag)
         {
             if (Current == null || Follows) return null;
             int stand = 0;
@@ -308,7 +371,6 @@ namespace ChessFight.RagdollLab
             All.Add(b);
             Changed = true;
             Happened?.Invoke(RookMoment.Placed, b);
-            if (drop) Drop(b, 0f);
             return b;
         }
 
@@ -326,32 +388,43 @@ namespace ChessFight.RagdollLab
         /// <summary>Something under it that holds it: the course, or a block that hangs there itself.</summary>
         public static bool Rests(RookBlock b) => FloorAt(b.x, b.z, b.y + 0.2f, 0.27f, true, out _, b);
 
-        /// <summary>The host's: down with it, so much later.</summary>
-        public static void Drop(RookBlock b, float later)
+        /// <summary>The host's: down with it.</summary>
+        static void Drop(RookBlock b)
         {
             if (Follows || b == null || b.state != RookBlock.Stands || b.fallAt >= 0f) return;
-            b.fallAt = later;
+            b.fallAt = 0f;
         }
 
-        /// <summary>Every block of that rook's which hangs in the air, from the lowest up.</summary>
-        public static int DropAll(RagdollPawn by)
+        static readonly List<RookBlock> hanging = new List<RookBlock>(), mine = new List<RookBlock>();
+
+        /// <summary>That rook's blocks which hang in the air (on nothing, or on others of them), from the lowest up: what a right click
+        /// brings down (any PC; the list is used again by the next call).</summary>
+        public static List<RookBlock> Hanging(RagdollPawn by)
         {
-            if (Follows) return 0;
-            var mine = new List<RookBlock>();
-            foreach (var b in All) if (b.owner == by && b.state == RookBlock.Stands && b.fallAt < 0f) mine.Add(b);
+            hanging.Clear();
+            mine.Clear();
+            foreach (var b in All) if (b.owner == by && b.state == RookBlock.Stands) mine.Add(b);
             mine.Sort((p, q) => p.y.CompareTo(q.y));
-            var going = new HashSet<RookBlock>();
             foreach (var b in mine)
             {
                 if (FloorAt(b.x, b.z, b.y + 0.2f, 0.27f, false, out _)) continue;
                 bool held = false;
                 foreach (var under in All)
-                    if (under != b && under.x == b.x && under.z == b.z && !going.Contains(under) && Mathf.Abs(under.Top - b.y) < 0.07f) { held = true; break; }
-                if (held) continue;
-                Drop(b, going.Count * RookBuildFeel.DropApart);
-                going.Add(b);
+                    if (under != b && under.state != RookBlock.Falls && under.x == b.x && under.z == b.z && !hanging.Contains(under) && Mathf.Abs(under.Top - b.y) < 0.07f) { held = true; break; }
+                if (!held) hanging.Add(b);
             }
-            return going.Count;
+            return hanging;
+        }
+
+        /// <summary>The host's: all that rook has put gets its weight, and what hangs comes down at once.</summary>
+        public static int DropAll(RagdollPawn by)
+        {
+            if (Follows) return 0;
+            var down = Hanging(by);
+            foreach (var b in down) Drop(b);
+            foreach (var b in mine) b.heavy = true;
+            if (down.Count > 0) Changed = true;
+            return down.Count;
         }
 
         /// <summary>Gone, in bits (the host's word; on the other PCs when it is told).</summary>
@@ -457,8 +530,9 @@ namespace ChessFight.RagdollLab
             if (!gone && (b.looked -= dt) <= 0f)
             {
                 b.looked = 0.1f;
-                gone = InIt(c);
+                gone = Filled(c, 0.24f, 0.3f);   // (a machine of the course has moved into it)
                 LetThrough(b);
+                if (!gone && b.heavy && !Rests(b)) Drop(b);
             }
             if (gone)
             {
@@ -472,14 +546,6 @@ namespace ChessFight.RagdollLab
         }
 
         public static int Stage(float worn) => Mathf.Clamp(Mathf.FloorToInt(worn * 4f), 0, 3);
-
-        /// <summary>A machine of the course has moved into it (none was there as it was put).</summary>
-        static bool InIt(Vector3 c)
-        {
-            int n = Physics.OverlapBoxNonAlloc(c + Vector3.up * 0.05f, new Vector3(0.27f, 0.22f, 0.27f), overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++) if (World(overlap[i])) return true;
-            return false;
-        }
 
         /// <summary>A team mate it came down on is let out of it before it is solid to them again.</summary>
         static void LetThrough(RookBlock b)
@@ -537,6 +603,7 @@ namespace ChessFight.RagdollLab
                 b.landY = float.NaN;
                 if (b.box != null) b.box.enabled = true;
                 Move(b);
+                b.age = Mathf.Max(b.age, RookBuildFeel.BlockLife - RookBuildFeel.FallenLife);
                 Changed = true;
                 Happened?.Invoke(RookMoment.Landed, b);
                 if (!Follows) Thud(b);
@@ -568,11 +635,7 @@ namespace ChessFight.RagdollLab
                 b.met.Add(p);
                 if (p.GiantNow) return true;
                 bool foe = b.owner == null || b.owner != p && Teams.AreEnemies(b.owner.Team, p.Team);
-                if (foe && p.RookPress(b.owner, c))
-                {
-                    b.hard = true;
-                    continue;
-                }
+                if (foe && p.RookPress(b.owner, c)) continue;
                 p.RookShoulder(c, foe);
                 if (!b.through.Contains(p))
                 {
@@ -586,10 +649,18 @@ namespace ChessFight.RagdollLab
 
         static void Thud(RookBlock b)
         {
-            if (b.hard)
+            // Whatever lies over somebody in the floor goes to bits in a moment, so that the print is seen and the way out is open.
+            foreach (var p in Prints)
             {
-                b.hard = false;
-                b.breakAt = b.age + RookBuildFeel.PrintUnder;
+                if (p.who == null || Mathf.Abs(b.y - p.at.y) > S * 4f) continue;
+                Vector3 c = b.Centre;
+                bool over = false;
+                for (float along = -0.45f; along < 0.9f && !over; along += 0.3f)
+                {
+                    Vector3 q = p.at + p.head * along;
+                    over = Mathf.Abs(q.x - c.x) < S * 0.5f + 0.2f && Mathf.Abs(q.z - c.z) < S * 0.5f + 0.2f;
+                }
+                if (over) b.breakAt = b.age + Mathf.Max(0.12f, RookBuildFeel.PrintUnder - p.age);
             }
             foreach (var p in RagdollPawn.All)
             {
@@ -683,7 +754,7 @@ namespace ChessFight.RagdollLab
                 var t = All[i];
                 Put(b, ref at, (int)t.uid);
                 b[at++] = Of(t.owner);
-                b[at++] = (byte)(t.state | (Stage(t.crack) << 2) | (t.black ? 16 : 0));
+                b[at++] = (byte)(t.state | (Stage(t.crack) << 2) | (t.black ? 16 : 0) | (t.heavy ? 32 : 0));
                 b[at++] = t.tag;
                 Put(b, ref at, t.x);
                 Put(b, ref at, t.z);
@@ -750,6 +821,7 @@ namespace ChessFight.RagdollLab
                 }
                 if (uid > nextUid || nextUid - uid > 30000) nextUid = uid;
                 t.owner = owner;
+                t.heavy = (flags & 32) != 0;
                 if (state == RookBlock.Stands && Mathf.Abs(t.age - age) > 0.3f) t.age = age;
                 t.crack = ((flags >> 2) & 3) / 4f + 0.01f;
                 if ((flags & 12) == 0) t.crack = 0f;
