@@ -255,7 +255,7 @@ namespace ChessFight.RagdollLab
                 // (3: he thumps into the pillar), the knot (its start; pulled tight), someone over it, wound up, come loose.
                 case SkillFxKind.RopeAnchor: Play("BishopRopeHook", e.at, -2f, 0.8f); break;
                 case SkillFxKind.RopeSlam:
-                    if (e.count < 2) { Play("BishopRopeReel", e.at, -2f); PlayLater(0.12f, "BishopRopeThrow", e.at, -4f, 0.9f); break; }
+                    if (e.count < 2) { Play("BishopRopeReel", e.at, -2f); PlayLater(0.12f, "BishopRopeThrow", e.at, -4f, 0.9f); if (e.size > 0.66f) PlayLater(e.size * 0.55f, "BishopRopeThrow", e.at, -6f, 0.8f); break; }   // (the stole's whole round: once more as he goes over)
                     Play("CourseLandFlop", e.at, -3f, 1.3f, false);
                     Play("BishopRopeRelease", e.at, -3f, 0.5f);
                     if (e.count == 3) Play("QueenHit", e.at, -4f, 0.8f);
