@@ -293,51 +293,52 @@ COURT_1 = {
 }
 
 # --- the one game to be made first (dy, 2027-01-01): I, the sleeping king, in the manner of the royal wardrobe ----------
+# I1 and I2, by candle light in the evening, were painted from commit 2963aaf6. dy's standing word is that it is always
+# morning in the courses and that the dark mood belongs to the wardrobe alone, so I3 and I4 are the same room by day.
 
-LOOK_W = """THE LOOK IS THAT OF IMAGE 2: two paintings, one above the other, of the ROYAL WARDROBE, the best loved place of this game. The new picture must look as if the same team had built this room right after it. Take from Image 2: thick, simple, slightly toy-like shapes with soft round edges; few details, and each of them big; deep red-brown polished mahogany with fat turned posts and round knobs; heavy soft claret velvet, tufted with buttons or trimmed with cream fur and gold embroidery; warm brushed gold; cream stone with a faint grain; a polished floor that softly mirrors the lamps; warm candle light with soft violet-blue shadows between; rich, clean colours. Do not copy its maids, clothes, irons, jewel cases, tiaras or hoops.
+LOOK_W = """THE LOOK IS THAT OF IMAGE 2: two paintings, one above the other, of the ROYAL WARDROBE, the best loved place of this game. The new picture must look as if the same team had built this room right after it. Take from Image 2 its SHAPES AND MATERIALS: thick, simple, slightly toy-like shapes with soft round edges; few details, and each of them big; deep red-brown polished mahogany with fat turned posts and round knobs; heavy soft claret velvet, tufted with buttons or trimmed with cream fur and gold embroidery; warm brushed gold; cream stone with a faint grain; a polished floor with soft reflections; rich, clean colours. But Image 2 is a closed store room at night, and this room has tall windows and lies in the MORNING SUN: take NOTHING of its darkness. Do not copy its maids, clothes, irons, jewel cases, tiaras or hoops.
 
 KEEP IT SIMPLE. The number of small lines stays LOW: big calm surfaces, a few thick mouldings, no thin filigree, no busy marble veins, no rows of tiny ornaments. It must never look like a photograph or a sales picture of a real luxury interior; it is a charming room for little chess pieces in a funny game.
 """
 
-LIGHT_W = """THE LIGHT: bedtime. The candles of the two chandeliers, the wall lamps and the fire give warm golden pools of light on the beds and the floor; soft violet-blue dusk lies in the corners and high under the ceiling, yet every playing piece can be read at a glance and nothing sinks into black. A thin streak of blue evening light falls in between the curtains.
+LIGHT_W = """THE LIGHT: A BRIGHT LATE MORNING. It is always morning in this game; the king simply sleeps in. Clear fresh daylight floods in through the tall windows between the opened curtains, lays long pale sun patches with the shadow of the window bars on the floor and fills the whole room: walls, floor and ceiling are clearly LIT, at least as bright as in Image 1. The candles still burn, but only as small warm sparkles, and hardly colour the room. Shadows are soft and lilac-blue, never brown, never black. White is white and cream is cream: no orange or yellow cast, no evening, no night, no room lit by lamps alone.
 """
 
 ROOM_W = """THE ROOM: the king's bedchamber. Its walls, columns, arches, windows and ceiling beams stand where they stand in Image 1.
 - Walls, now bare cream blocks with drawn joints: {walls}.
 - Columns, cornices, door frames and window frames: polished mahogany, thick and rounded, with plain gold capitals.
-- Windows (left wall x 7 to 17, y 25 to 51, and x 36 to 40, y 28 to 48; right edge x 88 to 100, y 12 to 61): heavy claret velvet curtains with gold cords, almost drawn, dusk-blue panes between them.
+- Windows (left wall x 7 to 17, y 25 to 51, and x 36 to 40, y 28 to 48; right edge x 88 to 100, y 12 to 61): heavy claret velvet curtains, tied well back to both sides with gold cords; behind the panes a bright pale-blue morning sky with small white clouds.
 - Royal door (x 52 to 58, y 42 to 61): ink-blue with a simple gold sunburst in its arch, closed; above it the half-round window with a few thick gold rays (x 49 to 63, y 20 to 38). The two team arches: the small one on the left (x 40 to 45, y 45 to 56) with a teal door, the large one on the right (x 69 to 81, y 50 to 70) with an orange door with two big gold rings; over them the teal banner (x 41 to 44, y 27 to 36) and the orange banner (x 72 to 80, y 19 to 34) with a white pawn.
-- Left wall: the banners with gold chess pieces, the fireplace with a small crackling fire (x 24 to 33, y 45 to 56), over it one big simple picture of a sleeping crown on a cushion, the sideboard with two candelabra (x 7 to 20, y 50 to 61).
-- Ceiling (y 0 to 20): {ceiling}.
+- Left wall: the banners with gold chess pieces, the fireplace with a small fire (x 24 to 33, y 45 to 56), over it one big simple picture of a crown asleep on a cushion, the sideboard with two candelabra and three plates (x 7 to 20, y 50 to 61).
+- Ceiling (y 0 to 20): the deep mahogany beams of Image 1, simple and thick, with WHITE coffers between them, bright with daylight.
 - Two gold chandeliers with candles (x 53 to 64, y 0 to 38, and x 24 to 30, y 10 to 38), the round simple kind of Image 2.
 - The long carpet from the lower left corner to the royal door: {carpet}. Beside it cream stone with one dark band, as now.
 """
 
-I_FIRST = """THE GAME OF THIS ROOM: GUARD THE SLEEPING KING. On each of the two boards a little king sleeps in his bed in the middle of the squares. Chess pieces of the other side threaten him along the lines of the board, and the pawns push rolling shields into these lines so that he can sleep on.
-- The boards (right: x 25 to 100, y 60 to 100; left: x 13 to 49, y 53 to 73): the same number and size of squares, {squares}, close to each other in brightness so that the pieces stand out; every square one smooth slab with soft edges; flush with the floor. The brown squares stay where they are and become dark walnut; the dark bars on them become flat brass rails let into the floor.
-- The two BEDS (right x 64-72 y 55-74, left x 37-42 y 48-58), the stars of the picture: a short plump four-poster on a round mahogany base with one broad gold ring; four fat turned posts with gold balls; a soft domed canopy of claret velvet with a gold fringe and one gold crown on top; a fat cream pillow and a tufted claret quilt with a cream fur edge. The same size and place. In it, tucked in up to the collar, sleeps the small round chess KING with closed eyes and a floppy nightcap that hangs over the edge of the pillow: ebony with an orange cap on the right, ivory with a teal cap on the left.
-- The ROLLING SHIELDS, which look like purple armchairs now (right: x 47-52 y 66-76, x 56-59 y 58-65, x 94-100 y 76-88; left: x 32-35 y 57-64, x 46-49 y 54-60, x 32-35 y 51-56): a low mahogany cart on four fat brass wheels that stand on the rail, and on it one big upright shield like the padded head of a bed: tufted claret velvet in a thick rounded gold rim, a gold crown on top, a gold push bar at the back. The same size and places.
-- The ATTACKERS, new in the picture: on the right board three big glossy ivory chess pieces, half again as tall as a pawn, a rook, a bishop and a knight, each on its own square near the edge of the board, plain turned shapes with a grim little frown; on the left board two of ebony. From each a soft red beam of light runs low over the squares to the bed; where a rolling shield stands in the line, the beam ends on the velvet with a few sparks.
-- At play: on the right two charcoal pawns lean with all their weight against the push bar of a shield and roll it into a beam; another charcoal pawn has its arms round the foot of the ivory knight and drags it away; on the left one cream pawn pushes a shield, another tiptoes past the bed with a mitten before its face."""
+I_FIRST = """THE GAME OF THIS ROOM: GUARD THE SLEEPING KING. On each of the two boards a little king sleeps in his bed in the middle of the squares. Chess pieces of the other side threaten him along the lines of the board, and the pawns roll shields into these lines so that he can sleep on.
+- The boards (right: x 25 to 100, y 60 to 100; left: x 13 to 49, y 53 to 73): the same number and size of squares, {squares}, close to each other in brightness so that the pieces stand out; every square one smooth slab with soft edges; flush with the floor. The brown squares stay where they are and become walnut; the dark bars on them become flat brass rails let into the floor.
+- The two BEDS (right x 64-72 y 55-74, left x 37-42 y 48-58), the stars of the picture: a short plump four-poster on a round mahogany base with one broad gold ring; four fat turned posts with gold balls; a soft domed canopy of claret velvet with a gold fringe and one gold crown on top; a fat cream pillow and a tufted claret quilt with a cream fur edge. The same size and place. In it, tucked in up to the collar, a little turned chess KING lies on his back, his eyes closed in two happy little curves; he wears a floppy nightcap with one round white pompom, pulled over his small gold crown so that its gold points peep out below; no fur on the cap. Right: an ebony king with an orange cap; left: an ivory king with a teal cap. Both are fast asleep.
+- The six SHIELD CARTS, which look like purple armchairs now (right: x 47-52 y 66-76, x 56-59 y 58-65, x 94-100 y 76-88; left: x 32-35 y 57-64, x 46-49 y 54-60, x 32-35 y 51-56): a low mahogany cart on four fat brass wheels that stand on the rail; upright on it one big broad SHIELD, as tall as a pawn, round at the shoulders and softly pointed at the foot: tufted claret velvet in a thick rounded gold rim with one big gold crown in the middle. It is a shield, not a chair: no seat, no arms, no push bar. Behind it on the cart stands one small plain chess piece of the bed's own colour, its head showing over the shield. The same size and places.
+- The ATTACKERS, new in the picture, big glossy chess pieces, half again as tall as a pawn, plain turned shapes with a grim little frown. Right board, ivory: a rook (x 38, y 83), a bishop (x 60, y 90) and a knight (x 82, y 88). Left board, ebony: a rook (x 18, y 63) and a bishop (x 22, y 58).
+- There are exactly THREE soft red beams of light, low over the squares, each a straight line. First: from the ivory rook to the nearest shield (x 49, y 73), where it ENDS on the velvet with a few sparks; behind the shield there is no beam. Second: from the ivory bishop up to the foot of the right bed (x 66, y 73), a line that is still open. Third: from the ebony rook to the nearest shield (x 33, y 61), where it ends in the same way. The knight and the ebony bishop send no beam.
+- At play: a charcoal pawn leans with all its weight against the side of the front cart on the right (x 49, y 73) and rolls it along its rail; another charcoal pawn has its arms round the foot of the ivory knight and drags it away; on the left one cream pawn pushes the cart at x 33, y 61, another tiptoes past the bed with a mitten before its face."""
 
 
-def first(walls, ceiling, carpet, squares):
+def first(walls, carpet, squares):
     return "\n".join([
-        HEAD.format(**INDOORS), LOOK_W, LIGHT_W, ROOM_W.format(walls=walls, ceiling=ceiling, carpet=carpet),
+        HEAD.format(**INDOORS), LOOK_W, LIGHT_W, ROOM_W.format(walls=walls, carpet=carpet),
         I_FIRST.format(squares=squares), "", PAWNS.replace("like those in Image 2, ", "as in Image 2, "), "",
-        NOT.format(stone="bare block walls; ").replace("a yellow or brown cast over the picture; dark corners; ", "pitch-black corners; "),
+        NOT.format(stone="bare block walls; evening or night; ").replace("a yellow or brown cast", "a yellow, orange or brown cast"),
     ])
 
 
 FIRST = {
-    "I1": first(
-        "smooth warm cream panels, each in one thick mahogany frame with a single gold line, over a plain mahogany wainscot",
-        "the deep mahogany coffers of Image 1, simple and thick, with one gold line",
+    "I3": first(
+        "smooth warm white panels, each in one thick mahogany frame with a single gold line, over a plain mahogany wainscot",
         "emerald green velvet pile with a few small gold crowns and a gold border",
         "cream stone and soft sage-green stone"),
-    "I2": first(
-        "ink-blue lacquered panels with thick rounded edges and a single gold line, like the cupboards in Image 2, over a plain mahogany wainscot",
-        "white coffers with thick soft edges between the beams, like the ceilings of the wardrobe, lit warmly from below by the chandeliers",
+    "I4": first(
+        "royal blue lacquered panels with thick rounded edges and a single gold line, the colour of the cupboards in Image 2 but seen in full daylight, over a plain mahogany wainscot",
         "claret velvet pile with a few small gold crowns and a gold border",
         "cream stone and soft slate-blue stone"),
 }
