@@ -396,7 +396,6 @@ namespace ChessFight.RagdollLab
             string line = me.WheelOut != null ? "도는 중…  맞으면 한 칸 밀립니다"
                 : me.PrayerGift != 0 ? $"{KeyOf(me, PawnRushSkillIds.Roulette)}  {PawnRushSkillBook.Name(me.PrayerGift)} 쓰기"
                 : wheel > 0 ? $"{KeyOf(me, PawnRushSkillIds.Roulette)}  {(wheel == 3 ? "금" : wheel == 2 ? "은" : "동")} 룰렛 돌리기"
-                : me.HasSkill(PawnRushSkillIds.CrossRope) ? $"{KeyOf(me, PawnRushSkillIds.CrossRope)} 영대로 끌거나  {KeyOf(me, PawnRushSkillIds.Roulette)}로 걷어 동전 모으기"
                 : $"{KeyOf(me, me.HasSkill(PawnRushSkillIds.TitheWalk) ? PawnRushSkillIds.TitheWalk : PawnRushSkillIds.Roulette)}  적에게서 헌금을 걷으세요";
             HudGlass.Text(new Rect(r.x - 40f * s, r.yMax - 23f * s, r.width + 80f * s, 20f * s), line, HudGlass.Body, 14f * s, wheel > 0 ? tone[wheel] : Paper, TextAnchor.MiddleCenter, true, 1f);
         }
