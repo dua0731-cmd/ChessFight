@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 using P = ChessFight.RagdollLab.QueenPose;
 using C = ChessFight.RagdollLab.QueenChainTuning;
 
@@ -16,33 +17,48 @@ namespace ChessFight.RagdollLab
     ///                      shoulder: everyone on it flies; the sword goes on up into the sky.
     ///   3 Double Check     not looking round, she opens her arms and the board's halves rise behind her like wings; one clap, and it shuts
     ///                      like a book on whoever is over it.
-    ///   4 Checkmate        a leap into the midst of them; she takes the falling sword out of the air and plants it: everything flies off
-    ///                      from there, in the eight ways a queen goes.
-    /// Each has a wind-up (knocked over in it: that was all) and a pause after it. Seconds, metres, degrees; a piece is about 1 m tall.
+    ///   4 Absolute Pin     both arms up to the sky, and there the sword draws a crown as wide as the board; she hauls it down with all her
+    ///                      weight, round all of them: whoever wants out must climb it.
+    ///   5 Checkmate        eight carpets, eight drumbeats, quicker and quicker; not a sound; a leap high over the crown into the midst of them,
+    ///                      she takes the falling sword out of the air and plants it: what is thrown up there has the shape of a crown, the
+    ///                      real one opens like a flower, and everybody is off in the eight ways a queen goes.
+    /// dy 13:48, 14:06: five blows, "각 스킬 하나하나의 시전시간이나 선딜레이를 다 다르게하고", "전부다 박자가 같아서 너가 그 흐름도 자연스럽게": two slow
+    /// heaves and a crash; a clap right on its heels; a long, trembling reach and a thud; a drum that hurries, a held breath, the great one.
+    /// Each has a wind-up and a pause after it, and in both whoever gets at her has stopped her ("적의 방해를받아 캔슬당할 위험이 더 크도록"). Whoever
+    /// was struck is not hers to the end (13:50, "운좋으면 아슬아슬하게 탈출은 가능해야해"): how long he lies is luck, in the air he can paddle a
+    /// little, and every blow has an edge to be out of. Seconds, metres, degrees; a piece is about 1 m tall.
     /// The times of a blow are its movement's own: a hit stop (Hold...) is not counted, on the host and in the picture alike.
     /// </summary>
     public static class QueenChainTuning
     {
         /// <summary>false: the five dark blows of 12-30 (RagdollPawn.QueenBlade.cs), to compare.</summary>
         public static bool On = true;
-        public const int Steps = 4;
-        /// <summary>The names as they are called and written (to be changed here alone; the voices: Resources/QueenBladeSfx/QcName1..4).</summary>
-        public static readonly string[] Names = { "Queen's Gambit", "Brilliant!!", "Double Check", "Checkmate" };
+        public const int Steps = 5;
+        /// <summary>The names as they are called and written (to be changed here alone; the voices: Resources/QueenBladeSfx/QcName1..5).</summary>
+        public static readonly string[] Names = { "Queen's Gambit", "Brilliant!!", "Double Check", "Absolute Pin", "Checkmate" };
 
         /// <summary>The wind-ups. The first has the calling of the sword in it: it lands beside her, she has it out of the floor, its point rests;
         /// at Locks the lane is laid and she turns no more.</summary>
-        public static readonly float[] Wind = { 1.45f, 0.46f, 0.44f, 0.42f };
+        public static readonly float[] Wind = { 1.45f, 0.90f, 0.36f, 1.05f, 1.75f };
         public const float Lands = 0.30f, Drawn = 0.57f, Rests = 0.80f, Locks = 0.95f;
         /// <summary>After a blow: from when on the key plays the next (asked for sooner, it comes then); until when; from when on her own keys
         /// end it instead; how long the last lets her stand there.</summary>
-        public static readonly float[] LinkFrom = { 0.45f, 0.31f, 0.37f };
-        public const float LinkUntil = 2.0f, WalkFrom = 1.0f, LastRest = 1.45f, AskEarly = 0.9f;
-        /// <summary>How long whoever it struck stays down, at least.</summary>
-        public static readonly float[] Lies = { 1.7f, 2.1f, 2.1f, 2.0f };
+        public static readonly float[] LinkFrom = { 0.42f, 0.28f, 0.50f, 0.60f };
+        public const float LinkUntil = 2.0f, WalkFrom = 1.0f, LastRest = 1.95f, AskEarly = 0.9f;
+        /// <summary>How long whoever it struck stays down where he has landed: from, to. Mostly nearer to the longest; one in ten or so is up at once.</summary>
+        public static readonly float[] LiesFrom = { 0.05f, 0.10f, 0.05f, 0.10f, 2.0f }, LiesTo = { 0.95f, 0.70f, 0.85f, 0.80f, 2.0f };
+        public static float Lies(int step) => Mathf.Lerp(LiesFrom[step - 1], LiesTo[step - 1], Mathf.Sqrt(Random.value));
+        /// <summary>In the air he kicks and paddles his way: so much quicker each second, so much at most in one flight.</summary>
+        public static float Paddle = 7f, PaddleMost = 2.6f;
+        /// <summary>What upsets her in a wind-up or a pause besides a tackle: an enemy on his feet who comes into her this fast (m/s), from so near
+        /// (hips to hips); an enemy's hand that has held her for so long.</summary>
+        public static float UpsetSpeed = 1.8f, UpsetNear = 1.05f, GripBreaks = 0.18f;
+        /// <summary>...but not in the first moment after a blow.</summary>
+        public const float SureFor = 0.12f;
         /// <summary>How far below and above the blow's own floor it reaches.</summary>
         public static float Low = 3.2f, Over = 5.5f;
         /// <summary>Everything stands still for so long as a blow lands.</summary>
-        public const float HoldDash = 0.07f, HoldHeave = 0.12f, HoldClap = 0.13f, HoldStrike = 0.17f;
+        public const float HoldDash = 0.07f, HoldHeave = 0.12f, HoldClap = 0.10f, HoldCrown = 0.14f, HoldStrike = 0.24f;
 
         // 1 Queen's Gambit
         /// <summary>How far she goes, how long until she has braked; how far to each side and ahead of her she takes them along; the heap: so far beyond
@@ -54,25 +70,46 @@ namespace ChessFight.RagdollLab
         /// <summary>Half its side; its middle so far before her; whoever is so far beside it goes along.</summary>
         public const float Half = 3.5f, Ahead = 4.08f;
         public static float Beside = 0.6f;
-        /// <summary>It carries them so long before it lets them go, and they are about so high in the middle over it AirTime later: when a clap that
-        /// follows at once would come.</summary>
-        public const float CarryTime = 0.095f, AirTime = 0.845f;
-        public static float AirHigh = 1.85f;
+        /// <summary>Two heaves: the first one gives a little and sinks back, the second gives for good.</summary>
+        public const float HeaveOne = 0.30f, HeaveTwo = 0.62f;
+        /// <summary>It carries them so long before it lets them go, and they are about so high over it when a clap that follows at once comes.</summary>
+        public const float CarryTime = 0.095f;
+        public static float AirTime => LinkFrom[1] + Wind[2] + Snap;
+        public static float AirHigh = 1.75f;
         /// <summary>With a wall close before her she hops back first, so far at most, in so long: the board wants room.</summary>
         public const float BackMost = 4.4f, BackTime = 0.20f, BackHigh = 0.42f;
 
         // 3 Double Check
-        /// <summary>The halves come together in Snap, stay shut for Stay, fall open in Open.</summary>
-        public const float Snap = 0.10f, Stay = 0.20f, Open = 0.30f, WingsFrom = 0.03f, WingsTime = 0.40f;
+        /// <summary>The halves come together in Snap, stay shut for Stay, fall open in Open; they have whoever is so near the middle, along it and
+        /// to its sides.</summary>
+        public const float Snap = 0.12f, Stay = 0.20f, Open = 0.30f, WingsFrom = 0.01f, WingsTime = 0.33f;
+        public static float ClapWide = 3.05f, ClapLong = 3.6f;
 
-        // 4 Checkmate
-        public const float LeapTime = 0.40f, CatchAt = 0.30f;
-        public static float MateRound = 8.5f;
+        // 4 Absolute Pin: the crown
+        /// <summary>Its ring's radius; how high its foot hangs over the floor before it comes down, and how long that takes; as something in the way:
+        /// so high at its eight points, so high between them (a jump goes 0.88 m up).</summary>
+        public const float CrownRound = 2.8f, CrownHigh = 4.3f, CrownFall = 0.17f, CrownPoint = 1.75f, CrownLow = 0.72f;
+        /// <summary>From when on she hauls at it.</summary>
+        public const float HaulFrom = 0.88f;
+
+        // 5 Checkmate
+        /// <summary>The drumbeats of its wind-up, a carpet each; then not a sound until she is off.</summary>
+        public static readonly float[] Beats = { 0.10f, 0.40f, 0.65f, 0.86f, 1.03f, 1.16f, 1.26f, 1.34f };
+        public const float BeatRun = 0.26f;
+        /// <summary>Up, hanging there with the sword over her head, down.</summary>
+        public const float LeapTime = 0.56f, CatchAt = 0.31f, LeapOff = 0.07f, LeapUp = 0.25f, LeapDown = 0.43f, LeapHigh = 3.35f;
+        /// <summary>As far as the star's carpets reach: whoever is beyond their ends is out of it.</summary>
+        public static float MateRound = 6.2f;
 
         // ---- how the board moves (degrees), seconds after it was thrown, after the wings began, after it began to shut
         const float High = 17f, Give = 3.4f, Wide = 27f, Full = 84.5f;
-        /// <summary>It gives a little under her pull, creaking.</summary>
-        public static float Strain(float u, float now) => Give * u * u + (u > 0.15f ? 0.45f * Mathf.Sin(now * 82f) * u : 0f);
+        /// <summary>It gives a little under her first heave, creaking, and sinks back; under the second it goes on giving. (Seconds since she turned to it.)</summary>
+        public static float Strain(float t, float now)
+        {
+            float one = t < HeaveOne ? 0f : t < HeaveOne + 0.15f ? 2.5f * Mathf.Sin((t - HeaveOne) / 0.15f * Mathf.PI * 0.5f) : 2.5f * (1f - Mathf.Clamp01((t - HeaveOne - 0.15f) / 0.13f));
+            float u = Mathf.Clamp01((t - HeaveTwo) / (Wind[1] - HeaveTwo)), give = Mathf.Max(one, Give * u * u);
+            return give + (give > 0.5f ? 0.16f * Mathf.Sin(now * 82f) * give : 0f);
+        }
         /// <summary>Its near edge is up so far; it falls flat again.</summary>
         public static float Lift(float t)
         {
@@ -119,15 +156,35 @@ namespace ChessFight.RagdollLab
         }
         public const float BackHalf = 0.09f;
 
-        /// <summary>How far before home and how high over the floor she is in the leap to a place <paramref name="far"/> ahead.</summary>
+        /// <summary>How far before home and how high over the floor she is in the leap to a place <paramref name="far"/> ahead: steep, over the
+        /// crown's points; it hangs; it drops.</summary>
         public static void LeapAt(float t, float far, out float ahead, out float high)
         {
-            float off = Mathf.Min(0.75f, 0.25f * far);
-            if (t < 0.06f) { float u = t / 0.06f; ahead = Mathf.Lerp(-0.05f, off, u); high = 0.85f * u; }
-            else if (t < 0.22f) { float u = 1f - Mathf.Pow(1f - (t - 0.06f) / 0.16f, 3.2f); ahead = Mathf.Lerp(off, far - 0.42f, u); high = Mathf.Lerp(0.85f, 2.30f, u); }
-            else if (t < 0.345f) { float u = Mathf.SmoothStep(0f, 1f, (t - 0.22f) / 0.125f); ahead = Mathf.Lerp(far - 0.42f, far - 0.34f, u); high = Mathf.Lerp(2.30f, 2.42f, u); }
-            else if (t < 0.39f) { float u = Sq((t - 0.345f) / 0.045f); ahead = Mathf.Lerp(far - 0.34f, far - 0.28f, u); high = Mathf.Lerp(2.42f, 0.75f, u); }
-            else { float u = Mathf.Clamp01((t - 0.39f) / 0.01f); ahead = Mathf.Lerp(far - 0.28f, far - 0.26f, u); high = Mathf.Lerp(0.75f, 0f, u); }
+            float off = LeapFrom(far), top = LeapHigh - 0.25f;
+            const float Low = LeapTime - 0.02f;
+            if (t < LeapOff) { float u = t / LeapOff; ahead = Mathf.Lerp(-0.05f, off, u); high = LeapLow * u; }
+            else if (t < LeapUp) { float u = 1f - Mathf.Pow(1f - (t - LeapOff) / (LeapUp - LeapOff), 3.2f); ahead = Mathf.Lerp(off, far - 0.42f, u); high = Mathf.Lerp(LeapLow, top, u); }
+            else if (t < LeapDown) { float u = Mathf.SmoothStep(0f, 1f, (t - LeapUp) / (LeapDown - LeapUp)); ahead = Mathf.Lerp(far - 0.42f, far - 0.34f, u); high = Mathf.Lerp(top, LeapHigh, u); }
+            else if (t < Low) { float u = Sq((t - LeapDown) / (Low - LeapDown)); ahead = Mathf.Lerp(far - 0.34f, far - 0.28f, u); high = Mathf.Lerp(LeapHigh, 0.75f, u); }
+            else { float u = Mathf.Clamp01((t - Low) / 0.02f); ahead = Mathf.Lerp(far - 0.28f, far - 0.26f, u); high = Mathf.Lerp(0.75f, 0f, u); }
+        }
+        /// <summary>So far ahead and so high she is as she is off.</summary>
+        public static float LeapFrom(float far) => Mathf.Min(0.42f, 0.2f * far);
+        public const float LeapLow = 1.7f;
+
+        /// <summary>A point of the crown fallen outwards (degrees) so long after the strike: burst open, down on its back, a bounce.</summary>
+        public static float Petal(float t)
+        {
+            if (t <= 0f) return 0f;
+            if (t < PetalDown) return 90f * Mathf.Pow(Mathf.SmoothStep(0f, 1f, t / PetalDown), 0.85f);
+            return 90f - 13f * Mathf.Exp(-9f * (t - PetalDown)) * Mathf.Abs(Mathf.Sin((t - PetalDown) * 19f));
+        }
+        public const float PetalDown = 0.36f;
+        /// <summary>Come down, it rocks on its rim like a dropped coin, quicker and quicker, and lies still: how far it leans (degrees) and which way.</summary>
+        public static float Rocks(float t, out float way)
+        {
+            way = 40f + 620f * t + 900f * t * t;
+            return t < 0f ? 0f : 6.5f * Mathf.Exp(-4.6f * t) * Mathf.Clamp01(t / 0.05f) * Mathf.Clamp01((0.75f - t) / 0.2f);
         }
         static float Sq(float x) => x * x;
     }
@@ -164,7 +221,7 @@ namespace ChessFight.RagdollLab
         }
     }
 
-    /// <summary>Her poses, and the movement of every moment of the four blows. (Drawn and filmed first, dy 12-31 10:05, 11:05; the numbers are those of
+    /// <summary>Her poses, and the movement of every moment of the five blows. (Drawn and filmed first, dy 12-31 10:05, 11:05; the numbers are those of
     /// the film.)</summary>
     public static class QueenMoves
     {
@@ -203,7 +260,17 @@ namespace ChessFight.RagdollLab
         static readonly P Clapped = Claps.With(p => { p.tilt = 0f; p.bend = 2f; p.nod = -4f; p.sq = 1.02f; });
         static readonly P Glances = Claps.With(p => { p.tilt = -3f; p.bend = -4f; p.nod = 0f; p.sq = 1f; p.look = 38f; p.cock = -6f; });
 
-        // ---- 4: down on herself, her eyes up at them; off; bent back like a bow, the hilt high in both hands; shut like a knife; planted; done
+        // ---- 4: round on her heel, both arms up to it; it is heavy; up on tiptoe, she has it; down with it; both fists on the floor; up again, unmoved
+        static readonly P Lifts = new P { yaw = 360f, z = -0.10f, tilt = -9f, bend = -14f, nod = -16f, sq = 1.08f, fl = V(-0.24f, 0f, 0.10f), flr = V(0f, -26f, 0f), fr = V(0.24f, 0f, -0.06f), frr = V(0f, 30f, 0f), ra = V(80f, 60f, 2.7f), la = V(80f, 60f, 2.7f), free = 1f, gp = V(0f, 9f, 0f) };
+        static readonly P Bears = Lifts.With(p => { p.tilt = -4f; p.bend = 4f; p.nod = -30f; p.sq = 0.84f; p.fl.x = -0.28f; p.fr.x = 0.28f; p.ra = p.la = V(86f, 44f, 2.3f); });
+        static readonly P Hauls = Lifts.With(p => { p.tilt = -15f; p.bend = -34f; p.nod = -18f; p.sq = 1.20f; p.ra = p.la = V(66f, 76f, 3.1f); });
+        static readonly P Pulls = Lifts.With(p => { p.tilt = 12f; p.bend = 22f; p.nod = -28f; p.sq = 0.86f; p.ra = p.la = V(52f, 16f, 2.3f); });
+        static readonly P Slams = new P { yaw = 360f, z = -0.04f, tilt = 28f, bend = 56f, nod = -34f, sq = 0.54f, bz = -0.05f, fl = V(-0.36f, 0f, 0.08f), flr = V(0f, -36f, 0f), fr = V(0.36f, 0f, 0f), frr = V(0f, 36f, 0f), ra = V(34f, -38f, 2.3f), la = V(34f, -38f, 2.3f), free = 1f, gp = V(0f, 9f, 0f) };
+        static readonly P Proud = new P { yaw = 360f, z = -0.04f, tilt = -7f, bend = -12f, nod = 6f, sq = 1.05f, fl = V(-0.20f, 0f, 0.04f), flr = V(0f, -28f, 0f), fr = V(0.20f, 0f, 0f), frr = V(0f, 28f, 0f), ra = V(68f, -44f, 1.5f), la = V(68f, -44f, 1.5f), free = 1f, gp = V(0f, 9f, 0f) };
+
+        // ---- 5: one hand up for her sword; with every drumbeat lower, her eyes up at them; off; bent back like a bow, the hilt high in both
+        // hands; shut like a knife; planted; done
+        static readonly P Beckons = new P { yaw = 360f, roll = -8f, side = -6f, cock = 6f, tilt = -7f, bend = -10f, nod = -6f, sq = 1.05f, fl = V(-0.18f, 0f, 0.06f), flr = V(0f, -22f, 0f), fr = V(0.17f, 0f, -0.04f), frr = V(0f, 28f, 0f), ra = V(34f, 74f, 2.6f), la = V(72f, -56f, 1.05f), free = 1f, gp = V(0f, 9f, 0f) };
         static readonly P Crouches = new P { yaw = 360f, tilt = 26f, bend = 34f, nod = -46f, sq = 0.68f, bz = -0.04f, roll = 4f, fl = V(-0.20f, 0f, 0.20f), flr = V(0f, -14f, 0f), fr = V(0.20f, 0f, -0.20f), frr = V(16f, 24f, 0f), ra = V(140f, -24f, 1.9f), la = V(150f, 0f, 1.6f), free = 1f, gp = V(0f, 9f, 0f) };
         static readonly P Leaps = new P { yaw = 360f, tilt = 34f, bend = -10f, nod = -36f, sq = 1.18f, hl = 1f, hr = 1f, fl = V(-0.11f, -0.14f, -0.06f), flr = V(50f, 0f, 0f), fr = V(0.11f, -0.20f, -0.10f), frr = V(60f, 0f, 0f), ra = V(20f, 74f, 2.0f), la = V(20f, 60f, 1.6f), free = 1f, gp = V(0f, 9f, 0f) };
         static readonly P Bow = new P { yaw = 360f, tilt = -12f, bend = -48f, nod = 34f, sq = 1.14f, hl = 1f, hr = 1f, fl = V(-0.12f, 0.02f, -0.16f), flr = V(64f, 0f, 0f), fr = V(0.12f, -0.04f, -0.20f), frr = V(74f, 0f, 0f), ra = V(6f, 82f, 2.0f), la = V(6f, 80f, 2.0f), two = 1f, lo = -0.14f, sp = -86f, reach = 2.2f };
@@ -215,12 +282,15 @@ namespace ChessFight.RagdollLab
         public const float LetGo = 0.14f;
         /// <summary>She stands so far beside the planted sword at the end (to her right).</summary>
         public const float EndsBeside = -0.27f;
+        /// <summary>So long she stays down by it after the strike; then she is up.</summary>
+        public const float MateLow = 0.80f, MateUp = 1.15f;
 
         /// <summary>The movement a moment begins (QueenBladeFx: the step, 0 the wind-up, 1 it goes, 2 it lands), out of the pose she is in.</summary>
-        /// <param name="far">1: how long her way is; 4: how far before home she comes down.</param>
+        /// <param name="far">1: how long her way is; 5: how far before home she comes down.</param>
         public static QueenTrack Of(int step, int part, P from, float far)
         {
             var k = new QueenTrack(from);
+            float w = step > 0 ? C.Wind[step - 1] : 0f;
             P At(P p, float z, float y = -1f) => p.With(o => { o.z = z; if (y >= 0f) o.y = y; });
             switch (step * 10 + part)
             {
@@ -238,24 +308,40 @@ namespace ChessFight.RagdollLab
                 case 20:
                     // (A wall was before her: she stands before the place, and hops back to it.)
                     if (from.z > 0.4f)
-                        return k.To(C.BackHalf, Hops.With(p => { p.z = 0.4f * from.z; p.x = 0.4f * from.x; p.gp = V(-0.05f, 0.72f, 0.4f * from.z + 0.3f); }), 'l').To(C.BackTime, Turns, 'o').To(0.28f, Under, 'o')
-                            .To(0.40f, Lower, 's').To(C.Wind[1], Gives, 'q');
-                    return k.To(0.12f, Turns, 'q').To(0.24f, Under, 'o').To(0.40f, Lower, 's').To(C.Wind[1], Gives, 'q');
+                        k.To(C.BackHalf, Hops.With(p => { p.z = 0.4f * from.z; p.x = 0.4f * from.x; p.gp = V(-0.05f, 0.72f, 0.4f * from.z + 0.3f); }), 'l').To(C.BackTime, Turns, 'o').To(0.26f, Under, 'o');
+                    else k.To(0.11f, Turns, 'q').To(0.22f, Under, 'o');
+                    // Down under it; up: it gives a little; no. Deeper; and up with all she has.
+                    return k.To(C.HeaveOne, Lower, 's').To(C.HeaveOne + 0.15f, P.Mix(Lower, Gives, 0.72f), 'o').To(C.HeaveTwo - 0.05f, Lower.With(p => { p.sq = 0.50f; p.bend = 34f; }), 's')
+                        .To(C.HeaveTwo + 0.03f, Lower.With(p => { p.sq = 0.49f; p.bend = 35f; }), 'l').To(w, Gives, 'q');
                 case 21:
                     return k.To(0.05f, Throws, 'l').To(LetGo, LetsGo, 'o').To(0.22f, Thrown, 's').To(0.27f, Thrown, 'l').To(0.42f, Rises, 's').To(1.1f, Rises.With(p => { p.sq = 1.015f; p.tilt = -5f; }), 's').To(1.9f, Rises, 's');
                 case 30:
-                    return k.To(0.30f, Opens, 'o').To(C.Wind[2], Widest, 's');
+                    // (Out of the throw's own swing: it carries her up and her arms open.)
+                    return k.To(0.25f, Opens, 'o').To(w, Widest, 's');
                 case 31:
                     return k.To(C.Snap, Claps, 'i').To(C.Snap + 0.12f, Clapped, 'o').To(C.Snap + 0.36f, Glances, 's').To(C.Snap + 1.1f, Glances.With(p => { p.sq = 0.985f; p.tilt = -4f; }), 's').To(C.Snap + 1.9f, Glances, 's');
                 case 40:
-                    return k.To(0.17f, Crouches, 'o').To(C.Wind[3] - 0.04f, At(Crouches, -0.05f).With(p => { p.sq = 0.62f; p.bend = 42f; }), 's').To(C.Wind[3], At(Crouches, -0.05f).With(p => { p.sq = 0.60f; p.bend = 43f; }), 'l');
+                    return k.To(0.24f, Lifts, 'o').To(0.34f, Lifts, 'l').To(0.52f, Bears, 's').To(0.72f, Bears.With(p => { p.sq = 0.80f; p.nod = -34f; }), 's').To(C.HaulFrom - 0.03f, Hauls, 'o').To(C.HaulFrom + 0.05f, Hauls, 'l').To(w, Pulls, 'q');
                 case 41:
-                    return k.To(0.06f, At(Leaps, Mathf.Min(0.75f, 0.25f * far), 0.85f), 'l').To(0.22f, At(Leaps, far - 0.42f, 2.30f).With(p => { p.tilt = -2f; p.bend = -38f; p.nod = 6f; }), 'o')
-                        .To(C.CatchAt, At(Bow, far - 0.36f, 2.40f).With(p => { p.bend = -56f; }), 's').To(0.345f, At(Bow, far - 0.34f, 2.42f).With(p => { p.bend = -58f; p.sq = 1.10f; }), 's')
-                        .To(0.39f, At(Knife, far - 0.28f, 0.75f), 'q').To(C.LeapTime, Plant(Planted, 0f, far - 0.26f, far), 'l');
+                    return k.To(C.CrownFall, Slams, 'q');
+                case 42:
+                    return k.To(0.10f, Slams.With(p => { p.sq = 0.66f; p.bend = 44f; }), 'o').To(0.30f, Slams.With(p => { p.sq = 0.62f; p.bend = 46f; }), 's').To(0.62f, Proud, 's').To(1.4f, Proud.With(p => { p.sq = 1.035f; p.tilt = -8f; }), 's').To(2.1f, Proud, 's');
+                case 50:
+                    k.To(C.Beats[0], Beckons, 'o');
+                    for (int i = 1; i < C.Beats.Length; i++)
+                    {
+                        // A jolt with each beat, and still again till the next.
+                        P was = P.Mix(Beckons, Crouches, (i - 1f) / (C.Beats.Length - 1f)), now = P.Mix(Beckons, Crouches, i / (C.Beats.Length - 1f));
+                        k.To(C.Beats[i], was, 'o').To(C.Beats[i] + 0.055f, now.With(p => p.sq -= 0.03f), 'o');
+                    }
+                    return k.To(C.Beats[C.Beats.Length - 1] + 0.14f, Crouches, 's').To(w - 0.03f, At(Crouches, -0.06f).With(p => { p.sq = 0.56f; p.bend = 46f; }), 's').To(w, At(Crouches, -0.06f).With(p => { p.sq = 0.55f; p.bend = 47f; }), 'l');
+                case 51:
+                    return k.To(C.LeapOff, At(Leaps, C.LeapFrom(far), C.LeapLow), 'l').To(C.LeapUp, At(Leaps, far - 0.42f, C.LeapHigh - 0.25f).With(p => { p.tilt = -2f; p.bend = -38f; p.nod = 6f; }), 'o')
+                        .To(C.CatchAt, At(Bow, far - 0.385f, C.LeapHigh - 0.13f).With(p => { p.bend = -54f; }), 's').To(C.LeapDown, At(Bow, far - 0.34f, C.LeapHigh).With(p => { p.bend = -64f; p.tilt = -16f; p.sq = 1.16f; }), 's')
+                        .To(C.LeapTime - 0.02f, At(Knife, far - 0.28f, 0.75f), 'q').To(C.LeapTime, Plant(Planted, 0f, far - 0.26f, far), 'l');
                 default:
-                    return k.To(0.12f, Plant(Planted, 0f, far - 0.28f, far).With(p => { p.sq = 0.70f; p.bend = 38f; }), 'o').To(0.62f, Plant(Planted, 0f, far - 0.28f, far).With(p => { p.sq = 0.72f; p.bend = 34f; p.nod = -26f; }), 's')
-                        .To(0.92f, Plant(Done, EndsBeside, far, far), 's').To(C.LastRest, Plant(Done, EndsBeside, far, far).With(p => p.sq = 1.01f), 's');
+                    return k.To(0.12f, Plant(Planted, 0f, far - 0.28f, far).With(p => { p.sq = 0.70f; p.bend = 38f; }), 'o').To(MateLow, Plant(Planted, 0f, far - 0.28f, far).With(p => { p.sq = 0.72f; p.bend = 34f; p.nod = -26f; }), 's')
+                        .To(MateUp, Plant(Done, EndsBeside, far, far), 's').To(C.LastRest, Plant(Done, EndsBeside, far, far).With(p => p.sq = 1.01f), 's');
             }
         }
 

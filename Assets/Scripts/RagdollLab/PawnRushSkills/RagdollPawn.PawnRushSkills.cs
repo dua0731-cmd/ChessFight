@@ -680,7 +680,7 @@ namespace ChessFight.RagdollLab
             if (CordOn) UpdateCordDrag(s, dt);   // (R1250: 폰 러쉬 추가판's rope)
             else UpdateLassoDrag(s, dt);   // 10-26: a bishop's rope round its waist, or held taut by it
             UpdateHillStates(dt);     // a close guard on it, squashed and sliding (RagdollPawn.HillSkills.cs)
-            if (qcThrough.Count > 0) QcApart(dt);   // R1252: the queen and whoever lay where she came to stand (RagdollPawn.QueenChain.cs)
+            if (qcThrough.Count > 0 || qcWalls != null) QcApart(dt);   // R1252: the queen and whoever lay where she came to stand (RagdollPawn.QueenChain.cs)
             UpdateBookStates(s, dt);  // touched, numb, a ghost, sent flying by a rook (RagdollPawn.BookSkills.cs)
             UpdateKitStates(s, dt);   // heavy feet, how long it has lain down (RagdollPawn.KitSkills.cs)
             TrackGetUp(s);
@@ -865,6 +865,8 @@ namespace ChessFight.RagdollLab
                 return "거인";
             }
             float guardStagger = PawnRushSkills != null ? PawnRushSkills.guardStagger : 0.3f;
+            // R1252: a mere push has the queen over while she gathers strength for a blow or gets her breath back (QcOpen).
+            if (!knockdown && target.QcOpen && IsEnemyOf(target) && Flat(push).sqrMagnitude > 1f) knockdown = true;
             push *= StagePower;   // the growing system's stage (the skill window)
             // A close guard (근접 호위, RagdollPawn.HillSkills.cs): the piece that gave it is covered by a guarded teammate
             // standing near it, who takes the hit instead; a guarded piece only staggers and gives a little.

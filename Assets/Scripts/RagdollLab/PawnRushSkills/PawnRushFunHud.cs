@@ -257,7 +257,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.Strongman, "{0} 뒤 우클릭: 들기" },
             { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
             { PawnRushSkillIds.RookBuild, "{0} 뒤 좌클릭: 쌓기" },
-            { PawnRushSkillIds.QueenBlade, "{0}: 이어서 또 {0} (네 번)" },
+            { PawnRushSkillIds.QueenBlade, "{0}: 이어서 또 {0} (다섯 번)" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
             { PawnRushSkillIds.RingShove, "{0}: 둘레 밀치기" },

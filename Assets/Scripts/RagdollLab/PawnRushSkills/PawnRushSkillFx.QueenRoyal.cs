@@ -11,13 +11,14 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// R1252: what the queen's combo is clothed in, the royal procession (dy 2026-12-31 11:12 KST, "이펙트는 왕실 행차로 가자"): the red carpet
-    /// that is rolled out down her lane and swept along with her, the great chessboard that lies hidden in the floor, eight carpets run out
-    /// as the star of a queen's eight ways, crowns, gold paper. Each of them is drawn from the movement's own time, so a hit stop holds
-    /// it too.
+    /// that is rolled out down her lane and stays there as it lies (13:48, "돌진할땐 카펫 접히는거보다 그대로 있는게 나을거같고"), the great chessboard
+    /// that lies hidden in the floor, a crown as wide as the board, eight carpets run out as the star of a queen's eight ways, crowns, gold
+    /// paper. Each of them is drawn from the movement's own time, so a hit stop holds it too.
     /// </summary>
     public partial class PawnRushSkillFx
     {
-        Material qcIvory, qcEbony, qcFrame, qcGold, qcPit;
+        Material qcIvory, qcEbony, qcFrame, qcGold, qcPit, qcVelvet, qcSplash, qcRuby, qcLining, qcShine, qcVeil;
+        Texture2D texQcMolten, texQcShine;
 
         void EnsureQcRoyal()
         {
@@ -30,12 +31,51 @@ namespace ChessFight.RagdollLab
             qcGold.EnableKeyword("_EMISSION");
             qcGold.SetColor("_EmissionColor", new Color(0.20f, 0.10f, 0.01f));
             qcPit = LitMaterials.NewLit(new Color(0.07f, 0.035f, 0.035f), 0.1f, 0f);
-            foreach (var m in new[] { qcIvory, qcEbony, qcFrame, qcGold, qcPit }) m.hideFlags = HideFlags.HideAndDontSave;
+            qcVelvet = LitMaterials.NewLit(new Color(0.50f, 0.02f, 0.05f), 0.25f, 0f);
+            qcRuby = LitMaterials.NewLit(new Color(0.75f, 0.02f, 0.06f), 0.85f, 0f);
+            qcRuby.EnableKeyword("_EMISSION");
+            qcRuby.SetColor("_EmissionColor", new Color(0.30f, 0.01f, 0.02f));
+            // Molten gold: deeper at the foot, pale at the tips.
+            texQcMolten = Tex(4, 64, TextureWrapMode.Clamp, (u, v) =>
+            {
+                Color deep = new Color(0.90f, 0.46f, 0.05f), gold = new Color(1f, 0.67f, 0.16f), pale = new Color(1f, 0.93f, 0.66f);
+                Color c = v < 0.55f ? Color.Lerp(deep, gold, Mathf.SmoothStep(0f, 1f, v / 0.55f)) : Color.Lerp(gold, pale, Mathf.SmoothStep(0f, 1f, (v - 0.55f) / 0.45f));
+                c.a = 1f;
+                return c;
+            });
+            qcSplash = LitMaterials.NewLit(Color.white, 0.78f, 0.25f);
+            qcSplash.EnableKeyword("_EMISSION");
+            qcSplash.SetTexture("_BaseMap", texQcMolten);
+            qcSplash.SetTexture("_EmissionMap", texQcMolten);
+            qcSplash.SetColor("_EmissionColor", new Color(0.62f, 0.55f, 0.45f));
+            if (qcSplash.HasProperty("_Cull")) qcSplash.SetFloat("_Cull", 0f);
+            qcLining = LitMaterials.NewLit(new Color(1f, 0.67f, 0.18f), 0.55f, 0.25f);
+            qcLining.EnableKeyword("_EMISSION");
+            qcLining.SetColor("_EmissionColor", new Color(0.24f, 0.13f, 0.02f));
+            // Light laid over what is behind it: soft at both its long sides; and as it is.
+            texQcShine = Tex(64, 4, TextureWrapMode.Clamp, (u, v) =>
+            {
+                float x = 1f - Mathf.Abs(2f * u - 1f);
+                return new Color(1f, 1f, 1f, 0.65f * x * x + 0.35f * Mathf.Pow(x, 7f));
+            });
+            qcShine = QcLight("Queen's shine", texQcShine);
+            qcVeil = QcLight("Queen's veil", texQbPlain);
+            foreach (var m in new[] { qcIvory, qcEbony, qcFrame, qcGold, qcPit, qcVelvet, qcRuby, qcSplash, qcLining }) m.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        static Material QcLight(string name, Texture2D map)
+        {
+            var m = new Material(Shader.Find(LitMaterials.ParticlesUnlitName)) { hideFlags = HideFlags.HideAndDontSave, name = name };
+            LitMaterials.MakeTransparent(m, true);
+            m.SetTexture("_BaseMap", map);
+            m.SetFloat("_Cull", 0f);
+            return m;
         }
 
         void DestroyQcRoyal()
         {
-            foreach (var m in new[] { qcIvory, qcEbony, qcFrame, qcGold, qcPit }) if (m != null) Destroy(m);
+            foreach (var m in new[] { qcIvory, qcEbony, qcFrame, qcGold, qcPit, qcVelvet, qcRuby, qcSplash, qcLining, qcShine, qcVeil }) if (m != null) Destroy(m);
+            foreach (var t in new[] { texQcMolten, texQcShine }) if (t != null) Destroy(t);
         }
 
         // ---------------------------------------------------------------- small shapes in one mesh
@@ -82,6 +122,33 @@ namespace ChessFight.RagdollLab
                     Vector3 o = c + Vector3.Scale(side, h), p = Vector3.Scale(s, h), q = Vector3.Scale(t, h);
                     Face(m, o - p - q, o + p - q, o + p + q, o - p + q, Vector2.zero, Vector2.one);
                 }
+            }
+
+            /// <summary>A face that looks <paramref name="way"/>, whichever way round its corners are given.</summary>
+            public void Side(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 way)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a) + Vector3.Cross(c - a, d - a), way) < 0f) Face(m, a, d, c, b, Vector2.zero, Vector2.one);
+                else Face(m, a, b, c, d, Vector2.zero, Vector2.one);
+            }
+
+            /// <summary>A ball, or a cut stone with few sides.</summary>
+            public void Ball(int m, Vector3 c, Vector3 size, int round, int high)
+            {
+                Vector3 On(int i, int j)
+                {
+                    float a = i * Mathf.PI * 2f / round, b = j * Mathf.PI / high;
+                    return new Vector3(Mathf.Sin(b) * Mathf.Sin(a), Mathf.Cos(b), Mathf.Sin(b) * Mathf.Cos(a));
+                }
+                for (int j = 0; j < high; j++)
+                    for (int i = 0; i < round; i++)
+                    {
+                        Vector3 p = On(i, j), q = On(i + 1, j), r = On(i + 1, j + 1), t = On(i, j + 1);
+                        Vector3 way = p + q + r + t;
+                        Vector3 A(Vector3 x) => c + Vector3.Scale(x, size);
+                        if (j == 0) { if (Vector3.Dot(Vector3.Cross(r - p, t - p), way) > 0f) Triangle(m, A(p), A(r), A(t)); else Triangle(m, A(p), A(t), A(r)); }
+                        else if (j == high - 1) { if (Vector3.Dot(Vector3.Cross(q - p, r - p), way) > 0f) Triangle(m, A(p), A(q), A(r)); else Triangle(m, A(p), A(r), A(q)); }
+                        else Side(m, A(p), A(q), A(r), A(t), way);
+                    }
             }
 
             public Mesh Build(string name)
@@ -154,7 +221,7 @@ namespace ChessFight.RagdollLab
         {
             const int NA = 64, NC = 8;
             /// <summary>Half as wide as whom she sweeps along.</summary>
-            const float Wide = 1.75f, Behind = 0.35f, Folds = 6f;
+            const float Wide = 1.75f, Behind = 0.35f;
             readonly PawnRushSkillFx o;
             readonly Vector3 from, dir, right;
             readonly float len, end;
@@ -163,7 +230,7 @@ namespace ChessFight.RagdollLab
             readonly Mesh mesh;
             readonly GameObject go;
             readonly Kit.Prop roll;
-            float turned, was;
+            float turned, was, lies = -1f;
             /// <summary>How far down it she goes.</summary>
             public readonly float Far;
 
@@ -194,7 +261,7 @@ namespace ChessFight.RagdollLab
                 mesh.triangles = tri.ToArray();
                 go = QcObject("Queen's lane", o.root, mesh, true, o.qbCarpetMat);
                 roll = o.QbPart(o.meshQbRoll, new Color(0.52f, 0.02f, 0.05f), "Carpet roll", o.RealPolishMaterial(), o.root);
-                Lay(0f, 0f, 0f);
+                Lay(0f, null);
             }
 
             float High(float l, int j)
@@ -204,28 +271,33 @@ namespace ChessFight.RagdollLab
                 return Mathf.Lerp(high[i, j], high[i + 1, j], g - i);
             }
 
-            /// <summary><paramref name="open"/>: the share of it that is rolled out. <paramref name="swept"/>: she has come so far (m) and drives it
-            /// before her in folds. <paramref name="gone"/> 0..1: it sinks together and is gone.</summary>
-            public void Lay(float open, float swept, float gone)
+            /// <summary><paramref name="open"/>: the share of it that is rolled out; it lies as it lies, whoever runs over it.</summary>
+            /// <param name="under">A board that lifts under it.</param>
+            public void Lay(float open, QcBoard under)
             {
-                float push = Mathf.Clamp01(swept / len), near = push * (len + 0.2f), last = len + 1.1f * push, deep = 0.62f * Mathf.Sqrt(push) * (1f - gone);
+                bool lifts = under != null && under.Up && under.Tilt > 0.05f;
+                if (!lifts && Mathf.Abs(open - lies) < 1e-5f) return;
+                lies = lifts ? -1f : open;
+                Quaternion into = lifts ? Quaternion.Inverse(under.Turn) : Quaternion.identity;
                 for (int i = 0; i <= NA; i++)
                 {
                     float share = (float)i / NA, l = Mathf.Min(len * share, len * open);
-                    float at = Mathf.Lerp(l, Mathf.Lerp(Mathf.Min(near, last - 1.7f), last, share), Mathf.Clamp01(push * 6f));
-                    if (gone > 0f) at = Mathf.Lerp(at, last, gone);
                     for (int j = 0; j <= NC; j++)
                     {
-                        float c = 2f * j / NC - 1f, fold = 0.5f - 0.5f * Mathf.Cos((share * Folds + 0.13f * Mathf.Sin(c * 4f)) * Mathf.PI * 2f);
-                        Vector3 p = from + dir * at + right * (c * Wide * (1f - 0.10f * push * fold));
-                        p.y = High(at, j) + 0.025f + deep * fold * (0.75f + 0.25f * Mathf.Cos(c * 2.2f + share * 9f)) + 0.004f * share;
+                        Vector3 p = from + dir * l + right * ((2f * j / NC - 1f) * Wide);
+                        p.y = High(l, j) + 0.025f + 0.004f * share;
+                        if (lifts)
+                        {
+                            Vector3 b = into * (p - under.Mid);
+                            if (Mathf.Abs(b.x) < C.Half + 0.16f && Mathf.Abs(b.z) < C.Half + 0.16f) p += under.Normal * Mathf.Max(0f, (C.Half - b.z) * Mathf.Tan(under.Tilt * Mathf.Deg2Rad) + 0.08f - b.y);
+                        }
                         v[i * (NC + 1) + j] = p;
                     }
                 }
                 mesh.vertices = v;
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
-                bool rolls = open > 0.001f && open < 0.995f && push <= 0f;
+                bool rolls = open > 0.001f && open < 0.995f;
                 roll.Show(rolls);
                 if (!rolls) return;
                 float r = Mathf.Lerp(0.30f, 0.10f, open), tip = len * open;
@@ -235,6 +307,24 @@ namespace ChessFight.RagdollLab
                 mid.y = High(tip, NC / 2) + r;
                 roll.t.SetPositionAndRotation(mid, Quaternion.LookRotation(dir) * Quaternion.Euler(turned, 0f, 0f) * Quaternion.Euler(0f, 0f, 90f));
                 roll.t.localScale = new Vector3(r, Wide * 2f, r);
+            }
+
+            /// <summary>What of it lies on the board is torn off with it: where all that was. The rest stays.</summary>
+            public List<Vector3> Tear(QcBoard board)
+            {
+                var torn = new List<Vector3>();
+                var rest = new List<int>();
+                Quaternion into = Quaternion.Inverse(board.Turn);
+                for (int i = 0; i < NA; i++)
+                    for (int j = 0; j < NC; j++)
+                    {
+                        int k = i * (NC + 1) + j;
+                        Vector3 mid = (v[k] + v[k + NC + 2]) * 0.5f, b = into * (mid - board.Mid);
+                        if (Mathf.Abs(b.x) < C.Half + 0.2f && Mathf.Abs(b.z) < C.Half + 0.2f && Mathf.Abs(b.y) < 1.4f) torn.Add(mid);
+                        else rest.AddRange(new[] { k, k + NC + 1, k + 1, k + 1, k + NC + 1, k + NC + 2 });
+                    }
+                mesh.triangles = rest.ToArray();
+                return torn;
             }
 
             /// <summary>Where on the floor that many metres down the lane is.</summary>
@@ -451,12 +541,14 @@ namespace ChessFight.RagdollLab
             };
         }
 
-        // ---------------------------------------------------------------- 4: eight carpets, the ways a queen goes
+        // ---------------------------------------------------------------- 5: eight carpets, the ways a queen goes
 
         sealed class QcStar
         {
-            const int N = 30, NC = 4, Per = (N + 1) * (NC + 1);
-            const float Long = 5.2f, First = 0.5f, Wide = 0.56f;
+            const int N = 34, NC = 4, Per = (N + 1) * (NC + 1);
+            const float First = 0.5f, Wide = 0.62f;
+            /// <summary>As far as the blow reaches: whoever is beyond their ends is out of it.</summary>
+            static readonly float Long = C.MateRound;
             readonly PawnRushSkillFx o;
             readonly Vector3 mid;
             readonly float heading;
@@ -533,17 +625,33 @@ namespace ChessFight.RagdollLab
                 return m.Build("Queen's star, middle");
             }
 
-            /// <summary><paramref name="open"/> 0..1: rolled out; <paramref name="t"/>: seconds since it was struck (below 0: not yet), <paramref name="gone"/> 0..1.</summary>
-            public void Lay(float open, float t, float gone)
+            /// <summary>How far the carpet of that way is rolled out so long after the first beat's count began.</summary>
+            static float Opened(int k, float since) => 1f - Mathf.Pow(1f - Mathf.Clamp01((since - C.Beats[Beat[k]]) / C.BeatRun), 1.8f);
+            /// <summary>On which beat each way comes: before her and behind her, to her sides, then the slanting ones, across from one another.</summary>
+            static readonly int[] Beat = { 0, 4, 2, 6, 1, 5, 3, 7 };
+            /// <summary>The way that comes on that beat.</summary>
+            public static int WayOf(int beat) => Array.IndexOf(Beat, beat);
+            public static int BeatOf(int way) => Beat[way];
+
+            /// <summary>A place on the carpet of that way, so far from the middle.</summary>
+            public Vector3 On(int k, float x, float side = 0f)
             {
-                open = 1f - Mathf.Pow(1f - Mathf.Clamp01(open), 1.7f);
-                float end = Mathf.Lerp(First, Long, open) * (1f - gone);
+                Vector3 f = Way(k), p = mid + f * x + Vector3.Cross(Vector3.up, f) * side;
+                p.y = High(k, Mathf.Clamp(x, First, Long), NC / 2) + 0.05f;
+                return p;
+            }
+
+            /// <summary><paramref name="since"/>: how long its wind-up has run (a carpet with each beat); <paramref name="t"/>: seconds since it was struck
+            /// (below 0: not yet), <paramref name="gone"/> 0..1.</summary>
+            public void Lay(float since, float t, float gone)
+            {
                 for (int k = 0; k < 8; k++)
                 {
+                    float open = Opened(k, since), end = Mathf.Lerp(First, Long, open) * (1f - gone);
                     Vector3 f = Way(k), r = Vector3.Cross(Vector3.up, f);
                     for (int i = 0; i <= N; i++)
                     {
-                        float x = Mathf.Min(Mathf.Max(end, First * (1f - gone)), At(i)), w = Wide * Mathf.Clamp01((Long - x) / 1.0f + 0.03f) * (1f - gone), up = Wave(x, t);
+                        float x = Mathf.Min(Mathf.Max(end, First * (1f - gone)), At(i)), w = open <= 0f ? 0f : Wide * Mathf.Clamp01((Long - x) / 1.0f + 0.03f) * (1f - gone), up = Wave(x, t);
                         for (int j = 0; j <= NC; j++)
                         {
                             Vector3 p = mid + f * x + r * (w * (2f * j / NC - 1f));
@@ -563,15 +671,18 @@ namespace ChessFight.RagdollLab
                 mesh.vertices = v;
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
-                disc.transform.localScale = Vector3.one * Mathf.Max(0.001f, Mathf.Clamp01(open * 3f) * (1f - gone) * (t > 0f ? 1f + 0.25f * Mathf.Exp(-9f * t) * Mathf.Sin(t * 30f) : 1f));
+                // (The plate in the middle grows with each beat.)
+                float plate = 0.35f;
+                for (int i = 0; i < 8; i++) plate += 0.65f / 8f * Kit.EaseOutBack(Mathf.Clamp01((since - C.Beats[i]) / 0.12f));
+                disc.transform.localScale = Vector3.one * Mathf.Max(0.001f, (since < C.Beats[0] ? 0f : plate) * (1f - gone) * (t > 0f ? 1f + 0.25f * Mathf.Exp(-9f * t) * Mathf.Sin(t * 30f) : 1f));
             }
 
             /// <summary>Struck, they are shaken out like rugs, a fold running out through each.</summary>
             static float Wave(float x, float t)
             {
                 if (t <= 0f) return 0f;
-                float c = (x - 0.6f - 10f * t) / 0.62f;
-                return 1.25f * Mathf.Exp(-c * c) * Mathf.Clamp01(t / 0.04f) + 0.25f * Mathf.Exp(-5f * t) * Mathf.Abs(Mathf.Sin(x * 3f - t * 24f)) * Mathf.Clamp01(x - 0.8f);
+                float c = (x - 0.6f - 15f * t) / 0.7f;
+                return Mathf.Lerp(1.25f, 0.55f, Mathf.Clamp01((x - 2f) / 1.5f)) * Mathf.Exp(-c * c) * Mathf.Clamp01(t / 0.04f) + 0.16f * Mathf.Exp(-9f * t) * Mathf.Abs(Mathf.Sin(x * 3f - t * 24f)) * Mathf.Clamp01(x - 0.8f);
             }
 
             float High(int k, float x, int j)
@@ -589,6 +700,244 @@ namespace ChessFight.RagdollLab
                 if (discMesh != null) UnityEngine.Object.Destroy(discMesh);
                 foreach (var r in rolls) if (r != null && r.t != null) UnityEngine.Object.Destroy(r.t.gameObject);
             }
+        }
+
+        // ---------------------------------------------------------------- 4: a crown as wide as the board
+
+        /// <summary>Eight leaves, each a piece of the ring and a point, that hang on the floor by their feet: the sword draws it in the sky leaf by leaf,
+        /// it comes down round them, rocks like a dropped coin; struck, it opens like a flower, a point on every carpet.</summary>
+        sealed class QcCrown
+        {
+            const float R = C.CrownRound, Foot = 0.14f, Band = 0.50f, Rim = 0.62f, Low = C.CrownLow, Top = 2.02f;
+            readonly PawnRushSkillFx o;
+            readonly Transform all;
+            readonly Transform[] leaf = new Transform[8];
+            readonly GameObject mark;
+            readonly Mesh one, ring;
+            readonly Vector3 mid, up;
+            readonly Quaternion turn;
+            public Vector3 Mid => mid;
+            /// <summary>How high its foot is over the floor now.</summary>
+            public float High { get; private set; }
+
+            public QcCrown(PawnRushSkillFx o, Vector3 mid, Vector3 dir, Vector3 up)
+            {
+                this.o = o;
+                this.mid = mid;
+                this.up = up;
+                turn = C.BoardTurn(dir, up);
+                all = new GameObject("Queen's crown").transform;
+                all.SetParent(o.root, false);
+                one = Leaf();
+                for (int k = 0; k < 8; k++)
+                {
+                    leaf[k] = QcObject("Leaf", all, one, true, o.qcGold, o.qcVelvet, o.qcIvory, o.qcRuby).transform;
+                    leaf[k].gameObject.SetActive(false);
+                }
+                ring = Ring();
+                mark = QcObject("Queen's crown, its place", o.root, ring, false, o.qcGold);
+                mark.SetActive(false);
+            }
+
+            public Quaternion Way(int k) => turn * Quaternion.Euler(0f, k * 45f, 0f);
+
+            /// <summary>Its foot in the middle at 0, z outwards.</summary>
+            static Mesh Leaf()
+            {
+                const int N = 14, M = 5;
+                var g = new QcShapes(4);
+                Vector3 P(float deg, float r, float y)
+                {
+                    float a = deg * Mathf.Deg2Rad;
+                    return new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r - R);
+                }
+                float Lean(float y) => 0.20f * Mathf.Pow(Mathf.Max(0f, y - Rim) / 1.4f, 2f);
+                // A point's outline: hollow from foot to tip, a little belly under it.
+                float Edge(float deg)
+                {
+                    float x = 1f - Mathf.Abs(deg) / 22.5f;
+                    return Low + (Top - Low) * (0.80f * Mathf.Pow(x, 1.9f) + 0.20f * Mathf.SmoothStep(0f, 1f, (x - 0.55f) / 0.45f));
+                }
+                for (int i = 0; i < N; i++)
+                {
+                    float a = -22.5f + 45f * i / N, b = a + 45f / N, m = (a + b) * 0.5f;
+                    Vector3 outer = Quaternion.Euler(0f, m, 0f) * Vector3.forward, inner = -outer;
+                    void Ringed(int mat, float y0, float y1, float ro, float ri)
+                    {
+                        g.Side(mat, P(a, ro, y0), P(a, ro, y1), P(b, ro, y1), P(b, ro, y0), outer);
+                        g.Side(mat, P(a, ri, y0), P(a, ri, y1), P(b, ri, y1), P(b, ri, y0), inner);
+                        g.Side(mat, P(a, ri, y1), P(a, ro, y1), P(b, ro, y1), P(b, ri, y1), Vector3.up);
+                        g.Side(mat, P(a, ri, y0), P(a, ro, y0), P(b, ro, y0), P(b, ri, y0), Vector3.down);
+                    }
+                    Ringed(0, 0f, Foot, R + 0.11f, R - 0.11f);
+                    Ringed(1, Foot, Band, R + 0.05f, R - 0.05f);
+                    Ringed(0, Band, Rim, R + 0.11f, R - 0.11f);
+                    float ha = Edge(a), hb = Edge(b);
+                    for (int j = 0; j < M; j++)
+                    {
+                        float ya = Mathf.Lerp(Rim, ha, (float)j / M), yb = Mathf.Lerp(Rim, hb, (float)j / M), za = Mathf.Lerp(Rim, ha, (j + 1f) / M), zb = Mathf.Lerp(Rim, hb, (j + 1f) / M);
+                        g.Side(0, P(a, R + 0.05f + Lean(ya), ya), P(a, R + 0.05f + Lean(za), za), P(b, R + 0.05f + Lean(zb), zb), P(b, R + 0.05f + Lean(yb), yb), outer);
+                        // (Lined with velvet, but for a gold hem.)
+                        g.Side(j == M - 1 ? 0 : 1, P(a, R - 0.05f + Lean(ya), ya), P(a, R - 0.05f + Lean(za), za), P(b, R - 0.05f + Lean(zb), zb), P(b, R - 0.05f + Lean(yb), yb), inner);
+                    }
+                    g.Side(0, P(a, R - 0.05f + Lean(ha), ha), P(a, R + 0.05f + Lean(ha), ha), P(b, R + 0.05f + Lean(hb), hb), P(b, R - 0.05f + Lean(hb), hb), Vector3.up);
+                }
+                g.Ball(2, P(0f, R + 0.02f + Lean(Top), Top + 0.10f), Vector3.one * 0.17f, 12, 7);
+                g.Ball(3, P(0f, R + 0.09f, 0.32f), new Vector3(0.19f, 0.145f, 0.09f), 8, 4);
+                g.Ball(3, P(0f, R + 0.09f + Lean(1.05f), 1.02f), new Vector3(0.12f, 0.17f, 0.07f), 6, 4);
+                foreach (float a in new[] { -16.5f, -9f, 9f, 16.5f }) g.Ball(2, P(a, R + 0.07f, 0.32f), Vector3.one * 0.075f, 8, 5);
+                return g.Build("Queen's crown, a leaf");
+            }
+
+            /// <summary>Where it is going to stand: a gold ring, eight ticks inwards.</summary>
+            static Mesh Ring()
+            {
+                const int N = 64;
+                var g = new QcShapes(1);
+                Vector3 D(float deg, float r) => new Vector3(Mathf.Sin(deg * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(deg * Mathf.Deg2Rad) * r);
+                for (int i = 0; i < N; i++)
+                {
+                    float a = i * 360f / N, b = a + 360f / N;
+                    g.Side(0, D(a, R - 0.06f), D(a, R + 0.06f), D(b, R + 0.06f), D(b, R - 0.06f), Vector3.up);
+                }
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = k * 45f;
+                    g.Side(0, D(a - 2.4f, R - 0.05f), D(a - 0.3f, R - 0.62f), D(a + 0.3f, R - 0.62f), D(a + 2.4f, R - 0.05f), Vector3.up);
+                }
+                return g.Build("Queen's crown, its place");
+            }
+
+            /// <param name="drawn">0..1: leaf after leaf it is there.</param>
+            /// <param name="high">Its foot over the floor.</param>
+            /// <param name="lean">...leaning so far (degrees), which way.</param>
+            /// <param name="open">Its points fallen outwards (degrees); <paramref name="kick"/>: that much more for each of them.</param>
+            /// <param name="gone">0..1: it sinks away, or up there shrinks to nothing.</param>
+            public void Place(float drawn, float high, float lean, float way, float open, float[] kick, float gone)
+            {
+                High = high;
+                bool there = drawn > 0f && gone < 1f;
+                all.gameObject.SetActive(there);
+                if (!there) { mark.SetActive(false); return; }
+                bool aloft = high > 0.4f;
+                Vector3 axis = Quaternion.Euler(0f, way, 0f) * Vector3.right;
+                all.SetPositionAndRotation(mid + up * (high + 0.05f + 0.11f * Mathf.Clamp01(open / 60f) + R * Mathf.Sin(lean * Mathf.Deg2Rad) - (aloft ? 0f : gone * Mathf.Lerp(2.6f, 0.5f, open / 90f))), turn * Quaternion.AngleAxis(lean, axis));
+                all.localScale = Vector3.one * (aloft ? 1f - gone : 1f);
+                for (int k = 0; k < 8; k++)
+                {
+                    float u = Mathf.Clamp01((drawn * 1.36f - k * 0.125f) / 0.36f);
+                    if (leaf[k].gameObject.activeSelf != u > 0f) leaf[k].gameObject.SetActive(u > 0f);
+                    if (u <= 0f) continue;
+                    Quaternion q = Quaternion.Euler(0f, k * 45f, 0f);
+                    leaf[k].localPosition = q * Vector3.forward * R;
+                    leaf[k].localRotation = q * Quaternion.Euler(open + (kick != null ? kick[k] : 0f), 0f, 0f);
+                    leaf[k].localScale = new Vector3(Mathf.Clamp01(u * 2f), Mathf.Max(0.02f, Kit.EaseOutBack(u)), 1f);
+                }
+            }
+
+            /// <summary>Struck: as it opens its lining is gold, eight leaves of it on the red.</summary>
+            public void Gild()
+            {
+                foreach (var l in leaf) l.GetComponent<MeshRenderer>().sharedMaterials = new[] { o.qcGold, o.qcLining, o.qcIvory, o.qcRuby };
+            }
+
+            /// <summary>The ring on the floor under it, drawn together from wider as it comes; its shadow.</summary>
+            public void Mark(float u, float dark)
+            {
+                bool on = u > 0f;
+                if (mark.activeSelf != on) mark.SetActive(on);
+                if (!on) return;
+                mark.transform.SetPositionAndRotation(mid + up * 0.085f, turn);
+                mark.transform.localScale = new Vector3(1f, 1f, 1f) * Mathf.Lerp(1.55f, 1f, Kit.EaseOut(Mathf.Clamp01(u)));
+                if (dark > 0.01f) o.DrawShade(mid + up * 0.075f, R * 1.12f, dark);
+            }
+
+            /// <summary>The tip of that point as it stands or lies now.</summary>
+            public Vector3 Tip(int k) => leaf[k].TransformPoint(new Vector3(0f, Top, 0.2f));
+
+            public void Destroy()
+            {
+                if (all != null) UnityEngine.Object.Destroy(all.gameObject);
+                if (mark != null) UnityEngine.Object.Destroy(mark);
+                if (one != null) UnityEngine.Object.Destroy(one);
+                if (ring != null) UnityEngine.Object.Destroy(ring);
+            }
+        }
+
+        // ---------------------------------------------------------------- 5: what is thrown up
+
+        /// <summary>A drop that falls into milk throws up a crown: so does she, one within another. A sheet of gold bursts up all round the sword, higher
+        /// than a house at its eight points, which bend outwards and fly off as crowns; round it, between its points, a lower and wider one runs
+        /// out over the carpets; they fall to pieces, and there she stands.</summary>
+        void QcCrownBurst(QcShow a, Vector3 at, Quaternion turn)
+        {
+            QcSplash(a, at, turn, 0f, 6.0f, 0.8f, 2.5f, 2.1f, 1.05f, 0.38f, true);
+            QcSplash(a, at, turn * Quaternion.Euler(0f, 22.5f, 0f), 0.07f, 2.5f, 1.6f, 5.0f, 1.0f, 0.72f, 0.20f, false);
+        }
+
+        /// <param name="tall">How high its points go; <paramref name="from"/>, <paramref name="to"/>: its foot's radius; <paramref name="flares"/>: so much wider at the top.</param>
+        /// <param name="off">From then on it falls.</param>
+        void QcSplash(QcShow a, Vector3 at, Quaternion turn, float delay, float tall, float from, float to, float flares, float life, float off, bool crowns)
+        {
+            if (hush || kit == null) return;
+            const int NA = 128, NR = 11;
+            var mesh = new Mesh { name = "Queen's splash", hideFlags = HideFlags.HideAndDontSave };
+            mesh.MarkDynamic();
+            var v = new Vector3[(NA + 1) * (NR + 1)];
+            var uv = new Vector2[v.Length];
+            var tri = new List<int>();
+            for (int i = 0; i < NA; i++)
+                for (int j = 0; j < NR; j++)
+                {
+                    int k = i * (NR + 1) + j;
+                    tri.AddRange(new[] { k, k + 1, k + NR + 2, k, k + NR + 2, k + NR + 1 });
+                }
+            mesh.vertices = v;
+            mesh.triangles = tri.ToArray();
+            var go = QcObject("Queen's splash", root, mesh, true, qcSplash);
+            go.transform.SetPositionAndRotation(at, turn);
+            bool flown = !crowns;
+            kit.Run(delay + life, (fx, d) =>
+            {
+                float t = fx.age - delay;
+                go.SetActive(t > 0f);
+                if (t <= 0f) return true;
+                float rise = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.26f), 3f), fall = Mathf.Clamp01((t - off) / (life - off));
+                float top = tall * rise * (1f - fall * fall), foot = Mathf.Lerp(from, to, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.5f), 2f)) + 0.7f * fall, flare = Mathf.Lerp(0.3f, flares, rise) + 1.1f * fall;
+                float low = Mathf.Lerp(0.40f, 0.02f, fall), sharp = Mathf.Lerp(1.1f, 4f, fall);
+                for (int i = 0; i <= NA; i++)
+                {
+                    float g = i * 2f * Mathf.PI / NA, p = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(8f * g), sharp), h = low + (1f - low) * p;
+                    for (int j = 0; j <= NR; j++)
+                    {
+                        float u = (float)j / NR, y = top * h * u, w = y / tall;
+                        float r = foot + flare * w * w + 0.12f * Mathf.Sin(g * 24f + t * 26f + u * 5f) * (1f - u) * rise + 0.05f * Mathf.Cos(g * 40f) * u * rise;
+                        // (Its points draw together towards their tips.)
+                        float turned = g - Mathf.Sin(8f * g) / 8f * 0.75f * u * p;
+                        v[i * (NR + 1) + j] = new Vector3(Mathf.Sin(turned) * r, y - 0.05f, Mathf.Cos(turned) * r);
+                        uv[i * (NR + 1) + j] = new Vector2(0.5f, Mathf.Clamp01(w * 0.92f + 0.10f * u));
+                    }
+                }
+                mesh.vertices = v;
+                mesh.uv = uv;
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                if (!flown && t > off * 0.75f)
+                {
+                    flown = true;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        Vector3 way = turn * Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward, tip = at + way * (foot + flare) + Vector3.up * top;
+                        QbCrownToss(tip, way * Random.Range(2.2f, 4.2f) + Vector3.up * Random.Range(1.5f, 4f), 0f, Random.Range(1.5f, 2.1f), at.y);
+                        for (int c = 0; c < 9; c++) QcPaper(a, tip, way * Random.Range(0.5f, 5f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(0f, 4f), Random.Range(1.6f, 2.8f), at.y, 1.2f);
+                    }
+                }
+                return true;
+            }).end = () =>
+            {
+                if (go != null) Destroy(go);
+                if (mesh != null) Destroy(mesh);
+            };
         }
     }
 }

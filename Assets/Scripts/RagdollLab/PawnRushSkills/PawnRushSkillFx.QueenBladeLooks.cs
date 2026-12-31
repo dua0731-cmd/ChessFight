@@ -267,8 +267,9 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A little gold crown thrown up, turning over; it bounces, and is gone.</summary>
-        void QbCrownToss(Vector3 at, Vector3 v, float delay, float size)
+        void QbCrownToss(Vector3 at, Vector3 v, float delay, float size, float floor = float.NaN)
         {
+            if (float.IsNaN(floor)) floor = at.y;
             var prop = QbPart(meshQbCrown, new Color(0.95f, 0.50f, 0.06f), "Little crown", qbCrownMat, root);
             prop.t.position = at + Vector3.down * 9f;
             Vector3 p = at, axis = Random.onUnitSphere;
@@ -282,9 +283,9 @@ namespace ChessFight.RagdollLab
                 v += Vector3.down * (11f * d);
                 p += v * d;
                 rot = Quaternion.AngleAxis(turn * d, axis) * rot;
-                if (v.y < 0f && p.y < at.y + 0.06f)
+                if (v.y < 0f && p.y < floor + 0.06f)
                 {
-                    p.y = at.y + 0.06f;
+                    p.y = floor + 0.06f;
                     v = new Vector3(v.x * 0.6f, -v.y * (hits < 3 ? 0.48f : 0f), v.z * 0.6f);
                     turn *= 0.5f;
                     if (hits++ == 0) QbSoundAt("QbTick", p, 0.35f, Random.Range(1.6f, 2.4f));

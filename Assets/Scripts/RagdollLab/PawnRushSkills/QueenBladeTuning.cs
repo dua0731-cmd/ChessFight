@@ -127,12 +127,14 @@ namespace ChessFight.RagdollLab
                          /* Wind: it grows; Drop: size how long it falls; Land: the silence; Split; Cut: one under it; Down: he has tipped over; Hit: one thrown off (target). */
                          MateWind = 41, MateDrop = 42, MateLand = 43, MateSplit = 44, MateCut = 45, MateHit = 46, MateDown = 47,
                          Over = 50, Miss = 51,
-                         /* The four of QueenChainTuning (QueenMoves.cs): Chain + 10 times the step + 0 the wind-up (size: how long), 1 it goes, 2 it has landed
-                            (the fourth; size: how far round), 3 one struck (target; size: how fast), 5 the lane is laid (the first: from here on she turns no more).
-                            at: the first: her feet, normal.x how far she goes; the second, the third: the board's middle, normal the way up from it; the fourth:
-                            where she comes down. */
-                         Chain = 100;
-        public static bool OfChain(int what) => what >= Chain + 10 && what < Chain + 50;
+                         /* The five of QueenChainTuning (QueenMoves.cs): Chain + 10 times the step + 0 the wind-up (size: how long), 1 it goes, 2 it has landed
+                            (the fourth, the fifth; size: how far round), 3 one struck (target; size: how fast), 5 the lane is laid (the first: from here on she
+                            turns no more). at: the first: her feet, normal.x how far she goes; the second, the third: the board's middle, normal the way up from
+                            it; the fourth: the crown's middle; the fifth: where she comes down. */
+                         Chain = 100,
+                         /* Over's size, when an enemy's hand has made her drop her sword. */
+                         Dropped = 9;
+        public static bool OfChain(int what) => what >= Chain + 10 && what < Chain + 60;
         public static int ChainStep(int what) => OfChain(what) ? (what - Chain) / 10 : 0;
         public static int ChainPart(int what) => OfChain(what) ? (what - Chain) % 10 : -1;
         /// <summary>It has gone off: whatever becomes of her now, the blow was dealt.</summary>

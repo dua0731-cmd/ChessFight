@@ -511,7 +511,8 @@ namespace ChessFight.Network
         //      moments in the prayer's packets.
         // v145 (R1252, 2026-12-31): the queen's greatsword combo planned anew: its moments mean other things (QueenBladeFx, Chain).
         // v146 (R1257, 2026-12-31): this branch's v145 and main's v130 joined. Nothing else changed, but neither side's builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v146";
+        // v147 (R1252, 2026-12-31): the queen's combo has five blows (the great crown between the clap and the last one), and other times.
+        public const string Protocol = "chessfight.dua0731.network.v147";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

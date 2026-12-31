@@ -104,6 +104,16 @@ namespace ChessFight.RagdollLab
                 tint[tint.Count - 1] = tint[tint.Count - 2] = away;
             }
 
+            /// <summary>...a colour of its own at every corner.</summary>
+            public void Quad(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Color ca, Color cb, Color cc, Color cd)
+            {
+                Quad(a, b2, c, d, ca);
+                int n = tint.Count;
+                tint[n - 3] = cb;
+                tint[n - 2] = cc;
+                tint[n - 1] = cd;
+            }
+
             public void Quad(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Color at)
             {
                 int i = v.Count;
@@ -151,7 +161,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < n; i++)
             {
                 var hit = stgHits[i];
-                if (hit.distance >= best || hit.collider == null || hit.collider.GetComponentInParent<RagdollPawn>() != null) continue;
+                if (hit.distance >= best || hit.collider == null || RagdollPawn.QcIsWall(hit.collider) || hit.collider.GetComponentInParent<RagdollPawn>() != null) continue;
                 best = hit.distance;
                 at = hit.point;
                 up = hit.normal;
@@ -1460,7 +1470,7 @@ namespace ChessFight.RagdollLab
             { "QbSplit", new[] { new QbVoice("QueenBladeSfx/QbSplit", 1f), new QbVoice("SwordFightSkillSfx/RookCollapse", 0.8f, 0.65f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.8f, 0.6f) } },
             { "QbOut", new[] { new QbVoice("SwordFightUltSfx/QueenUltRise", 0.7f, 0.6f) } },
             { "QbClang", new[] { new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.7f, 0.8f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.7f, 1.1f) } },
-            // The four blows of QueenMoves.cs, as they sounded in the film of 12-31 11:05.
+            // The five blows of QueenMoves.cs, as they sounded in the film of 12-31 11:05; the crown and the last one's drum: 14:06.
             { "QcFall", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.55f, 1.15f) } },
             { "QcLand", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.6f), new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.55f, 0.62f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.45f, 0.9f) } },
             { "QcOut", new[] { new QbVoice("Loading/SwordPick/Sound/SwordOpen", 0.75f, 0.85f), new QbVoice("QueenBladeSfx/QbDraw", 0.35f) } },
@@ -1476,6 +1486,15 @@ namespace ChessFight.RagdollLab
             { "QcHeave", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 1f, 0.7f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.9f, 0.66f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.75f, 0.8f), new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.9f, 0.7f) } },
             { "QcToss", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.6f, 1.35f) } },
             { "QcFlat", new[] { new QbVoice("SwordFightSkillSfx/RookSlam", 0.8f, 0.8f), new QbVoice("PawnRushSkillRealSfx/KnStomp", 0.6f, 0.8f) } },
+            { "QcHeft2", new[] { new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.55f, 0.95f), new QbVoice("PawnRushSkillRealSfx/KnStomp", 0.4f, 0.7f) } },
+            { "QcCrownRise", new[] { new QbVoice("RoyalWardrobeSfx/RwCrownRise", 0.9f, 0.85f), new QbVoice("QueenBladeSfx/QbSky", 0.5f) } },
+            { "QcLeaf", new[] { new QbVoice("QueenBladeSfx/QbTick", 0.55f) } },
+            { "QcHaul", new[] { new QbVoice("PawnRushMiniGameSfx/sfx_rope_creak", 0.7f, 0.7f), new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.5f, 0.6f) } },
+            { "QcCrownDrop", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 1f, 0.6f) } },
+            { "QcCrownLand", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 1f, 0.56f), new QbVoice("RoyalWardrobeSfx/RwCrownLand", 1f, 0.6f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.8f, 0.45f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.9f, 0.62f) } },
+            { "QcRattle", new[] { new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.5f, 0.75f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.3f, 1f) } },
+            { "QcDrum", new[] { new QbVoice("PawnRushSkillRealSfx/KnStomp", 0.9f, 0.62f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.55f, 0.55f) } },
+            { "QcPetals", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.8f, 0.7f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.6f, 0.55f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.8f, 0.6f) } },
             { "QcWings", new[] { new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.6f, 0.95f) } },
             { "QcClap", new[] { new QbVoice("QueenBladeSfx/QbSlap", 1f, 0.8f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.95f, 0.88f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.85f, 0.8f) } },
             { "QcOpen", new[] { new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.35f, 1.1f) } },
