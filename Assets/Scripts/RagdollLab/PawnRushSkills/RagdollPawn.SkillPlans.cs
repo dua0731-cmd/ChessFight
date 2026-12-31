@@ -142,6 +142,7 @@ namespace ChessFight.RagdollLab
             // (The other slots' keys are in slotPress already: UpdateSkills put them there.)
             slotPress[0] = press;
             RingByKey();   // (R1251: a hand bell in a bishop's hand, with his rope out)
+            WheelByKey(s);   // (R1251: his wheel, with somebody on his stole)
             FeelSendKept(s, lo, dt);   // the hand feel: a key pressed a moment early goes now (RagdollPawn.HandFeel.cs)
 
             // (R1034, skill priority §4-5: floored by a skill in this very step, it makes this one step more - its own hit of
@@ -384,7 +385,7 @@ namespace ChessFight.RagdollLab
                 // R1251: the bishop's prayer and what it gives (RagdollPawn.Prayer.cs, RagdollPawn.PrayerGifts.cs).
                 case PawnRushSkillIds.Prayer: UpdatePrayer(s, press, dt); break;
                 case PawnRushSkillIds.TitheWalk: UpdateTitheWalk(s, press, dt); break;   // (dy's third idea: RagdollPawn.PrayerCoins.cs)
-                case PawnRushSkillIds.Roulette: UpdateRoulette(s, press); break;
+                case PawnRushSkillIds.Roulette: UpdateRoulette(s, press, dt); break;
                 default:
                     if (PawnRushPrayer.IsGift(id)) UpdateGift(id, s, press, confirm, cancel, dt);
                     break;

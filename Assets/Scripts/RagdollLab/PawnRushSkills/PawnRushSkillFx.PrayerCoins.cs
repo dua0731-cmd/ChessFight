@@ -100,6 +100,7 @@ namespace ChessFight.RagdollLab
         }
 
         static readonly string[] prPaid = { "내 돈!!", "저번 주에 냈는데요!", "카드 되나요?", "또 걷어?!", "지갑 두고 왔는데…", "이거 버스비인데!" };
+        static readonly string[] prShaken = { "어어, 내 동전!", "끌고 가면서 걷어?!", "아이고 내 돈…", "이게 무슨 십일조야!", "그만 흔들어요!" };
         static readonly string[] prBroke = { "빈털터리예요…", "먼지밖에 없어요…", "진짜 없다니까요!" };
         static readonly string[] prMatePaid = { "같은 편인데요?!", "나한테도 걷어?!", "아니 왜 나까지!" };
         static readonly string[] prShun = { "파문당한 놈이다!", "저리 가!", "오지 마!", "난 너 몰라!", "퉤퉤퉤!" };
@@ -130,6 +131,19 @@ namespace ChessFight.RagdollLab
                     if (who != null) SayBubble(who, kind == RagdollPawn.CoinMate ? prMatePaid[line % prMatePaid.Length] : prPaid[line % prPaid.Length], 1.4f, 0.24f, by);
                     if (by != null) PrWord("+" + got + "닢", DrawnHead(by) + Vector3.up * 0.75f, Vector3.up * 0.8f, Hex("#FFC93C"), 0.3f, 0.9f, 0.1f);
                     break;
+                case RagdollPawn.CoinShaken:
+                case RagdollPawn.CoinBeaten:
+                {
+                    // On the bishop's stole: shaken out of him with every hop, beaten out of him on the floor.
+                    bool beaten = kind == RagdollPawn.CoinBeaten;
+                    PrSound(PrSnd.Coin, e.at, beaten ? 1f : 0.7f, beaten ? 0.95f : 1.15f, 45f);
+                    if (beaten) PrSound(PrSnd.Coin, e.at, 0.75f, 1.25f, 45f, 0.14f);
+                    PrCoins((who != null ? PrAt(who, BodyId.Hips) : e.at) + Vector3.up * 0.2f, beaten ? 14 : 5, beaten ? 3.6f : 2.4f);
+                    PrCoinsFly(who, by, got);
+                    if (who != null && (beaten || line % 3 == 0)) SayBubble(who, beaten ? prPaid[line % prPaid.Length] : prShaken[line % prShaken.Length], 1.3f, 0.24f, by);
+                    if (by != null) PrWord("+" + got + "닢", DrawnHead(by) + Vector3.up * 0.75f, Vector3.up * 0.8f, Hex("#FFC93C"), beaten ? 0.34f : 0.26f, 0.9f, 0.1f);
+                    break;
+                }
                 case RagdollPawn.CoinPicked:
                     PrSound(PrSnd.Ting, e.at, 0.5f, Random.Range(1f, 1.3f), 30f);
                     if (line == 1 && who != null) SayBubble(who, "횡재!", 1.2f, 0.24f);
