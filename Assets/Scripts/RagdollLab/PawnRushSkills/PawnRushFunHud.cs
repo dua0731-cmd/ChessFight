@@ -189,7 +189,8 @@ namespace ChessFight.RagdollLab
         /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
         /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first; the ones
         /// they stand in for stay in the tree to pick. The pawn keeps its two (its diagonal headbutt is the new one there,
-        /// RagdollPawn.SetFourJY.cs), the queen's greatsword combo stands on her F and leaves her own E, the
+        /// RagdollPawn.SetFourJY.cs), the queen's greatsword combo stands on her F and 무엄하다! on her E (dy 2027-01-01: "퀸은 F 스킬이
+        /// 새로 구상한 콤보로 가고, 이 스킬은 무엄하다로"; until then her own E, the eight-way shove), the
         /// rook's build mode on its E and leaves its F (R1260).</summary>
         static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
         {
@@ -202,14 +203,14 @@ namespace ChessFight.RagdollLab
             Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
             Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
             Pair(PieceKind.Rook, PawnRushSkillIds.Strongman, PawnRushSkillIds.RookBuild);   // R1260
-            loadout.Set(PawnRushLoadout.Row(PieceKind.Queen), 0, PawnRushSkillIds.QueenBlade);
+            Pair(PieceKind.Queen, PawnRushSkillIds.QueenBlade, PawnRushSkillIds.Insolent);
             return loadout;
         }
 
         /// <summary>The key a PC keeps its skill tree loadout under: its own while the old step plays, so a loadout kept
         /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it. 폰 러쉬 추가판 has
         /// one of its own too (R1257), and a new one whenever what it starts with changes, or a loadout kept before would hide it.</summary>
-        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus2" : OldStepOn ? key + ".funTest" : key;
+        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus3" : OldStepOn ? key + ".funTest" : key;
 
         // ---------------------------------------------------------------- 3. which skills ask "?"
 
