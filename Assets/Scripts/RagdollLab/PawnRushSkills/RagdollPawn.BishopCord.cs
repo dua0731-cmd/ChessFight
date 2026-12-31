@@ -80,6 +80,7 @@ namespace ChessFight.RagdollLab
                 if (skillPiece != PieceKind.Bishop || s == null) return 0f;
                 switch (cordPhase)
                 {
+                    case CordPhase.Hold when StoleLeads: return -4f - 22f * StoleTension;
                     case CordPhase.Hold:
                     case CordPhase.Anchor: return 20f * cordPull * (1f - cordReel);
                     case CordPhase.Yank: return cordT < s.ropeYankPre ? -10f : 24f;
@@ -541,7 +542,7 @@ namespace ChessFight.RagdollLab
                 Vector3 to = (cordOver ? cordVia : after ? homing.LassoBelly : CordGoalOff) - cordTip;
                 if (to.sqrMagnitude > 1e-4f) cordDir = Vector3.Slerp(cordDir, to.normalized, Mathf.Clamp01((cordLob ? 30f : 12f) * dt)).normalized;
             }
-            float step = s.bishopRopeSpeed * dt;
+            float step = s.CordSpeed * dt;
             float left = cordThrown - cordOut;
             bool last = step >= left;
             if (last) step = Mathf.Max(0f, left);
@@ -747,7 +748,7 @@ namespace ChessFight.RagdollLab
             cordRest = Mathf.MoveTowards(cordRest, cordRestWant, s.bishopRopeReel * dt);
             float dist = r.Length;   // (R1250: along the rope, round what it is bent round)
             // It cannot be taken in further than the piece gives: no shorter than bishopRopeHaul under the way to it.
-            cordRest = Mathf.Max(cordRest, dist - s.bishopRopeHaul);
+            cordRest = Mathf.Max(cordRest, dist - (s.ropeStole ? s.stoleGive + 0.4f : s.bishopRopeHaul));
             r.Rest = cordRest;
             cordTip = belly;
             cordStretch = dist - cordRest;
@@ -756,7 +757,7 @@ namespace ChessFight.RagdollLab
             Vector3 mine = r.NextFrom(this) - hands, his = r.NextFrom(on) - belly;
             Vector3 along = mine.sqrMagnitude > 1e-6f ? mine.normalized : facing, hisWay = his.sqrMagnitude > 1e-6f ? his.normalized : -along;
             Vector3 toward = Flat(mine);
-            if (toward.sqrMagnitude > 1e-4f) facing = toward.normalized;
+            if (toward.sqrMagnitude > 1e-4f) facing = StoleFacing(s, toward.normalized, dt);
             // How fast the rope gets longer: both ends' speeds away along it.
             float apart = -Vector3.Dot(on.bodies[0].linearVelocity, hisWay) - Vector3.Dot(bodies[0].linearVelocity, along);
             float coming = -apart;
@@ -854,7 +855,7 @@ namespace ChessFight.RagdollLab
         /// <summary>R965: how long the rope may get before it pulls the bishop (m): its length when it caught, or as long as the
         /// wheel let it out, and bishopRopeGive more. (Not cordRest: that follows a piece moving away, bishopRopeHaul behind it,
         /// so a limit on it grew with the piece and never came - the probe's third run.)</summary>
-        float CordLimit(PawnRushSkillParams s) => Mathf.Max(cordCatch, cordRestWant) + s.bishopRopeGive;
+        float CordLimit(PawnRushSkillParams s) => Mathf.Max(cordCatch, cordRestWant) + (s.ropeStole ? s.stoleGive : s.bishopRopeGive);
 
         /// <summary>How fast the rope drags <paramref name="target"/> this step (m/s): toward the next point of the rope - the bishop's hands,
         /// or the corner it is bent round (R1250) - as far as it is stretched past its length. R965: at its limit, at least as
@@ -863,6 +864,7 @@ namespace ChessFight.RagdollLab
         Vector3 CordPullOn(RagdollPawn target, PawnRushSkillParams s)
         {
             var r = cordRope;
+            if (s.ropeStole) return StolePullOn(target, s);   // (RagdollPawn.BishopStole.cs)
             if (cordTowed || r == null || cordPhase == CordPhase.Slam || cordPhase == CordPhase.Yank) return Vector3.zero;
             Vector3 to = r.NextFrom(target) - target.LassoBelly;
             float d = to.magnitude, length = r.Length, stretch = length - cordRest;
@@ -1339,7 +1341,7 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 to = cordRope.NextFrom(this) - LassoHands;
                 float d = to.magnitude, stretch = cordRope.Length - cordRest;
-                if (stretch > 0f && d > 1e-3f) want = to / d * (Mathf.Min(s.bishopRopeStiffness * stretch, s.bishopRopePull) * s.bishopRopeBrace);
+                if (stretch > 0f && d > 1e-3f) want = to / d * (s.ropeStole ? s.stoleBrace * stretch : Mathf.Min(s.bishopRopeStiffness * stretch, s.bishopRopePull) * s.bishopRopeBrace);
             }
             else if (cordPhase == CordPhase.Anchor && cordRope != null && cordRope.Length > s.ropeLong)
             {
@@ -1582,6 +1584,11 @@ namespace ChessFight.RagdollLab
                 return true;
             }
             if (cordPhase != CordPhase.Hold && cordPhase != CordPhase.Anchor) return false;
+            if (StoleLeads)
+            {
+                StoleLeadPose(ref armL, ref armR, ref chest, ref head);
+                return true;
+            }
             float pull = cordPull, reel = cordReel, c = cordHands;
             float strain = Mathf.Sin(Time.time * 23f) * 2.5f * pull;
             // Held: the rope in both hands out ahead at the waist.

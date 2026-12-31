@@ -192,6 +192,18 @@ namespace ChessFight.RagdollLab
         [Tooltip("지형에 건 줄을 손에 들고 있을 수 있는 시간 (초; 지나면 그 자리에 저절로 묶인다)와 길이 (m)")]
         public float ropeAnchorHold = 6f;
         public float ropeLong = 8f;
+        [Tooltip("영대: 밧줄 대신 주교가 목에 두르는 긴 천으로 보이고, 고무줄처럼 늘어났다 당겨 온다 (사용자 2027-01-01 \"이걸로 갈게\"). 끄면 지금까지의 밧줄")]
+        public bool ropeStole = true;
+        [Tooltip("영대의 탄성: 적이 이만큼 (m) 늘어날 때까지 발꿈치로 버티다가, 1 m 늘어난 만큼의 힘 (m/s²)으로 튕겨 온다. 저항 (1/s), 느슨해진 뒤 미끄러지다 멈추는 정도 (m/s²), 가장 빠른 속도 (m/s), 튕길 때 살짝 뜨는 속도 (m/s)")]
+        public float stoleHeels = 1.25f;
+        public float stoleSpring = 17f, stoleDrag = 1.2f, stoleSlide = 11f, stoleMost = 9f, stoleHop = 3f;
+        [Tooltip("영대: 이만큼 늘어나면 더는 안 늘어남 (m), 1 m 늘어날 때 비숍의 걸음이 느려지는 정도 (m/s), 힘세지기로 커진 룩은 몇 배 더 버티는지")]
+        public float stoleGive = 2.6f;
+        [Tooltip("영대가 날아가는 속도 (m/s): 천이라 밧줄보다 느리다")]
+        public float stoleThrow = 12f;
+        /// <summary>How fast what the bishop throws flies: the stole (폰 러쉬 추가판 only) or the rope.</summary>
+        public float CordSpeed => ropeStole && ChessFight.Network.PawnRushPlus.On ? stoleThrow : bishopRopeSpeed;
+        public float stoleBrace = 0.5f, stoleHeavy = 1.45f;
         [Tooltip("높이가 2 m 넘게 다른 적은 화면 한가운데에서 위아래로 이 각도 (도) 안에 보일 때 겨눈다 (그 안쪽 높이는 옆 방향만 본다)")]
         public float ropeLook = 32f;
 

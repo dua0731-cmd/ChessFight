@@ -363,7 +363,7 @@ namespace ChessFight.RagdollLab
                 if (cordOn != null) cordTip = cordOn.LassoBelly;
                 // In the air it goes on between two packets, as far as it was thrown.
                 else if (cordPhase == CordPhase.Fly && cordT > rope.ropeFlick && Vector3.Distance(cordFrom, cordTip) < cordThrown)
-                    cordTip += cordDir * (rope.bishopRopeSpeed * dt);
+                    cordTip += cordDir * (rope.CordSpeed * dt);
             }
             if (predictLeft > 0f)
             {
