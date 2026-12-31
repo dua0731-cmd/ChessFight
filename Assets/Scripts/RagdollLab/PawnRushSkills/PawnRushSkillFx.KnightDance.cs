@@ -333,8 +333,8 @@ namespace ChessFight.RagdollLab
             const float life = 0.62f;
             KrPose(who, life, t =>
             {
-                float press = t < hold ? Kit.EaseOut(t / hold) : Mathf.Exp(-(t - hold) * 7f) * Mathf.Cos((t - hold) * 22f), k = Mathf.Clamp01(Mathf.Abs(press));
-                WantStretch(who, new Vector3(1f + 0.26f * press, 1f - 0.46f * press, 1f + 0.26f * press));
+                float press = t < hold ? RagdollPawn.KvDip(t / hold) : Mathf.Exp(-(t - hold) * 7f) * Mathf.Cos((t - hold) * 22f), k = Mathf.Clamp01(Mathf.Abs(press)), low = KnightRushFeel.VaultPress * press;
+                WantStretch(who, new Vector3(1f + 0.6f * low, 1f - low, 1f + 0.6f * low));
                 WantKick(who, KickKey(5f * press, 8f * press, 22f * press, 24f * k, 0f, 0f).Apart(12f * k));
             });
         }

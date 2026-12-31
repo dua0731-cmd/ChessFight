@@ -15,8 +15,9 @@ namespace ChessFight.RagdollLab
         /// wider one), his feet so much higher and so much lower than its own (m), his head no higher than that (m).</summary>
         public static float VaultReach = 5.5f, VaultCone = 55f, VaultBeside = 1.3f, VaultBesideCone = 110f, VaultUp = 3.3f, VaultDown = 4f, VaultTall = 4.8f;
         /// <summary>The run-up to him (m/s), how long it takes at least and at most (s), how much it gathers speed (1 = none); the hands
-        /// on his head (s), its hips so far over and behind the head meanwhile (m); he staggers so long (s).</summary>
-        public static float VaultSpeed = 13f, VaultMin = 0.15f, VaultMax = 0.44f, VaultGather = 1.35f, VaultPlant = 0.09f, VaultOver = 0.16f, VaultBack = 0.38f, VaultStagger = 0.5f;
+        /// on his head (s), its hips so far over and behind the head as they touch it (m), so far down with it as it is pressed into him
+        /// (m, and how much of his height that is); he staggers so long (s).</summary>
+        public static float VaultSpeed = 13f, VaultMin = 0.15f, VaultMax = 0.44f, VaultGather = 1.35f, VaultPlant = 0.15f, VaultOver = 0.3f, VaultBack = 0.36f, VaultDip = 0.34f, VaultPress = 0.3f, VaultStagger = 0.5f;
         /// <summary>Off his head: its hips so high over standing on his floor (m), how long that takes (s), how long it hangs up there
         /// (s) and sinks meanwhile (m); then it falls as anyone does, past him and not onto his head (m/s). The move keys carry it
         /// (m/s, m/s²).</summary>
@@ -275,7 +276,7 @@ namespace ChessFight.RagdollLab
             {
                 // (Over him with the hands still on it, the legs going past him on both sides.)
                 float over = Mathf.Clamp01(planTime / KnightRushFeel.VaultPlant);
-                Fly(KvHands(e, planDir) + planDir * (KnightRushFeel.VaultBack * over) + Vector3.up * (0.08f * over), Vector3.zero, 0f, default, gain);
+                Fly(KvHands(e, planDir) + planDir * (KnightRushFeel.VaultBack * 0.8f * over) + Vector3.down * (KnightRushFeel.VaultDip * KvDip(over)), Vector3.zero, 0f, default, gain);
                 if (planTime >= KnightRushFeel.VaultPlant) KrTakeOff(e);
                 return;
             }
@@ -313,6 +314,10 @@ namespace ChessFight.RagdollLab
             b.y = Mathf.Max(b.y, Mathf.Lerp(krDiveFrom.y, goal.y, 0.15f));
             Fly(KrBow(krDiveFrom, b, c, goal, krOver, u), Vector3.zero, 0f, default, gain);
         }
+
+        /// <summary>How deep his head is pressed <paramref name="u"/> (0..1) of the time its hands are on it: down at once, then a moment
+        /// at the bottom like a spring (its own way down and the look of him go by this).</summary>
+        public static float KvDip(float u) => 1f - Mathf.Pow(1f - Mathf.Clamp01(u / 0.62f), 2f);
 
         /// <summary>Nobody to put its hands on after all: it comes down where it is.</summary>
         void KvLost()
@@ -678,12 +683,25 @@ namespace ChessFight.RagdollLab
             // lies before it and beside it, not behind its own back.
             Vector3 way = Flat(skillMoveRaw), over = planDir;
             bool keys = way.sqrMagnitude > 0.04f;
-            way = keys ? way.normalized : Quaternion.AngleAxis(KnightRushFeel.HopAside, Vector3.up) * -over;
+            way = keys ? way.normalized : KrHopWay(-over);
             KrDone(s);
             KeepSkillLandingSafe(1f);
             Launch(way * (keys ? KnightRushFeel.HopAcross : KnightRushFeel.HopBack) + Vector3.up * KnightRushFeel.HopUp);
             Face(keys ? way : over);
             Fx(SkillFxKind.KnightRush, null, FeetPoint, way, KrHopOff);
+        }
+
+        /// <summary>No key held: back and to one side, or wherever no wall is and a floor is under it: it does not throw itself off the
+        /// ledge it has just come up to.</summary>
+        Vector3 KrHopWay(Vector3 back)
+        {
+            Vector3 hips = bodies[0].position;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 way = Quaternion.AngleAxis((i % 2 == 0 ? 1f : -1f) * (i < 2 ? KnightRushFeel.HopAside : i < 4 ? 95f : 150f), Vector3.up) * back;
+                if (!SolidRay(hips, way, 1.4f, out _) && SolidRay(hips + way * 1.5f, Vector3.down, standHeight + 1f, out _)) return way;
+            }
+            return Quaternion.AngleAxis(KnightRushFeel.HopAside, Vector3.up) * back;
         }
 
         // ---------------- how it comes to the floor
