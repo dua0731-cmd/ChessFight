@@ -238,3 +238,6 @@ Assets/Resources/PawnRushSkillIcons/KnightLeap.png !filter binary
 Assets/Resources/PawnRushSkillIcons/KnightRage.png !filter binary
 Assets/Resources/PawnRushSkillIcons/Black/KnightLeap.png !filter binary
 Assets/Resources/PawnRushSkillIcons/Black/KnightRage.png !filter binary
+# R1250: the picture of the bishop's stole (0.15 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/BishopStole.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/BishopStole.png !filter binary

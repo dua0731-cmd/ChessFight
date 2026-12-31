@@ -39,14 +39,15 @@ namespace ChessFight.Game
 
         static List<Mode> Modes()
         {
-            const string rope = "비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.";
+            string rope = ChessFight.Network.PawnRushPlus.On ? "비숍이 영대로 적을 감았을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다."
+                : "비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.";
             const string emotes = "누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.";
             var camera = new Job("시점", null, "카메라를 돌립니다. 속도와 상하 반전은 컨트롤러 설정에서 바꿀 수 있습니다.");
             var talk = new Job("누르고 말하기", null, "누르고 있는 동안 음성이 전송됩니다.");
             var list = new Job("경기 명단", null, "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다.");
             var menu = new Job("메뉴", null, "메뉴를 엽니다.");
-            var dive = new Job("앞으로 다이빙", null, "앞으로 몸을 날립니다.", ChessFight.Network.PawnRushPlus.On ? "비숍이 적에게 밧줄을 걸었을 때 누르면 오른쪽으로 패대기칩니다." : null);
-            var grab = new Job("붙잡기", null, "상대나 물체를 붙잡습니다.", ChessFight.Network.PawnRushPlus.On ? "비숍이 적에게 밧줄을 걸었을 때 누르면 왼쪽으로 패대기칩니다." : null);
+            var dive = new Job("앞으로 다이빙", null, "앞으로 몸을 날립니다.", ChessFight.Network.PawnRushPlus.On ? "비숍이 영대로 적을 감았을 때 누르면 오른쪽으로 패대기칩니다." : null);
+            var grab = new Job("붙잡기", null, "상대나 물체를 붙잡습니다.", ChessFight.Network.PawnRushPlus.On ? "비숍이 영대로 적을 감았을 때 누르면 왼쪽으로 패대기칩니다." : null);
             var hook = new Job("두 번째 스킬", null, "두 번째 스킬을 사용합니다. 폰 러쉬에서 폰은 갈고리를 꺼내거나 넣습니다.");
 
             Dictionary<int, Job> Play(Job second, string wheel, params (int button, Job job)[] own)

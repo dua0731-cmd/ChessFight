@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>His heels come loose: off the floor with a little hop, all of him at once (as Jump leaves it).</summary>
-        void StoleHop(float up)
+        internal void StoleHop(float up)
         {
             if (NetworkPuppet || State != PawnState.Active || up <= 0f) return;
             foreach (var part in bodies)
@@ -118,6 +118,12 @@ namespace ChessFight.RagdollLab
                     float held = Mathf.Clamp01((by.cordStretch + 0.1f) / Mathf.Max(0.2f, s.stoleHeels)), going = Mathf.Clamp01((Vector3.Dot(Flat(bodies[0].linearVelocity), to.normalized) - 2.5f) / 3.5f);
                     want = -to.normalized * Mathf.Lerp(30f * held + 1.6f * held * Mathf.Sin(Time.time * 70f), -18f, going);
                 }
+            }
+            else if (State == PawnState.Active && Grounded && PawnRushSkills != null && PawnRushSkills.ropeStole && CordOn && SkillRope.TiedOn(this) is SkillRope tied)
+            {
+                // Tied to something: bent into it as he runs against the cloth, thrown back when it has him.
+                float held = tied.StoleHeld(this, PawnRushSkills, out Vector3 way, out bool loose);
+                if (held > 0f) want = way * (loose ? 14f : -24f * held);
             }
             stoleLean = Vector3.MoveTowards(stoleLean, want, 150f * dt);
             float most = stoleLean.magnitude;
