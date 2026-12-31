@@ -46,6 +46,15 @@ namespace ChessFight.Game
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
+        // R1239 (12-31, the user: "컷오프로 푸른 색이 되니 뭔가 어색한 느낌", then of the picture with the pawn's outline: "이런 식으로
+        // 테두리 있는게 나은 것 같아"): something on the way is drawn see-through in this frame (CameraFade). There the piece shows in
+        // its own look, drawn again over the faded prop, with the edge round it; the fill stays on what does not fade.
+        public bool Through;
+        // How much of it is its own look there; the rest is what shows of the piece through the prop ("폰도 결국 물체 뒤에 있는거니까
+        // 투명도를 살짝 낮추면 더 좋을 것 같아 … 물체 뒤에 있다는 것만 느껴지면 돼").
+        public static float SeenShare = .45f;
+        static readonly int SeenId = Shader.PropertyToID("_Seen"), SeenSrcId = Shader.PropertyToID("_SeenSrc"), SeenDstId = Shader.PropertyToID("_SeenDst");
+
         // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): PullLow;
         // with something of the place on its sight lines PullLow up to LowTo above its lowest point and PullHigh from HighFrom
         // up, in between by height. With a skill's rope on it Pull, and of the place only what begins within CoverNear of its
@@ -57,7 +66,7 @@ namespace ChessFight.Game
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
-        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2994, EdgeQueue = 2997, OpaqueLast = 2500;
+        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2994, EdgeQueue = 2997, ThroughQueue = 2970, HoleQueue = 2988, OpaqueLast = 2500;
         // How often the piece's models are listed again (s): a piece's model swapped in, a marker added; and how often a
         // skill's rope is looked for on it.
         const float Relist = 1f, Relook = .1f;
@@ -116,7 +125,7 @@ namespace ChessFight.Game
         }
 
         // A model of the piece as it stands in this frame.
-        struct Stand { public Mesh mesh; public Matrix4x4 matrix; public int layer; }
+        struct Stand { public Renderer from; public Mesh mesh; public Matrix4x4 matrix; public int layer; }
 
         readonly Camera view;
         Material mark, fill, edge;
@@ -194,7 +203,7 @@ namespace ChessFight.Game
                     matrix = r.localToWorldMatrix;
                     low = Mathf.Min(low, r.bounds.min.y);
                 }
-                stands.Add(new Stand { mesh = mesh, matrix = matrix, layer = r.gameObject.layer });
+                stands.Add(new Stand { from = r, mesh = mesh, matrix = matrix, layer = r.gameObject.layer });
             }
         }
 
@@ -207,6 +216,16 @@ namespace ChessFight.Game
             Reach(mark);
             Reach(fill);
             Reach(edge);
+            // before the faded props lay their depth (CameraFade, 2980) nothing of them hides the piece
+            mark.renderQueue = Through ? ThroughQueue : MarkQueue;
+            fill.renderQueue = Through ? ThroughQueue + 2 : FillQueue;
+            if (Through)
+            {
+                // seen: what nothing but a faded prop stands in front of (a hair's pull: the baked skin is not quite the drawn one)
+                mark.SetFloat(PullId, .015f);
+                mark.SetFloat(PullHighId, .015f);
+                Again();
+            }
             foreach (var one in stands)
             {
                 if (one.mesh == null) continue;
@@ -217,6 +236,55 @@ namespace ChessFight.Game
                     if (Edge.a > 0f) Graphics.DrawMesh(one.mesh, one.matrix, edge, one.layer, view, s, null, false, false, false);
                 }
             }
+        }
+
+        // Over the faded props: the depth of the seen pixels thrown to the far end, then the piece in copies of its own materials.
+        Material hole, depth;
+        readonly Dictionary<Material, Material> again = new Dictionary<Material, Material>();
+        MaterialPropertyBlock block;
+
+        void Again()
+        {
+            if (hole == null)
+            {
+                hole = new Material(shader) { name = "Camera silhouette (hole)", hideFlags = HideFlags.HideAndDontSave, renderQueue = HoleQueue };
+                hole.SetFloat(ZTestId, (float)CompareFunction.Always);
+                hole.SetFloat("_ZWrite", 1f);
+                hole.SetFloat("_Far", 1f);
+                hole.SetFloat(ColorMaskId, 0f);
+                hole.SetFloat(RefId, SeenBit);
+                hole.SetFloat(ReadId, SeenBit);
+                hole.SetFloat(WriteId, 0f);
+                hole.SetFloat(CompId, (float)CompareFunction.Equal);
+                // its nearest surface first, so that an arm before the body is not blended over it
+                depth = new Material(Resources.Load<Shader>("Gfx/CameraFade")) { name = "Camera silhouette (depth)", hideFlags = HideFlags.HideAndDontSave, renderQueue = HoleQueue + 1 };
+                block = new MaterialPropertyBlock();
+            }
+            foreach (var one in stands)
+            {
+                if (one.mesh == null || one.from == null) continue;
+                one.from.GetSharedMaterials(materials);
+                one.from.GetPropertyBlock(block);
+                for (int s = 0; s < one.mesh.subMeshCount && s < materials.Count; s++)
+                {
+                    var own = materials[s];
+                    if (own == null) continue;
+                    if (!again.TryGetValue(own, out var copy) || copy == null)
+                        again[own] = copy = new Material(own) { name = own.name + " (again)", hideFlags = HideFlags.HideAndDontSave };
+                    copy.CopyPropertiesFromMaterial(own);
+                    copy.renderQueue = HoleQueue + 2;
+                    if (copy.HasProperty(SeenId))   // (the pieces' shader; a model in another one is drawn whole)
+                    {
+                        copy.SetFloat(SeenId, SeenShare);
+                        copy.SetFloat(SeenSrcId, (float)BlendMode.SrcAlpha);
+                        copy.SetFloat(SeenDstId, (float)BlendMode.OneMinusSrcAlpha);
+                    }
+                    Graphics.DrawMesh(one.mesh, one.matrix, hole, one.layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, depth, one.layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, copy, one.layer, view, s, block, false, true, true);
+                }
+            }
+            materials.Clear();
         }
 
         // How near a thing may stand and still hide the piece: the pull at its lowest part and above it, and the world
@@ -290,6 +358,10 @@ namespace ChessFight.Game
             Gone(mark);
             Gone(fill);
             Gone(edge);
+            Gone(hole);
+            Gone(depth);
+            foreach (var m in again.Values) Gone(m);
+            again.Clear();
             mark = fill = edge = null;
             foreach (var mesh in baked.Values) Gone(mesh);
             baked.Clear();

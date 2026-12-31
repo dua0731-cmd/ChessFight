@@ -17,6 +17,8 @@ Shader "Hidden/ChessFight/Camera Silhouette"
         _PullHigh ("Pull towards the eye, above it (m)", Float) = 0.05
         _Rise ("From, to: world heights between the two (m)", Vector) = (0, 1, 0, 0)
         _Grow ("Grown out along the normals (pixels of a screen 1080 high)", Float) = 0
+        _ZWrite ("Writes depth", Float) = 0
+        _Far ("Laid at the far end", Float) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 5
         _ColorMask ("Colour mask", Float) = 15
         _StencilRef ("Stencil reference", Float) = 4
@@ -33,7 +35,7 @@ Shader "Hidden/ChessFight/Camera Silhouette"
         {
             Name "Silhouette"
             Tags { "LightMode" = "UniversalForward" }
-            ZWrite Off
+            ZWrite [_ZWrite]
             ZTest [_ZTest]
             Cull Back
             ColorMask [_ColorMask]
@@ -58,6 +60,7 @@ Shader "Hidden/ChessFight/Camera Silhouette"
                 float _PullHigh;
                 float4 _Rise;
                 float _Grow;
+                float _Far;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -78,6 +81,7 @@ Shader "Hidden/ChessFight/Camera Silhouette"
                 float2 way = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(input.normalOS)).xy * _ScreenParams.xy;
                 float2 pixels = way / max(length(way), 1e-4) * (_Grow * _ScreenParams.y / 1080.0);
                 output.positionCS.xy += pixels * 2.0 / _ScreenParams.xy * output.positionCS.w;
+                if (_Far > 0.5) output.positionCS.z = lerp(UNITY_RAW_FAR_CLIP_VALUE, UNITY_NEAR_CLIP_VALUE, 1e-6) * output.positionCS.w;
                 return output;
             }
 

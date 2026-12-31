@@ -41,7 +41,7 @@ namespace ChessFight.PawnRush.Editor
     // where nothing may be drawn: running, seen low and from above, and climbing a wall),
     // then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
-    //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
+    //         -logFile <file> [-only yard|courses|rails[_<course>]]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
     // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
     // without | with the silhouette, in the report's order), looks.jpg (without | the first colours | the game's). Nobody
     // plays it: how it feels in play is for a person.
@@ -297,6 +297,7 @@ namespace ChessFight.PawnRush.Editor
             CameraFade.On = false;   // (the silhouette's masks need the props whole; the fade is looked at on its own, Fading)
             Models();
             Sizes();
+            if (only.StartsWith("rails", StringComparison.Ordinal)) { for (var s = Rails(only); s.MoveNext();) yield return s.Current; yield break; }
             if (only != "courses") for (var s = InYard(); s.MoveNext();) yield return s.Current;
             if (only != "yard") for (var s = InCourses(); s.MoveNext();) yield return s.Current;
             Sheets();
@@ -470,8 +471,9 @@ namespace ChessFight.PawnRush.Editor
                 Put(Yard, 0f);
                 yield return 1.5f;
                 Measure(place.key, place.title, place.want, true);
-                bool fades = place.key == "yard_pillar" || place.key == "yard_crates_high" || place.key == "yard_marble" || place.key == "yard_pale" || place.key == "yard_shelf";
-                if (fades || place.key == "yard_wall" || place.key == "yard_open" || place.key == "yard_railing")
+                bool fades = place.key == "yard_pillar" || place.key == "yard_crates_high" || place.key == "yard_marble" || place.key == "yard_pale" || place.key == "yard_shelf"
+                             || place.key == "yard_railing";   // (R1240: railings too)
+                if (fades || place.key == "yard_wall" || place.key == "yard_open")
                     for (var s = Fading(place.key, fades ? 1 : 0); s.MoveNext();) yield return s.Current;
                 Clear();
                 yield return null;
@@ -735,6 +737,74 @@ namespace ChessFight.PawnRush.Editor
                     Array.Copy(faded, y * w, pair, y * w * 2 + w, w);
                 }
                 Save(pair, w * 2, h, key + "_fade");
+            }
+        }
+
+        // R1240: `-only rails[_<course>...]`: up to three places in each of eleven courses with a thing before the pawn, whole
+        // (look_<place>_whole.jpg) and faded (look_<place>_through.jpg) in the same moment, and what faded. Every model must
+        // have its own mesh and materials back afterwards.
+        static readonly string[] RailCourses = { "RoyalCarriageYard", "PortraitGallery", "KingsCabinet", "RoyalWaterGarden", "GrandBanquetHall", "RoyalVault", "RoyalChapel", "RoyalKitchen", "RoyalWardrobe", "RoyalClockTower", "RoyalAlchemyLab" };
+
+        static IEnumerator Rails(string only)
+        {
+            foreach (string key in new[] { "CameraFade", "CameraFadeLine", "CameraFadeVeil", "CameraSilhouette" })
+            {
+                var shader = Resources.Load<Shader>("Gfx/" + key);
+                var warm = new Material(shader);
+                ShaderUtil.CompilePass(warm, 0, true);
+                Object.Destroy(warm);
+                string said = "";
+                foreach (var m in ShaderUtil.GetShaderMessages(shader)) said += " | " + m.severity + " line " + m.line + ": " + m.message;
+                Check("G3 " + key + " compiles", shader.isSupported && !ShaderUtil.ShaderHasError(shader), said);
+            }
+            foreach (string key in RailCourses)
+            {
+                if (only.Length > 6 && !only.Contains(key)) continue;
+                test.Select(Find(key));
+                yield return 5f;
+                var places = Places();
+                for (int i = 0; i < places.Count; i++)
+                {
+                    string place = key + "_" + (i + 1);
+                    Put(places[i].floor, places[i].yaw);
+                    yield return 1f;
+                    var before = new Dictionary<MeshRenderer, (Mesh mesh, Material[] own)>();
+                    foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                        before[r] = (r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null, r.sharedMaterials);
+                    Post(true);
+                    CameraFade.On = true;
+                    yield return .9f;
+                    Time.timeScale = 0f;   // (the same moment in both; the camera and the fade go by the player's own time)
+                    yield return .5f;
+                    Save(Render(Width, Height), Width, Height, "look_" + place + "_through");
+                    var fade = FadeField.GetValue(orbit) as CameraFade;
+                    var names = new List<string>();
+                    foreach (var r in fade.Faded) names.Add(r.name);
+                    CameraFade.On = false;
+                    yield return .6f;
+                    Save(Render(Width, Height), Width, Height, "look_" + place + "_whole");
+                    // (a device may change its own look meanwhile: told, not a fault)
+                    int left = 0, others = 0;
+                    string other = "";
+                    foreach (var pair in before)
+                    {
+                        if (pair.Key == null) continue;
+                        var mesh = pair.Key.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+                        var own = pair.Key.sharedMaterials;
+                        bool same = mesh == pair.Value.mesh && own.Length == pair.Value.own.Length, ours = (mesh == null) != (pair.Value.mesh == null) || (mesh != null && mesh.name.EndsWith("(the rest)", StringComparison.Ordinal));
+                        for (int m = 0; m < own.Length; m++)
+                        {
+                            same &= m < pair.Value.own.Length && own[m] == pair.Value.own[m];
+                            ours |= own[m] == null ? m < pair.Value.own.Length && !ReferenceEquals(pair.Value.own[m], null) : own[m].name.EndsWith("(seen through)", StringComparison.Ordinal);
+                        }
+                        if (ours) left++;
+                        else if (!same && others++ < 3) other += " " + pair.Key.name + " [" + (own.Length > 0 && own[0] != null ? own[0].name : "-") + "]";
+                    }
+                    foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                        if (r.name.EndsWith("(seen through)", StringComparison.Ordinal)) left++;
+                    Time.timeScale = 1f;
+                    Check(place + " all back", left == 0, names.Count + " faded: " + string.Join(", ", names) + "; " + left + " not back; changed by the game itself " + others + other + "; the longest cutting in a frame so far " + F(fade.Longest) + " ms");
+                }
             }
         }
 

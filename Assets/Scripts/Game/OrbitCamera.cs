@@ -488,6 +488,7 @@ namespace ChessFight.Game
                 // R1238: the big props that hide it, see-through under the silhouette.
                 if (fade == null) fade = new CameraFade(view);
                 fade.Frame(at, body, targetRoot, dt);
+                silhouette.Through = fade.Count > 0;
             }
         }
 

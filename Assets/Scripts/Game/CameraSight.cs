@@ -207,7 +207,7 @@ namespace ChessFight.Game
 
         // R1238: where the six lines from `eye` enter an obstacle - what CameraFade may draw see-through. Walls, the floor and the
         // other pieces are none.
-        public struct Entry { public int line; public Vector3 point; }
+        public struct Entry { public int line; public Vector3 point; public Collider by; }
 
         public static void Obstacles(Vector3 eye, Vector3 body, Vector3 right, Transform own, List<Entry> into)
         {
@@ -223,8 +223,9 @@ namespace ChessFight.Game
                 for (int i = 0; i < n; i++)
                 {
                     var c = lineMet[i].collider;
-                    if (!Ignored(c, own) && Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p) == Cover.Behind)
-                        into.Add(new Entry { line = k, point = lineMet[i].point });
+                    if (!Ignored(c, own) && Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p) == Cover.Behind
+                        || (lineMet[i].point.y >= p.floorLine && Rail(c, lineMet[i].point, p.floorLine)))
+                        into.Add(new Entry { line = k, point = lineMet[i].point, by = c });
                 }
                 int m = CameraSolids.All(eye, d, length, shellMet);
                 for (int i = 0; i < m; i++)
@@ -234,6 +235,26 @@ namespace ChessFight.Game
                         into.Add(new Entry { line = k, point = shellMet[i].point });
                 }
             }
+        }
+
+        // R1240: a wall by its box that is the railing of the floor the piece is on: thin, upright, its box reaching far down (the
+        // water garden's ramp rails: 4 m tall, 1 m of it over the ramp). The camera goes on taking it for a wall (Hit); it may only
+        // be drawn see-through, its uppermost RailTall metres.
+        public const float RailTall = 1.3f, RailThick = .6f;
+
+        static bool Rail(Collider c, Vector3 point, float floorLine)
+        {
+            if (!(c is BoxCollider box)) return false;
+            var t = box.transform;
+            var scale = t.lossyScale;
+            var up = Quaternion.Inverse(t.rotation) * Vector3.up;
+            int axis = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? (Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : 2) : Mathf.Abs(up.y) > Mathf.Abs(up.z) ? 1 : 2;
+            if (Mathf.Abs(up[axis]) < .8f) return false;
+            bool thin = false;
+            for (int i = 0; i < 3; i++) thin |= i != axis && box.size[i] * Mathf.Abs(scale[i]) <= RailThick;
+            if (!thin) return false;
+            float over = box.size[axis] * .5f - Mathf.Sign(up[axis]) * (t.InverseTransformPoint(point)[axis] - box.center[axis]);
+            return point.y + over * Mathf.Abs(scale[axis]) / Mathf.Abs(up[axis]) <= floorLine - FloorUp + RailTall;
         }
 
         // The six points' lines from `eye`, counted until `enough` are shown or can no longer be (`any`: until one is
