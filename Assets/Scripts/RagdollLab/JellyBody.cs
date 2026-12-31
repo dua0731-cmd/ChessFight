@@ -25,16 +25,19 @@ namespace ChessFight.RagdollLab
         public static float Speed = 5.5f, Drop = 0.6f;           // m/s: what it comes with
         // JellyFlesh: how it holds together. Soft enough to give way at a touch, with little in it to stop its quivering; but it gets
         // harder the farther it is stretched or pressed, or it would be dough. (The first form: Shape 0.6, Thick 90. dy: "떡이잖아".)
-        public static float Shape = 10f, Limit = 2f, Volume = 900f, Thick = 5f, Even = 0.04f;
+        public static float Shape = 4f, Limit = 10f, Volume = 900f, Thick = 0.8f, Even = 0.04f;
         public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, Heavy = 1.2f;   // wet: it hardly holds on to the teammate, more to the floor; how many times its own weight
         public static float Side = 9f, SideFar = 0.5f, On = 0.9f, OnFar = 0.45f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; a share of that on past it, until it is this far
         public static float Brake = 5f;                         // 1/s: how soon it comes to rest once it is past the teammate
-        public static float Weak = 0.75f;                       // s of lying about as it falls, before it rises
-        public static float Strong = 110f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
-        public static float RiseIn = 0.5f, FootFirst = 0.2f, FootIn = 0.25f, Settle = 0.35f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
-        public static float FootTall = 0.35f, HeadHold = 0.035f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
-        public static float SwayCalm = 2.2f;                    // 1/s: how fast its swaying dies away
-        public static float Longer = 0.5f;                      // s of swaying on after the time it was told
+        public static float Weak = 0.55f;                       // s of lying about as it falls, before it rises
+        public static float Strong = 14f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
+        public static float RiseIn = 0.35f, FootFirst = 0.2f, FootIn = 0.25f, Settle = 0.4f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
+        public static float FootTall = 0.2f, HeadHold = 0.06f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
+        public static float RiseTurn = 35f, RiseReach = 0.25f;   // degrees, m: how far on of where it is now it is drawn, as a whole, on its way up
+        public static float PullUp = 0.4f, PullUpBy = 30f;      // the share of that hold that keeps it from sagging; all of it once it leans this much (degrees) over 15
+        public static float PullReach = 0.15f;                  // m: farther off than this its bones pull no harder
+        public static float SwayCalm = 0.8f;                    // 1/s: how fast its swaying dies away
+        public static float Longer = 1.1f;                      // s of swaying on after the time it was told
         // What it looks like: the skin's own colour, seen through (glass) and lit (coat); its share of each, and how it shines.
         public static float Clear = 0.5f, Bright = 1.15f, Through = 0.2f, Coat = 0.4f, Frost = 0.5f, Bend = 0.03f, Shine = 2.5f, Edge = 1.2f, Mirror = 0.06f;
         const float Astray = 0.45f, Along = 40f, AlongMost = 30f;   // m, 1/s², m/s²: a PC that is only told where the body is draws its lump back to it, once it is farther off than this
@@ -51,7 +54,7 @@ namespace ChessFight.RagdollLab
         public static bool Leads(RagdollPawn p, out Vector3 middle)
         {
             middle = default;
-            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > Weak + FootIn) return false;
+            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > j.weak + FootIn) return false;
             middle = j.middle;
             return true;
         }
@@ -80,13 +83,13 @@ namespace ChessFight.RagdollLab
         MeshRenderer shadeDrawn;
         Material front, glass, coat;
         int turn;
-        readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
+        readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>(), theirs = new List<Vector3>();
         Task<Mould> casting;
         Mould mould;
         public JellyFlesh flesh;            // null while its mould is still being made
         JellyFlesh.Post post;
         Vector3 go = Vector3.forward, aside, middle, going, postWas, start, speed;
-        float age, done, seconds, much;     // s: since it struck; as far as it is worked out
+        float age, done, seconds, much, weak;   // s: since it struck; as far as it is worked out; .. ; without strength
         int born;
         // All the reckoning is another thread's, each frame's step drawn a frame later. (The game is built with Mono: here it would
         // cost every PC half of every frame.)
@@ -101,9 +104,12 @@ namespace ChessFight.RagdollLab
             skin = pawn.skin;
             much = how;
             seconds = time + Longer;
-            age = done = 0f;
-            flesh = null;
-            skin.forceRenderingOff = false;
+            weak = how >= 1f ? Weak : 0f;
+            // Struck again while it still is jelly: the same lump goes on, with what it is struck with now.
+            bool again = flesh != null;
+            if (!again) skin.forceRenderingOff = false;
+            if (!again || weak > 0f) age = done = 0f;
+            else { age = Mathf.Max(age, weak + FootIn); seconds += age; }
             way.y = 0f;
             way = way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.forward;
             // Whom it ran into: the nearest one, whichever way it is.
@@ -131,26 +137,32 @@ namespace ChessFight.RagdollLab
                 filter = gameObject.AddComponent<MeshFilter>();
                 drawn = gameObject.AddComponent<MeshRenderer>();
             }
-            drawn.enabled = false;
+            if (!again) drawn.enabled = false;
             gameObject.layer = skin.gameObject.layer;
             Dress();
             drawn.shadowCastingMode = glass != null ? ShadowCastingMode.Off : skin.shadowCastingMode;
             drawn.receiveShadows = skin.receiveShadows;
             drawn.renderingLayerMask = skin.renderingLayerMask;
-            foreach (var m in turns) m.Clear();
+            if (!again) foreach (var m in turns) m.Clear();
 
             post = null;
             if (on != null)
             {
                 on.skin.BakeMesh(baked, true);
                 Matrix4x4 place = on.skin.transform.localToWorldMatrix;
-                baked.GetVertices(points);
-                for (int i = 0; i < points.Count; i++) points[i] = place.MultiplyPoint3x4(points[i]);
-                post = Thickness(points, on.Hips.transform.position, Axis(on));
+                baked.GetVertices(theirs);
+                for (int i = 0; i < theirs.Count; i++) theirs[i] = place.MultiplyPoint3x4(theirs[i]);
+                post = Thickness(theirs, on.Hips.transform.position, Axis(on));
             }
             // Everywhere from where the host has it: what is drawn of the others is a moment late.
             start = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero;
             speed = (go * Speed + Vector3.down * Drop) * much;
+            if (again)
+            {
+                flesh.Against = post;
+                flesh.Kick(speed);
+                return;
+            }
             middle = hips + start;
             casting = Prepare(skin);
             ReadBones();
@@ -175,6 +187,7 @@ namespace ChessFight.RagdollLab
             flesh = f;
             born = Time.frameCount;
             done = age;
+            lies = Quaternion.identity;
             points.Clear();
             normals.Clear();
             points.AddRange(mould.normals);
@@ -322,18 +335,52 @@ namespace ChessFight.RagdollLab
             return p;
         }
 
+        Quaternion lies = Quaternion.identity;      // how the lump is turned against its bones (Rise)
+
         /// <summary>
         /// How its strength comes back. It rises like a pudding turned out of its mould: its foot is held where the pawn stands, what is
-        /// above it only leans on that, swings up by its own strength and goes on swaying; its bones take hold of all of it in the last
-        /// moment (<paramref name="whole"/>).
+        /// above it is only turned upright, as a whole and as soft as it is, and goes on swaying and slopping; its bones take hold of all
+        /// of it in the last moment (<paramref name="whole"/>).
         /// </summary>
         void Rise(float back, float ground, float tall, float whole)
         {
+            Vector3 bones = Vector3.zero, lump = Vector3.zero, a = Vector3.zero, b = Vector3.zero, c = Vector3.zero;
+            float all = 0f;
             for (int i = 0; i < flesh.Points; i++)
             {
-                Vector3 p = flesh.PullTo[i] = ByBones(i);
+                float m = flesh.Mass(i);
+                bones += (flesh.PullTo[i] = ByBones(i)) * m;
+                lump += flesh.At(i) * m;
+                all += m;
+            }
+            bones /= all;
+            lump /= all;
+            // The turn that lays the one best on the other (Müller, Bender, Chentanez, Macklin 2016), from the last one on.
+            for (int i = 0; i < flesh.Points; i++)
+            {
+                Vector3 at = (flesh.At(i) - lump) * flesh.Mass(i), to = flesh.PullTo[i] - bones;
+                a += at * to.x;
+                b += at * to.y;
+                c += at * to.z;
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                Vector3 x = lies * Vector3.right, y = lies * Vector3.up, z = lies * Vector3.forward;
+                Vector3 turn = (Vector3.Cross(x, a) + Vector3.Cross(y, b) + Vector3.Cross(z, c)) / (Mathf.Abs(Vector3.Dot(x, a) + Vector3.Dot(y, b) + Vector3.Dot(z, c)) + 1e-6f);
+                float far = turn.magnitude;
+                if (far < 1e-4f) break;
+                lies = (Quaternion.AngleAxis(far * Mathf.Rad2Deg, turn / far) * lies).normalized;
+            }
+            // Not each point straight to its place, or it would be drawn out long: all of them a part of the way round, together.
+            Quaternion next = Quaternion.RotateTowards(lies, Quaternion.identity, RiseTurn);
+            flesh.PullUp = Mathf.Lerp(PullUp, 1f, (Vector3.Angle(lies * Vector3.up, Vector3.up) - 15f) / PullUpBy);
+            Vector3 middle = lump + Vector3.ClampMagnitude(bones - lump, RiseReach);
+            for (int i = 0; i < flesh.Points; i++)
+            {
+                Vector3 p = flesh.PullTo[i];
                 float high = Mathf.Clamp01((p.y - ground) / tall), foot = Mathf.Clamp01((FootTall - high) / 0.15f);
                 float hold = foot * Mathf.Clamp01(back / FootIn) + (1f - foot) * HeadHold * Mathf.Clamp01(back / RiseIn);
+                flesh.PullTo[i] = Vector3.Lerp(middle + next * (p - bones), p, Mathf.Max(foot, whole));
                 flesh.PullNow[i] = Mathf.Lerp(hold, 1f, whole * whole);
                 flesh.FirmNow[i] = Mathf.SmoothStep(0f, 1f, (back - FootFirst * high) / RiseIn);
             }
@@ -450,7 +497,7 @@ namespace ChessFight.RagdollLab
                     postWas = post.foot;
                 }
                 else flesh.Against = null;
-                float back = age - Weak, ground = 0f, tall = 1f;       // s since its strength began to come back
+                float back = age - weak, ground = 0f, tall = 1f;       // s since its strength began to come back
                 if (back > 0f)
                 {
                     ReadBones();
@@ -469,6 +516,7 @@ namespace ChessFight.RagdollLab
                 float whole = Mathf.Clamp01((age - (seconds - Settle)) / (Settle * 0.7f));      // all of it by its end: no jump back into the body itself
                 flesh.Pull = back > 0f ? PullMost * (1f + 5f * whole) : 0f;
                 flesh.PullCalm = PullCalm * (1f + 2.5f * whole);
+                flesh.PullReach = PullReach;
                 flesh.SwayCalm = SwayCalm;
                 flesh.PullSpeed = pawn.Hips.linearVelocity;
                 flesh.Push = Way(back);

@@ -319,6 +319,12 @@ namespace ChessFight.RagdollLab
             v[i] = speed.x; v[i + 1] = speed.y; v[i + 2] = speed.z;
         }
 
+        /// <summary>All of it goes this much faster.</summary>
+        public void Kick(Vector3 speed)
+        {
+            for (int o = 0; o < v.Length; o += 3) { v[o] += speed.x; v[o + 1] += speed.y; v[o + 2] += speed.z; }
+        }
+
         static float Hat(float d)
         {
             d = Mathf.Abs(d);
@@ -381,6 +387,7 @@ namespace ChessFight.RagdollLab
         /// <summary>How much of what is round that point is flesh: 1 deep inside, less at the skin.</summary>
         public float Full(int i, float cell) => Mathf.Clamp01(1f / (light[i] * cell * cell * cell));
         public Vector3 At(int i) => new Vector3(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
+        public float Mass(int i) => 1f / light[i];
 
         /// <summary>Its middle, and how fast that goes.</summary>
         public Vector3 Middle(out Vector3 speed)
@@ -402,6 +409,8 @@ namespace ChessFight.RagdollLab
         public float[] PullNow;         // 0 to 1: how much each is pulled there now
         public float[] FirmNow;         // 0 to 1: and how much of its strength each has back (Firm)
         public float Pull;
+        public float PullUp = 1f;       // the share of it up and down, for what is hardly pulled: under 1 it sags and bobs on its own strength
+        public float PullReach = 1e3f;  // m: from farther off it is pulled no harder (it would be drawn out long)
         public float PullCalm;          // 1/s: how fast what is pulled back comes to rest there
         public float SwayCalm;          // 1/s: and how fast what has its strength back stops swaying
         public Vector3 PullSpeed;       // (there: this fast itself)
@@ -489,7 +498,9 @@ namespace ChessFight.RagdollLab
                         float k = Pull * PullNow[i] * h * h;
                         k /= 1f + k;
                         Vector3 to = PullTo[i];
-                        x[o] += (to.x - x[o]) * k; x[o + 1] += (to.y - x[o + 1]) * k; x[o + 2] += (to.z - x[o + 2]) * k;
+                        float dx = to.x - x[o], dy = to.y - x[o + 1], dz = to.z - x[o + 2], far = dx * dx + dy * dy + dz * dz;
+                        if (far > PullReach * PullReach) k *= PullReach / Mathf.Sqrt(far);
+                        x[o] += dx * k; x[o + 1] += dy * k * Mathf.Lerp(PullUp, 1f, PullNow[i]); x[o + 2] += dz * k;
                     }
                 Hold(h, (part & 1) == 0);
                 if (Even > 0f && (part & 1) == 0) Evenly(Even);
@@ -499,7 +510,7 @@ namespace ChessFight.RagdollLab
                 if (Pull > 0f && PullNow != null)
                     for (int i = 0, o = 0; i < count; i++, o += 3)
                     {
-                        float k = (PullCalm * PullNow[i] + SwayCalm * FirmNow[i]) * h;
+                        float k = (PullCalm * PullNow[i] * PullNow[i] + SwayCalm * FirmNow[i]) * h;
                         k /= 1f + k;
                         v[o] += (PullSpeed.x - v[o]) * k; v[o + 1] += (PullSpeed.y - v[o + 1]) * k; v[o + 2] += (PullSpeed.z - v[o + 2]) * k;
                     }
