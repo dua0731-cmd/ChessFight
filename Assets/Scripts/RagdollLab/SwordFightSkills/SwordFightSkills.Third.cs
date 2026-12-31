@@ -25,7 +25,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("The circle: every enemy standing in it goes down as the splits in the floor get to it (m).")]
         public float kingCircle = 3.0f;
         [Tooltip("How far ahead of him the sword strikes (m): the splits run from there.")]
-        public float kingTip = 1.1f;
+        public float kingTip = 0.95f;
         [Tooltip("The splits take this long out to the rim (s).")]
         public float kingSplit = 0.45f;
         [Tooltip("Everyone down and held flat, the sword in the floor (s); then it is torn out and lifted (s).")]

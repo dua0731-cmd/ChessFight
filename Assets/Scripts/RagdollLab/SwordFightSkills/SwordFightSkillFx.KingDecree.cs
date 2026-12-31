@@ -309,7 +309,7 @@ namespace ChessFight.RagdollLab
                 float front = t < 0f ? 0f : SwordFightSkills.KingSplitFront(t) * 1.06f;
                 float raise = Mathf.InverseLerp(T.KingRaiseAt + 0.02f, T.KingPlantAt - 0.09f, t);
                 bool drawing = t > T.KingRaiseAt && after < 0f;
-                float flare = Mathf.Exp(-Mathf.Max(0f, t) / 0.10f) * 0.6f + (after >= 0f ? 1.35f * Mathf.Exp(-after / 0.20f) : 0f);
+                float flare = Mathf.Exp(-Mathf.Max(0f, t) / 0.10f) * 0.6f + (after >= 0f ? 0.95f * Mathf.Exp(-after / 0.20f) : 0f);
                 float heat = Mathf.Lerp(0.85f, 0.6f, Mathf.Clamp01((t - T.kingSplit) / 0.2f)) * (1f - close);
                 if (drawing) heat *= Mathf.Lerp(1f, 0.55f, raise);
 
@@ -352,7 +352,7 @@ namespace ChessFight.RagdollLab
                 light.block.SetVector(DecreeCircleId, new Vector4(king.x, king.z, T.kingCircle, 0f));
                 light.block.SetVector(DecreeFloorId, room);
                 light.block.SetFloat(DecreeFrontId, front);
-                light.block.SetFloat(DecreeHeatId, 1.15f * stay * stay * Mathf.Lerp(0.6f, 1f, GameSettings.FlashScale));
+                light.block.SetFloat(DecreeHeatId, 0.85f * stay * stay * Mathf.Lerp(0.6f, 1f, GameSettings.FlashScale));
                 light.block.SetFloat(DecreeRiseId, 0.85f * up);
                 light.Show(after >= 0f && !off ? stay : 0f, pal, t + 10f);
 
@@ -375,11 +375,11 @@ namespace ChessFight.RagdollLab
 
                 // The light on everything round it: out of the split at the blade, up the blade as he lifts it, and out again.
                 Vector3 lampAt = blow + Vector3.up * 0.32f;
-                float glow = t < 0f ? 0f : 1.1f * (1f - close) + 3.4f * flare;
+                float glow = t < 0f ? 0f : 0.5f * (1f - close) + 1.7f * flare;
                 if (drawing && held && s.Fighter != null && s.Fighter.SwordBody != null)
                 {
                     lampAt = Vector3.Lerp(lampAt, s.Fighter.BladeTip, Mathf.Clamp01(raise * 1.6f));
-                    glow = Mathf.Lerp(glow, 2.6f, raise);
+                    glow = Mathf.Lerp(glow, 1.4f, raise);
                 }
                 lamp.color = KingGold;
                 lamp.transform.position = lampAt;
@@ -498,9 +498,9 @@ namespace ChessFight.RagdollLab
             HitStop(3, king);
             Shake(king, null, 0.16f, 11);
             Punch(king, null, 3.5f, 12);
-            LensShock(king, null, 0.45f, 0.18f);
+            LensShock(king, null, 0.3f, 0.18f);
             DecreeWood(at, ahead, 16, 9, 9, 3.4f);
-            SparkLight(at + Vector3.up * 0.25f, 5f, 0.16f, 3.8f, KingGold);
+            SparkLight(at + Vector3.up * 0.25f, 2.6f, 0.16f, 3.8f, KingGold);
             Air.Kick(at + Vector3.up * 0.12f, Vector3.up, 1.1f, null, 0.05f, 1.6f, 1.1f);
         }
 
@@ -534,14 +534,14 @@ namespace ChessFight.RagdollLab
             HitStop(4, king);
             Shake(king, null, 0.22f, 14);
             Punch(king, null, 5f, 14);
-            LensShock(king, null, 0.7f, 0.24f);
+            LensShock(king, null, 0.5f, 0.24f);
             DecreeWood(at, ahead, 20, 12, 12, 4.2f);
             for (int i = 0; i < 7; i++)
             {
                 Vector3 there = at + Quaternion.AngleAxis(i * 51f + Random.Range(-15f, 15f), Vector3.up) * ahead * Random.Range(0.9f, 2f);
                 if (OnBoard(there)) DecreeWood(there, Vector3.zero, 2, 2, 0, 2.8f);
             }
-            SparkLight(at + Vector3.up * 0.4f, 7f, 0.26f, 5f, KingGold);
+            SparkLight(at + Vector3.up * 0.4f, 3.4f, 0.26f, 5f, KingGold);
         }
 
         /// <summary>The turn strikes: the dust and the chips on the floor swept out from under him.</summary>

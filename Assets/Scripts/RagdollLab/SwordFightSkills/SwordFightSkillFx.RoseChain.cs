@@ -58,7 +58,7 @@ namespace ChessFight.RagdollLab
             matAura = Made("ROSE_AURA", false);
             matGlow = Made("ROSE_GLOW", false);
             // Bright steel with a breath of rose in it.
-            matChain = LitMaterials.NewLit(new Color(0.86f, 0.70f, 0.74f), 0.66f, 0.62f);
+            matChain = LitMaterials.NewLit(new Color(0.70f, 0.53f, 0.58f), 0.66f, 0.62f);
             matChain.hideFlags = HideFlags.HideAndDontSave;
             matChain.name = "Rose chain";
             meshRose = RoseBloom();
@@ -256,7 +256,7 @@ namespace ChessFight.RagdollLab
             // A piece of the blade: a long flat diamond with a thorn swept back on each side, hard edged (its own corners a face).
             v.Clear(); n.Clear(); t.Clear();
             Vector3 front = Vector3.forward * 0.088f, back = Vector3.back * 0.056f, left = new Vector3(-0.050f, 0f, -0.026f), right = new Vector3(0.050f, 0f, -0.026f);
-            Vector3 top = new Vector3(0f, 0.015f, 0.008f), under = new Vector3(0f, -0.015f, 0.008f);
+            Vector3 top = new Vector3(0f, 0.027f, -0.004f), under = new Vector3(0f, -0.027f, -0.004f);
             void Face(Vector3 a, Vector3 b, Vector3 c)
             {
                 Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
@@ -508,7 +508,7 @@ namespace ChessFight.RagdollLab
             bool missed = false, over = false;
             Vector3 hand = s.Pawn.bodies[(int)BodyId.HandR].position, middle = hand, ahead = Kit.FlatDir(s.ThirdDir, Vector3.forward);
             float floor = Kit.FloorUnder(s.Pawn.Hips.position, 1.2f).y;
-            SkillDust.Tint(Rose.light, Rose.main, out Color hazeLit, out Color hazeShade, 0.86f);
+            SkillDust.Tint(Color.Lerp(Rose.light, Rose.main, 0.5f), Color.Lerp(Rose.main, Rose.deep, 0.35f), out Color hazeLit, out Color hazeShade, 0.92f);
             hazeLit = SideTint(hazeLit);
             hazeShade = SideTint(hazeShade);
 
@@ -597,7 +597,7 @@ namespace ChessFight.RagdollLab
                         {
                             Vector3 p = Coil(turn, out var outward);
                             bloom[i].t.SetPositionAndRotation(p + outward * 0.012f, Quaternion.LookRotation(outward, spine) * Quaternion.Euler(0f, 0f, i * 73f + 50f * (1f - open)));
-                            bloom[i].t.localScale = Vector3.one * ((0.17f + 0.035f * ((i * 7) % 3)) * open);
+                            bloom[i].t.localScale = Vector3.one * ((0.27f + 0.05f * ((i * 7) % 3)) * open);
                         }
                         bloom[i].Show(there ? 1f : 0f, 0.16f, x.age);
                     }
@@ -689,6 +689,7 @@ namespace ChessFight.RagdollLab
                             going++;
                             var q = NewPetal(middle, Vector3.zero, 3f, floor);
                             q.round = true;
+                            q.size *= 1.4f;   // read from behind her, five metres off
                             q.a = Random.Range(0f, 6.283f);
                             q.r = girth * Random.Range(1.45f, 2.6f);
                             q.h = Random.Range(-0.45f, 0.35f);
@@ -705,14 +706,14 @@ namespace ChessFight.RagdollLab
                         float a = Random.Range(0f, 6.283f);
                         var out0 = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
                         // Off the coils and round with them, then let go into the air behind.
-                        Haze(middle + out0 * girth * 1.1f + Vector3.up * Random.Range(-0.35f, 0.3f), new Vector3(out0.z, 0.25f, -out0.x) * 1.5f + out0 * 0.5f, 0.13f, 0.8f, 0.34f);
+                        Haze(middle + out0 * girth * 1.1f + Vector3.up * Random.Range(-0.35f, 0.3f), new Vector3(out0.z, 0.25f, -out0.x) * 1.5f + out0 * 0.5f, 0.13f, 0.7f, 0.28f);
                     }
                 }
                 StepPetals(petals, leaves.own, d, middle);
                 leaves.Show(petals.Count > 0 ? 1f : 0f, 0.14f, x.age);
 
                 // ---------------- its light
-                float want = winding ? 1.5f + 0.35f * Mathf.Sin(x.age * 30f) : flying ? 0.9f : 0f;
+                float want = winding ? 1.2f + 0.25f * Mathf.Sin(x.age * 30f) : flying ? 0.9f : 0f;
                 lampOn = Mathf.MoveTowards(lampOn, want, d * (want > lampOn ? 16f : 5f));
                 lamp.color = RoseLamp;
                 lamp.transform.position = winding ? middle + (hand - middle).normalized * (girth + 0.25f) + Vector3.up * 0.15f : middle + Vector3.up * 0.1f;
@@ -771,7 +772,7 @@ namespace ChessFight.RagdollLab
             {
                 float a = i * Mathf.PI * 2f / 12f + Random.Range(-0.2f, 0.2f);
                 var way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                haze(middle + way * 0.25f + Vector3.up * Random.Range(-0.4f, 0.1f), way * Random.Range(1.6f, 3f) + Vector3.up * 0.3f, 0.17f, 0.9f, 0.36f);
+                haze(middle + way * 0.25f + Vector3.up * Random.Range(-0.4f, 0.1f), way * Random.Range(1.6f, 3f) + Vector3.up * 0.3f, 0.15f, 0.7f, 0.24f);
             }
         }
 
@@ -795,7 +796,7 @@ namespace ChessFight.RagdollLab
             Shake(e.by.Pawn, e.target, 0.12f, 9);
             Punch(e.by.Pawn, e.target, 3f, 10);
             LensShock(e.by.Pawn, e.target, 0.3f, 0.16f);
-            SparkLight(e.at, 3.2f, 0.16f, 3f, RoseLamp);
+            SparkLight(e.at, 1.9f, 0.16f, 3f, RoseLamp);
         }
 
         /// <summary>Brought before her and let go: it goes down.</summary>
@@ -805,7 +806,7 @@ namespace ChessFight.RagdollLab
             HitStop(3, e.by.Pawn, e.target);
             Shake(e.by.Pawn, e.target, 0.13f, 9);
             Punch(e.by.Pawn, e.target, 3f, 10);
-            SparkLight(e.target.bodies[(int)BodyId.Chest].position, 3.6f, 0.22f, 3.4f, RoseLamp);
+            SparkLight(e.target.bodies[(int)BodyId.Chest].position, 1.9f, 0.22f, 3.4f, RoseLamp);
             Vector3 floor = Kit.FloorUnder(e.target.Hips.position, 1.5f);
             if (OnBoard(floor)) DustSpread(floor, 7, 0.5f, 0.2f, FloorWood(floor));
         }
