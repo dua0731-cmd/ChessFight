@@ -366,6 +366,20 @@ def('Pin', 'Bishop', () => wall(100, -4, 30, 136, '#B7A6E0') + sh(82, 114, 14) +
 def('CrossRope', 'Bishop', () => sh(30, 114, 15) + P('Bishop', 'w', 31, 114, 66, { r: -7 }) + sh(98, 114, 16) +
   waist(94, 90, 15, 0, P('Pawn', 'b', 100, 114, 62, { r: -16 })) + ln([[36, 64], [82, 95]], ROPE, 4.5) + ln([[40, 92], [82, 84]], ROPE, 4.5) +
   arrow([[104, 32], [54, 32]], GOLD, 7));
+// R1250 (폰 러쉬 추가판): the bishop's stole thrown round an enemy; a purple band, its edges, lozenges and cross of gold.
+const PURPLE = '#7E33BD', GILT = '#F0BC4C';
+const band = (a, w = 13, cap = 'butt') => { const d = typeof a === 'string' ? a : pd(a), l = (c, k, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${k}" stroke-linecap="${cap}" stroke-linejoin="round" ${x}/>`;
+  return l(INK, w + 5) + l(GILT, w) + l(PURPLE, w - 4.6) + l(GILT, 2.8, 'stroke-dasharray="3 7.5"'); };
+// Its broad end: (x, y) the middle of its top, turned r.
+const stoleEnd = (x, y, r, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">` +
+  [-9, -4.5, 0, 4.5, 9].map(v => `<path d="M${v} 26 v8" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`).join('') +
+  [-9, -4.5, 0, 4.5, 9].map(v => `<path d="M${v} 26 v7.5" stroke="${GILT}" stroke-width="2.4" stroke-linecap="round"/>`).join('') +
+  `<path d="M-7.5 0 L7.5 0 L11 27 L-11 27 Z" fill="${PURPLE}" stroke="${INK}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/>` +
+  `<path d="M-7.5 0 L7.5 0 L11 27 L-11 27 Z" fill="${PURPLE}" stroke="${GILT}" stroke-width="2.4" stroke-linejoin="round"/>` +
+  `<path d="M0 6 V21 M-6 13 H6" stroke="${GILT}" stroke-width="3.6" stroke-linecap="round"/></g>`;
+def('BishopStole', 'Bishop', () => sh(33, 116, 18) + sh(96, 116, 19) + P('Bishop', 'w', 34, 116, 88, { r: -9 }) +
+  P('Pawn', 'b', 96, 116, 88, { r: 8 }) + band(q([48, 70], [62, 98], [85, 83])) + band(arc(93, 92, 15.5, 6, 176, -2, 16), 9.5) + band(arc(94.5, 82, 13, 5, 182, -4, 16), 9.5) +
+  stoleEnd(28, 71, 12, 1.05) + speed(78, 26, 150, 13, 2, 11, 4.5));
 def('Ghost', 'Bishop', () => `<ellipse cx="64" cy="70" rx="34" ry="46" fill="#fff" opacity=".25"/>` + arrow([[4, 74], [122, 74]], RED, 8) +
   P('Bishop', 'w', 64, 120, 88, { op: 0.5 }) + spark(28, 26, 7) + spark(102, 30, 9) + spark(98, 104, 5));
 def('Fianchetto', 'Bishop', () => `<polygon points="4,96 52,96 60,104 60,132 4,132" fill="#E9DCC0" stroke="${INK}" stroke-width="3"/>` +

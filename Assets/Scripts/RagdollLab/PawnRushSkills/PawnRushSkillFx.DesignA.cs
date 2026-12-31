@@ -64,6 +64,7 @@ namespace ChessFight.RagdollLab
             DestroyReal();
             DestroyQueenBlade();   // R1252
             DestroyLasso();
+            DestroyStole();
             DestroyKnightFx();
             DestroyRope();
             DestroyStake();
@@ -95,7 +96,8 @@ namespace ChessFight.RagdollLab
                         {
                             // R1250: 폰 러쉬 추가판's rope (PawnRushSkillFx.BishopCord.cs).
                             BishopCordAim(pawn);
-                            BishopCordFx(pawn);
+                            if (StoleOn) BishopStoleFx(pawn);   // (PawnRushSkillFx.BishopStole.cs)
+                            else BishopCordFx(pawn);
                         }
                         else if (Params != null && Params.bishopRope)
                         {

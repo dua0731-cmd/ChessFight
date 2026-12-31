@@ -80,6 +80,7 @@ namespace ChessFight.RagdollLab
                 if (skillPiece != PieceKind.Bishop || s == null) return 0f;
                 switch (cordPhase)
                 {
+                    case CordPhase.Hold when StoleLeads: return -4f - 22f * StoleTension;
                     case CordPhase.Hold:
                     case CordPhase.Anchor: return 20f * cordPull * (1f - cordReel);
                     case CordPhase.Yank: return cordT < s.ropeYankPre ? -10f : 24f;
@@ -320,7 +321,7 @@ namespace ChessFight.RagdollLab
                         cordT = 0f;
                         cordSwingHeld = true;
                         cordGrabWas = skillGrabRaw;
-                        SkillDetail = Loc.T("밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)");
+                        SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대를 휘두름 (떼면 던지기, 우클릭으로 취소)" : "밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)");
                         Fx(SkillFxKind.RopeSwing, cordAim, LassoHands, cordDir, 0, s.ropeSwing);
                     }
                     break;
@@ -481,7 +482,7 @@ namespace ChessFight.RagdollLab
                 if (cordGoalSet && (cordGoalUp.y > 0.6f || SolidRay(cordFrom, cordDir, cordThrown - 0.1f, out _))) LobCord(CordGoalOff);
             }
             facing = FlatDir(cordDir);
-            SkillDetail = Loc.T("밧줄이 날아감");
+            SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대가 날아감" : "밧줄이 날아감");
             Fx(SkillFxKind.BishopRopeThrow, cordHoming, cordFrom, cordDir, 0, cordThrown);
             Log($"비숍: 밧줄 던짐{(cordHoming != null ? $" → {cordHoming.DisplayName}" : cordGoalSet ? $" → 지형 {cordThrown:0.0} m" : "")}");
         }
@@ -541,7 +542,7 @@ namespace ChessFight.RagdollLab
                 Vector3 to = (cordOver ? cordVia : after ? homing.LassoBelly : CordGoalOff) - cordTip;
                 if (to.sqrMagnitude > 1e-4f) cordDir = Vector3.Slerp(cordDir, to.normalized, Mathf.Clamp01((cordLob ? 30f : 12f) * dt)).normalized;
             }
-            float step = s.bishopRopeSpeed * dt;
+            float step = s.CordSpeed * dt;
             float left = cordThrown - cordOut;
             bool last = step >= left;
             if (last) step = Mathf.Max(0f, left);
@@ -715,7 +716,7 @@ namespace ChessFight.RagdollLab
             cordSlamAsk = slams = 0;
             cordKeyDown = cordWound = false;
             cordRope.Rest = cordRest;
-            SkillDetail = Loc.T("밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절");
+            SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대로 감음! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절" : "밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절");
             Fx(SkillFxKind.BishopRopeHook, target, target.LassoBelly, Flat(target.bodies[0].position - bodies[0].position), 0, cordRest);
             Log($"비숍 밧줄 → {target.DisplayName}: 허리에 걸림 (길이 {cordRest:0.0} m, {s.ropeHold:0.#}초)");
         }
@@ -747,7 +748,7 @@ namespace ChessFight.RagdollLab
             cordRest = Mathf.MoveTowards(cordRest, cordRestWant, s.bishopRopeReel * dt);
             float dist = r.Length;   // (R1250: along the rope, round what it is bent round)
             // It cannot be taken in further than the piece gives: no shorter than bishopRopeHaul under the way to it.
-            cordRest = Mathf.Max(cordRest, dist - s.bishopRopeHaul);
+            cordRest = Mathf.Max(cordRest, dist - (s.ropeStole ? s.stoleGive + 0.4f : s.bishopRopeHaul));
             r.Rest = cordRest;
             cordTip = belly;
             cordStretch = dist - cordRest;
@@ -756,7 +757,7 @@ namespace ChessFight.RagdollLab
             Vector3 mine = r.NextFrom(this) - hands, his = r.NextFrom(on) - belly;
             Vector3 along = mine.sqrMagnitude > 1e-6f ? mine.normalized : facing, hisWay = his.sqrMagnitude > 1e-6f ? his.normalized : -along;
             Vector3 toward = Flat(mine);
-            if (toward.sqrMagnitude > 1e-4f) facing = toward.normalized;
+            if (toward.sqrMagnitude > 1e-4f) facing = StoleFacing(s, toward.normalized, dt);
             // How fast the rope gets longer: both ends' speeds away along it.
             float apart = -Vector3.Dot(on.bodies[0].linearVelocity, hisWay) - Vector3.Dot(bodies[0].linearVelocity, along);
             float coming = -apart;
@@ -805,8 +806,8 @@ namespace ChessFight.RagdollLab
                 Fx(SkillFxKind.RopeWound, on, belly, Flat(belly - hands), 0, s.ropeWindBound);
                 Log($"비숍 밧줄: {on.DisplayName} 다리에 {Mathf.Abs(r.Turns):0.0}바퀴 감겨 쓰러짐");
             }
-            SkillDetail = yanking ? Loc.T("끌려감! F로 밧줄 놓기")
-                : Loc.T("밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절");
+            SkillDetail = yanking ? Loc.T(PawnRushSkills.ropeStole ? "끌려감! F로 영대 놓기" : "끌려감! F로 밧줄 놓기")
+                : Loc.T(PawnRushSkills.ropeStole ? "영대로 감음! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절" : "밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절");
             if (towed && (yanking || thrown || !SolidRay(belly, Vector3.down, Mathf.Max(0f, belly.y - FeetPoint.y) + 1.5f, out _)))
             {
                 // Dragged along, or the piece flung away or on its way down a hole: F lets go at once, nothing else can be done with
@@ -854,7 +855,7 @@ namespace ChessFight.RagdollLab
         /// <summary>R965: how long the rope may get before it pulls the bishop (m): its length when it caught, or as long as the
         /// wheel let it out, and bishopRopeGive more. (Not cordRest: that follows a piece moving away, bishopRopeHaul behind it,
         /// so a limit on it grew with the piece and never came - the probe's third run.)</summary>
-        float CordLimit(PawnRushSkillParams s) => Mathf.Max(cordCatch, cordRestWant) + s.bishopRopeGive;
+        float CordLimit(PawnRushSkillParams s) => Mathf.Max(cordCatch, cordRestWant) + (s.ropeStole ? s.stoleGive : s.bishopRopeGive);
 
         /// <summary>How fast the rope drags <paramref name="target"/> this step (m/s): toward the next point of the rope - the bishop's hands,
         /// or the corner it is bent round (R1250) - as far as it is stretched past its length. R965: at its limit, at least as
@@ -863,6 +864,7 @@ namespace ChessFight.RagdollLab
         Vector3 CordPullOn(RagdollPawn target, PawnRushSkillParams s)
         {
             var r = cordRope;
+            if (s.ropeStole) return StolePullOn(target, s);   // (RagdollPawn.BishopStole.cs)
             if (cordTowed || r == null || cordPhase == CordPhase.Slam || cordPhase == CordPhase.Yank) return Vector3.zero;
             Vector3 to = r.NextFrom(target) - target.LassoBelly;
             float d = to.magnitude, length = r.Length, stretch = length - cordRest;
@@ -1339,7 +1341,7 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 to = cordRope.NextFrom(this) - LassoHands;
                 float d = to.magnitude, stretch = cordRope.Length - cordRest;
-                if (stretch > 0f && d > 1e-3f) want = to / d * (Mathf.Min(s.bishopRopeStiffness * stretch, s.bishopRopePull) * s.bishopRopeBrace);
+                if (stretch > 0f && d > 1e-3f) want = to / d * (s.ropeStole ? s.stoleBrace * stretch : Mathf.Min(s.bishopRopeStiffness * stretch, s.bishopRopePull) * s.bishopRopeBrace);
             }
             else if (cordPhase == CordPhase.Anchor && cordRope != null && cordRope.Length > s.ropeLong)
             {
@@ -1415,7 +1417,7 @@ namespace ChessFight.RagdollLab
             cordRewindFrom = cordTip;
             cordOn = null;
             cordHoming = null;
-            SkillDetail = Loc.T("밧줄 거둠");
+            SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대 거둠" : "밧줄 거둠");
             Fx(SkillFxKind.BishopRopeMiss, null, cordTip, cordDir);
             Log($"비숍 밧줄: {why} → 거둠");
         }
@@ -1438,7 +1440,7 @@ namespace ChessFight.RagdollLab
             cordStretch = 0f;
             cordTowed = cordYanking = cordKeyDown = cordTieAsk = false;
             cordSlamAsk = 0;
-            SkillDetail = Loc.T("밧줄 거둠");
+            SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대 거둠" : "밧줄 거둠");
         }
 
         void SnapCord(PawnRushSkillParams s)
@@ -1453,7 +1455,7 @@ namespace ChessFight.RagdollLab
             cordPhase = CordPhase.Snap;
             cordT = 0f;
             cordHoming = null;
-            SkillDetail = Loc.T("밧줄 끊어짐");
+            SkillDetail = Loc.T(PawnRushSkills.ropeStole ? "영대가 풀림" : "밧줄 끊어짐");
         }
 
         void FinishCord(PawnRushSkillParams s)
@@ -1582,6 +1584,11 @@ namespace ChessFight.RagdollLab
                 return true;
             }
             if (cordPhase != CordPhase.Hold && cordPhase != CordPhase.Anchor) return false;
+            if (StoleLeads)
+            {
+                StoleLeadPose(ref armL, ref armR, ref chest, ref head);
+                return true;
+            }
             float pull = cordPull, reel = cordReel, c = cordHands;
             float strain = Mathf.Sin(Time.time * 23f) * 2.5f * pull;
             // Held: the rope in both hands out ahead at the waist.

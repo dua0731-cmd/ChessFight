@@ -1516,7 +1516,7 @@ namespace ChessFight.RagdollLab
             // Rolling toward the stance leg reads as weight when the legs alternate. With both legs
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
-            anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn + CordTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
+            anchor.MoveRotation(ReelLean() * StoleLean(dt) * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn + CordTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
                                 * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f) + PrayLean, 0f, roll + CordRoll));   // (PrayLean: a bishop's deep bow, R1251)
             ClampOverspeed(p, dt);
         }

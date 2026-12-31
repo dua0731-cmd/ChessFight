@@ -501,6 +501,7 @@ namespace ChessFight.RagdollLab
         {
             firm = false;
             if (!Tied || !Holds(p)) return Vector3.zero;
+            if (s.ropeStole && RagdollPawn.CordOn) return StolePull(p, s, out firm);   // (SkillRope.Stole.cs)
             float over = Stretch;
             if (over <= 0f) return Vector3.zero;
             Vector3 way = NextFrom(p) - p.LassoBelly;

@@ -210,7 +210,12 @@ namespace ChessFight.RagdollLab
         /// <summary>Every rope that has caught on something, held or tied (each frame).</summary>
         void WatchRopes()
         {
-            foreach (var r in SkillRope.Live) if (r != null) RopeFx(r);
+            foreach (var r in SkillRope.Live)
+            {
+                if (r == null || StoleDraws(r)) continue;
+                if (StoleOn) StoleTiedFx(r);   // (PawnRushSkillFx.BishopStole.Tied.cs)
+                else RopeFx(r);
+            }
         }
 
         /// <summary>
@@ -266,49 +271,7 @@ namespace ChessFight.RagdollLab
                         pts.Add(rear);
                         from = (rear - l).sqrMagnitude < 1e-6f ? rr : l;
                     }
-                    if (stretch < -0.04f && r.Bends == 0)
-                    {
-                        strand.Step(from, to, Mathf.Max(Vector3.Distance(from, to) + 0.03f, r.Rest), d, true, true, LassoThick * 0.5f);
-                        pts.AddRange(strand.Points);
-                    }
-                    else
-                    {
-                        if (r.Bends == 0) strand.Straight(from, to);
-                        float slack = Mathf.Max(0f, -stretch), whole = Mathf.Max(0.1f, r.Length);
-                        for (int i = 1; i < path.Count; i++)
-                        {
-                            Vector3 a = i == 1 ? from : path[i - 1], z = path[i];
-                            float leg = Vector3.Distance(a, z);
-                            if (leg < 0.01f) continue;
-                            float sag = Mathf.Sqrt(0.375f * leg * (slack * leg / whole));
-                            int n = Mathf.Clamp(Mathf.CeilToInt(leg / 0.09f), 3, 80);
-                            Vector3 along = (z - a) / leg, across = Vector3.Cross(Vector3.up, along);
-                            across = across.sqrMagnitude > 1e-4f ? across.normalized : Vector3.right;
-                            for (int j = i == 1 ? 0 : 1; j <= n; j++)
-                            {
-                                float u = j / (float)n, bow = 4f * u * (1f - u);
-                                Vector3 q = Vector3.Lerp(a, z, u);
-                                if (sag > 0.01f)
-                                {
-                                    q += Vector3.down * (sag * bow);
-                                    Vector3 floor = Kit.FloorUnder(q + Vector3.up * sag, 0.6f);
-                                    q.y = Mathf.Max(q.y, Mathf.Min(floor.y + LassoThick * 0.5f, Mathf.Lerp(a.y, z.y, u)));
-                                }
-                                else if (stretch > 0f) q += across * ((0.003f + 0.006f * Mathf.Clamp01(stretch)) * Mathf.Sin(wave * 90f) * bow);
-                                pts.Add(q);
-                            }
-                        }
-                    }
-                    // Run into: it swings like a plucked string.
-                    float since = Time.time - r.TwangAt;
-                    if (since < 0.9f && since >= 0f)
-                    {
-                        float amp = 0.2f * Mathf.Exp(-since * 4.5f) * Mathf.Cos(since * 55f);
-                        Vector3 mid = r.TwangPoint;
-                        float reach = Mathf.Max(0.4f, 0.5f * Vector3.Distance(from, to));
-                        for (int i = 1; i < pts.Count - 1; i++)
-                            pts[i] += r.TwangWay * (amp * Mathf.Clamp01(1f - Vector3.Distance(pts[i], mid) / reach) * Mathf.Clamp01(Mathf.Min(i, pts.Count - 1 - i) / 4f));
-                    }
+                    RopeLine(r, strand, pts, wave, d, from, to);
                     DrawRope(objs[0], meshes[0], pts, thick);
                     End(0, r.B, to, path[path.Count - 2], r.Turns);
                     End(1, r.A, path[0], path[1], 0f);
@@ -367,6 +330,57 @@ namespace ChessFight.RagdollLab
                 };
                 return fx;
             });
+        }
+
+        /// <summary>The middle line of a rope as it lies now, added to <paramref name="pts"/>: round what it is bent round, sagging onto the floor where it
+        /// is slack, humming where it is taut, swinging (<paramref name="swing"/> m, <paramref name="beat"/> quick) where someone ran into it.</summary>
+        static void RopeLine(SkillRope r, LassoStrand strand, List<Vector3> pts, float wave, float d, Vector3 from, Vector3 to, float swing = 0.2f, float beat = 55f)
+        {
+            var path = r.Path;
+            float stretch = r.Stretch;
+            if (stretch < -0.04f && r.Bends == 0)
+            {
+                strand.Step(from, to, Mathf.Max(Vector3.Distance(from, to) + 0.03f, r.Rest), d, true, true, LassoThick * 0.5f);
+                pts.AddRange(strand.Points);
+            }
+            else
+            {
+                if (r.Bends == 0) strand.Straight(from, to);
+                float slack = Mathf.Max(0f, -stretch), whole = Mathf.Max(0.1f, r.Length);
+                for (int i = 1; i < path.Count; i++)
+                {
+                    Vector3 a = i == 1 ? from : path[i - 1], z = i == path.Count - 1 ? to : path[i];
+                    float leg = Vector3.Distance(a, z);
+                    if (leg < 0.01f) continue;
+                    float sag = Mathf.Sqrt(0.375f * leg * (slack * leg / whole));
+                    int n = Mathf.Clamp(Mathf.CeilToInt(leg / 0.09f), 3, 80);
+                    Vector3 along = (z - a) / leg, across = Vector3.Cross(Vector3.up, along);
+                    across = across.sqrMagnitude > 1e-4f ? across.normalized : Vector3.right;
+                    for (int j = i == 1 ? 0 : 1; j <= n; j++)
+                    {
+                        float u = j / (float)n, bow = 4f * u * (1f - u);
+                        Vector3 q = Vector3.Lerp(a, z, u);
+                        if (sag > 0.01f)
+                        {
+                            q += Vector3.down * (sag * bow);
+                            Vector3 floor = Kit.FloorUnder(q + Vector3.up * sag, 0.6f);
+                            q.y = Mathf.Max(q.y, Mathf.Min(floor.y + LassoThick * 0.5f, Mathf.Lerp(a.y, z.y, u)));
+                        }
+                        else if (stretch > 0f) q += across * ((0.003f + 0.006f * Mathf.Clamp01(stretch)) * Mathf.Sin(wave * 90f) * bow);
+                        pts.Add(q);
+                    }
+                }
+            }
+            // Run into: it swings like a plucked string.
+            float since = Time.time - r.TwangAt;
+            if (since < 0.9f && since >= 0f)
+            {
+                float amp = swing * Mathf.Exp(-since * 4.5f) * Mathf.Cos(since * beat);
+                Vector3 mid = r.TwangPoint;
+                float reach = Mathf.Max(0.4f, 0.5f * Vector3.Distance(from, to));
+                for (int i = 1; i < pts.Count - 1; i++)
+                    pts[i] += r.TwangWay * (amp * Mathf.Clamp01(1f - Vector3.Distance(pts[i], mid) / reach) * Mathf.Clamp01(Mathf.Min(i, pts.Count - 1 - i) / 4f));
+            }
         }
 
         // ---------------------------------------------------------------- its aim
