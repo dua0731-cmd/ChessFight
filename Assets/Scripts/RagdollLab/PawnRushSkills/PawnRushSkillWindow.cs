@@ -555,14 +555,17 @@ namespace ChessFight.RagdollLab
         static Texture2D IconOf(int id, int team)
         {
             bool black = team == ChessFight.Gameplay.Teams.Black;
-            if (icons.TryGetValue((id, black), out var tex)) return tex;
-            string name = PawnRushSkillFacts.IdName(id);
+            bool stole = PawnRushSkillBook.Stole(id);   // (its own picture in 폰 러쉬 추가판)
+            int key = stole ? -id : id;
+            if (icons.TryGetValue((key, black), out var tex)) return tex;
+            string name = stole ? PawnRushSkillBook.StolePicture : PawnRushSkillFacts.IdName(id);
             if (name != null) tex = Picture(name, black);
+            if (tex == null && stole) tex = Picture(PawnRushSkillFacts.IdName(id), black);
             int baseId = PawnRushSkillIds.BaseOf(id);
             string baseName = baseId != id ? PawnRushSkillFacts.IdName(baseId) : null;
             if (tex == null && baseName != null) tex = Picture(baseName, black);
             if (tex == null) tex = UnknownIcon();
-            icons[(id, black)] = tex;
+            icons[(key, black)] = tex;
             return tex;
         }
 

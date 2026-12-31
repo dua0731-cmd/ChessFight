@@ -1893,7 +1893,6 @@ Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하�
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
 앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
-밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다	Swings and throws a rope to slam and yank enemies. Tied to the scenery it trips whoever runs into it	抡起绳索扔出，把敌人摔打、猛拽。绑在地形上就成了绊人的绳子	Раскручивает и бросает верёвку, швыряет врагов и рвёт их к себе. Привязанная к препятствию, сбивает бегущих с ног
 적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다	Ropes an enemy and holds them. At a drop you can be dragged down together	用绳索套住敌人。在悬崖边可能会被一起拖下去	Набрасывает верёвку на врага и держит его. У обрыва может утянуть и вас
 힘세지기	Mighty	力大无穷	Силач
 15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их
@@ -1986,8 +1985,18 @@ Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 �
 시점	Camera	视角	Камера
 누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.	Hold to open the emote wheel. Pick with the right stick and release to play, or press RT to repeat.	按住打开表情轮盘。用右摇杆选择，松开按键即可使用，按 RT 可连续使用。	Удерживайте, чтобы открыть колесо эмоций. Выберите правым стиком и отпустите кнопку; RT повторяет эмоцию.
 비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone roped, press up to loosen the rope and down to tighten it.	主教套住目标时，按上放松绳索，按下收紧绳索。	Когда слон поймал кого-то верёвкой: вверх ослабляет её, вниз натягивает.
-비숍이 적에게 밧줄을 걸었을 때 누르면 왼쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the left.	主教套住目标时，按下可将其向左摔。	Когда слон поймал кого-то верёвкой: швыряет его влево.
-비숍이 적에게 밧줄을 걸었을 때 누르면 오른쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the right.	主教套住目标时，按下可将其向右摔。	Когда слон поймал кого-то верёвкой: швыряет его вправо.
+영대	Bishop's Stole	圣带	Епитрахиль
+목에 두른 영대로 적을 감아 끌고 패대기친다. 지형에 묶으면 걸려 넘어지는 줄이 된다	Wraps an enemy in the stole off his neck, drags and slams them. Tied to the scenery it trips whoever runs into it	用脖子上的圣带缠住敌人，拖着走、摔打。绑在地形上就成了绊人的带子	Обматывает врага епитрахилью со своей шеи, тащит и швыряет. Привязанная к препятствию, сбивает бегущих с ног
+영대를 휘두름 (떼면 던지기, 우클릭으로 취소)	Swinging the stole (let go to throw, right click cancels)	抡动圣带（松开扔出，右键取消）	Раскрутка епитрахили (отпустите для броска, ПКМ отменяет)
+영대가 날아감	Stole flying	圣带飞出	Епитрахиль летит
+영대로 감음! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절	Wrapped up! Left click slams them left, right click slams them right, F yanks, hold F to tie your end, wheel sets the length	缠住了！左键向左摔，右键向右摔，F 猛拽，长按 F 绑住自己这头，滚轮调长度	Обмотан! ЛКМ швыряет влево, ПКМ вправо, F рвёт к себе, держите F, чтобы привязать свой конец, колесо меняет длину
+끌려감! F로 영대 놓기	Being dragged! F lets go of the stole	被拖走了！按 F 松开圣带	Тащит! F отпустит епитрахиль
+영대 거둠	Stole pulled back	收回圣带	Епитрахиль смотана
+영대가 풀림	The stole came off	圣带松开了	Епитрахиль соскользнула
+영대 길이	Stole length	圣带长度	Длина епитрахили
+비숍이 영대로 적을 감았을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone in the stole, press up to loosen it and down to tighten it.	主教用圣带缠住目标时，按上放松圣带，按下收紧圣带。	Когда слон обмотал кого-то епитрахилью: вверх ослабляет её, вниз натягивает.
+비숍이 영대로 적을 감았을 때 누르면 왼쪽으로 패대기칩니다.	While a bishop has someone in the stole, press to slam them to the left.	主教用圣带缠住目标时，按下可将其向左摔。	Когда слон обмотал кого-то епитрахилью: швыряет его влево.
+비숍이 영대로 적을 감았을 때 누르면 오른쪽으로 패대기칩니다.	While a bishop has someone in the stole, press to slam them to the right.	主教用圣带缠住目标时，按下可将其向右摔。	Когда слон обмотал кого-то епитрахилью: швыряет его вправо.
 연습장에서 출발점으로 돌아갑니다.	Returns you to the start in the practice yard.	在练习场中返回起点。	Возвращает к старту на тренировочной площадке.
 메뉴를 엽니다.	Opens the menu.	打开菜单。	Открывает меню.
 선택	Select	选择	Выбор

@@ -12,8 +12,8 @@ namespace ChessFight.RagdollLab
     /// 천 느낌으로 가도 될거같아"): the long band of cloth a bishop wears round the neck, both ends hanging down in front. It is one and
     /// the same cloth all the way: worn, whipped off over the head, swung round, thrown, wound round the enemy's body (never the
     /// neck), stretched as he is dragged, and back round the neck. PROTOTYPE, a look to choose by: on while
-    /// <see cref="PawnRushSkillParams.ropeStole"/>; off, the rope (PawnRushSkillFx.BishopCord.cs) is drawn as before. A stole hooked on
-    /// the course or tied is still drawn as that rope.
+    /// <see cref="PawnRushSkillParams.ropeStole"/>; off, the rope (PawnRushSkillFx.BishopCord.cs) is drawn as before. Hooked on the
+    /// course or tied: PawnRushSkillFx.BishopStole.Tied.cs.
     /// </summary>
     public partial class PawnRushSkillFx
     {
@@ -296,6 +296,39 @@ namespace ChessFight.RagdollLab
                 }
             }
 
+            /// <summary>The cloth drawn together: from a flat band (<paramref name="round"/> 0) to a cord wrung tight (1). Its face on one half of it and its
+            /// lining on the other (a flat band shows its face on both), so that wrung, the gold of its edges runs round it.</summary>
+            public void Wrung(List<StoleRow> r, float round, bool bothFaces)
+            {
+                const int Half = 4;
+                int first = v.Count, per = 2 * (Half + 1);
+                if (r.Count < 2) return;
+                for (int i = 0; i < r.Count; i++)
+                {
+                    int n = Mathf.Min(i + 1, r.Count - 1), m = Mathf.Max(i - 1, 0);
+                    Vector3 along = (r[n].a + r[n].b) - (r[m].a + r[m].b), across = r[i].a - r[i].b, mid = (r[i].a + r[i].b) * 0.5f;
+                    float wide = Mathf.Max(0.002f, across.magnitude * 0.5f), thick = Mathf.Lerp(0.002f, wide * 0.8f, round);
+                    across /= wide * 2f;
+                    Vector3 up = Vector3.Cross(along, across).normalized;
+                    for (int side = 0; side < 2; side++)
+                        for (int k = 0; k <= Half; k++)
+                        {
+                            float t = (side + k / (float)Half) * Mathf.PI, c = Mathf.Cos(t), q = Mathf.Sin(t);
+                            float u = side == 0 ? Mathf.Lerp((1f - c) * 0.5f, k / (float)Half, round) : Mathf.Lerp((1f - c) * 0.5f, 1f - k / (float)Half, round);
+                            v.Add(mid + across * (wide * c) + up * (thick * q));
+                            nrm.Add((across * (c / wide) + up * (q / thick)).normalized);
+                            uv.Add(new Vector2((side == 0 || bothFaces ? 0f : 0.5f) + u * 0.5f, r[i].s / StoleTile));
+                        }
+                }
+                for (int i = 0; i < r.Count - 1; i++)
+                    for (int side = 0; side < 2; side++)
+                        for (int k = 0; k < Half; k++)
+                        {
+                            int p = first + i * per + side * (Half + 1) + k, q = p + per;
+                            band.Add(p); band.Add(p + 1); band.Add(q); band.Add(p + 1); band.Add(q + 1); band.Add(q);
+                        }
+            }
+
             /// <summary>The fringe at an end: little cords of gold off its edge, the way the cloth goes there.</summary>
             public void Fringe(in StoleRow edge, Vector3 way, float sway)
             {
@@ -405,6 +438,51 @@ namespace ChessFight.RagdollLab
 
         const float StoleTop = 0.375f, StoleLow = 0.215f, StoleTurns = 2.35f;
 
+        /// <summary>The cloth round a piece: where it comes onto him, where it ends, his axis, how thick he is where it comes on.</summary>
+        struct StoleWound
+        {
+            public Vector3 startAt, startAcross, endAt, endAcross, endWay, post;
+            public float round;
+        }
+
+        /// <summary>The turns round <paramref name="on"/>, from the side it comes from (<paramref name="comes"/>) down his body, each over the next:
+        /// <paramref name="reach"/> of them so far (0 to 1), <paramref name="more"/> times round his legs on top of that.</summary>
+        StoleWound StoleWrap(RagdollPawn on, Vector3 comes, float reach, float tight, float more, ref float turn0, float d, List<StoleRow> turns)
+        {
+            StoleCaught(on, out Vector3 foot, out Vector3 post, out float big);
+            var h = new StoleWound { post = post, round = RoundAt(on.Piece, StoleTop) * big };
+            Vector3 middle = foot + post * (StoleTop * big), toward = Vector3.ProjectOnPlane(comes - middle, post);
+            Vector3 zero = Vector3.ProjectOnPlane(Vector3.forward, post).normalized, ninety = Vector3.Cross(post, zero);
+            float beta = Mathf.Atan2(Vector3.Dot(toward, ninety), Vector3.Dot(toward, zero));
+            turn0 = turn0 < -999f ? beta : turn0 + Mathf.DeltaAngle(turn0 * Mathf.Rad2Deg, beta * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1f - Mathf.Exp(-14f * d));
+            float first = turn0 + Mathf.Acos(Mathf.Clamp(h.round / Mathf.Max(0.05f, toward.magnitude), 0f, 0.98f));
+            float all = StoleTurns + 1.2f * Mathf.Min(2.5f, more), low = Mathf.Lerp(StoleLow, 0.1f, Mathf.Clamp01(more / 1.5f)), half = StoleWide * 0.5f * Mathf.Lerp(1f, 0.86f, tight);
+            const int PerTurn = 20;
+            int rows = Mathf.Max(2, Mathf.CeilToInt(all * PerTurn));
+            for (int i = 0; i <= rows; i++)
+            {
+                float tau = i / (float)rows * all * reach, y = Mathf.Lerp(StoleTop, low, tau / all), r = RoundAt(on.Piece, y) * big + 0.016f + 0.006f * (all - tau);
+                float slope = (RoundAt(on.Piece, y + 0.04f) - RoundAt(on.Piece, y - 0.04f)) / 0.08f, ang = first + tau * Mathf.PI * 2f;
+                Vector3 radial = zero * Mathf.Cos(ang) + ninety * Mathf.Sin(ang), at = foot + post * (y * big) + radial * r, across = (post + radial * slope).normalized;
+                turns.Add(new StoleRow { a = at + across * half, b = at - across * half });
+                if (i == 0) { h.startAt = at; h.startAcross = across; }
+                if (i == rows) { h.endAt = at; h.endAcross = across; h.endWay = ninety * Mathf.Cos(ang) - zero * Mathf.Sin(ang); }
+            }
+            return h;
+        }
+
+        /// <summary>The point <paramref name="gone"/> metres along a line of points.</summary>
+        static Vector3 StoleAlong(List<Vector3> way, float gone)
+        {
+            for (int i = 1; i < way.Count; i++)
+            {
+                float leg = Vector3.Distance(way[i - 1], way[i]);
+                if (gone <= leg || i == way.Count - 1) return Vector3.Lerp(way[i - 1], way[i], leg > 1e-4f ? gone / leg : 1f);
+                gone -= leg;
+            }
+            return way[way.Count - 1];
+        }
+
         /// <summary>
         /// The stole, all the time a bishop is there (called each frame).
         /// </summary>
@@ -431,6 +509,7 @@ namespace ChessFight.RagdollLab
                 var segWant = new float[StoleRows];
                 var rows = new List<StoleRow>();
                 var turns = new List<StoleRow>();
+                var route = new List<Vector3>();   // from the hand to him, round what is in between
                 float worn = 1f, take = 0f, caught = -1f, turn0 = 0f, wave = Random.Range(0f, 10f), narrow = 1f, rise = 0f, twist = 0f;
                 bool fresh = true;
                 Vector3 whirl = default, tipWas = default;
@@ -442,7 +521,9 @@ namespace ChessFight.RagdollLab
                     float t = b.BishopCordTime;
                     var rope = b.BishopRope;
                     bool hold = rope != null && StoleDraws(rope) && rope.B.piece != null;
-                    bool away = rope != null && !hold;   // hooked on the course, or tied: the rope is drawn there
+                    // Hooked on the course or tied it is drawn there (PawnRushSkillFx.BishopStole.Tied.cs), and its neck is bare until that comes loose. (For
+                    // another throw it has another one up its sleeve.)
+                    bool away = rope != null ? !hold : phase == CordPhase.None && b.SkillStage != SkillStage.Windup && StoleLent(b);
                     if (skin.enabled == away) skin.enabled = !away;
                     if (away)
                     {
@@ -569,7 +650,6 @@ namespace ChessFight.RagdollLab
                             turn0 = -1000f;
                         }
                         caught += d;
-                        StoleCaught(on, out Vector3 base0, out Vector3 post, out float big);
                         // The hand nearer him has it; the other holds its end while the bishop faces him.
                         Vector3 toHim = on.LassoBelly - b.LassoHands;
                         bool rightHas = Vector3.Dot(handR - handL, toHim) > -0.02f;
@@ -577,52 +657,51 @@ namespace ChessFight.RagdollLab
                         bool both = Vector3.Dot(Flat(b.Facing), Flat(toHim).normalized) > 0.2f;
                         // Where it comes to his body, and round it: a cloth that is pulled leaves it along its side.
                         float reach = 0.3f * (1f - Mathf.Pow(1f - Mathf.Clamp01(caught / 0.32f), 2f)) / 0.3f;
-                        Vector3 middle = base0 + post * (StoleTop * big);
-                        Vector3 toBishop = Vector3.ProjectOnPlane(near - middle, post);
-                        float dist = Mathf.Max(0.05f, toBishop.magnitude);
-                        Vector3 zero = Vector3.ProjectOnPlane(Vector3.forward, post).normalized, ninety = Vector3.Cross(post, zero);
-                        float beta = Mathf.Atan2(Vector3.Dot(toBishop, ninety), Vector3.Dot(toBishop, zero));
-                        turn0 = turn0 < -999f ? beta : turn0 + Mathf.DeltaAngle(turn0 * Mathf.Rad2Deg, beta * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1f - Mathf.Exp(-14f * d));
-                        float r0 = RoundAt(on.Piece, StoleTop) * big, gamma = Mathf.Acos(Mathf.Clamp(r0 / dist, 0f, 0.98f));
-                        float wound = StoleTurns * reach, stretched = Mathf.Max(0f, rope.Stretch), tight = Mathf.Clamp01(stretched / 1.6f);
-                        const int PerTurn = 20;
-                        int k1 = Mathf.Max(2, Mathf.CeilToInt(StoleTurns * PerTurn));
-                        Vector3 endAt = default, endAcross = default, endWay = default, startAt = default, startAcross = default;
-                        for (int i = 0; i <= k1; i++)
-                        {
-                            float q = i / (float)k1, tau = q * wound;
-                            Turn(tau, out Vector3 at, out Vector3 across, out Vector3 way);
-                            float half = StoleWide * 0.5f * Mathf.Lerp(1f, 0.86f, tight);
-                            turns.Add(new StoleRow { a = at + across * half, b = at - across * half });
-                            if (i == 0) { startAt = at; startAcross = across; }
-                            if (i == k1) { endAt = at; endAcross = across; endWay = way; }
-                        }
+                        float stretched = Mathf.Max(0f, rope.Stretch), tight = Mathf.Clamp01(stretched / 1.6f);
+                        var path = rope.Path;
+                        bool bent = rope.Bends > 0 && path.Count > 2;
+                        var h = StoleWrap(on, bent ? path[path.Count - 2] : near, reach, tight, Mathf.Abs(rope.Turns), ref turn0, d, turns);
+                        Vector3 startAt = h.startAt, startAcross = h.startAcross, endAt = h.endAt, endAcross = h.endAcross, endWay = h.endWay, post = h.post;
+                        float r0 = h.round;
                         c.cut = StoleOut - 1;
                         // Between the hands and him: as long as it is let out, longer as it is stretched, thinner the more.
-                        float span = Vector3.Distance(near, startAt), own = Mathf.Max(0.3f, rope.Rest - r0);
+                        route.Clear();
+                        route.Add(near);
+                        if (bent) for (int i = 1; i < path.Count - 1; i++) route.Add(path[i]);
+                        route.Add(startAt);
+                        float span = 0f, own = Mathf.Max(0.3f, rope.Rest - r0);
+                        for (int i = 1; i < route.Count; i++) span += Vector3.Distance(route[i - 1], route[i]);
                         runOwn = Mathf.Min(own, span / 1.02f);
-                        run = Mathf.Max(span * 1.002f, own);
+                        run = bent ? span * 1.002f : Mathf.Max(span * 1.002f, own);   // (round a corner it is always drawn straight)
                         float pull = Mathf.Max(1f, span / own);
                         wide = Mathf.Clamp(1.25f / Mathf.Sqrt(pull), 0.8f, 1.25f);   // (never so thin that it looks like a rope)
                         narrow = Mathf.Lerp(narrow, wide, 1f - Mathf.Exp(-20f * d));
                         twist = Mathf.MoveTowards(twist, 0f, 26f * d);
                         hands = both ? Vector3.Distance(near, rear) + 0.03f : 0.14f;
-                        Vector3 lead = (startAt - near).normalized, acrossHand = Vector3.ProjectOnPlane(Vector3.up, lead).normalized;
+                        Vector3 lead = (route[1] - near).normalized, acrossHand = Vector3.ProjectOnPlane(Vector3.up, lead).normalized;
                         c.Goal(StoleHand, near, acrossHand, 1f, 0.45f);
                         if (both) c.Goal(StoleNear, rear, acrossHand, 1f, 0.45f);
                         c.Goal(StoleOut - 1, startAt, startAcross, 1f, narrow);
                         bool taut = span > own * 0.99f;
-                        if (taut || caught < 0.12f)
+                        if (taut || bent || caught < 0.12f)
                         {
                             // Taut: straight, trembling; plucked back it swings (the cloth's own weight does the rest).
                             float hum = 0.004f + 0.008f * tight;
                             for (int i = StoleHand + 1; i < StoleOut - 1; i++)
                             {
                                 float u = (i - StoleHand) / (float)(StoleOut - 1 - StoleHand);
-                                Vector3 at = Vector3.Lerp(near, startAt, u) + Vector3.up * (hum * Mathf.Sin(wave * 70f + u * 9f) * Mathf.Sin(u * Mathf.PI));
+                                Vector3 at = (bent ? StoleAlong(route, u * span) : Vector3.Lerp(near, startAt, u)) + Vector3.up * (hum * Mathf.Sin(wave * 70f + u * 9f) * Mathf.Sin(u * Mathf.PI));
                                 float roll = twist * (1f - u);
                                 Vector3 across = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, lead) * Vector3.Slerp(acrossHand, startAcross, u);
-                                c.Goal(i, at, across, 0.35f, narrow);
+                                c.Goal(i, at, across, bent ? 0.8f : 0.35f, narrow);
+                            }
+                            // Round a corner: the row nearest to it lies right on it.
+                            float gone = 0f;
+                            for (int k = 1; k < route.Count - 1; k++)
+                            {
+                                gone += Vector3.Distance(route[k - 1], route[k]);
+                                int i = Mathf.Clamp(StoleHand + Mathf.RoundToInt(gone / span * (StoleOut - 1 - StoleHand)), StoleHand + 1, StoleOut - 2);
+                                c.Goal(i, route[k], Vector3.Slerp(acrossHand, startAcross, gone / span), 1f, narrow);
                             }
                         }
                         // The broad end: flung round him as it winds on, then hanging off the last turn.
@@ -634,17 +713,6 @@ namespace ChessFight.RagdollLab
                             float far = (i - StoleOut) * tail;
                             if (left > 0.02f) c.Goal(i, endAt + endWay * far + Vector3.up * (0.05f * Mathf.Sin(far * 8f - wave * 20f)), endAcross, 0.9f);
                             else if (i == StoleOut + 1) c.Goal(i, endAt + (endWay * 0.8f + post * -0.45f).normalized * far, endAcross, 0.6f);
-                        }
-
-                        // A turn round him: down his body from where it comes on, each turn over the next.
-                        void Turn(float tau, out Vector3 at, out Vector3 across, out Vector3 way)
-                        {
-                            float y = Mathf.Lerp(StoleTop, StoleLow, tau / StoleTurns), r = RoundAt(on.Piece, y) * big + 0.012f + 0.006f * (StoleTurns - tau);
-                            float slope = (RoundAt(on.Piece, y + 0.04f) - RoundAt(on.Piece, y - 0.04f)) / 0.08f, ang = turn0 + gamma + tau * Mathf.PI * 2f;
-                            Vector3 radial = zero * Mathf.Cos(ang) + ninety * Mathf.Sin(ang);
-                            at = base0 + post * (y * big) + radial * r;
-                            across = (post + radial * slope).normalized;
-                            way = ninety * Mathf.Cos(ang) - zero * Mathf.Sin(ang);
                         }
                     }
                     else narrow = Mathf.Lerp(narrow, 1f, 1f - Mathf.Exp(-12f * d));
@@ -734,7 +802,7 @@ namespace ChessFight.RagdollLab
                         for (int j = 0; j < (lastOne ? 1 : Sub); j++)
                         {
                             float q = j / (float)Sub;
-                            rows.Add(new StoleRow { a = Round(c.a[before], c.a[i], c.a[next], c.a[after], q), b = Round(c.b[before], c.b[i], c.b[next], c.b[after], q), s = sum + own * q });
+                            rows.Add(new StoleRow { a = StoleRound(c.a[before], c.a[i], c.a[next], c.a[after], q), b = StoleRound(c.b[before], c.b[i], c.b[next], c.b[after], q), s = sum + own * q });
                         }
                         if (!lastOne) sum += own;
                     }
@@ -759,13 +827,6 @@ namespace ChessFight.RagdollLab
                 {
                     Vector3 w = Vector3.ProjectOnPlane(Vector3.up, (other - at).normalized);
                     return w.sqrMagnitude > 1e-4f ? w.normalized : Vector3.up;
-                }
-
-                static Vector3 Round(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
-                {
-                    if (t <= 0f) return p1;
-                    float t2 = t * t, t3 = t2 * t;
-                    return 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3);
                 }
             });
         }

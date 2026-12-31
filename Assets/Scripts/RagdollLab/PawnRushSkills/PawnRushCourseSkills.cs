@@ -221,7 +221,7 @@ namespace ChessFight.RagdollLab
                 int id = lo.Skill(piece, k);
                 if (id == 0) continue;
                 int from = PawnRushSkillIds.BaseOf(id);
-                string file = PawnRushSkillFacts.IdName(id);
+                string file = PawnRushSkillBook.Stole(id) ? PawnRushSkillBook.StolePicture : PawnRushSkillFacts.IdName(id);
                 rows.Add((PawnRushSkillBook.Name(id), from != id ? file + "|" + PawnRushSkillFacts.IdName(from) : file, PawnRushSkillBook.Card(id)));
             }
             return rows.ToArray();

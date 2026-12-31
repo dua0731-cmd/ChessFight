@@ -107,7 +107,7 @@ namespace ChessFight.RagdollLab
                         HudGlass.Round(bar, HudGlass.Hex(0x2A180E), 4f * u);
                         HudGlass.Round(new Rect(bar.x + 2f * u, bar.y + 2f * u, (bar.width - 4f * u) * share, bar.height - 4f * u), HudGlass.Gold, 2.6f * u);
                     }
-                    Wheel(right, Loc.T("밧줄 길이"), free);
+                    Wheel(right, Loc.T(s.ropeStole ? "영대 길이" : "밧줄 길이"), free);
                     break;
                 }
                 case RopeAnchored:
