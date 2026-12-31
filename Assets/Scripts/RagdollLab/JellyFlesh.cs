@@ -277,6 +277,9 @@ namespace ChessFight.RagdollLab
             floorAt = new float[feel.Length];
             floorUp = new Vector3[feel.Length];
             floorHere = new bool[feel.Length];
+            wallAt = new float[feel.Length];
+            wallUp = new Vector3[feel.Length];
+            wallHere = new bool[feel.Length];
         }
 
         /// <summary>Another lump of the same mould: all that never changes is shared.</summary>
@@ -312,6 +315,9 @@ namespace ChessFight.RagdollLab
             floorAt = new float[feel.Length];
             floorUp = new Vector3[feel.Length];
             floorHere = new bool[feel.Length];
+            wallAt = new float[feel.Length];
+            wallUp = new Vector3[feel.Length];
+            wallHere = new bool[feel.Length];
         }
 
         /// <summary>That point of the grid is there now, and goes this fast.</summary>
@@ -497,6 +503,9 @@ namespace ChessFight.RagdollLab
         readonly float[] floorAt;           // for each feeler: the floor under it (Floors)
         readonly Vector3[] floorUp;
         readonly bool[] floorHere;
+        readonly float[] wallAt;            // and the wall on its side of the lump (Wall)
+        readonly Vector3[] wallUp;
+        readonly bool[] wallHere;
 
         Vector3[] feltAt;
 
@@ -528,6 +537,14 @@ namespace ChessFight.RagdollLab
             floorHere[i] = here;
             floorUp[i] = up;
             floorAt[i] = Vector3.Dot(at, up);
+        }
+
+        /// <summary>The wall beside a feeler, in the same way.</summary>
+        public void Wall(int i, bool here, Vector3 at, Vector3 up)
+        {
+            wallHere[i] = here;
+            wallUp[i] = up;
+            wallAt[i] = Vector3.Dot(at, up);
         }
 
         public void Step(float dt, int parts)
@@ -748,7 +765,7 @@ namespace ChessFight.RagdollLab
                     o *= 3;
                     px += x[o] * w; py += x[o + 1] * w; pz += x[o + 2] * w;
                 }
-                for (int what = 0; what < 2; what++)
+                for (int what = 0; what < 3; what++)
                 {
                     float nx, ny, nz, deep, grip, gx = 0f, gy = 0f, gz = 0f;
                     if (what == 0)
@@ -771,12 +788,12 @@ namespace ChessFight.RagdollLab
                     }
                     else
                     {
-                        if (!floorHere[f]) continue;
-                        Vector3 up = floorUp[f];
-                        deep = floorAt[f] - (px * up.x + py * up.y + pz * up.z);
+                        if (what == 1 ? !floorHere[f] : !wallHere[f]) continue;
+                        Vector3 up = what == 1 ? floorUp[f] : wallUp[f];
+                        deep = (what == 1 ? floorAt[f] : wallAt[f]) - (px * up.x + py * up.y + pz * up.z);
                         if (deep <= 0f) continue;
                         nx = up.x; ny = up.y; nz = up.z;
-                        grip = FloorGrip;
+                        grip = what == 1 ? FloorGrip : AgainstGrip;
                     }
                     float ox = 0f, oy = 0f, oz = 0f;
                     for (int j = j0; j < j1; j++)

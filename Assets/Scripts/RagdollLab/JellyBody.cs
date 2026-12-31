@@ -10,9 +10,9 @@ namespace ChessFight.RagdollLab
     /// "그냥 소프트바디 피직스같은거 못써?", "젤리인데 탄성보다는 좀 흐물흐물하게 해서 옆으로 흘렀으면 좋겠어. 대신 이건 멀티게임인건
     /// 잊지말고", "쉐이프키 애니메이션같은거 넣지마. 물리로만해", "이펙트는 필요없고", and of the first, stiff and sticky one: "이건
     /// 푸딩이 아니라 떡이잖아. 그것도 질기고 고무에 가까운". So: the one who threw itself at the shielded teammate is one lump of jelly
-    /// for a moment (JellyFlesh) with the speed it came with. It runs into the teammate and the floor, gives way but never far,
-    /// slips off to the side quivering, swings up on its foot like a pudding turned out of its mould and sways until it is firm
-    /// again. No pose and no curve is drawn by hand.
+    /// for a moment (JellyFlesh) with the speed it came with. It runs into the teammate, gives way but never far, is swept on past it
+    /// and falls over ("바로 일어나게 하는게 아니라 쓸려 넘어저야지"), lies there quivering, heaves itself up on its foot like a pudding
+    /// turned out of its mould and sways until it is firm again. No pose and no curve is drawn by hand.
     /// Every PC works its own lump out from the same moment told by the host. Where it goes is the host's: there the body follows the
     /// lump, and on the others the lump is drawn along to where the host has the body.
     /// </summary>
@@ -22,26 +22,27 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- numbers
 
         public static float Cell = 0.115f, FeelEvery = 0.07f;    // m: between two points of the grid; between two places that touch
-        public static float Speed = 5.5f, Drop = 0.6f, Slip = 1.5f;    // m/s: what it comes with; and to the side, round the teammate
-        // JellyFlesh: how it holds together. Limp as it is swept off, soft and quivering once its strength is back; but never drawn out
-        // long, or it would be dough. (dy of the first form, stiff and sticky: "떡이잖아"; of the third: "더 흐물거리고, 바로 일어나게
-        // 하는게 아니라 쓸려 넘어저야지".)
-        public static float Shape = 0.2f, Limit = 1.5f, Volume = 900f, Thick = 0.8f, Limp = 1.5f, Even = 0.04f, Reach = 1.32f;
-        public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, SlideGrip = 0.5f, Heavy = 1.6f;   // wet: it hardly holds on to the teammate, more to the floor (as it slides, as it stands); how many times its own weight
-        public static float Side = 7f, SideFar = 0.55f, On = 1.6f, OnFrom = 0.3f, OnFar = 0.7f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; as many times that on past it, once it is this far aside, until it is this far on
+        public static float Speed = 5.5f, Slip = 1.5f;    // m/s: what it comes with; and to the side, round the teammate
+        // JellyFlesh: how it holds together. Soft enough to give way at a touch, with little in it to stop its quivering; but it gets
+        // harder the farther it is stretched or pressed, or it would be dough (dy of the first form, stiff and sticky: "떡이잖아").
+        // dy, 01-01, of this softness: "바로 일어나게 하는게 아니라 쓸려 넘어저야지"; and of a limper one that did: "흐물흐물거리는
+        // 정도는 지난번 정도가 나앗던거같아. 넘어지는것만 유지하면 돼".
+        public static float Shape = 4f, Limit = 10f, Volume = 900f, Thick = 0.8f, Even = 0.04f, Reach = 1.32f;
+        public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, SlideGrip = 0.25f, Heavy = 1.2f;   // wet: it hardly holds on to the teammate, more to the floor (as it slides, as it stands); how many times its own weight
+        public static float Side = 7f, SideFar = 0.55f, On = 1.1f, OnFrom = 0.3f, OnFar = 0.7f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; as many times that on past it, once it is this far aside, until it is this far on
         public static float Brake = 1.3f, BrakeSide = 3f;       // 1/s: how soon it comes to rest once it is past the teammate; and sooner by this to the side: it is swept on the way it came
         public static float Weak = 1.6f;                        // s of being swept over the floor and lying there, before it rises
-        public static float Strong = 9f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
+        public static float Strong = 14f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
         public static float RiseIn = 0.7f, FootFirst = 0.4f, FootIn = 0.3f, Settle = 0.4f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
-        public static float FootTall = 0.2f, HeadHold = 0.032f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
+        public static float FootTall = 0.2f, HeadHold = 0.06f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
         public static float RiseTurn = 35f, RiseReach = 0.25f, RiseCalm = 5f;   // degrees, m: how far on of where it is now it is drawn, as a whole, on its way up; and 1/s: how slowly
-        public static float PullUp = 0.55f, PullUpBy = 30f;     // the share of that hold that keeps it from sagging; all of it once it leans this much (degrees) over 15
+        public static float PullUp = 0.4f, PullUpBy = 30f;     // the share of that hold that keeps it from sagging; all of it once it leans this much (degrees) over 15
         public static float PullReach = 0.15f;                  // m: farther off than this its bones pull no harder
         public static float SwayCalm = 0.8f;                    // 1/s: how fast its swaying dies away
         public static float Longer = 1.1f;                      // s of swaying on after the time it was told
         // What it looks like: the skin's own colour, seen through (glass) and lit (coat); its share of each, and how it shines.
         public static float Clear = 0.5f, Bright = 1.15f, Through = 0.2f, Coat = 0.4f, Frost = 0.5f, Bend = 0.03f, Shine = 2.5f, Edge = 1.2f, Mirror = 0.06f;
-        const float Astray = 0.45f, Along = 40f, AlongMost = 30f;   // m, 1/s², m/s²: a PC that is only told where the body is draws its lump back to it, once it is farther off than this
+        const float Astray = 0.45f, Along = 40f, AlongMost = 30f;   // m, 1/s², m/s²: the lump is drawn back to where the body is, once it is farther off than this
         const float LongestStep = 0.07f, SmallStep = 1f / 400f;
 
         // ---------------------------------------------------------------- one at a time for each pawn
@@ -90,7 +91,7 @@ namespace ChessFight.RagdollLab
         public JellyFlesh flesh;            // null while its mould is still being made
         JellyFlesh.Post post;
         Vector3 go = Vector3.forward, aside, middle, going, postWas, start, speed;
-        float age, done, seconds, much, weak;   // s: since it struck; as far as it is worked out; .. ; without strength
+        float age, done, stepped, seconds, much, weak;   // s: since it struck; as far as it is worked out; .. ; without strength
         int born;
         // All the reckoning is another thread's, each frame's step drawn a frame later. (The game is built with Mono: here it would
         // cost every PC half of every frame.)
@@ -119,7 +120,7 @@ namespace ChessFight.RagdollLab
             Vector3 hips = pawn.Hips.transform.position;
             foreach (var other in RagdollPawn.All)
             {
-                if (other == null || other == pawn) continue;
+                if (other == null || other == pawn || !other.isActiveAndEnabled) continue;     // (online, the practice pawn is still there, switched off)
                 Vector3 to = other.Hips.transform.position - hips;
                 to.y = 0f;
                 if (to.magnitude > near || other.Team != pawn.Team) continue;
@@ -157,7 +158,9 @@ namespace ChessFight.RagdollLab
             }
             // Everywhere from where the host has it: what is drawn of the others is a moment late.
             start = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero;
-            speed = (go * Speed + Vector3.down * Drop + aside * Slip) * much;
+            speed = (go * Speed + aside * Slip) * much;
+            struck = landed = rising = false;
+            press = pressWas = pressLow = 0f;
             if (again)
             {
                 flesh.Against = post;
@@ -194,6 +197,39 @@ namespace ChessFight.RagdollLab
             points.AddRange(mould.normals);
             normals.AddRange(mould.normals);
             work = Task.Run(() => { f.Skin(points); f.Normals(mould.normals, normals); f.Feel(); });
+        }
+
+        // ---------------------------------------------------------------- what is to be heard of it
+
+        /// <summary>For whoever plays them (PawnRushSkillFx.Jelly.cs): where; 0 it strikes, 1 it slaps down on the floor, 2 more of it
+        /// comes down; and how loud.</summary>
+        public static readonly Queue<(Vector3 at, int what, float loud)> Slaps = new Queue<(Vector3, int, float)>();
+
+        float press, pressWas, pressLow, heard;
+        bool struck, landed, rising;
+
+        /// <summary>After a step of <paramref name="dt"/>: a slap as more of it begins to come down, none while it only lies there.</summary>
+        void Listen(float dt)
+        {
+            float per = 1f / 30f / dt;
+            press += (flesh.Landed * per - press) * (1f - Mathf.Exp(-dt / 0.02f));
+            if (!struck && flesh.Struck * per > 5f)
+            {
+                struck = true;
+                Slap(0, 1f);
+            }
+            rising &= press >= pressWas;
+            pressLow = rising ? press : Mathf.Min(pressLow, press);
+            pressWas = press;
+            if (!struck || press - pressLow < (landed ? 6f : 18f) || age - heard < (landed ? 0.17f : 0.25f)) return;
+            Slap(landed ? 2 : 1, landed ? Mathf.Min(0.8f, 0.35f + 0.13f * going.magnitude) : 0.85f);
+            landed = rising = true;
+        }
+
+        void Slap(int what, float loud)
+        {
+            heard = age;
+            if (Slaps.Count < 16) Slaps.Enqueue((middle, what, loud * much));
         }
 
         void OnDestroy()
@@ -455,13 +491,61 @@ namespace ChessFight.RagdollLab
                 var key = new Vector3Int(Mathf.FloorToInt(p.x / Look), Mathf.FloorToInt(p.y / 0.4f), Mathf.FloorToInt(p.z / Look));
                 if (!looked.TryGetValue(key, out var floor))
                 {
-                    int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.35f, Vector3.down, hits, 1.1f, ~0, QueryTriggerInteraction.Ignore), best = -1;
-                    for (int k = 0; k < n; k++)
-                        if (hits[k].distance > 0f && (best < 0 || hits[k].distance < hits[best].distance) && !RagdollPawn.ColliderOwner.ContainsKey(hits[k].collider)) best = k;
-                    looked[key] = floor = best >= 0 ? (true, hits[best].point, hits[best].normal) : (false, default, Vector3.up);
+                    looked[key] = floor = Solid(p + Vector3.up * 0.35f, Vector3.down, 1.1f, out var hit) ? (true, hit.point, hit.normal) : (false, default, Vector3.up);
                 }
                 flesh.Floor(i, floor.here, floor.at, floor.up);
             }
+        }
+
+        // What it may not get past: one look each way from its middle, once a frame, for a wall; and for where the floor ends, or it would
+        // pour off a plank its body stays on (it may hang over). What of it lies that way stays on this side of that.
+        const int Ways = 12;
+        const float WallLook = 1.3f, Over = 0.2f;    // m
+        readonly (bool here, Vector3 at, Vector3 up)[] walls = new (bool, Vector3, Vector3)[Ways];
+
+        void Walls()
+        {
+            bool floor = Solid(middle + Vector3.up * 0.3f, Vector3.down, 1.3f, out _);
+            for (int w = 0; w < Ways; w++)
+            {
+                float turn = (w + 0.5f) * 2f * Mathf.PI / Ways - Mathf.PI;
+                Vector3 way = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+                walls[w] = (false, default, Vector3.up);
+                if (Solid(middle, way, WallLook, out var hit))
+                {
+                    if (Mathf.Abs(hit.normal.y) < 0.6f) walls[w] = (true, hit.point, hit.normal);
+                    continue;
+                }
+                if (!floor) continue;
+                float here = 0f, gone = 0f;
+                for (float d = 0.3f; d < WallLook && gone == 0f; d += 0.3f)
+                    if (Solid(middle + way * d + Vector3.up * 0.3f, Vector3.down, 1.3f, out _)) here = d;
+                    else gone = d;
+                if (gone == 0f) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    float d = (here + gone) * 0.5f;
+                    if (Solid(middle + way * d + Vector3.up * 0.3f, Vector3.down, 1.3f, out _)) here = d;
+                    else gone = d;
+                }
+                walls[w] = (true, middle + way * (here + Over), -way);
+            }
+            for (int i = 0; i < flesh.Feelers; i++)
+            {
+                Vector3 p = flesh.FeelAt(i) - middle;
+                var wall = walls[Mathf.Clamp((int)((Mathf.Atan2(p.z, p.x) / (2f * Mathf.PI) + 0.5f) * Ways), 0, Ways - 1)];
+                flesh.Wall(i, wall.here, wall.at, wall.up);
+            }
+        }
+
+        /// <summary>The first thing that way that is no piece.</summary>
+        static bool Solid(Vector3 from, Vector3 way, float far, out RaycastHit hit)
+        {
+            int n = Physics.RaycastNonAlloc(from, way, hits, far, ~0, QueryTriggerInteraction.Ignore), best = -1;
+            for (int k = 0; k < n; k++)
+                if (hits[k].distance > 0f && (best < 0 || hits[k].distance < hits[best].distance) && !RagdollPawn.ColliderOwner.ContainsKey(hits[k].collider)) best = k;
+            hit = best >= 0 ? hits[best] : default;
+            return best >= 0;
         }
 
         // ---------------------------------------------------------------- each frame
@@ -489,13 +573,17 @@ namespace ChessFight.RagdollLab
             }
             WaitMs = clock.Elapsed.TotalMilliseconds;
             middle = flesh.Middle(out going);
+            if (stepped > 0f) Listen(stepped);
+            stepped = 0f;
             Shimmer(Mathf.Clamp01((age - (seconds - Settle)) / Settle));
             Draw();
             float dt = Mathf.Min(age - done, LongestStep);
             done = age;
             if (dt > 1e-5f)
             {
+                stepped = dt;
                 Floors();
+                Walls();
                 if (post != null && on != null)
                 {
                     post.up = Axis(on);
@@ -515,7 +603,7 @@ namespace ChessFight.RagdollLab
                 flesh.Firm = Strong;
                 flesh.Limit = Limit;
                 flesh.Volume = Volume;
-                flesh.Thick = Mathf.Lerp(Limp, Thick, back / RiseIn);
+                flesh.Thick = Thick;
                 flesh.Even = Even;
                 flesh.Reach = Reach;
                 flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back / RiseIn);
@@ -555,7 +643,7 @@ namespace ChessFight.RagdollLab
                 push = aside * (Side * much * Mathf.Clamp01((SideFar - off) / 0.25f)) + go * (Side * much * On * Mathf.Clamp01((OnFar - past) / 0.25f) * Mathf.Clamp01((off - OnFrom) / 0.2f));
                 push -= (new Vector3(going.x, 0f, going.z) * Brake + aside * (Vector3.Dot(going, aside) * BrakeSide)) * Mathf.Clamp01((off - SideFar + 0.1f) / 0.2f);
             }
-            if (!pawn.NetworkPuppet) return push;
+            // Where the body cannot go (a wall, no floor: RagdollPawn.GuardSoftStep), it does not go either.
             Vector3 to = pawn.Hips.transform.position - middle;
             to.y = 0f;
             return to.magnitude > Astray ? push + Vector3.ClampMagnitude(to * (1f - Astray / to.magnitude) * Along, AlongMost) : push;

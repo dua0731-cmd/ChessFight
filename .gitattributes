@@ -197,6 +197,8 @@ Assets/Resources/ModeCards/*.jpg !filter binary
 Assets/Resources/Backdrops/*.jpg !filter binary
 # R1252: the queen's own calls (0.5 MB), for the same reason.
 Assets/Resources/QueenBladeSfx/*.wav !filter binary
+# 팀원 방해 막기's jelly: its five sounds (0.05 MB), for the same reason.
+Assets/Resources/JellySfx/*.wav !filter binary
 # R1251: the pictures of the bishop's prayer and its 27 results (1.1 MB together), for the same reason.
 Assets/Resources/PawnRushSkillIcons/AngelFeather.png !filter binary
 Assets/Resources/PawnRushSkillIcons/BackBell.png !filter binary

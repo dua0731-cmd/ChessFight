@@ -13,7 +13,8 @@ namespace ChessFight.RagdollLab
     ///   딱딱하게 - "내가 딱딱해져서 안 밀리는": to a teammate who pushes, this body is a wall. A diver bounces off it.
     ///   말랑하게 - "미는 쪽이 말랑해져가지고 나는 살짝만 밀리고 밀려고 한 쪽은 흐물흐물해져가지고 옆으로 쏙 빠지고", and on 12-31:
     ///   "팀원한테 다이빙하면 푸딩, 젤리처럼 되는걸 원했던거야": the one who pushes is pudding for a moment. It is pressed flat on this
-    ///   body, slides off to the side where there is floor and stands there quivering (JellyBody draws it); a walk into it only quivers.
+    ///   body, swept on past it where there is floor, falls over and lies there quivering before it gets up (JellyBody draws it and
+    ///   the body follows); a walk into it only quivers.
     /// It is only against being pushed: the one who wears it and walks into a teammate itself pushes as ever, so it is no ram.
     /// Runs where the bodies are simulated (offline, the host). The bodies' masses are changed for that one contact alone
     /// (Physics.ContactModifyEvent), so floors, enemies and machines push the shielded one as they always did.
