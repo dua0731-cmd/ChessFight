@@ -62,12 +62,13 @@ namespace ChessFight.RagdollLab
             swing.Normalize();
 
             CutSlash(at, swing);
-            ClashFlash(at, 0.4f);
-            SparkLight(at, 0.9f, 0.07f, 1.4f, new Color(1f, 0.9f, 0.75f));
+            ClashFlash(at, 0.75f);
+            SparkLight(at, 1.6f, 0.1f, 2f, new Color(1f, 0.9f, 0.75f));
+            BodyFlash(victim.Pawn);
             var keepA = chipA; var keepB = chipB; float keepShare = chipShare;
             Color c = BodyColor(victim.Pawn);
             chipA = ChipsOf(c); chipB = ChipsOf(c, 0.75f); chipShare = 0.6f;
-            WallChips(at, swing * 0.6f + away * 0.4f + Vector3.up * 0.35f, 5, 2.6f, 0.5f, 0.006f, 0.018f);
+            WallChips(at, swing * 0.6f + away * 0.4f + Vector3.up * 0.35f, 12, 3.4f, 0.6f, 0.01f, 0.032f);
             chipA = keepA; chipB = keepB; chipShare = keepShare;
             var attacker = by != null ? by.Pawn : null;
             // R670 (승규 님: "어떻게 피격 할 때 쫀뜩하게"): the cut piece's picture holds still for a few frames with the blade
@@ -75,9 +76,50 @@ namespace ChessFight.RagdollLab
             // stays in the held piece on every screen - and then it is thrown. Only its picture (RagdollPawn.HoldVisual):
             // the game does not stop, offline or online. And the two pieces' own views are kicked harder than they were
             // (0.02 m and 1.2 degrees).
+            // R1237: and in that held picture the piece is knocked back already, away from the cutter (RagdollVisualSync.Flinch.cs).
+            if (victim.Pawn.VisualSync != null) victim.Pawn.VisualSync.Flinch(away);
             if (hitStop) victim.Pawn.HoldVisual(CutHoldFrames * F);
-            Shake(attacker, victim.Pawn, 0.035f, 6);
-            Punch(attacker, victim.Pawn, 2f, 9);
+            Shake(attacker, victim.Pawn, 0.045f, 7);
+            Punch(attacker, victim.Pawn, 2.6f, 10);
+        }
+
+        /// <summary>R1237: how white the cut piece's whole body goes as the blade bites (0..1), how many frames it stays so and in
+        /// how many it is gone. Settings, 번쩍임 줄이기, dims it with the rest (GameSettings.FlashScale).</summary>
+        const float BodyFlashPeak = 0.55f, BodyFlashStay = 3f, BodyFlashFrames = 9f;
+        static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
+
+        /// <summary>The cut piece's whole body lit for a moment (ChessFight/Character's _HitFlash): which piece was hit is seen at
+        /// once, in a crowd and against the light too.</summary>
+        void BodyFlash(RagdollPawn pawn)
+        {
+            var lit = new List<Renderer>();
+            foreach (var r in pawn.GetComponentsInChildren<Renderer>())
+                if (r.sharedMaterial != null && r.sharedMaterial.HasProperty(HitFlashId)) lit.Add(r);
+            if (lit.Count == 0) return;
+            var block = new MaterialPropertyBlock();
+            void Set(float level)
+            {
+                foreach (var r in lit)
+                {
+                    if (r == null) continue;
+                    r.GetPropertyBlock(block);
+                    block.SetFloat(HitFlashId, level);
+                    r.SetPropertyBlock(block);
+                }
+            }
+            float peak = BodyFlashPeak * GameSettings.FlashScale;
+            Set(peak);
+            var f = kit.Run(BodyFlashFrames * F, (fx, d) =>
+            {
+                float k = Mathf.Clamp01((fx.age / F - BodyFlashStay) / (BodyFlashFrames - BodyFlashStay));
+                Set(peak * (1f - k) * (1f - k));
+                return true;
+            });
+            f.end = () =>
+            {
+                // No block again (a piece has none of its own): a renderer with one is drawn outside the batches.
+                foreach (var r in lit) if (r != null) r.SetPropertyBlock(null);
+            };
         }
 
         /// <summary>R670: how many frames (of 60 a second) a cut piece's picture is held as the blade bites. R808: 4 → 6, as
@@ -109,7 +151,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The slash a cut leaves for a moment: two thin bright lines across <paramref name="at"/> along
         /// <paramref name="swing"/> as the eye sees it (a long soft one and a sharp core), opening along the cut in two
-        /// frames and thinning out in seven.</summary>
+        /// frames and thinning out in ten. (R1237: half as long again and twice as thick - thinner than a blade, it was lost in play.)</summary>
         void CutSlash(Vector3 at, Vector3 swing)
         {
             var parts = new List<(Transform t, MeshRenderer r, MaterialPropertyBlock b)>();
@@ -124,7 +166,7 @@ namespace ChessFight.RagdollLab
                 r.receiveShadows = false;
                 parts.Add((go.transform, r, new MaterialPropertyBlock()));
             }
-            var f = kit.Run(9f * F, (fx, d) =>
+            var f = kit.Run(12f * F, (fx, d) =>
             {
                 var cam = ViewCamera;
                 if (cam == null) return true;
@@ -134,15 +176,15 @@ namespace ChessFight.RagdollLab
                 Quaternion face = view.rotation * Quaternion.Euler(0f, 0f, ang);
                 Vector3 toEye = (view.position - at).normalized;
                 float a = fx.age / F;
-                float open = Mathf.Clamp01(a / 2f), k = Mathf.Clamp01((a - 1f) / 8f);
+                float open = Mathf.Clamp01(a / 2f), k = Mathf.Clamp01((a - 2f) / 10f);
                 for (int i = 0; i < parts.Count; i++)
                 {
                     var (t, r, b) = parts[i];
                     // Swept on a little in the blade's way as it opens, drawn a little toward the eye.
                     t.SetPositionAndRotation(at + toEye * 0.12f + swing * (0.08f * open), face);
                     // The glow falls off soft, so only about the middle half of each line shows: as long as the piece is wide.
-                    float len = (i == 0 ? 1.3f : 0.95f) * (0.35f + 0.65f * open);
-                    float thick = (i == 0 ? 0.08f : 0.026f) * (1f - 0.8f * k);
+                    float len = (i == 0 ? 2f : 1.5f) * (0.35f + 0.65f * open);
+                    float thick = (i == 0 ? 0.17f : 0.055f) * (1f - 0.8f * k);
                     t.localScale = new Vector3(len, thick, 1f);
                     Color c = (i == 0 ? new Color(1f, 0.86f, 0.62f) * 1.8f : new Color(1f, 0.97f, 0.9f) * 3.4f);
                     c.a = (1f - k) * (1f - k) * (i == 0 ? 0.6f : 1f);

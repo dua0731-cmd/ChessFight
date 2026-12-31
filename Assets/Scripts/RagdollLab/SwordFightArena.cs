@@ -34,6 +34,9 @@ namespace ChessFight.RagdollLab
             public Color baseColor;
             /// <summary>The square's wood as a colour (its texture's average with the kit): the skill effects' chips.</summary>
             public Color wood;
+            /// <summary>R1237: a dark (walnut) square; the edge drawn round it while it is a hole at night (.Night.cs).</summary>
+            public bool dark;
+            public GameObject hole;
             public Vector3 home, rest;
             public float spin;
             public double warn = double.NaN, drop = double.NaN;
@@ -204,7 +207,7 @@ namespace ChessFight.RagdollLab
                 SwordBoard.Centre(c, cell, out double cx, out double cz);
                 bool light = (i + j) % 2 == 0;   // the demo's colouring
                 var mat = Own(new Material(light ? maple : walnut));
-                var sq = new Square { cell = c, mat = mat, baseColor = mat.color, wood = light ? mapleWood : walnutWood, home = new Vector3((float)cx, -0.3f, (float)cz) };
+                var sq = new Square { cell = c, mat = mat, baseColor = mat.color, wood = light ? mapleWood : walnutWood, dark = !light, home = new Vector3((float)cx, -0.3f, (float)cz) };
                 var go = new GameObject($"Square {(char)('a' + i)}{j + 1}");
                 go.transform.SetParent(root, false);
                 go.transform.localPosition = sq.home;
@@ -1156,6 +1159,7 @@ namespace ChessFight.RagdollLab
             const float g = 9.81f;
             float fallTime = Mathf.Sqrt(2f * (-0.3f - (DeskY + 0.3f)) / g);
             stepClock = clock;
+            StepNight();
             foreach (var s in squares)
             {
                 Vector3 p = s.home;
@@ -1232,7 +1236,9 @@ namespace ChessFight.RagdollLab
                 StepMark(s, clock, jit);
                 s.t.localPosition = new Vector3(p.x + jit, p.y, p.z - jit);
                 s.t.localRotation = turn;
-                s.mat.color = Color.Lerp(s.baseColor, tint, Mathf.Clamp01(glow * 0.8f));   // 12-06: was 0.6 ("더 잘보이게")
+                bool open = !shown || p.y < HoleFrom;   // R1237
+                s.mat.color = Color.Lerp(open ? s.baseColor : NightWood(s), tint, Mathf.Clamp01(glow * 0.8f));   // 12-06: was 0.6 ("더 잘보이게")
+                StepHole(s, open);
             }
             // R191: a rook's collapse tearing the edge off sways the lamp, once per collapse.
             if (floor != null)

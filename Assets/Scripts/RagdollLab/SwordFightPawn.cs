@@ -459,7 +459,12 @@ namespace ChessFight.RagdollLab
                 // R670: a picture held still for a moment (a hit's stop on this screen, RagdollPawn.HoldVisual) keeps its
                 // sword where it is drawn, in the held hand, instead of going on with the body underneath.
                 if (!Pawn.VisualHeld)
-                    sword.SetPositionAndRotation(Pawn.Hips.transform.TransformPoint(remoteOffset), Pawn.Hips.rotation * remoteRotation);
+                {
+                    remoteSwordAt = Pawn.Hips.transform.TransformPoint(remoteOffset);
+                    remoteSwordTurn = Pawn.Hips.rotation * remoteRotation;
+                    remoteSwordKnown = true;
+                    sword.SetPositionAndRotation(remoteSwordAt, remoteSwordTurn);
+                }
             }
             else if (Skills != null && Skills.Blade is Vector3 skillBlade)
             {
@@ -759,9 +764,23 @@ namespace ChessFight.RagdollLab
         }
         static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsInfinity(v.x)
             && !float.IsNaN(v.y) && !float.IsInfinity(v.y) && !float.IsNaN(v.z) && !float.IsInfinity(v.z);
+        // R1237: where a client's copy has the sword without the knock-back a cut draws (RagdollVisualSync.Flinch.cs).
+        Vector3 remoteSwordAt;
+        Quaternion remoteSwordTurn = Quaternion.identity;
+        bool remoteSwordKnown;
+
         void PoseAfterSkeleton()
         {
-            if (sword == null || Pawn == null || !Alive || !Authority) return;
+            if (sword == null || Pawn == null || !Alive) return;
+            if (!Authority)
+            {
+                if (!remoteSwordKnown || visualSync == null || !visualSync.Flinching) return;
+                Vector3 at = remoteSwordAt;
+                Quaternion turn = remoteSwordTurn;
+                visualSync.AddFlinch(ref at, ref turn);
+                sword.SetPositionAndRotation(at, turn);
+                return;
+            }
             if (Skills != null && Skills.Blade is Vector3 skillBlade)
             {
                 // 10-26: a skill's sword is held in the drawn mitten too. Its motion turns the chest, and the piece is drawn

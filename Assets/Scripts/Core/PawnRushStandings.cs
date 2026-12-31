@@ -12,6 +12,58 @@ namespace ChessFight.Network
     // pawn's position and every station's progress, and works the same standings out of them.
     public static class PawnRushStandings
     {
+        // R1237 (the user 12-31: "떨어지는 순간 순위가 바뀌는건 떨어지는 동안은 직전 순위를 유지하도록 해줘"): while a racer falls, its
+        // place is the one it had before. A fall is a rule of the course that has it (the kill floor, the water: `dropped`) or
+        // going down faster than FallSpeed; it ends once the racer hardly goes down any more (it landed, or was put back).
+        // The place kept is the last one from before it went down faster than FootSpeed, not the one at which the fall was
+        // noticed: by then it is a metre down, and the way under it may be another beat's.
+        public struct FallHold
+        {
+            public const double FallSpeed = 4.5, FootSpeed = 2, LandSpeed = 1.5;
+            const double ShortStep = .03;
+
+            int section;
+            double through, lastY, lastAt;
+            bool known, footed, falling;
+
+            public bool Falling => falling;
+
+            // The height `y` at time `at` (s). True: use the kept place (Section, Through) and do not look for a new one.
+            public bool Step(double y, double at, bool dropped)
+            {
+                double dt = at - lastAt;
+                if (!known || dt < 0 || dt > 1)
+                {
+                    known = true;
+                    falling = false;
+                    lastY = y;
+                    lastAt = at;
+                }
+                else if (dt >= ShortStep)
+                {
+                    Down = (lastY - y) / dt;
+                    if (Down > FallSpeed) falling = true;
+                    else if (Down < LandSpeed) falling = false;
+                    lastY = y;
+                    lastAt = at;
+                }
+                return footed && (dropped || falling);
+            }
+
+            // The place found where it is now: kept for a fall, unless it is going down already.
+            public void Found(int nowSection, double nowThrough)
+            {
+                if (footed && Down > FootSpeed) return;
+                footed = true;
+                section = nowSection;
+                through = nowThrough;
+            }
+
+            public int Section => section;
+            public double Through => through;
+            public double Down { get; private set; }
+        }
+
         // Two racers this close are level (teammates in one mini-game are exactly level).
         public const double Level = 1e-4;
 

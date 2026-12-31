@@ -77,8 +77,17 @@ namespace ChessFight.RagdollLab
             if (floor != null) floor.ClearAll();
         }
 
+        // R1237 (the user 12-31: "어두운 기물이 배경에 묻히는 것도 해결해줘. 기물은 테두리 빛을 조금 올리고"): the rim the pieces get in
+        // this mode without any light (ChessFight/Character), and what an ultimate's night adds to it.
+        static readonly Color RimLift = new Color(.2f, .23f, .28f), RimLiftNight = new Color(.2f, .26f, .36f);
+        static readonly int RimLiftId = Shader.PropertyToID("_CharacterRimLift");
+
+        void StepRim() => Shader.SetGlobalVector(RimLiftId, (Vector4)(RimLift + RimLiftNight * UltNightNow));
+        static void ClearRim() => Shader.SetGlobalVector(RimLiftId, Vector4.zero);
+
         void StepBoard(double clock, int seed)
         {
+            StepRim();
             if (seed == 0 || arena == null) return;
             // JY-sword-rework (BoardMoves, SwordFightMatch.Moves.cs): the board plays a move every MoveEvery s and only the
             // queen's pass is left (SwordMoves.Ghosts: three passes that take nothing, then the rim); made once per seed,
@@ -101,6 +110,7 @@ namespace ChessFight.RagdollLab
             }
             var phase = view.Phase;
             bool started = phase != SwordPhase.Pick && phase != SwordPhase.Countdown;
+            arena.Night = UltNightNow;
             arena.Step(started ? clock : 0d);
             if (!started) return;
             HearBoard(clock);
@@ -374,7 +384,9 @@ namespace ChessFight.RagdollLab
         const float ShellRingTime = .25f;
 
         /// <summary>R1028: how far an ultimate's night has fallen on this screen (the rush effects', 0 without them).</summary>
-        float UltNightNow => rushFx != null ? rushFx.UltNight : 0f;
+        float UltNightNow => NightForPictures >= 0f ? NightForPictures : rushFx != null ? rushFx.UltNight : 0f;
+        /// <summary>R1237: SwordHitFeelProbe's pictures only - the night without an ultimate (below 0: the game's own).</summary>
+        internal static float NightForPictures = -1f;
 
         void Bubble(SwordFightPawn f, bool on)
         {

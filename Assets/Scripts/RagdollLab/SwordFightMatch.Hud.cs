@@ -392,6 +392,7 @@ namespace ChessFight.RagdollLab
 
         void OnCutMark(SwordFightPawn victim, SwordFightPawn by)
         {
+            HitScreenCut(victim, by);   // R1237
             if (!HitMarksOn || game == null || victim == null || by == null || by != game.Local) return;
             hitMarks.Add((victim, Time.unscaledTime));
             if (SwordFeelStats.Measuring) SwordFeelStats.Marks++;   // R813

@@ -166,6 +166,7 @@ namespace ChessFight.RagdollLab
             crackTex = null;
             frameMesh = curtainMesh = crackMesh = null;
             chips = sparks = null;
+            holeMat = null;
         }
 
         /// <summary>R1199: the warned squares' marks to the warm-up behind the loading screen (SwordFightPrewarm): their
@@ -177,6 +178,7 @@ namespace ChessFight.RagdollLab
             draw(Paint("Warn frame", frameTex, 3090), frameMesh);
             draw(Light("Warn curtain", curtainTex, 3095), curtainMesh);
             draw(Paint("Warn cracks", crackTex[0, 0], 3085), crackMesh);
+            draw(HoleMaterial(), frameMesh);   // R1237
         }
 
         Mark NewMark(Square s)

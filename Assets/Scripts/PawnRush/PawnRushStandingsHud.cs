@@ -65,6 +65,7 @@ namespace ChessFight.PawnRush
             public int Section;
             public float Through, Shown = -1f;
             public bool Seen;
+            public PawnRushStandings.FallHold Fall;     // R1237: its place is kept while it falls
         }
 
         PawnRushRound round;
@@ -98,6 +99,14 @@ namespace ChessFight.PawnRush
             hud.Place(r, at);
             left = (float)PawnRushStandings.MetresLeft(hud.metres, hud.segments.Count, r.Section, r.Through);
             return true;
+        }
+
+        /// <summary>R1237: the section a racer was last placed in (a fall keeps it), or null.</summary>
+        public static PawnRushSection LastSection(CrownFinish.Runner runner)
+        {
+            var hud = current;
+            if (hud == null || runner == null || !hud.known.TryGetValue(runner, out var r) || !r.Seen) return null;
+            return r.Section >= 0 && r.Section < hud.segments.Count ? hud.segments[r.Section].Section : null;
         }
 
         void OnDisable()
@@ -144,7 +153,7 @@ namespace ChessFight.PawnRush
             if (!same)
             {
                 segments.Clear();
-                foreach (var racer in known.Values) { racer.Section = 0; racer.Through = 0f; racer.Seen = false; racer.Shown = -1f; }
+                foreach (var racer in known.Values) { racer.Section = 0; racer.Through = 0f; racer.Seen = false; racer.Shown = -1f; racer.Fall = default; }
                 weights = new double[built.Count];
                 metres = new double[built.Count];
                 start = new double[built.Count];
@@ -207,6 +216,19 @@ namespace ChessFight.PawnRush
         }
 
         void Place(Racer r, Vector3 at)
+        {
+            // R1237: falling, it keeps the place it had
+            if (r.Fall.Step(at.y, Time.timeAsDouble, PawnRushFallNotice.Falling(r.Runner.Driver)))
+            {
+                r.Section = r.Fall.Section;
+                r.Through = (float)r.Fall.Through;
+                return;
+            }
+            Locate(r, at);
+            if (r.Seen) r.Fall.Found(r.Section, r.Through);
+        }
+
+        void Locate(Racer r, Vector3 at)
         {
             var section = round.SectionAt(at, out _);
             int index = -1;
