@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ChessFight.Network;
 using UnityEngine;
@@ -121,6 +122,8 @@ namespace ChessFight.Game
             // Loading in the background is throttled by default; nothing else
             // needs the frame while the screen is up.
             LoadPriority.Raise();
+            // R1236: the piece pick's swords and sounds first - nothing asked for after the held scene comes before it switches on.
+            if (content.SwordPick && !revealSkip) AskEntrance(session);
             load = SceneManager.LoadSceneAsync(sceneName);
             phase = Phase.Loading;
             shownAt = Time.unscaledTime;
@@ -133,6 +136,15 @@ namespace ChessFight.Game
             }
             load.allowSceneActivation = false;
             return true;
+        }
+
+        static void AskEntrance(SteamSession session)
+        {
+            var looks = new List<int> { CourtCloset.Look };
+            if (CourtSignals.ReadPeer != null)
+                foreach (ulong id in session.Roster.Keys)
+                    if (id != session.Self && !BotIdentity.IsBot(id)) looks.Add(CourtSignals.LookOf(CourtSignals.ReadPeer(id)));
+            EntranceAhead.Ask(looks);
         }
 
         // What a screen just put up shows of this match from its first frame.
@@ -571,6 +583,7 @@ namespace ChessFight.Game
         {
             phase = Phase.Idle;
             load = null;
+            EntranceAhead.Clear();
             // R693: a match that ended during the walk out: the party is back on the lobby's stage.
             if (walkContent != null)
             {

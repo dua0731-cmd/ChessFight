@@ -118,6 +118,7 @@ namespace ChessFight.RagdollLab
         {
             if (bedHud) return;
             if (Playing == this) Playing = null;
+            ClearRim();   // R1237
             SwordFightPawn.Struck -= OnStruck;
             SwordFightPawn.Cut -= OnCutMark;
             SwordFightSkills.Fx -= OnSkillFx;

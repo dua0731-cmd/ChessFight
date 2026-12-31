@@ -14,7 +14,8 @@ public static partial class SessionFlowTests
     {
         for(int t=0;t<ticks;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;foreach(var c in clients.ToArray())As(c,c.Tick);}
         // R1226 (44): the submission never tells a player which PC runs the physics, whatever happened before this step.
-        if(!SteamEdition.TellsHost)foreach(var c in clients)Check(!(c.Note+c.Status+c.Error).Contains("물리"),"the submission speaks of the physics host: "+c.Note+" / "+c.Status+" / "+c.Error);
+        // R1235: nor does a room, in any build.
+        foreach(var c in clients)if(!c.TellsHost)Check(!(c.Note+c.Status+c.Error).Contains("물리"),"a room, or the submission, speaks of the physics host: "+c.Note+" / "+c.Status+" / "+c.Error);
     }
     static void Setup(int count,Func<int,SteamSession> make=null)
     {FakeSteam.Reset();clients=new List<SteamSession>();for(int i=1;i<=count;i++){FakeSteam.User=(ulong)i;var c=make!=null?make(i):new SteamSession();c.DefaultMatchSize=TeamReservations.TeamSize;c.Initialize();clients.Add(c);}Step();}

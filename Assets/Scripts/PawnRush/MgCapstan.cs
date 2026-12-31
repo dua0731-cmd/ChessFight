@@ -10,9 +10,9 @@ namespace ChessFight.PawnRush
     // way - clockwise from above in white's station, the mirror in black's). Turning them raises the
     // portcullis in the team gate and opens it.
     //
-    // Physics moves the bars; the rules only cap how fast: each of the team's pawns at the bars (at
-    // most four) lets it turn MaxTurnRate a second more, so one pawn needs about a minute and four
-    // about 16 s. The other team can push it back the same way (MissionStation.ReverseSabotage),
+    // Physics moves the bars; the rules only cap how fast (MiniGameScale.CapstanRate, R1235): the more of the
+    // team at the bars the faster, and the whole team's speed is one a running pawn keeps up with. One pawn
+    // needs about a minute, a team of five about 27 s. The other team can push it back the same way (MissionStation.ReverseSabotage),
     // never below the last quarter reached (the latch).
     //
     // 2026-10-09 (R92): was 16 turns read from walking round the ring, with the bars a decoration
@@ -22,10 +22,13 @@ namespace ChessFight.PawnRush
     // 빠른데 지금의 70%정도로 줄여줘"): a bar for each player of the team (three to six), the turns that open the gate
     // go with the team's size (3.5, 5, 6 and 7), and the bars turn at 70 % of what they did: 0.091 turns a second a
     // pusher (it was 0.13), 0.364 at most (0.52). Five a side's eight turns became six, which take what eight took.
+    //
+    // R1235 (user 12-30: two or three pushers already turned it faster than a pawn runs): 0.05 turns a second for one
+    // pusher up to 0.13 for the whole team, whatever its size; 2, 3, 3.5 and 4 turns open the gate.
     public sealed class MgCapstan : MiniGameBase
     {
-        // Five a side's turns (a capstan saved in a scene before R543 has no number of its own), and the rate.
-        public const float Turns = 6f, MaxTurnRate = MiniGameScale.CapstanTurnRate, BarInner = .75f, BarRadius = 3f, U = 10f;
+        // Five a side's turns (a capstan saved in a scene before R543 has no number of its own).
+        public const float Turns = 3.5f, BarInner = .75f, BarRadius = 3f, U = 10f;
         public const float BarBottom = .4f, BarTop = .62f;
         // A pawn whose hips are this far from the drum's axis counts as at the bars.
         public const float Ring0 = .4f, Ring1 = BarRadius + .6f;
@@ -42,6 +45,8 @@ namespace ChessFight.PawnRush
         float turned;     // degrees the bars have gone the team's way, net
         float lastYaw;
         float progress;
+        TurnGovernor governor;   // R1235: holds the bars at their speed whatever the pushes add
+        bool wasForward = true;
         bool shown;       // last step showed the host's capstan (online, not the host)
         float targetYaw, shownYaw;   // online, not the host: the host's angle and the one drawn, eased toward it
 
@@ -159,7 +164,8 @@ namespace ChessFight.PawnRush
             }
             float sign = station.Mirrored ? -1f : 1f;
             float yaw = Yaw;
-            turned += Mathf.DeltaAngle(lastYaw, yaw) * sign;
+            float gone = Mathf.DeltaAngle(lastYaw, yaw) * sign;
+            turned += gone;
             lastYaw = yaw;
             if (Completed) return;
 
@@ -171,9 +177,10 @@ namespace ChessFight.PawnRush
             var spin = bars.angularVelocity;
             float omega = Vector3.Dot(spin, bars.transform.up) * sign;
             float latchDegrees = (float)PawnRushMissions.Latched(progress, 0.0) * turns * 360f;
-            float limit = omega >= 0f
-                ? Pushers(own) * MaxTurnRate * 360f * Mathf.Deg2Rad
-                : (MissionStation.ReverseSabotage && turned > latchDegrees ? Pushers(other) * MaxTurnRate * 360f * Mathf.Deg2Rad : 0f);
+            bool forward = omega >= 0f;
+            if (forward != wasForward) { governor.Reset(); wasForward = forward; }
+            int pushers = forward ? own : MissionStation.ReverseSabotage && turned > latchDegrees ? other : 0;
+            float limit = governor.Cap(MiniGameScale.CapstanRate(pushers, station.TeamSize) * 360f, forward ? gone : -gone, Time.fixedDeltaTime) * Mathf.Deg2Rad;
             if (Mathf.Abs(omega) > limit)
                 bars.angularVelocity = bars.transform.up * (Mathf.Sign(omega) * limit * sign);
             if (turned < latchDegrees)
@@ -195,13 +202,11 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The pushers that count toward the bars' speed: four at most, however many bars there are.
-        static int Pushers(int count) => Mathf.Clamp(count, 0, MiniGameScale.CapstanSpeedPushers);
-
         public override void ResetGame()
         {
             base.ResetGame();
             progress = turned = 0f;
+            governor.Reset();
             if (bars == null) return;
             bars.isKinematic = false;
             bars.angularVelocity = Vector3.zero;

@@ -20,7 +20,7 @@ namespace ChessFight.BotPlay
     //   C (MgDrawbridge): a free rope knot each (GrabHandle; four, WorkerCap pullers); the bot walks to a spot just past the
     //     knot on the pulling side, steps at it holding Grab until a hand holds it, then walks the pulling way (the knot's
     //     PullAxis), sprinting while its stamina lasts (1.8 a pull).
-    //   D (MgCapstan): a bar each (CapstanSpeedPushers at most); the bot comes round the outside to a spot behind its bar at
+    //   D (MgCapstan): a bar each (CapstanHands at most); the bot comes round the outside to a spot behind its bar at
     //     1.9 m from the axis and walks the marked way round (clockwise from above in white's station, the mirror in black's),
     //     pushing the bar with its body. If the bars do not move for 8 s the way is turned round (the frame's sense is not
     //     certain from the code alone).
@@ -584,6 +584,7 @@ namespace ChessFight.BotPlay
 
         const float CapstanPushRadius = 1.9f, CapstanBehind = .55f, CapstanOutside = 3.6f;
         const float CapstanInside = 2.9f;            // m from the drum: between the bars (they reach 3)
+        const int CapstanHands = 4;                  // bots at one capstan; the others are left to the room's fights
         const float CapstanStalls = 8f, CapstanJerk = 1.5f;   // s the bars do not move though pushed; so long the other way then
 
         bool MgCapstanStep(Bot b, MgRun r, float clock, Vector3 hips, ref PawnInput input)
@@ -607,7 +608,7 @@ namespace ChessFight.BotPlay
                 log.Line("mg_giveup", clock).S("bot", b.Name).I("team", b.Team).S("game", g.Game.GetType().Name).S("task", "push")
                    .S("target", "way").S("why", "stalled_jerk").F("progress01", progress, "0.###").End();
             }
-            int max = Mathf.Min(MiniGameScale.CapstanSpeedPushers, g.BarCols.Count);
+            int max = Mathf.Min(CapstanHands, g.BarCols.Count);
             if (r.Target >= g.BarCols.Count || (r.Target >= 0 && g.BarCols[r.Target] == null)) MgRelease(b, r);
             if (r.Target < 0)
             {

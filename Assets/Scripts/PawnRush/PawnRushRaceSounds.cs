@@ -11,7 +11,7 @@ namespace ChessFight.PawnRush
     //
     //   the go          sfx_start_go, a short swell into one brass horn blast, on every PC as the race goes: the
     //                   moment the race music starts (PawnRushRoundMusic) - the round built, the loading screen gone,
-    //                   no winner yet. A round that starts again in the scene sounds it again.
+    //                   no winner yet. A round that starts again in the scene sounds it again. (Not where MatchCount counts: R1234.)
     //   a checkpoint    sfx_checkpoint, two glockenspiel notes, only for the player whose pawn it is (as the fall and
     //                   the return, PawnRushFallNotice) and only for a checkpoint further on than any before: not one
     //                   already passed or behind it (a respawn puts the pawn back on one, which reports it again), not
@@ -44,7 +44,8 @@ namespace ChessFight.PawnRush
             var finish = round.Finish;
             // (R1148: on "출발!", not as the screen opens for the 3, 2, 1)
             bool now = round.HasBuilt && !LoadingScreenView.Showing && (finish == null || finish.Winner == PawnRushFinish.None && !finish.CountingIn);
-            if (now && !racing) ArenaFx.Sfx("sfx_start_go", SectionSoundGate.EarOr(transform.position), twoD: true);
+            // (R1234: with 3, 2, 1 up, its word sounds the start - MatchCount; this is for a start nobody counts)
+            if (now && !racing && !MatchCount.Counting) ArenaFx.Sfx("sfx_start_go", SectionSoundGate.EarOr(transform.position), twoD: true);
             racing = now;
         }
 

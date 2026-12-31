@@ -276,8 +276,8 @@ namespace ChessFight.Game
             }
         }
 
-        // The entrances' sounds, asked for in the background; one not here yet is left out.
-        static readonly string[] EntranceSounds =
+        // The entrances' sounds, asked for in the background (R1236: before the match scene, EntranceAhead); one not here yet is left out.
+        internal static readonly string[] EntranceSounds =
         {
             "SwordFightSkillSfx/SwingRook", "SwordFightSkillSfx/SwingKing", "SwordFightSkillSfx/SwingQueen", "SwordFightSkillSfx/SwingBishop", "SwordFightSkillSfx/SwingKnight",
             "SwordFightSkillSfx/SwordHit", "SwordFightSkillSfx/BoardDrop", "UiSound/MenuLand", "UiSound/MenuFlight", "UiSound/MenuPage",
@@ -288,11 +288,12 @@ namespace ChessFight.Game
 
         void AskEntranceSounds()
         {
-            foreach (var path in EntranceSounds) entranceClips[path] = Resources.LoadAsync<AudioClip>(path);
+            foreach (var path in EntranceSounds) entranceClips[path] = EntranceAhead.TryGet(path, out var ahead) ? ahead : Resources.LoadAsync<AudioClip>(path);
         }
 
         void Heard(string path, float gain, float pitch)
         {
+            if (EntranceAhead.TryGet(path, out var ahead)) entranceClips[path] = ahead;   // (a room's screen is older than its match)
             if (!entranceClips.TryGetValue(path, out var request) || !request.isDone || !(request.asset is AudioClip clip)) return;
             VoiceOn(ref swordVoices, ref swordVoiceFree, new RevealCue { Clip = clip, Pitch = pitch, Gain = gain * EntranceGain, Click = true }, 0f, 0d);
         }

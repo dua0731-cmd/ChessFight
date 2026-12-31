@@ -5528,6 +5528,7 @@ public static class NetworkCoreTests
                 var picked=new PawnRushRules().With(0,PawnRushRules.ReliefBoth).With(1,PawnRushRules.AfterDelay);
                 Check(picked.Relief==0&&picked.After==0&&picked.EndingMap==0&&picked.Of(0)==0&&picked.Of(1)==0&&picked.Of(2)==0&&picked.Encode()==0,"With and Of: a settled rule is not picked");
                 Check(PawnRushRules.Settings.Length==3&&PawnRushRules.Choices.Length==3&&PawnRushRules.Choices[0].Length==PawnRushRules.ReliefLast+1&&PawnRushRules.Choices[1].Length==PawnRushRules.AfterLast+1&&PawnRushRules.MapSetting==2&&PawnRushRules.Choices[PawnRushRules.MapSetting].Length==PawnRushRules.MapLast+1,"the panel's names");
+                Check(Enumerable.Range(0,7).All(n=>PawnRushRules.GatherNeeded(n)==n),"R1235: the gold pad waits for every player of the team in the match, and for nobody when there is none");
                 Check(PawnRushRules.Ready(1,PawnRushRules.AfterGather)&&PawnRushRules.Ready(0,2)&&PawnRushRules.Ready(1,PawnRushRules.AfterDelay),"what is built so far");
                 // JY-skill-lab (X-판17): the crown platform held 1.5 s, its own bit (not on main's room panel); and the hold's count.
                 var held=PawnRushRules.Decode(new PawnRushRules{Skills=2,Hold=PawnRushRules.HoldOn}.Encode());
@@ -6559,6 +6560,71 @@ public static class NetworkCoreTests
                           && again.Situations.Zip(l.Situations, (x, y) => x.From.Is(y.From.File, y.From.Rank) && x.Kind == y.Kind).All(ok => ok), "same seed, seed " + seed);
                 }
                 Check(doubles > 50 && knights > 100 && pawns > 50, "every kind comes up: double " + doubles + ", knight " + knights + ", pawn " + pawns); });
+            Test("R1233 telescope cover: three real stars of seven, one read at a time, open for good; two bytes tell it", () => {
+                int n = TelescopeCoverRules.Pads;
+                const float dt = .02f;
+                var often = new int[n];
+                for (uint seed = 1; seed <= 2000; seed++)
+                {
+                    var a = new TelescopeCoverRules(); var b = new TelescopeCoverRules();
+                    a.Begin(seed); b.Begin(seed);
+                    int real = 0;
+                    for (int i = 0; i < n; i++) { Check(a.IsReal(i) == b.IsReal(i), "the same seed, the same stars"); if (a.IsReal(i)) { real++; often[i]++; } }
+                    Check(real == TelescopeCoverRules.Real && !a.Open && a.Found == 0 && a.Reading == -1, "three real, shut, seed " + seed);
+                }
+                Check(often.All(k => k > 750 && k < 970), "every pad as often real as another: " + string.Join(" ", often));
+
+                // One pawn on every pad at once: still one after another, and never sooner than three readings.
+                float least = 99f, most = 0f, sum = 0f;
+                for (uint seed = 1; seed <= 300; seed++)
+                {
+                    var r = new TelescopeCoverRules(); r.Begin(seed);
+                    var on = Enumerable.Repeat(true, n).ToArray();
+                    float t = 0f; int last = -1, reads = 0;
+                    while (!r.Open && t < 60f)
+                    {
+                        int done = r.Step(dt, on); t += dt;
+                        if (done >= 0) { Check(done != last && r.IsRead(done) && r.Lit(done) == r.IsReal(done) && r.Dark(done) != r.IsReal(done), "read once"); last = done; reads++; }
+                    }
+                    Check(r.Open && r.Found == 3 && r.Step(dt, on) == -1, "it opens and stays, seed " + seed);
+                    Check(reads >= 3 && reads <= n && t >= reads * TelescopeCoverRules.ReadSeconds - .1f, reads + " readings in " + t);
+                    least = Math.Min(least, t); most = Math.Max(most, t); sum += t;
+                }
+                Check(least > 8.9f && most < 25f && sum / 300f > 17f && sum / 300f < 23f, "a team's time: " + least + " .. " + most + ", mean " + sum / 300f);
+
+                // Shoved off, it starts again; a hop does not.
+                var s = new TelescopeCoverRules(); s.Begin(5);
+                var one = new bool[n]; one[2] = true;
+                for (int i = 0; i < 100; i++) s.Step(dt, one);
+                float had = s.Progress;
+                one[2] = false; for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == 2 && s.Progress == had, "a hop keeps it");
+                for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == -1 && s.Progress == 0f && !s.IsRead(2), "shoved off, it is lost");
+                // Who came first is read first, and an empty stage reads nothing.
+                one[4] = true; s.Step(dt, one); one[1] = true; s.Step(dt, one);
+                Check(s.Reading == 4, "the first there");
+                one[4] = false; for (int i = 0; i < 20; i++) s.Step(dt, one);
+                Check(s.Reading == 1, "then the next");
+
+                // The state across, half way through a reading, after one, open and relieved.
+                var buffer = new byte[TelescopeCoverRules.NetBytes];
+                var host = new TelescopeCoverRules(); var other = new TelescopeCoverRules(); host.Begin(77); other.Begin(77);
+                var all = Enumerable.Repeat(true, n).ToArray();
+                for (int step = 0; step < 1500; step++)
+                {
+                    host.Step(dt, all);
+                    var w = new NetBlock(buffer, 0, buffer.Length); host.Write(ref w);
+                    var back = new NetBlock(buffer, 0, buffer.Length); other.Read(ref back);
+                    Check(w.Written == TelescopeCoverRules.NetBytes && other.Reading == host.Reading && other.Open == host.Open && other.Found == host.Found
+                          && Math.Abs(other.Progress - host.Progress) < .02f, "the same there, step " + step);
+                    for (int i = 0; i < n; i++) Check(other.Lit(i) == host.Lit(i) && other.Dark(i) == host.Dark(i), "pad " + i);
+                }
+                Check(host.Open, "open by then");
+                var given = new TelescopeCoverRules(); given.Begin(9); given.Relieve();
+                var g = new NetBlock(buffer, 0, buffer.Length); given.Write(ref g);
+                other.Begin(9); Check(!other.Open, "a new round shuts it"); var h = new NetBlock(buffer, 0, buffer.Length); other.Read(ref h);
+                Check(given.Open && given.Found == 0 && other.Open, "relieved, it is open everywhere"); });
             Test("R543 scale: three to six a side, the baseline five; one or two a side play the smallest", () => {
                 Check(MiniGameScale.Clamp(1) == 3 && MiniGameScale.Clamp(2) == 3 && MiniGameScale.Clamp(5) == 5 && MiniGameScale.Clamp(9) == 6, "clamp");
                 Check(MiniGameScale.Workers(3) == 4 && MiniGameScale.Workers(5) == PawnRushMissions.WorkerCap && MiniGameScale.Workers(6) == 5, "who counts at once");
@@ -6640,16 +6706,30 @@ public static class NetworkCoreTests
                 Check(six.Rows == 6 && Math.Abs(six.Row - 10f / 6f) < 1e-5f && six.PreLaid == 0 && Math.Abs(six.SlotZ(11) - (16f - 5f / 6f)) < 1e-4f && six.Snap(1f, 6.2f, 0) == 1
                       && six.OverChasm(0f, 15.9f, 0x3FF) && !six.OverChasm(0f, 15.9f, 0xFFF), "six a side: six rows of 1.67 m");
                 Check(PlankBoard.MaxBytes == 31 && PlankBoard.MaxBytes <= PawnRushNetState.BlockBytes, "the block fits"); });
-            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars turn at 70 %", () => {
+            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars never outrun a pawn", () => {
                 Check(Math.Abs(DrawbridgeRope.Speed(3, 0, MiniGameScale.RopeForce(3)) - DrawbridgeRope.Speed(5, 0)) < 1e-4f, "three of three pull as five did");
                 Check(DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(6)) < DrawbridgeRope.Speed(4, 0) && DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(4)) > DrawbridgeRope.Speed(4, 0), "heavier at six, lighter at four");
                 Check(DrawbridgeRope.Speed(9, 0, MiniGameScale.RopeForce(3)) <= DrawbridgeRope.MaxSpeed + 1e-6f, "never faster than the rope runs");
                 Check(Math.Abs(DrawbridgeRope.Speed(1, 5, MiniGameScale.RopeForce(6)) - DrawbridgeRope.MinSpeed) < 1e-6f && DrawbridgeRope.Speed(0, 0, 2f) == 0f, "one puller always gets somewhere");
-                Check(Math.Abs(MiniGameScale.CapstanTurnRate - .091f) < 1e-5f && MiniGameScale.CapstanSpeedPushers == 4, "70 % of 0.13 turns a second a pusher");
                 for (int n = 3; n <= 6; n++) Check(MiniGameScale.CapstanBars(n) == n, "a bar a player at " + n);
-                // Five a side: six turns at the new top speed take about what eight took at the old one.
-                float before = 8f / (4 * .13f), now = MiniGameScale.CapstanTurns(5) / (MiniGameScale.CapstanSpeedPushers * MiniGameScale.CapstanTurnRate);
-                Check(Math.Abs(now - before) < 2f, "the baseline's time: " + before + " s -> " + now + " s"); });
+                // R1235: every pusher of the team adds to the speed, and with all of them the bars' tips (3 m out) go no faster than a pawn runs (2.5 m/s).
+                for (int n = 3; n <= 6; n++)
+                {
+                    Check(MiniGameScale.CapstanRate(0, n) == 0f && Math.Abs(MiniGameScale.CapstanRate(1, n) - .05f) < 1e-6f, "nobody, one at " + n);
+                    for (int k = 2; k <= n; k++) Check(MiniGameScale.CapstanRate(k, n) > MiniGameScale.CapstanRate(k - 1, n) + .01f, "one more pusher adds: " + k + " of " + n);
+                    Check(MiniGameScale.CapstanRate(9, n) == MiniGameScale.CapstanRate(n, n) && 2 * Math.PI * 3 * MiniGameScale.CapstanRate(n, n) < 2.5, "a run keeps up at " + n);
+                    float alone = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(1, n), all = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(n, n);
+                    Check(alone >= 40f && alone <= 80f && all > 15f && all < 31f, "the time it takes at " + n + ": alone " + alone + " s, all " + all + " s");
+                }
+                // The governor: pushes that add their own speed after the cap (as the physics does) still end at the limit.
+                foreach (float extra in new[] { 0f, 4f, 12f })
+                {
+                    var governor = new TurnGovernor(); float went = 0f, gone = 0f; const float step = .02f, limit = 18f;
+                    for (int i = 0; i < 500; i++) { gone = (governor.Cap(limit, gone, step) + extra) * step; went += gone; }
+                    Check(Math.Abs(went / 10f - limit) < .6f, "held at 18 a second with " + extra + " added: " + went / 10f);
+                }
+                var idle = new TurnGovernor(); idle.Cap(18f, 5f, .02f);
+                Check(idle.Cap(0f, 0f, .02f) == 0f && idle.Cap(18f, 0f, .02f) == 18f, "nobody at the bars: they stand, and nothing is held against the next"); });
             Test("R543 E bell towers: a 9 m tower a player, every top out of a dive's reach of every other, clear of the room's gallery and chandeliers", () => {
                 Check(BellTowers.DiveReach(0f) > 5f && BellTowers.DiveReach(0f) < BellTowers.MinGap - .5f, "a dive's reach on the level: " + BellTowers.DiveReach(0f));
                 Check(BellTowers.DiveReach(1.5f) > BellTowers.MinGap, "a top 1.5 m lower would be in reach: " + BellTowers.DiveReach(1.5f));
@@ -10292,6 +10372,37 @@ public static class NetworkCoreTests
                 // Two turrets take turns, one fires every time.
                 for (long n = -20; n < 20; n++)
                     Check(TurretVolleys.Turret(3, n, 2) != TurretVolleys.Turret(3, n + 1, 2) && TurretVolleys.Turret(3, n, 1) == 0, "two take turns"); });
+            Test("R1237 Pawn Rush standings: a racer that falls keeps the place it had until it stands again", () => {
+                var fall = new PawnRushStandings.FallHold();
+                double at = 0, y = 20;
+                bool Step(double down, bool dropped = false) { at += .1; y -= down; return fall.Step(y, at, dropped); }
+                Check(!Step(0, true), "nothing known yet: nothing to keep");
+                fall.Found(2, .6);
+                Check(!Step(.05) && !Step(.1), "walking down a slope is no fall");
+                fall.Found(2, .62);
+                // Off the edge: 1 m/s, 2 m/s ... each tenth of a second; the place under it is another beat's.
+                bool held = false;
+                for (int i = 1; i <= 8; i++)
+                {
+                    if (Step(.1 * i)) held = true;
+                    else fall.Found(2, i <= 2 ? .62 : .1);
+                }
+                Check(held && fall.Falling && fall.Section == 2 && Math.Abs(fall.Through - .62) < 1e-9, "the place from before the fall: " + fall.Section + " " + fall.Through);
+                // On the water (the course's rule has it): still kept, though it hardly goes down.
+                Check(Step(0, true) && Step(.02, true) && !fall.Falling, "kept while the rule has it");
+                // Put back at the checkpoint, up there: at once its own place again.
+                Check(!Step(-9), "back: no longer kept");
+                fall.Found(2, .5);
+                Check(fall.Through == .5, "and a new place taken");
+                // A fall no rule catches (down to a lower floor) ends where it lands.
+                for (int i = 1; i <= 7; i++) Step(.1 * i);
+                Check(fall.Falling && !Step(.05) && !fall.Falling, "landed");
+                // Asked again in the same moment, the same answer.
+                bool same = fall.Step(y, at, false);
+                Check(!same, "twice in one moment");
+                // A long gap (a hitch, another round) starts afresh.
+                at += 5; y -= 40;
+                Check(!fall.Step(y, at, false), "a gap is no fall"); });
             Test("R682 Pawn Rush standings: a rank from the section and how far through it, level racers share it, the list keeps this PC's own racer, the track's segments", () => {
                 // Six racers: two in the fourth section's mini-game (their team's progress 0.45), one there for the other
                 // team (0.2), three in the third section by distance.
@@ -10322,6 +10433,18 @@ public static class NetworkCoreTests
                       && PawnRushStandings.Weight(false, 0) == 1, "by the root of the length, 0.7 to 2");
                 var weights = new[] { 2, 1.1, 2, 1.1, .7, 1.1, .96 };
                 var start = new double[7]; var width = new double[7];
+                // R1236: the metres left keep the ranking's order, whatever the sections' lengths (a mini-game's is not known).
+                var metres = new double[] { 56, 0, 260, double.NaN, 40 };
+                double before = double.MaxValue;
+                for (int s = 0; s < 5; s++)
+                    foreach (double through in new[] { 0, .25, .9 })
+                    {
+                        double left = PawnRushStandings.MetresLeft(metres, 5, s, through);
+                        Check(left < before && left > 0, "further on, less to go: " + s + " " + through);
+                        before = left;
+                    }
+                Check(Math.Abs(PawnRushStandings.MetresLeft(metres, 5, 2, .5) - 190) < 1e-9 && PawnRushStandings.MetresLeft(metres, 5, 4, 1) == 0
+                      && PawnRushStandings.MetresLeft(metres, 0, 0, 0) == 0, "metres left");
                 PawnRushStandings.Layout(weights, 7, .007, start, width);
                 Check(start[0] == 0 && Math.Abs(start[6] + width[6] - 1) < 1e-9, "from 0 to 1");
                 for (int i = 1; i < 7; i++) Check(Math.Abs(start[i] - (start[i - 1] + width[i - 1] + .007)) < 1e-9, "a gap between neighbours");
@@ -10353,6 +10476,8 @@ public static class NetworkCoreTests
                       && SwordPickDraft.StageAt(5, false) == SwordPickDraft.Stage.Picking && SwordPickDraft.StageAt(19.9, false) == SwordPickDraft.Stage.Picking
                       && SwordPickDraft.StageAt(5, true) == SwordPickDraft.Stage.Closed && SwordPickDraft.StageAt(20, false) == SwordPickDraft.Stage.Closed, "found 5 s, cards 15 s");
                 Check(SwordPickDraft.Left(0) == 15 && SwordPickDraft.Left(12) == 8 && SwordPickDraft.Left(30) == 0, "seconds left on the cards");
+                // R1236: the marked piece goes out as the pick in the last second, before the close.
+                Check(!SwordPickDraft.AutoConfirms(4) && !SwordPickDraft.AutoConfirms(18.9) && SwordPickDraft.AutoConfirms(19) && SwordPickDraft.AutoConfirms(19.99) && !SwordPickDraft.AutoConfirms(20), "the marked piece confirmed at the end");
                 // The close: picks kept, everyone else one of their side's pieces left, the same draw for the same room.
                 foreach (int seed in new[] { SwordPickDraft.Seed(109775240000000001UL), SwordPickDraft.Seed(2), 7 })
                     for (int size = 1; size <= 6; size++)

@@ -23,13 +23,13 @@ namespace ChessFight.PawnRush
     //     the sun lamp flares and only the planets' moving shadows shelter (SolarFlare)
     //   3 Cassiopeia: one star that stands and four that turn - a train of meshed gears, each ridden round its rim
     //     from the gear before to the gear after, meteors on the arcs ridden
-    //   4 the observing stage (a rest, railed)
+    //   4 the observing stage (a rest, railed), where seven star pads open the telescope's cover (R1233, TelescopeCover)
     //   5 the great telescope: up the deck inside its truss tube (y 12 -> 20), through four iris gates (IrisLeaf)
     //     and three focus beams (FocusBeam), out through the dome's slit
     //   6 the balcony outside the dome -> exit (9, 20, 130)
     //
     // No imported obstacle prefab is used, and all that moves is a pure function of the shared obstacle clock (the
-    // meteors also of the section's seed), so the section sends nothing in a match.
+    // meteors also of the section's seed) but for the telescope's cover (R1233): its two bytes are all the section sends.
     // R720 built it; R721 is after the user ran it ("too easy", the globe's crossing planets "not new", the variable
     // star "too easy", the turning platforms "better meshed like gears"): everything faster and closer together,
     // the globe and Cassiopeia built anew. Where the graybox departs from the plans' numbers it says so beside the
@@ -966,6 +966,96 @@ namespace ChessFight.PawnRush
 
             b.Checkpoint(6, V(Stage.x, StageTop, 88f), 0f, 12f);
             route.Add((Stage, "5"));
+            StageCover(b);
+        }
+
+        // R1233 - the catch-up beat (the user 2026-12-30: "천문대 맵도 격차 줄이는 요소 도입 필요", the pick "망원경 덮개"): a cover
+        // shuts the telescope's mouth till three real stars among seven pads on the stage are found (TelescopeCover). Nothing
+        // that stood here moved. The pads lie 5.3 m out and 32.5 degrees apart (3 m from middle to middle), leaving the gear's
+        // side and the deck's foot free. The lid is just before the tube's first ring: what holds a pawn is a box as wide as
+        // the tube is at a pawn's height, 6.8 m high, a quarter of a metre from the tube's wall.
+        const float PadOut = 5.3f, PadRadius = 1.1f, PadFrom = 110f, PadApart = 32.5f, CoverAt = .025f, LidRadius = 3.9f;
+
+        static void StageCover(CourseBuilder b)
+        {
+            var k = b.kit;
+            var root = b.Group("Device_TelescopeCover");
+            root.localPosition = Stage;
+            int n = ChessFight.Network.TelescopeCoverRules.Pads;
+            var pads = new Transform[n];
+            var plates = new Renderer[n];
+            var fills = new Transform[n];
+            var lamps = new Renderer[ChessFight.Network.TelescopeCoverRules.Real];
+            Transform lid = null, finder = null, beam = null;
+            Collider block = null;
+            Under(b, root, () =>
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    int pad = i;
+                    pads[i] = b.Group("Star pad " + (i + 1));
+                    pads[i].localPosition = Toward(PadFrom + PadApart * i) * PadOut;
+                    Under(b, pads[i], () =>
+                    {
+                        b.Cylinder("Pad rim gold", Vector3.zero, PadRadius * 2f + .2f, .04f, k.rankGold, false);
+                        plates[pad] = b.Cylinder("Pad plate", Vector3.zero, PadRadius * 2f, .055f, k.boardDark, false).GetComponent<Renderer>();
+                        fills[pad] = b.Cylinder("Pad light", Vector3.up * .055f, 1f, .006f, Arena.Glow(new Color(1f, .9f, .55f, .75f)), false).transform;
+                        fills[pad].gameObject.SetActive(false);
+                        StarMark(b, "Pad star", Vector3.up * .06f, PadRadius * .72f);
+                    });
+                }
+
+                float axis = Mathf.Sqrt(TubeRadius * TubeRadius - DeckHalf * DeckHalf);
+                var across = b.Group("Cover");
+                across.localPosition = DeckPoint(CoverAt) - Stage;
+                across.localRotation = Quaternion.LookRotation(DeckAlong, DeckNormal);
+                Under(b, across, () =>
+                {
+                    var hold = b.Box("Cover block", V(-3.2f, -.2f, -.15f), V(3.2f, 6.6f, .15f), k.wallNoClimb, true);
+                    hold.GetComponent<Renderer>().enabled = false;
+                    block = hold.GetComponent<Collider>();
+                    lid = b.Group("Cover hinge");
+                    lid.localPosition = Vector3.up * (axis + LidRadius);
+                    Under(b, lid, () =>
+                    {
+                        var face = b.Group("Cover face");      // its own up is the way a pawn comes from
+                        face.localPosition = Vector3.down * LidRadius;
+                        face.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                        Under(b, face, () =>
+                        {
+                            b.Cylinder("Cover rim gold", V(0f, -.12f, 0f), LidRadius * 2f + .2f, .24f, k.rankGold, false);
+                            b.Cylinder("Cover lid", V(0f, -.15f, 0f), LidRadius * 2f - .3f, .32f, k.boardDark, false);
+                            StarMark(b, "Cover star", Vector3.up * .17f, LidRadius * .72f);
+                            for (int i = 0; i < lamps.Length; i++)
+                            {
+                                var at = V((i - 1) * 1.5f, .2f, 0f);
+                                b.Cylinder("Cover lamp ring gold", at - Vector3.up * .05f, 1.15f, .12f, k.rankGold, false);
+                                lamps[i] = b.Sphere("Cover lamp", at + Vector3.up * .08f, .85f, k.trimBlack, false).GetComponent<Renderer>();
+                            }
+                        });
+                    });
+                });
+
+                // The finder scope, on an arm by the tube's mouth and clear of the lid's swing: it turns to the pad it reads.
+                Vector3 eye = V(5f, 5.6f, 3.4f);
+                Bar(b, "Finder arm gold", V(3.1f, 5f, 4.3f), eye, .16f, .16f, k.rankGold);
+                finder = b.Group("Finder");
+                finder.localPosition = eye;
+                finder.localRotation = Quaternion.LookRotation(-eye);
+                Under(b, finder, () =>
+                {
+                    var barrel = b.Group("Barrel");
+                    barrel.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    Under(b, barrel, () =>
+                    {
+                        b.Cylinder("Finder barrel gold", V(0f, -.8f, 0f), .42f, 1.2f, k.rankGold, false);
+                        b.Cylinder("Finder hood gold", V(0f, .4f, 0f), .6f, .45f, k.rankGold, false);
+                    });
+                });
+                beam = b.Cylinder("Finder beam", Vector3.zero, .22f, 1f, Arena.Glow(new Color(1f, .9f, .6f, .28f)), false).transform;
+                beam.gameObject.SetActive(false);
+            });
+            root.gameObject.AddComponent<TelescopeCover>().Configure(pads, plates, fills, lamps, lid, finder, beam, block, PadRadius);
         }
 
         // ------------------------------------------------------------------ 5 the great telescope

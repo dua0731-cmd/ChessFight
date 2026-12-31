@@ -17,6 +17,9 @@ namespace ChessFight.BotPlay
     // came down on each place as well, it waited more, and fell and lost more by that than it was spared: 4 to 7 falls, 15 s.)
     public sealed partial class RouteCourse
     {
+        // R1233: the cover over the telescope behind the gears and the star pads that open it (null: this course has none).
+        public TelescopeCover Lid { get; private set; }
+
         public sealed class Gears
         {
             public const float Ds = .15f, Dt = .1f;                   // m, s from one place and look to the next

@@ -3639,6 +3639,8 @@ namespace ChessFight.RagdollLab
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the
                 // pawn it hits; the pawn it hits goes over from far less than an ordinary bump.
                 // (R1049, ultNoBump - Sword Fight only: not a piece driving its ultimate, UltBumpProof.)
+                // R1235 (user 12-30: "팀원은 다이빙으로 안 넘어지게 하는게 나을듯(트롤방지)"): nor a Pawn Rush teammate - no tackle, no push.
+                if (DiveSpares(other)) return;
                 if (impact >= p.diveTackleImpact && other.State != PawnState.Ragdoll && !other.NetworkPuppet && !other.UltBumpProof)
                 {
                     other.KnockCause(this, null);   // R1116: the record's "by" (RagdollPawn.Record.cs)
@@ -3674,7 +3676,9 @@ namespace ChessFight.RagdollLab
             // wall it hits (other == null) floors it as ever: a fall is a fall.
             // R1252: nor is the queen at her greatsword, by a body she has thrown about or a piece in her way (QueenBladeBumpProof); a
             // dive tackle floors her (above), and so does a fall.
-            if (impact >= p.knockdownImpulseThreshold && !(other != null ? UltBumpProof || QueenBladeBumpProof : QueenChainSteady))
+            // R1235: nor by a teammate's dive, however hard it comes in (Pawn Rush): this side of the contact is judged here.
+            if (impact >= p.knockdownImpulseThreshold &&
+                !(other != null ? UltBumpProof || QueenBladeBumpProof || other.Diving && DiveSpares(other) : QueenChainSteady))
             {
                 KnockCause(other, c.collider);   // R1116: the pawn bumped into, or what the body hit
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");

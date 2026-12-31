@@ -20,6 +20,9 @@
 // map's), ambient occlusion, a lacquer highlight, the place's reflections at the edges, and the sun's rim on the
 // silhouette when it is behind the piece (the round's cameras look into the light). _GfxCharacterLook: x sky light,
 // y highlight, z rim, w reflections. 0 keeps Look A as it was.
+// R1237 (the user 12-31, Sword Fight): _HitFlash whitens a cut piece's whole body for a moment (SwordFightSkillFx.BodyFlash),
+// and the global _CharacterRimLift (rgb, 0 but in Sword Fight: SwordFightMatch) adds a rim without any light, more on a dark
+// body, so that it does not sink into a dark background.
 Shader "ChessFight/Character"
 {
     Properties
@@ -44,6 +47,7 @@ Shader "ChessFight/Character"
         _GlintEmit ("Glints self-lit", Range(0, 1)) = 0.5
         _BlushEmit ("Blush self-lit", Range(0, 1)) = 0.15
         [ToggleUI] _OwnLights ("Only the lights that share a rendering layer (the lobby's party)", Float) = 0
+        [HideInInspector] _HitFlash ("Hit flash", Range(0, 1)) = 0
         _SkyShare ("Share of the place's sky light and reflections (0: only its own lamps)", Range(0, 1)) = 1
     }
     SubShader
@@ -57,7 +61,7 @@ Shader "ChessFight/Character"
         float4 _BaseMap_ST;
         half4 _BaseColor, _ShadeColor, _RimColor, _BodyTint, _LimbColor;
         half _ShadeEdge, _ShadeSoftness, _Wrap, _Ambient, _Gloss, _GlossSize, _Rim;
-        half _Stripes, _LimbGloss, _EyeGloss, _EyeEmit, _GlintEmit, _BlushEmit, _OwnLights, _SkyShare;
+        half _Stripes, _LimbGloss, _EyeGloss, _EyeEmit, _GlintEmit, _BlushEmit, _OwnLights, _SkyShare, _HitFlash;
         CBUFFER_END
         ENDHLSL
 
@@ -84,6 +88,7 @@ Shader "ChessFight/Character"
             float _GfxCharacter;
             float4 _GfxCharacterLook;
             float4 _GfxCharacterTone;
+            float4 _CharacterRimLift;
             SAMPLER(sampler_BaseMap);
 
             struct Attributes
@@ -152,6 +157,15 @@ Shader "ChessFight/Character"
             half Mine(Light light)
             {
                 return _OwnLights < 0.5 || (light.layerMask & GetMeshRenderingLayer()) != 0 ? 1 : 0;
+            }
+
+            // R1237: the rim that needs no light, then the hit's white over everything.
+            half3 Lifted(half3 c, half3 albedo, float3 n, float3 v)
+            {
+                half edge = pow(1.0 - saturate(dot(n, v)), 3.0);
+                half dark = 1.0 - 0.7 * saturate(dot(albedo, half3(0.299, 0.587, 0.114)) * 1.6);
+                c += _CharacterRimLift.rgb * edge * dark;
+                return lerp(c, half3(1.0, 0.97, 0.9), saturate(_HitFlash) * (0.75 + 0.25 * edge));
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -223,6 +237,7 @@ Shader "ChessFight/Character"
                     half3 env = GlossyEnvironmentReflection(reflect(-v, n), i.positionWS, 0.35, ao, screenUV);
                     g += env * (0.04 + 0.96 * fresnel) * look.w * (1.0 - 0.5 * limb) * _SkyShare;
                     g = lerp(g, albedo, saturate(emit));
+                    g = Lifted(g, albedo, n, v);
                     g = MixFog(g, i.fog);
                     return half4(g, 1);
                 }
@@ -250,6 +265,7 @@ Shader "ChessFight/Character"
 
                 c += SampleSH(n) * albedo * _Ambient;
                 c = lerp(c, albedo, saturate(emit));
+                c = Lifted(c, albedo, n, v);
                 c = MixFog(c, i.fog);
                 return half4(c, 1);
             }

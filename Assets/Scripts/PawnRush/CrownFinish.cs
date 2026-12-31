@@ -371,7 +371,10 @@ namespace ChessFight.PawnRush
                     FinishSeconds = r.FirstOn >= 0f ? r.FirstOn : -1,
                 };
                 var hips = r.Driver != null ? r.Driver.FollowTarget : null;
-                if (!player.Finished && course != null && hips != null)
+                // R1236: a section round has no single course, so nobody's distance was known and the result listed the others
+                // by name. The distance is the live standings' own now: the result keeps the order the screen showed.
+                if (!player.Finished && hips != null && PawnRushStandingsHud.MetresLeft(r, hips.position, out float left)) player.MetersLeft = left;
+                else if (!player.Finished && course != null && hips != null)
                 {
                     int team = Mathf.Max(0, r.Team);
                     float total = ProgressPath.Length(course.Path(team));
@@ -403,7 +406,8 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (!found) return;
-            if (Event.current.type != EventType.Repaint) return;
+            // R1236: nothing of it over the loading screen (the strip waits for it as well, so this box stood in its place there).
+            if (Event.current.type != EventType.Repaint || LoadingScreenView.Showing) return;
             float s = HudGlass.Scale;
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;

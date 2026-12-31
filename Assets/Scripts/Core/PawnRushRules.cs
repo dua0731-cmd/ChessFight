@@ -9,7 +9,7 @@ namespace ChessFight.Network
     //            switches off - once one team has cleared that mini-game (the user's option 1, the default since
     //            R962), or once both have (option 2), or never.
     //   After    what a team that has cleared its mini-game meets: its gate open, a pad at the gate that
-    //            most of the team must stand on together (option 3, the only way since R1234), or its gate open and the other team's gate
+    //            the whole team must stand on together (R1235; option 3, the only way since R1234), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
@@ -71,6 +71,10 @@ namespace ChessFight.Network
         // the first of all is in (PawnRush's LateHelpRule; dy 2026-12-31 05:15: a pawn very far behind runs all the way itself, very fast):
         // nothing more, the default; it is fetched to the throne room's door; the crown waits for it.
         public const int LateRun = 0, LateFetch = 1, LateWait = 2;
+
+        // Option 3: how many of a team's players (the people in the match now) the gate waits for. R1235 (user 12-30: "모여서 발판 시
+        // 모든 팀원이 와야 열리게끔"): every one of them; it was the win's majority. One who has left the match is not waited for.
+        public static int GatherNeeded(int players) => players > 0 ? players : 0;
 
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;

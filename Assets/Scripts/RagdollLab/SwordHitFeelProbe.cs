@@ -110,8 +110,33 @@ namespace ChessFight.RagdollLab
             if (!held && heldFrom >= 0f && heldFor < 0f) heldFor = Time.unscaledTime - heldFrom;
         }
 
+        // R1237: how far the drawn head of the cut piece has gone away from its body's place, as a turn about its feet: the most
+        // while its picture is held, and in the first 0.2 s.
+        float drawnLean, heldLean;
+        Transform leanBone;
+        Vector3 leanRest;
+
+        void WatchLean()
+        {
+            if (watched == null || watched.Pawn == null || watched.Pawn.VisualSync == null) return;
+            var sync = watched.Pawn.VisualSync;
+            if (leanBone == null)
+                foreach (var e in sync.entries)
+                    if (e.driverA == (int)BodyId.Head && e.driverB < 0 && e.bone != null) leanBone = e.bone;
+            if (leanBone == null) return;
+            var hips = watched.Pawn.Hips.transform;
+            Vector3 foot = hips.position - Vector3.up * watched.Pawn.standHeight, now = leanBone.position - foot;
+            if (cuts.Count == 0) { leanRest = now; return; }
+            float since = Time.unscaledTime - cuts[0].at;
+            if (since > .2f) return;
+            float lean = Vector3.Angle(leanRest, now);
+            drawnLean = Mathf.Max(drawnLean, lean);
+            if (watched.Pawn.VisualHeld) heldLean = Mathf.Max(heldLean, lean);
+        }
+
         void LateUpdate()
         {
+            WatchLean();
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 if (shots[i].frame > Time.frameCount) continue;
@@ -175,6 +200,7 @@ namespace ChessFight.RagdollLab
             yield return OthersHit(sound);
             yield return ShellBlock(sound);
             yield return ClientSide();
+            yield return NightPictures();
             Finish();
         }
 
@@ -265,6 +291,7 @@ namespace ChessFight.RagdollLab
             int marks = Marks(), body = Count("SwordHitBody"), hit = Count("SwordHit");
             cuts.Clear(); sounds.Clear();
             watched = enemyA; heldFrom = heldFor = holdSet = -1f; longestFrame = 0f;
+            drawnLean = heldLean = 0f;
             float clickAt = Time.time, hitAt = -1f, ageAtHit = 0f, cutFrom = -1f, cutTo = -1f;
             int marksAtHit = marks;
             var ages = new List<float>();
@@ -308,6 +335,9 @@ namespace ChessFight.RagdollLab
             Check(Mathf.Abs(holdSet - hold) < .005f && heldFor > 0f && heldFor <= holdSet + longestFrame + .02f,
                   $"the cut piece's picture is held {SwordFightSkillFx.CutHoldFrames} frames ({hold:0.000} s)",
                   $"asked {holdSet:0.000} s, seen held {heldFor:0.000} s, longest frame meanwhile {longestFrame:0.000} s");
+            // R1237: the drawn piece is knocked back while its bodies still stand (RagdollVisualSync.Flinch.cs).
+            Check(heldLean > 12f && drawnLean > 18f, "the cut piece is drawn knocked back at once, in the held picture too (R1237)",
+                  $"its drawn head up to {heldLean:0} degrees back while held, {drawnLean:0} in the first 0.2 s (with the bodies' own fall)");
             var mine = cuts.Find(c => c.victim == enemyA);
             Check(mine.victim != null && mine.by == me, "the cut's cutter is known where it is run (Cut(victim, by))",
                   mine.victim != null ? $"by {(mine.by != null ? mine.by.Pawn.DisplayName : "null")}" : "no Cut event");
@@ -339,7 +369,7 @@ namespace ChessFight.RagdollLab
             {
                 yield return new WaitForFixedUpdate();
                 Release(me, Vector3.forward);
-                if (bitAt < 0f && me.HitsLanded > hits) { bitAt = Time.time; shots.Add((Time.frameCount, Path.Combine(folder, "3_hit_bite.png"))); }
+                if (bitAt < 0f && me.HitsLanded > hits) { bitAt = Time.time; shots.Add((Time.frameCount, Path.Combine(folder, "3_hit_bite.png"))); shots.Add((Time.frameCount + 3, Path.Combine(folder, "3_hit_3f_on.png"))); shots.Add((Time.frameCount + 8, Path.Combine(folder, "3_hit_8f_on.png"))); }
                 if (bitAt >= 0f && !later && Time.time >= bitAt + .25f) { later = true; shots.Add((Time.frameCount, Path.Combine(folder, "3_hit_0.25s_on.png"))); }
             }
             yield return Wait(1f);
@@ -441,6 +471,65 @@ namespace ChessFight.RagdollLab
             enemyA.EndProtection();
             yield return Wait(1.2f);
         }
+
+        // ---------------------------------------------------------------- 7. an ultimate's night (R1237, pictures)
+
+        IEnumerator NightPictures()
+        {
+            Line("\n## 7. An ultimate's night (R1237): the board with four holes and two pieces, without and with the help (7_*.png)");
+            // The ultimates' effects (what darkens the world) are the game's own version's: Classic, pinned above, has none.
+            match.SetVariant(SwordVariant.Final);
+            game.ResetRound();
+            yield return null;
+            game.PieceRequest?.Invoke(game.Local.Id, PieceKind.Queen);
+            var rushField = typeof(SwordFightMatch).GetField("rushFx", Hidden);
+            float until = Time.realtimeSinceStartup + 40f;
+            while (!(RulesField.GetValue(match) is SwordMatchRules rules && rules.Phase == SwordPhase.Playing) || SwordFightGame.InputLocked || rushField?.GetValue(match) == null)
+            {
+                if (Time.realtimeSinceStartup > until) { Skip("the night's pictures (no play or no ultimates' effects)"); yield break; }
+                yield return null;
+            }
+            me = game.Local;
+            foreach (var f in game.Fighters.Values) if (f != null && f.Pawn.Team != me.Pawn.Team) enemyA = f;
+            foreach (var f in game.Fighters.Values) if (f != null && f.Pawn.Team != me.Pawn.Team && f != enemyA) enemyB = f;
+            foreach (var f in game.Fighters.Values) if (f != null && f.Pawn.Team == me.Pawn.Team && f != me) ally = f;
+            var rush = rushField.GetValue(match);
+            var dim = rush?.GetType().GetMethod("UltWorldDim", Hidden);
+            var arena = match.GetComponent<SwordFightArena>();
+            if (dim == null || arena == null) { Skip("the night's pictures (no effects or no arena)"); yield break; }
+            Clear();
+            Place(me, new Vector3(-.6f, 0f, .4f), Vector3.right, true);
+            Place(enemyA, new Vector3(.8f, 0f, .4f), Vector3.left, true);
+            int[] holes = { 27, 28, 36, 45 };
+            foreach (int c in holes) arena.SetOff(c, true);
+            shooter.transform.position = new Vector3(0f, top + 4.2f, -6.5f);
+            shooter.transform.LookAt(new Vector3(0f, top, .6f));
+            var look = shooter.transform;
+            SwordFightMatch.NightForPictures = 0f;
+            yield return Wait(1.2f);
+            ClearRimNow();
+            Shoot(Path.Combine(folder, "7_day_before.png"));
+            dim.Invoke(rush, new object[] { 1f });
+            Shoot(Path.Combine(folder, "7_night_before.png"));
+            dim.Invoke(rush, new object[] { 0f });
+            yield return null;
+            Shoot(Path.Combine(folder, "7_day_after.png"));
+            SwordFightMatch.NightForPictures = 1f;
+            yield return Wait(.1f);
+            dim.Invoke(rush, new object[] { 1f });
+            Shoot(Path.Combine(folder, "7_night_after.png"));
+            look.position = new Vector3(-.6f, top + 1.1f, -2.4f);
+            look.LookAt(new Vector3(.1f, top + .6f, .4f));
+            Shoot(Path.Combine(folder, "7_night_after_near.png"));
+            ClearRimNow();
+            Shoot(Path.Combine(folder, "7_night_near_no_rim.png"));
+            dim.Invoke(rush, new object[] { 0f });
+            SwordFightMatch.NightForPictures = -1f;
+            foreach (int c in holes) arena.SetOff(c, false);
+            yield return null;
+        }
+
+        static void ClearRimNow() => Shader.SetGlobalVector("_CharacterRimLift", Vector4.zero);
 
         // ---------------------------------------------------------------- 6. a client's side
 

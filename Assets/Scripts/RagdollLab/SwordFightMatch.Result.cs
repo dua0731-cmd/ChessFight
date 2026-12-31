@@ -615,7 +615,7 @@ namespace ChessFight.RagdollLab
             rfade = 1f;
             P(22f, 18f, 300f, 46f, rWood, 10);
             T(36f, 18f, 130f, 46f, ResultWord(won, draw), displayStyle, 22f, won ? RGold : RGrey);
-            T(150f, 18f, 160f, 46f, $"{view.White} : {view.Black}", displayStyle, 22f, RCream, TextAnchor.MiddleRight);
+            T(150f, 18f, 160f, 46f, ScoreLine(), displayStyle, 22f, RCream, TextAnchor.MiddleRight);
         }
 
         void DrawResultBar(float w, float h, float t, float buttonsAt)
