@@ -1347,6 +1347,7 @@ namespace ChessFight.RagdollLab
                     if (Time.timeScale == 0f) Time.timeScale = stopResume;
                 }
             }
+            JellyReady();   // 팀원 방해 막기's 말랑하게 (PawnRushSkillFx.Jelly.cs)
         }
 
         void LateUpdate()
