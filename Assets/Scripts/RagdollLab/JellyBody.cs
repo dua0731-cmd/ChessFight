@@ -22,19 +22,20 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- numbers
 
         public static float Cell = 0.115f, FeelEvery = 0.07f;    // m: between two points of the grid; between two places that touch
-        public static float Speed = 5.5f, Drop = 0.6f;           // m/s: what it comes with
-        // JellyFlesh: how it holds together. Soft enough to give way at a touch, with little in it to stop its quivering; but it gets
-        // harder the farther it is stretched or pressed, or it would be dough. (The first form: Shape 0.6, Thick 90. dy: "떡이잖아".)
-        public static float Shape = 4f, Limit = 10f, Volume = 900f, Thick = 0.8f, Even = 0.04f;
-        public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, Heavy = 1.2f;   // wet: it hardly holds on to the teammate, more to the floor; how many times its own weight
-        public static float Side = 9f, SideFar = 0.5f, On = 0.9f, OnFar = 0.45f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; a share of that on past it, until it is this far
-        public static float Brake = 5f;                         // 1/s: how soon it comes to rest once it is past the teammate
-        public static float Weak = 0.55f;                       // s of lying about as it falls, before it rises
-        public static float Strong = 14f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
-        public static float RiseIn = 0.35f, FootFirst = 0.2f, FootIn = 0.25f, Settle = 0.4f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
-        public static float FootTall = 0.2f, HeadHold = 0.06f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
-        public static float RiseTurn = 35f, RiseReach = 0.25f;   // degrees, m: how far on of where it is now it is drawn, as a whole, on its way up
-        public static float PullUp = 0.4f, PullUpBy = 30f;      // the share of that hold that keeps it from sagging; all of it once it leans this much (degrees) over 15
+        public static float Speed = 5.5f, Drop = 0.6f, Slip = 1.5f;    // m/s: what it comes with; and to the side, round the teammate
+        // JellyFlesh: how it holds together. Limp as it is swept off, soft and quivering once its strength is back; but never drawn out
+        // long, or it would be dough. (dy of the first form, stiff and sticky: "떡이잖아"; of the third: "더 흐물거리고, 바로 일어나게
+        // 하는게 아니라 쓸려 넘어저야지".)
+        public static float Shape = 0.2f, Limit = 1.5f, Volume = 900f, Thick = 0.8f, Limp = 1.5f, Even = 0.04f, Reach = 1.32f;
+        public static float TeammateGrip = 0.03f, FloorGrip = 0.8f, SlideGrip = 0.5f, Heavy = 1.6f;   // wet: it hardly holds on to the teammate, more to the floor (as it slides, as it stands); how many times its own weight
+        public static float Side = 7f, SideFar = 0.55f, On = 1.6f, OnFrom = 0.3f, OnFar = 0.7f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; as many times that on past it, once it is this far aside, until it is this far on
+        public static float Brake = 1.3f, BrakeSide = 3f;       // 1/s: how soon it comes to rest once it is past the teammate; and sooner by this to the side: it is swept on the way it came
+        public static float Weak = 1.6f;                        // s of being swept over the floor and lying there, before it rises
+        public static float Strong = 9f, PullMost = 2500f, PullCalm = 25f;    // and what comes back: the hold of its shape, the pull of its bones on its foot, how soon that is at rest there
+        public static float RiseIn = 0.7f, FootFirst = 0.4f, FootIn = 0.3f, Settle = 0.4f;     // s until its strength is back; how much later the head's than the foot's; until its foot is held; and the last of it, when its bones take hold of all of it
+        public static float FootTall = 0.2f, HeadHold = 0.032f;    // how much of it is its foot (of its height); and how much of that hold the rest of it feels
+        public static float RiseTurn = 35f, RiseReach = 0.25f, RiseCalm = 5f;   // degrees, m: how far on of where it is now it is drawn, as a whole, on its way up; and 1/s: how slowly
+        public static float PullUp = 0.55f, PullUpBy = 30f;     // the share of that hold that keeps it from sagging; all of it once it leans this much (degrees) over 15
         public static float PullReach = 0.15f;                  // m: farther off than this its bones pull no harder
         public static float SwayCalm = 0.8f;                    // 1/s: how fast its swaying dies away
         public static float Longer = 1.1f;                      // s of swaying on after the time it was told
@@ -156,7 +157,7 @@ namespace ChessFight.RagdollLab
             }
             // Everywhere from where the host has it: what is drawn of the others is a moment late.
             start = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero;
-            speed = (go * Speed + Vector3.down * Drop) * much;
+            speed = (go * Speed + Vector3.down * Drop + aside * Slip) * much;
             if (again)
             {
                 flesh.Against = post;
@@ -373,8 +374,14 @@ namespace ChessFight.RagdollLab
             }
             // Not each point straight to its place, or it would be drawn out long: all of them a part of the way round, together.
             Quaternion next = Quaternion.RotateTowards(lies, Quaternion.identity, RiseTurn);
-            flesh.PullUp = Mathf.Lerp(PullUp, 1f, (Vector3.Angle(lies * Vector3.up, Vector3.up) - 15f) / PullUpBy);
+            float leans = (Vector3.Angle(lies * Vector3.up, Vector3.up) - 15f) / PullUpBy;
+            flesh.PullUp = Mathf.Lerp(PullUp, 1f, leans);
+            flesh.SwayCalm = Mathf.Lerp(SwayCalm, RiseCalm, leans);
             Vector3 middle = lump + Vector3.ClampMagnitude(bones - lump, RiseReach);
+            // On the floor with its lowest point, however it is turned: it heaves itself up, it is not lifted.
+            float low = float.MaxValue;
+            for (int i = 0; i < flesh.Points; i++) low = Mathf.Min(low, (next * (flesh.PullTo[i] - bones)).y);
+            middle.y = ground - low;
             for (int i = 0; i < flesh.Points; i++)
             {
                 Vector3 p = flesh.PullTo[i];
@@ -508,16 +515,16 @@ namespace ChessFight.RagdollLab
                 flesh.Firm = Strong;
                 flesh.Limit = Limit;
                 flesh.Volume = Volume;
-                flesh.Thick = Thick;
+                flesh.Thick = Mathf.Lerp(Limp, Thick, back / RiseIn);
                 flesh.Even = Even;
+                flesh.Reach = Reach;
                 flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back / RiseIn);
                 flesh.AgainstGrip = TeammateGrip;
-                flesh.FloorGrip = FloorGrip;
+                flesh.FloorGrip = back > 0f ? FloorGrip : SlideGrip;
                 float whole = Mathf.Clamp01((age - (seconds - Settle)) / (Settle * 0.7f));      // all of it by its end: no jump back into the body itself
                 flesh.Pull = back > 0f ? PullMost * (1f + 5f * whole) : 0f;
                 flesh.PullCalm = PullCalm * (1f + 2.5f * whole);
                 flesh.PullReach = PullReach;
-                flesh.SwayCalm = SwayCalm;
                 flesh.PullSpeed = pawn.Hips.linearVelocity;
                 flesh.Push = Way(back);
                 var f = flesh;
@@ -545,8 +552,8 @@ namespace ChessFight.RagdollLab
                 // Off the teammate to the side and on past it. (Never in to it: hung over it by the middle, it would stay there.)
                 Vector3 from = middle - on.Hips.transform.position;
                 float off = Vector3.Dot(from, aside), past = Vector3.Dot(from, go);
-                push = aside * (Side * much * Mathf.Clamp01((SideFar - off) / 0.25f)) + go * (Side * much * On * Mathf.Clamp01((OnFar - past) / 0.25f) * Mathf.Clamp01(off / 0.3f));
-                push -= new Vector3(going.x, 0f, going.z) * (Brake * Mathf.Clamp01((off - SideFar + 0.1f) / 0.2f));
+                push = aside * (Side * much * Mathf.Clamp01((SideFar - off) / 0.25f)) + go * (Side * much * On * Mathf.Clamp01((OnFar - past) / 0.25f) * Mathf.Clamp01((off - OnFrom) / 0.2f));
+                push -= (new Vector3(going.x, 0f, going.z) * Brake + aside * (Vector3.Dot(going, aside) * BrakeSide)) * Mathf.Clamp01((off - SideFar + 0.1f) / 0.2f);
             }
             if (!pawn.NetworkPuppet) return push;
             Vector3 to = pawn.Hips.transform.position - middle;

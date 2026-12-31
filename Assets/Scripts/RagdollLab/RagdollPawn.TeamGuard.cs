@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
         // wobbles from the third; slower than that is just a touch, until it keeps pushing.
         const float GuardDiveSpeed = 1.2f, GuardFlopSpeed = 6.5f, GuardWobbleSpeed = 2.6f;
         const float GuardPushTime = 0.3f;       // s of leaning on the shielded one before it slips off standing
-        const float GuardFlopTime = 1.3f, GuardWobbleTime = 0.6f;   // s of being pudding: its keys do nothing
+        const float GuardFlopTime = 2.6f, GuardWobbleTime = 0.6f;   // s of being pudding: its keys do nothing (JellyBody: swept off its feet, up again)
         const float GuardStick = 0.14f;         // s a diver stays pressed on the shielded one (JellyBody's splat)
         const float GuardSlide = 0.34f;         // s of sliding off it
         const float GuardFlopSide = 2.9f, GuardFlopOn = 0.6f;        // m/s: aside, on past

@@ -206,6 +206,7 @@ namespace ChessFight.RagdollLab
             volume = new float[share.Length];
             rest = new float[share.Length * 9];
             Rest(home);
+            Tie(back);
 
             // ---- the skin on the grid: smooth over three points each way, and exact for whatever only moves, turns or stretches it
             from = new int[points + 1];
@@ -290,6 +291,8 @@ namespace ChessFight.RagdollLab
             share = of.share;
             cube = of.cube;
             home = of.home;
+            tied = of.tied;
+            tiedFar = of.tiedFar;
             from = of.from;
             on = of.on;
             by = of.by;
@@ -317,6 +320,67 @@ namespace ChessFight.RagdollLab
             i *= 3;
             x[i] = at.x; x[i + 1] = at.y; x[i + 2] = at.z;
             v[i] = speed.x; v[i + 1] = speed.y; v[i + 2] = speed.z;
+        }
+
+        // Limp, but not to be drawn out: no point gets farther from the middle of all of it, nor from that of its head or its body, than
+        // this many times as far as it is at rest. Bent, folded and pressed flat it may be as it likes. (Long range attachments, Kim,
+        // Chentanez, Mueller 2012.)
+        public float Reach;                 // 0: as far as its strength lets it
+        int[][] tied;
+        float[][] tiedFar;
+
+        void Tie(Quaternion back)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < count; i++) { float y = (back * home[i]).y; low = Mathf.Min(low, y); high = Mathf.Max(high, y); }
+            float neck = Mathf.Lerp(low, high, 0.66f);
+            tied = new int[3][];
+            tiedFar = new float[3][];
+            for (int t = 0; t < 3; t++)
+            {
+                var of = new List<int>();
+                for (int i = 0; i < count; i++) if (t == 0 || ((back * home[i]).y > neck) == (t == 1)) of.Add(i);
+                Vector3 c = Vector3.zero;
+                float m = 0f;
+                foreach (int i in of) { c += home[i] / light[i]; m += 1f / light[i]; }
+                c /= Mathf.Max(1e-9f, m);
+                tied[t] = of.ToArray();
+                tiedFar[t] = new float[of.Count];
+                for (int k = 0; k < of.Count; k++) tiedFar[t][k] = (home[of[k]] - c).magnitude;
+            }
+        }
+
+        void HoldTogether()
+        {
+            for (int t = 0; t < tied.Length; t++)
+            {
+                var of = tied[t];
+                var far = tiedFar[t];
+                float m = 0f, cx = 0f, cy = 0f, cz = 0f, gx = 0f, gy = 0f, gz = 0f;
+                for (int k = 0; k < of.Length; k++)
+                {
+                    int i = of[k], o = i * 3;
+                    float w = 1f / light[i];
+                    m += w;
+                    cx += x[o] * w; cy += x[o + 1] * w; cz += x[o + 2] * w;
+                }
+                if (m <= 0f) continue;
+                m = 1f / m;
+                cx *= m; cy *= m; cz *= m;
+                for (int k = 0; k < of.Length; k++)
+                {
+                    int i = of[k], o = i * 3;
+                    float dx = x[o] - cx, dy = x[o + 1] - cy, dz = x[o + 2] - cz, most = far[k] * Reach + 0.02f, d = dx * dx + dy * dy + dz * dz;
+                    if (d <= most * most) continue;
+                    d = (most / Mathf.Sqrt(d) - 1f) * 0.5f;
+                    dx *= d; dy *= d; dz *= d;
+                    x[o] += dx; x[o + 1] += dy; x[o + 2] += dz;
+                    d = 1f / light[i];
+                    gx += dx * d; gy += dy * d; gz += dz * d;
+                }
+                gx *= m; gy *= m; gz *= m;
+                for (int k = 0; k < of.Length; k++) { int o = of[k] * 3; x[o] -= gx; x[o + 1] -= gy; x[o + 2] -= gz; }
+            }
         }
 
         /// <summary>All of it goes this much faster.</summary>
@@ -504,6 +568,7 @@ namespace ChessFight.RagdollLab
                     }
                 Hold(h, (part & 1) == 0);
                 if (Even > 0f && (part & 1) == 0) Evenly(Even);
+                if (Reach > 0f) HoldTogether();
                 Touch(h);
                 for (int o = 0; o < x.Length; o++) v[o] = (x[o] - was[o]) * back;
                 Calm(slow);
