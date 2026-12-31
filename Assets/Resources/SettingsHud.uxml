@@ -8,6 +8,8 @@
     <ui:VisualElement class="s2" picking-mode="Position">
         <!-- The still chess background (SettingsBackdrop), set in code. -->
         <ui:VisualElement name="s2-bg" class="s2-bg" picking-mode="Ignore" />
+        <!-- 조작, 컨트롤러 버튼 (R1235): PadPage draws the controller here, under the bars and the page list. -->
+        <ui:VisualElement name="s2-pad" class="s2-pad" picking-mode="Ignore" />
 
         <ui:VisualElement class="row s2-top" picking-mode="Ignore">
             <ui:VisualElement class="s2-top-line" picking-mode="Ignore" />

@@ -1165,6 +1165,7 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 밧줄 길이	Rope length	绳长	Длина верёвки
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
+다리 잡기	Grab leg	抓住腿	Схватить лапу
 넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
 성벽이 뻗어요 (스킬 키: 가르기)	The wall is extending (Skill key: split it)	城墙正在延伸（技能键：分叉）	Стена растёт (клавиша навыка: разделить)
@@ -1961,3 +1962,86 @@ Q 다시	Q again	再按 Q	Q ещё раз
 각성!	Awakened!	觉醒！	Пробуждение!
 스킬이 빨리 돌아와요	Skills recharge faster	技能冷却加快	Навыки восстанавливаются быстрее
 2배	x2	2 倍	x2
+# --- Game/GamePad.cs: the controller (R1233; settings window, key marks, hints)
+컨트롤러	Controller	手柄	Геймпад
+연결 상태	Connection	连接状态	Подключение
+Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 중에 연결해도 바로 쓸 수 있습니다.	Shows whether an Xbox controller is connected to this PC. You can plug one in while playing.	显示这台电脑是否连接了 Xbox 手柄。游戏中途连接也能立即使用。	Показывает, подключён ли к компьютеру геймпад Xbox. Подключить его можно и во время игры.
+연결됨	Connected	已连接	Подключён
+연결 안 됨	Not connected	未连接	Не подключён
+컨트롤러 사용	Use controller	使用手柄	Использовать геймпад
+끄면 컨트롤러 입력을 받지 않습니다.	When off, the controller is ignored.	关闭后不接收手柄输入。	Если выключить, геймпад не действует.
+시점 감도	Camera sensitivity	视角灵敏度	Чувствительность камеры
+오른쪽 스틱으로 카메라를 돌리는 속도를 조절합니다.	Adjusts how fast the right stick turns the camera.	调整用右摇杆转动镜头的速度。	Скорость поворота камеры правым стиком.
+스틱 상하 반전	Invert stick Y	摇杆上下反转	Инверсия стика по Y
+오른쪽 스틱의 상하 움직임을 반전합니다.	Inverts the right stick's vertical movement.	反转右摇杆的上下移动。	Инвертирует вертикальное движение правого стика.
+스틱 데드존	Stick dead zone	摇杆死区	Мёртвая зона стиков
+스틱을 이만큼 기울여야 반응합니다. 손을 떼도 캐릭터나 카메라가 움직이면 높여 주세요.	How far a stick must tilt before it responds. Raise it if your character or the camera moves on its own.	摇杆倾斜到这个程度才会响应。如果松手后角色或镜头仍会移动，请调高。	Насколько нужно наклонить стик, чтобы он сработал. Увеличьте, если персонаж или камера двигаются сами.
+캐릭터 이동	Move	移动	Движение
+시점	Camera	视角	Камера
+누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.	Hold to open the emote wheel. Pick with the right stick and release to play, or press RT to repeat.	按住打开表情轮盘。用右摇杆选择，松开按键即可使用，按 RT 可连续使用。	Удерживайте, чтобы открыть колесо эмоций. Выберите правым стиком и отпустите кнопку; RT повторяет эмоцию.
+비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone roped, press up to loosen the rope and down to tighten it.	主教套住目标时，按上放松绳索，按下收紧绳索。	Когда слон поймал кого-то верёвкой: вверх ослабляет её, вниз натягивает.
+연습장에서 출발점으로 돌아갑니다.	Returns you to the start in the practice yard.	在练习场中返回起点。	Возвращает к старту на тренировочной площадке.
+메뉴를 엽니다.	Opens the menu.	打开菜单。	Открывает меню.
+선택	Select	选择	Выбор
+열린 창을 닫거나 이전 화면으로 돌아갑니다. 매칭 중에 길게 누르면 매칭을 취소합니다.	Closes the open window or goes back a screen. Hold it while matching to cancel matching.	关闭打开的窗口或返回上一个画面。匹配中长按可取消匹配。	Закрывает окно или возвращает на предыдущий экран. Удерживайте во время подбора, чтобы отменить его.
+스크롤	Scroll	滚动	Прокрутка
+목록을 위아래로 움직입니다.	Scrolls lists up and down.	上下滚动列表。	Прокручивает списки вверх и вниз.
+십자 {0}	D-pad {0}	方向键 {0}	D-pad {0}
+놓으면 실행   {0}로 연타	Release to play   {0} to repeat	松开使用   {0} 连续使用	Отпустите: показать   {0}: повторять
+{0} 다시	{0} again	再按 {0}	{0} ещё раз
+{0} 감정표현    {1} 메롱	{0} emotes    {1} nyah	{0} 表情    {1} 略略略	{0} эмоции    {1} дразнилка
+{0} 로 이동해 빛기둥에 도착하세요	Move with {0} and reach the pillar of light	用 {0} 移动，到达光柱	Двигайтесь стиком {0} и дойдите до столба света
+오른쪽 스틱으로 시점을 조작할 수 있습니다	Look around with the right stick	可用右摇杆控制视角	Камерой управляет правый стик
+오리 둥둥!   왼쪽 스틱으로 헤엄치기   {0} 출발점으로	Floating Duck!   Left stick to paddle   {0} to the start	漂浮小鸭！   左摇杆划水   {0} 回到起点	Уточка!   Левый стик: плыть   {0}: к старту
+왼쪽 스틱으로 운전   {0} 내리기   {1} 출발점으로	Left stick to drive   {0} Get off   {1} to the start	左摇杆驾驶   {0} 下车   {1} 回到起点	Левый стик: ехать   {0}: слезть   {1}: к старту
+# --- Game/PadPage.cs: the controller's buttons on the controller (R1235)
+컨트롤러 버튼	Button layout	手柄按键	Кнопки геймпада
+누르면 계속 질주	Click to keep running	按下持续冲刺	Нажатие: бег
+누르는 동안	Hold	按住	Удерживать
+길게 누르기	Long press	长按	Долгое нажатие
+앞으로 다이빙	Dive	飞扑	Нырок
+붙잡기	Grab	抓取	Захват
+스프레이 남기기	Leave a spray	喷涂	Спрей
+칼 베기	Slash	挥剑	Удар мечом
+출발점으로	Back to start	返回起点	К старту
+이전 사람	Previous player	上一名玩家	Предыдущий
+다음 사람	Next player	下一名玩家	Следующий
+왼쪽 스틱을 기울인 만큼 빠르게 이동합니다. 한 번 누르면 멈출 때까지 달립니다.	The further you tilt the left stick, the faster you move. Click it once to keep running until you stop.	左摇杆倾斜得越多，移动越快。按一下会一直奔跑到停下为止。	Чем сильнее наклон левого стика, тем быстрее движение. Нажмите на него, чтобы бежать до остановки.
+카메라를 돌립니다. 속도와 상하 반전은 컨트롤러 설정에서 바꿀 수 있습니다.	Turns the camera. Its speed and vertical inversion are on the Controller page.	转动镜头。速度和上下反转可在手柄设置中更改。	Поворот камеры. Скорость и инверсия меняются на странице «Геймпад».
+누르고 있는 동안 빠르게 달립니다. 왼쪽 스틱을 한 번 누르면 멈출 때까지 달립니다.	Hold to run faster. Click the left stick once to keep running until you stop.	按住时快速奔跑。按一下左摇杆会一直奔跑到停下为止。	Удерживайте, чтобы бежать. Нажмите на левый стик, чтобы бежать до остановки.
+앞으로 몸을 날립니다.	Throws yourself forward.	向前飞扑。	Бросок всем телом вперёд.
+상대나 물체를 붙잡습니다.	Grabs an opponent or an object.	抓住对手或物体。	Хватает соперника или предмет.
+칼을 휘두릅니다.	Swings your sword.	挥动剑。	Взмах мечом.
+꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다.	Hold for a Charged Slash, or press to cancel aiming a skill.	按住使用蓄力斩，或取消技能瞄准。	Удерживайте для заряженного удара или отмените прицеливание навыка.
+두 번째 스킬을 사용합니다.	Uses your second skill.	使用第二技能。	Применяет второй навык.
+궁극기를 사용합니다.	Uses your ultimate.	使用终极技能。	Применяет ультимейт.
+관전 중에 앞 사람의 화면으로 바꿉니다.	Switches to the previous player while you watch.	观战时切换到上一名玩家的画面。	В режиме зрителя переключает на предыдущего игрока.
+관전 중에 다음 사람의 화면으로 바꿉니다.	Switches to the next player while you watch.	观战时切换到下一名玩家的画面。	В режиме зрителя переключает на следующего игрока.
+# --- Game/PadFocus.cs, PadKeyboard.cs, PadPage.cs: the menus by controller, the keyboard on the screen (R1237)
+누르면 채팅	Click to chat	按下聊天	Нажатие: чат
+카메라를 돌립니다. 속도와 상하 반전은 컨트롤러 설정에서 바꿀 수 있습니다. 누르면 채팅을 쓸 수 있는 화면 키보드가 열립니다.	Turns the camera. Its speed and vertical inversion are on the Controller page. Click it to open the on-screen keyboard and chat.	转动镜头。速度和上下反转可在手柄设置中更改。按下会打开屏幕键盘，可以聊天。	Поворачивает камеру. Скорость и инверсия настраиваются на странице геймпада. Нажатие открывает экранную клавиатуру для чата.
+고르기	Move	选择	Выбор
+기울인 쪽의 버튼으로 옮겨 갑니다. 설정 값은 A를 누른 뒤 좌우로 바꿉니다.	Moves to the next button that way. On a setting, press A, then left and right change its value.	移动到倾斜方向的按钮。在设置值上，按 A 后左右可更改数值。	Переходит к кнопке в сторону наклона. На настройке нажмите A, затем влево и вправо меняют значение.
+누른 쪽의 버튼으로 옮겨 갑니다. 설정 값은 A를 누른 뒤 좌우로 바꿉니다.	Moves to the next button that way. On a setting, press A, then left and right change its value.	移动到所按方向的按钮。在设置值上，按 A 后左右可更改数值。	Переходит к кнопке в выбранную сторону. На настройке нажмите A, затем влево и вправо меняют значение.
+누르기	Press	按下	Нажать
+고른 버튼을 누릅니다. 채팅이나 이름처럼 글자를 넣는 칸에서는 화면 키보드가 열립니다.	Presses the chosen button. On a text line, such as chat or your name, it opens the on-screen keyboard.	按下所选按钮。在聊天、名字等输入框上会打开屏幕键盘。	Нажимает выбранную кнопку. В поле ввода, например в чате или имени, открывает экранную клавиатуру.
+이전 탭	Previous tab	上一个标签	Пред. вкладка
+다음 탭	Next tab	下一个标签	След. вкладка
+로비와 설정의 위쪽 탭을 이전 것으로 넘깁니다.	Turns to the previous tab at the top of the lobby and the settings.	切换到大厅和设置上方的上一个标签。	Переключает верхние вкладки лобби и настроек на предыдущую.
+로비와 설정의 위쪽 탭을 다음 것으로 넘깁니다.	Turns to the next tab at the top of the lobby and the settings.	切换到大厅和设置上方的下一个标签。	Переключает верхние вкладки лобби и настроек на следующую.
+이전 쪽	Previous page	上一页	Пред. страница
+다음 쪽	Next page	下一页	След. страница
+설정에서 같은 탭의 이전 쪽으로 넘깁니다. 상점의 크게 보기에서는 축소합니다.	Turns to the previous page of a settings tab. In the shop's close view it zooms out.	在设置中翻到同一标签的上一页。在商店的放大查看中缩小。	В настройках открывает предыдущую страницу вкладки. При крупном просмотре в магазине отдаляет.
+설정에서 같은 탭의 다음 쪽으로 넘깁니다. 상점의 크게 보기에서는 확대합니다.	Turns to the next page of a settings tab. In the shop's close view it zooms in.	在设置中翻到同一标签的下一页。在商店的放大查看中放大。	В настройках открывает следующую страницу вкладки. При крупном просмотре в магазине приближает.
+목록을 위아래로 움직입니다. 도감과 상점에서는 좌우로 기물과 상품을 돌립니다. 로비에서 누르면 채팅이 열립니다.	Scrolls lists up and down. In the codex and the shop, left and right turn what is on show. Click it in the lobby to open the chat.	上下滚动列表。在图鉴和商店中，左右可转动棋子和商品。在大厅按下会打开聊天。	Прокручивает списки. В кодексе и магазине влево и вправо поворачивают фигуру или товар. Нажатие в лобби открывает чат.
+로비에서 설정을 엽니다. 창이 열려 있으면 닫습니다. 키보드의 Esc와 같습니다.	Opens the settings in the lobby, or closes the open window, like Esc on the keyboard.	在大厅打开设置；如有窗口打开则将其关闭。与键盘的 Esc 相同。	Открывает настройки в лобби или закрывает открытое окно, как Esc на клавиатуре.
+한 번 더 누르면 확정	Press again to confirm	再按一次确认	Ещё раз: подтвердить
+A로 선택	A to choose	按 A 选择	A: выбрать
+{0} 선택, 한 번 더 누르면 확정	{0} chosen, press again to confirm	已选{0}，再按一次确认	{0}: ещё раз, чтобы подтвердить
+A로 선택, 한 번 더 누르면 확정	A to choose, press again to confirm	按 A 选择，再按一次确认	A: выбрать, ещё раз: подтвердить
+{0}자 남음	{0} left	还可输入 {0} 字	Осталось: {0}
+쌍자음	Shift	双辅音	Shift
+대문자	Capitals	大写	Заглавные
+띄어쓰기	Space	空格	Пробел
+지우기	Delete	删除	Стереть
+완료	Done	完成	Готово

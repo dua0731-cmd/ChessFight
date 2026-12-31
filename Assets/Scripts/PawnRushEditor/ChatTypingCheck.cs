@@ -457,6 +457,80 @@ namespace ChessFight.PawnRush.Editor
                 Keys()[GameKey.Chat][0] = KeyCode.Return;
             }
 
+            // R1234 (12-30, the user: Enter opens the chat in the lobby, a room and a match alike; Esc shuts the chat first, and only the
+            // next Esc is the settings' or the menu's: they wait while ChatBox.KeysHeld).
+            string foldKey = (string)typeof(ChatBox).GetField("FoldKey", Any).GetValue(null);
+            int foldSaved = PlayerPrefs.GetInt(foldKey, 0);   // shared with this PC's open Editor: put back below
+            foreach (var where in new[] { ChatBox.Layout.Lobby, ChatBox.Layout.Room, ChatBox.Layout.Match })
+            {
+                ChatBox.LobbyShows = () => true;
+                chat.Where = where;
+                for (int i = 0; i < 6; i++) yield return null;
+                if (chat.IsOpen || ChatBox.KeysHeld) errors.Add($"{where}: open before any key");
+                Press(KeyCode.Return, '\n');
+                yield return null;
+                bool opened = chat.IsOpen, held = ChatBox.KeysHeld;
+                for (int i = 0; i < 6; i++) yield return null;
+                Letter('가');
+                for (int i = 0; i < 3; i++) yield return null;
+                bool kept = chat.IsOpen && Field.value == "가";
+                Press(KeyCode.Escape);
+                yield return null;
+                bool shut = !chat.IsOpen, spent = ChatBox.KeysHeld;
+                for (int i = 0; i < 6; i++) yield return null;
+                bool stays = !chat.IsOpen, free = !ChatBox.KeysHeld;
+                lines.Add($"{where}: Enter opens it {opened} and has the keys {held}, a letter lands {kept}; Esc shuts it {shut}, that Esc is nobody else's {spent}, it stays shut {stays}, the next Esc is free {free}");
+                if (!(opened && held && kept && shut && spent && stays && free)) errors.Add($"{where}: Enter or Esc is not the chat's first");
+                // 12-30: where the chat stands all the time that Esc folded it, and one that is out goes in without typing in it.
+                {
+                    var stood = typeof(ChatBox).GetProperty("Folded", Any);
+                    bool docked = where != ChatBox.Layout.Match;
+                    bool went = (bool)stood.GetValue(chat);
+                    typeof(ChatBox).GetMethod("Fold", Any).Invoke(chat, new object[] { false, false });
+                    for (int i = 0; i < 4; i++) yield return null;
+                    bool put = ChatBox.PutAway(), again = ChatBox.PutAway();
+                    lines.Add($"{where}: Esc folds it {went}; out and idle it is put away {put}, and only once {!again}");
+                    if (went != docked || put != docked || again) errors.Add($"{where}: the chat that is out does not go in first");
+                }
+                if (where != ChatBox.Layout.Lobby) continue;
+                // Folded up: Enter opens it out.
+                var folded = typeof(ChatBox).GetField("folded", Any);
+                bool was = (bool)folded.GetValue(chat);
+                folded.SetValue(chat, true);
+                for (int i = 0; i < 4; i++) yield return null;
+                Press(KeyCode.Return, '\n');
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!chat.IsOpen || (bool)folded.GetValue(chat)) errors.Add("folded up in the lobby, Enter did not open it");
+                Press(KeyCode.Escape);
+                for (int i = 0; i < 6; i++) yield return null;
+                typeof(ChatBox).GetMethod("Fold", Any).Invoke(chat, new object[] { was, false });
+            }
+            PlayerPrefs.SetInt(foldKey, foldSaved);
+            ChatBox.LobbyShows = null;
+            chat.Where = ChatBox.Layout.Match;
+            for (int i = 0; i < 4; i++) yield return null;
+
+            // In a match with its own Esc menu: the first Esc shuts the chat, the second opens the menu.
+            {
+                var host = new GameObject("Menu");
+                GameMenu.Use(host, () => { }, true);
+                yield return null;
+                Press(KeyCode.Return, '\n');
+                for (int i = 0; i < 6; i++) yield return null;
+                bool typing = chat.IsOpen;
+                Press(KeyCode.Escape);
+                for (int i = 0; i < 6; i++) yield return null;
+                bool alone = !chat.IsOpen && !GameMenu.IsOpen;
+                Press(KeyCode.Escape);
+                for (int i = 0; i < 6; i++) yield return null;
+                bool menu = GameMenu.IsOpen;
+                lines.Add($"Match, with its menu: typing {typing}, the first Esc shuts the chat alone {alone}, the second opens the menu {menu}");
+                if (!(typing && alone && menu)) errors.Add("Match: Esc is not the chat's first, then the menu's");
+                GameMenu.Close();
+                UnityEngine.Object.Destroy(host);
+                for (int i = 0; i < 4; i++) yield return null;
+            }
+
             // The friend 1:1 window of the lobby: lines arriving in it.
             {
                 var other = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
@@ -486,6 +560,15 @@ namespace ChessFight.PawnRush.Editor
                     if (label.enableRichText || label.parseEscapeSequences) errors.Add("fc-" + name + " reads markup (a friend's name)");
                 }
                 Shot("friend_window", other);
+                // R1234: open in the lobby, Enter is its own.
+                ChatBox.LobbyShows = () => true;
+                chat.Where = ChatBox.Layout.Lobby;
+                for (int i = 0; i < 4; i++) yield return null;
+                Press(KeyCode.Return, '\n');
+                for (int i = 0; i < 3; i++) yield return null;
+                if (chat.IsOpen) errors.Add("the friend window open, Enter opened the lobby's chat too");
+                ChatBox.LobbyShows = null;
+                chat.Where = ChatBox.Layout.Match;
                 window.Close();
             }
 

@@ -21,14 +21,14 @@ namespace ChessFight.Game
 
         static readonly ScreenRows down = new ScreenRows(), up = new ScreenRows();
         static float listLeft, barLeft, barTall;
-        static int listFrame = -10, barFrame = -10;
+        static int listFrame = -10, barFrame = -10, marksFrame = -10;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear()
         {
             down.Clear();
             up.Clear();
-            listFrame = barFrame = -10;
+            listFrame = barFrame = marksFrame = -10;
         }
 
         static float Gap => 8f * HudGlass.Scale;
@@ -72,6 +72,11 @@ namespace ChessFight.Game
             barTall = tall;
             barFrame = Time.frameCount;
         }
+
+        /// <summary>A skill's keys stand either side of the piece (PawnRushSkillPrompts, said while they are drawn): the eagle's
+        /// (CourseEaglePrompt, R1234) keep over them.</summary>
+        public static void MarksAt() => marksFrame = Time.frameCount;
+        public static bool MarksUp => Now(marksFrame);
 
         /// <summary>The widest a notice in the top column may be, in the middle of the screen.</summary>
         public static float TopRoom

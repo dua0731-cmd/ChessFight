@@ -491,11 +491,13 @@ namespace ChessFight.RagdollLab
                 var hit = new Rect(cr.x, top - lift, cw, chh + lift);
                 // Chosen (a click or 1~5, waiting for Enter or a double click) or mine: lifted, gold. Under the mouse: the gold edge only.
                 bool chosen = !off && (mineNow || (!picked && pickChosen == p));
-                bool hot = chosen || (!off && !picked && hit.Contains(mouse));
+                bool hot = chosen || (!off && !picked && PadFocus.Under("piece " + i, hit.Contains(mouse)));
                 if (chosen) cr.y -= lift;
                 var old = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, off ? 0.45f : 1f);
                 Panel(cr, hot ? cardHotTex : off ? cardOffTex : cardTex, 12);
+                float lit = PadRing.Glow("piece " + i);   // R1237: the controller's choice, under the words
+                if (lit > 0f) HudGlass.Round(new Rect(cr.x + 3f * ui, cr.y + 3f * ui, cr.width - 6f * ui, cr.height - 6f * ui), new Color(1f, .8f, .5f, .2f * lit), 8f * ui);
 
                 var badge = new Rect(cr.x + 12f * ui, cr.y + 12f * ui, 26f * ui, 26f * ui);
                 Panel(badge, chosen ? capTex : capDimTex, 4);
@@ -514,8 +516,10 @@ namespace ChessFight.RagdollLab
                 SkillLine(new Rect(cr.x + 14f * ui, cr.y + lineE * ui, cw - 28f * ui, 24f * ui), GameSettings.KeyCap(GameKey.Skill), Loc.T(SwordFightSkills.EdgeName(p)), chosen, ui);
                 // The ultimate's key is Q whatever the settings bind (SwordFightMatch.cs, LabNetLink.Sword.cs); its name as the
                 // dock's Q slot shows it (SwordFightMatch.ReworkHud.cs UltName: the deep ones in 확장판).
-                if (ultLine) SkillLine(new Rect(cr.x + 14f * ui, cr.y + 196f * ui, cw - 28f * ui, 24f * ui), "Q", Loc.T(UltName(p)), chosen, ui);
-                string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space나 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
+                if (ultLine) SkillLine(new Rect(cr.x + 14f * ui, cr.y + 196f * ui, cw - 28f * ui, 24f * ui), GamePad.UltimateName, Loc.T(UltName(p)), chosen, ui);
+                string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T(GamePad.Showing ? "한 번 더 누르면 확정" : "Space나 더블클릭으로 확정") : hot ? Loc.T(GamePad.Showing ? "A로 선택" : "클릭해서 선택") : "";
+                // R1237: by controller; A marks a card, A again on it sends it.
+                if (!picked && takenBy == 0 && !GameMenu.IsOpen && !SettingsWindow.IsOpen) PadFocus.Offer("piece " + i, hit);
                 if (foot != "") Text(new Rect(cr.x, cr.yMax - footUp * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
                 GUI.color = old;
                 // One click marks the card, a double click sends it (Enter sends the marked one: PickKeys).
@@ -525,6 +529,11 @@ namespace ChessFight.RagdollLab
                     pickChosen = p;
                     if (e.clickCount >= 2) PickLocal(p);
                     e.Use();
+                }
+                if (!picked && takenBy == 0 && PadFocus.Took("piece " + i))
+                {
+                    if (pickChosen == p) PickLocal(p);
+                    pickChosen = p;
                 }
             }
 
@@ -542,7 +551,8 @@ namespace ChessFight.RagdollLab
                 if (cx > x + iw * 0.5f) break;   // leave room for the hint on the right
                 cx = TeamChip(cx, ly, f.Picked ? $"{NameOf(f.Id)} ({Loc.T(ChessPieces.Name(f.Piece))})" : Loc.F("{0} (고르는 중)", NameOf(f.Id)), false, ui);
             }
-            string waiting = picked ? Loc.T("골랐어요. 다른 사람을 기다리는 중") : pickAsked.HasValue ? Loc.T("방장에게 보내는 중") : pickChosen.HasValue ? Loc.F("{0} 선택, Space나 더블클릭으로 확정", Loc.T(ChessPieces.Name(pickChosen.Value))) : Loc.T("클릭이나 1~5로 선택, Space나 더블클릭으로 확정");
+            string waiting = picked ? Loc.T("골랐어요. 다른 사람을 기다리는 중") : pickAsked.HasValue ? Loc.T("방장에게 보내는 중") : pickChosen.HasValue ? Loc.F(GamePad.Showing ? "{0} 선택, 한 번 더 누르면 확정" : "{0} 선택, Space나 더블클릭으로 확정", Loc.T(ChessPieces.Name(pickChosen.Value)))
+                : Loc.T(GamePad.Showing ? "A로 선택, 한 번 더 누르면 확정" : "클릭이나 1~5로 선택, Space나 더블클릭으로 확정");
             Text(new Rect(x, ly, iw, 32f * ui), waiting, bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleRight);
         }
 

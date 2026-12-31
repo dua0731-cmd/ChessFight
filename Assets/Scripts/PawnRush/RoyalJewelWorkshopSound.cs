@@ -398,7 +398,7 @@ namespace ChessFight.PawnRush
 
         bool Mine(JewelSieveGems from) => ready && from != null && from.transform.IsChildOf(transform);
 
-        // D1 - D3: somebody falling into a dust pit, the vats or a trough, left where they went in (they are back at the checkpoint at once). Told
+        // D1 - D3: somebody falling into a dust pit, the vats or a trough, left where they went in (they are soon back at the checkpoint). Told
         // from where it is judged, as the carts' and pads' hits are (12-27): another PC is shown the body .1 s late and in steps, and
         // it is mostly back up before one of them has it in the water - the online check heard none of eleven splashes there.
         void Fell(ICharacterDriver driver, KillVolume volume)

@@ -20,9 +20,13 @@ namespace ChessFight.Game
     // its text size; settings → 조작 can move the key that opens it.
     //
     // Closed: the key that opens it, and new lines floating for a few seconds.
-    // Enter opens it on the input line; Tab moves 파티 → 팀 → 전체; Enter
+    // Enter opens it on the input line, in the lobby too since R1234 (12-30, the user: "로비에서 엔터로 채팅 활성화 (현재
+    // 엔터 누르면 매칭이 돌아감)"); Tab moves 파티 → 팀 → 전체; Enter
     // sends and closes it; Esc or the close button closes it too, so the
-    // character moves again at once. (Tab held open the match's player list, VoiceHud.)
+    // character moves again at once - that Esc does nothing else, the next one is
+    // the settings' or the menu's. In the lobby and a room, where the chat stands all the time, Esc folds it up to its head,
+    // typing in it or not (PutAway; 12-30, the user: "채팅이 켜진 상태에서 esc 누르면 채팅이 들어가고 또 한 번 esc를 누르면 그때
+    // 설정창이 켜지게"). (Tab held open the match's player list, VoiceHud.)
     //
     // While it is open it holds the keyboard (KeysHeld): the scene's own keys
     // (Enter to start, Esc to leave or for a menu) and the character wait.
@@ -110,7 +114,7 @@ namespace ChessFight.Game
         bool InLobby => Where == Layout.Lobby;
         // R1185: the panel stands there all the time, in the lobby and in a room (elsewhere it opens with the key).
         bool Docked => InLobby || Where == Layout.Room;
-        bool Folded => folded && InLobby;
+        bool Folded => InLobby ? folded : Where == Layout.Room && roomFolded;
         // The panel's lines are on the screen.
         bool Reading => open || Docked && !Folded;
 
@@ -179,12 +183,13 @@ namespace ChessFight.Game
             // so the next key does not wipe it.
             f.selectAllOnFocus = false;
             f.selectAllOnMouseUp = false;
+            PadFocus.Text(f, Submit, true, () => Close(false));   // R1237: written by controller too (PadKeyboard)
             // Enter, Tab and Esc belong to the chat. Left to the field, Enter gives
             // up the focus and Tab moves it away. Esc closes here as well as in
             // Update, whichever sees the key first.
             f.RegisterCallback<KeyDownEvent>(e =>
             {
-                if (e.keyCode == KeyCode.Escape) { Swallow(e); Close(true); return; }
+                if (e.keyCode == KeyCode.Escape) { Swallow(e); Escaped(); return; }
                 // R1166: the field has the keyboard from the frame it opens in, and Unity hands it that frame's keys after
                 // Update: with a letter as the chat key, that letter was typed into the line.
                 if (openedByLetter == Time.frameCount)
@@ -199,7 +204,7 @@ namespace ChessFight.Game
             }, TrickleDown.TrickleDown);
             f.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
             f.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
-            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(true); }, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Escaped(); }, TrickleDown.TrickleDown);
         }
 
         // R1024: after a line is sent or dropped, the next one is typed in a new field (FreshTextField); null while none waits.
@@ -268,7 +273,7 @@ namespace ChessFight.Game
             HearNew();
             if (Where != lastWhere)
             {
-                lastWhere = Where; picked = false; scroll = 0;
+                lastWhere = Where; picked = false; scroll = 0; roomFolded = false;
                 if (ownedPanel != null) ownedPanel.sortingOrder = Where == Layout.Room ? RoomSortingOrder : SortingOrder;
             }
             // No chat over the name screen (R85): it covers the lobby and its field has the keys.
@@ -277,6 +282,7 @@ namespace ChessFight.Game
             {
                 if (open) Close(false);
                 Show(box, false);
+                standing = false;
                 return;
             }
             box.EnableInClassList("chat-dock", Docked);
@@ -286,6 +292,7 @@ namespace ChessFight.Game
             box.EnableInClassList("chat-room", Where == Layout.Room);
             StandInRoom(Where == Layout.Room);
             Show(box, true);
+            standing = true;
 
             bool blocked = Blocked();
             if (open && blocked) Close(false);
@@ -298,15 +305,16 @@ namespace ChessFight.Game
             else if (open && submitFrame < 0)
             {
                 KeepCaretInside();
-                if (LegacyKeys.Down(KeyCode.Escape)) Close(true);
+                if (LegacyKeys.Down(KeyCode.Escape)) Escaped();
                 else if (EnterDown()) submitFrame = Time.frameCount;
                 else if (LegacyKeys.Down(KeyCode.Tab)) { channel = ChatText.Next(channel, Usable); picked = true; scroll = 0; }
                 // A click elsewhere takes the focus; the chat is still open, so it
                 // takes it back for the next key.
                 else if (!Docked && !Typing && !MouseHeld()) field.Focus();
             }
-            else if (!open && !blocked && !InLobby && Time.frameCount - releasedFrame > 1 && GameSettings.Pressed(GameKey.Chat))
+            else if (!open && !blocked && Time.frameCount - releasedFrame > 1 && !(InLobby && FriendChatWindow.TakesEnter) && GameSettings.Pressed(GameKey.Chat))
             {
+                if (Folded) Fold(false);
                 openedByLetter = EnterDown() ? -1 : Time.frameCount;
                 OpenPanel();
             }
@@ -315,11 +323,11 @@ namespace ChessFight.Game
 
         // ---------- the one that stands there (R1185) ----------
         // At the bottom left of the lobby and of a room all the time: what has been said, and the input line under it. A press on that line
-        // begins to type (Enter is 매칭 시작 in the lobby; in a room the chat's key opens it as well), 보내기 or Enter sends and the next line
-        // may follow, a press anywhere else or Esc ends it. In the lobby a press on its head folds it up to the head alone, and the next time
-        // the game starts it stands as it was left; in a room the head holds the channels.
+        // or the chat's key (Enter; in the lobby too since R1234) begins to type, 보내기 or Enter sends and the next line
+        // may follow, a press anywhere else ends it. A press on its head folds it up to the head alone (in the lobby it stands so the next
+        // time the game starts too; in a room the head holds the channels while it is out), and so does Esc, for this run only.
         static readonly string FoldKey = SteamEdition.SavedKey("ChessFight.LobbyChatFolded");
-        bool folded, talkOn;
+        bool folded, roomFolded, talkOn, standing;
         int openedFrame = -10;
 
         void BuildDock(VisualElement root)
@@ -336,11 +344,10 @@ namespace ChessFight.Game
                 head.focusable = false;
                 head.clicked += () =>
                 {
-                    if (!InLobby) return;
-                    folded = !folded;
-                    PlayerPrefs.SetInt(FoldKey, folded ? 1 : 0);
-                    if (folded && open) Close(false);
-                    MenuSound.Play(folded ? MenuSound.Kind.Close : MenuSound.Kind.Open);
+                    if (!Docked) return;
+                    Fold(!Folded);
+                    if (Folded && open) Close(false);
+                    MenuSound.Play(Folded ? MenuSound.Kind.Close : MenuSound.Kind.Open);
                 };
             }
             var sendButton = root.Q<Button>("chat-send");
@@ -353,6 +360,34 @@ namespace ChessFight.Game
                     if (ChatText.Clean(field.value ?? "") != "") Submit();
                 };
             }
+        }
+
+        void Fold(bool up, bool keep = true)
+        {
+            if (!InLobby) { roomFolded = up; return; }
+            folded = up;
+            if (keep) PlayerPrefs.SetInt(FoldKey, folded ? 1 : 0);
+        }
+
+        /// <summary>Over a room's screen: there it lies over everything of the lobby's, so Esc is its first.</summary>
+        public static bool OverRoom => current != null && current.Where == Layout.Room;
+
+        /// <summary>Esc with a chat out on the screen: every chat goes in - the one that stands in the lobby or a room folds up,
+        /// the friend 1:1 window shuts. True when there was one; that Esc then opens nothing (NetworkHudView.Shortcuts).</summary>
+        public static bool PutAway()
+        {
+            bool any = FriendChatWindow.PutAway();
+            if (current == null || !current.standing || !current.Docked || current.Folded) return any;
+            if (current.open) current.Close(true);
+            current.Fold(true, false);
+            return true;
+        }
+
+        // Esc while typing: the line is dropped and the chat goes in.
+        void Escaped()
+        {
+            Close(true);
+            if (PutAway()) MenuSound.Play(MenuSound.Kind.Close);
         }
 
         static VisualElement Filling(VisualElement e) { e.style.flexGrow = 1f; return e; }
@@ -373,8 +408,8 @@ namespace ChessFight.Game
         void RefreshDock(int waiting)
         {
             box.EnableInClassList("chat-folded", Folded);
-            headFold?.Set(folded ? MenuMarks.Icon.Plus : MenuMarks.Icon.Down);
-            Show(headFold, InLobby);
+            headFold?.Set(Folded ? MenuMarks.Icon.Plus : MenuMarks.Icon.Down);
+            Show(headFold, InLobby || Folded);
             if (headUnread != null) Badge(headUnread, Folded ? waiting : 0);
             string title = Loc.T(InLobby ? "파티 채팅" : "방 채팅");
             if (headText != null && headText.text != title) headText.text = title;
@@ -417,6 +452,7 @@ namespace ChessFight.Game
             // Shown this frame; if it cannot take the focus until laid out, Update
             // hands it over on the next.
             field.Focus();
+            PadKeyboard.Ask(field, Submit, true, () => Close(false));   // (by controller only)
         }
 
         void Close(bool drop)
@@ -424,6 +460,7 @@ namespace ChessFight.Game
             // R1024: the field is not cleared here but replaced on the next Update (FreshTextField) - a dropped line with an
             // empty one, a kept line (the chat shut by a covering window) with the same words.
             if (field != null) renewWith = drop ? "" : field.value ?? "";
+            PadKeyboard.Shut(field);
             submitFrame = -1;
             if (open) releasedFrame = Time.frameCount;
             open = false;
@@ -510,7 +547,7 @@ namespace ChessFight.Game
                 settingsVersion = GameSettings.Version;
                 DrawAgain();
                 for (int i = 0; i < 3; i++) box.EnableInClassList("chat-size-" + i, GameSettings.ChatSize == i);
-                if (closedKey != null) closedKey.text = GameSettings.KeyName(GameSettings.Key(GameKey.Chat));
+                if (closedKey != null) closedKey.text = GamePad.Showing ? GamePad.NameOf(GameKey.Chat) : GameSettings.KeyName(GameSettings.Key(GameKey.Chat));
             }
             // R674, settings → 채팅 배경 진하기: a dark backing behind the match chat (clear at 0, as before).
             float backing = Where == Layout.Match ? GameSettings.ChatBacking : 0f;

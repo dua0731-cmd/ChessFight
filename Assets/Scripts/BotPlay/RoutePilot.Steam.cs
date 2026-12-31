@@ -19,8 +19,9 @@ namespace ChessFight.BotPlay
         const float BlastSlides = 4.2f;               // m/s over the floor as it comes down (12 of them): so fast it goes nowhere yet, it stops
         const double BlastLasts = 3.0;                // s after which it has come down somewhere, whatever became of it
         // s since the pump's stroke: whoever leaps at the worm then has the slug out of his reach over him, and is over it before the next one
-        // is at his hands (the last only with all his breath)
-        const double WormFrom = 1.2, WormTill = 2.15, WormLast = 2.5;
+        // touches his feet (the last only with all his breath). Measured with real pawns, 12-30 (RoyalAlchemyLabWormCheck): a leap at the
+        // worm 0.8 to 1.6 s after the stroke gets over by climbing alone, till 2.6 s with leaps up it
+        const double WormFrom = 1.0, WormTill = 1.9, WormLast = 2.3;
         const float WormNear = 1.5f;                  // m the slug has to be over its hands for a leap up the worm
         const float RingDuck = .24f, RingStands = .13f;   // s before the ring is there that it throws itself down: out of a run, off its feet as it stands
         int blastPlace = -1, blastCircle = -1, blastSpot = -1, wormAt = -1;

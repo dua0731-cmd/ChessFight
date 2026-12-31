@@ -9,9 +9,9 @@ namespace ChessFight.Game
     //   - The mode card: the mode and the size 매칭 시작 will look for. Pressed, or M, it opens the mode screen
     //     (NetworkHudView.ModeSelect.cs), where they are picked; 매칭 시작 itself no longer asks for anything.
     //   - 연습장: into the practice yard with the party, one press (LobbyBootstrap.YardOffered says when).
-    //   - 매칭 시작, or Enter: the party's random matching at once. Off, it always says why under it (WhyNotStart).
+    //   - 매칭 시작 (the button alone since R1234, Enter is the chat's): the party's random matching at once. Off, it always says why under it (WhyNotStart).
     //   - While matching the card says 상대를 찾는 중 with the time, and only 매칭 취소 is under it (the user 12-05: "상대를
-    //     찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"); the leader's card, Enter or M opens the mode screen over
+    //     찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"); the leader's card or M opens the mode screen over
     //     the matching ("매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해"), where the way into the yard is. R1230: after a minute
     //     and a half without a match the leader has 먼 방도 찾기 beside it (the user 12-28).
     //   - A party member sees the leader's pick on the card, not to be pressed, over one button that is off, "파티장이
@@ -121,7 +121,7 @@ namespace ChessFight.Game
 
         static bool MemberToYard(in HudModel model) => model.Online && !model.Leader && !model.Busy && model.CanBrowseYard;
 
-        // 매칭 시작 (Enter too), or a member's 연습장에서 파티 합류.
+        // 매칭 시작, or a member's 연습장에서 파티 합류.
         void PressPlay()
         {
             if (MemberToYard(msModel)) { BrowseYard?.Invoke(); return; }
@@ -195,6 +195,7 @@ namespace ChessFight.Game
             // R1148: not once the match has started - pressing it then left the match just found
             Show(cancel, busy && !model.Found);
             Enable(cancel, model.CanCancel);
+            padCancels = busy && !model.Found && model.CanCancel && (model.Matching || !model.ShowStart);
             Show(start, busy && model.ShowStart && !model.Found);
             Enable(start, model.CanStart);
             // A room's two share the row.

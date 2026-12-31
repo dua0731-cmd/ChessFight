@@ -1206,8 +1206,8 @@ namespace ChessFight.RagdollLab.Net
             int step = 0;
             if (!ChatBox.KeysHeld && !GameMenu.IsOpen)
             {
-                if (LegacyKeys.Down(KeyCode.RightArrow) || LegacyKeys.Down(KeyCode.D)) step = 1;
-                else if (LegacyKeys.Down(KeyCode.LeftArrow) || LegacyKeys.Down(KeyCode.A)) step = -1;
+                if (LegacyKeys.Down(KeyCode.RightArrow) || LegacyKeys.Down(KeyCode.D) || GamePad.Pressed(GamePad.RB)) step = 1;
+                else if (LegacyKeys.Down(KeyCode.LeftArrow) || LegacyKeys.Down(KeyCode.A) || GamePad.Pressed(GamePad.LB)) step = -1;
             }
             int next = at < 0 ? 0 : (at + step + watchOrder.Count) % watchOrder.Count;
             if (next == at) { PawnRushStandingsHud.Watched = watchOrder[at].Driver; return; }

@@ -423,6 +423,12 @@ namespace ChessFight.Game
             if (fill != null) fill.style.width = new Length(filled, LengthUnit.Percent);
             TickSquares(filled / 100f * SquareCount, now);
             if (ticks != null) ticks.style.display = matching ? DisplayStyle.None : DisplayStyle.Flex;
+            if (cancel != null && matching && State.CanCancel && !State.Room && !Hiding && !SettingsWindow.IsOpen && !ChatBox.KeysHeld)   // R1237: B held is this button
+            {
+                bool held = GamePad.HeldToCancel(out float share);
+                WalnutPlate.Fill(cancel, held ? 0f : share);
+                if (held) CancelRequested?.Invoke();
+            }
             if (cancel != null) cancel.style.display = matching && State.CanCancel && !Hiding ? DisplayStyle.Flex : DisplayStyle.None;
             if (addBot != null)
             {

@@ -110,9 +110,13 @@ namespace ChessFight.Game
             {
                 if (e.button != 0) return;
                 tile.Down = PickOpen && Holder(piece) == null;
+                // (R1237: by controller a second A on the card, however long after the first)
+                bool again = GamePad.Showing && pickTouched && swordMarked == piece;
                 MarkPiece(piece);
-                if (e.clickCount >= 2) ConfirmPiece(piece);
+                if (e.clickCount >= 2 || again) ConfirmPiece(piece);
             });
+            PadFocus.Mark(tile);
+            PadFocus.First(tile, 8);
             return tile;
         }
 

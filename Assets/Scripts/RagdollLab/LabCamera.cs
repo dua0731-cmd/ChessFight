@@ -184,7 +184,9 @@ namespace ChessFight.RagdollLab
                 AddPitch(-GameSettings.LookY * mouseSensitivity);
                 float wheel = Input.mouseScrollDelta.y;
                 // 10-26: not while the followed bishop holds its rope (the wheel pulls it in and lets it out then).
-                if (Mathf.Abs(wheel) > 0.01f && (Target == null || !Target.WheelOnSkill)) Zoom(wheel);
+                bool skill = Target != null && Target.WheelOnSkill;
+                if (skill) GamePad.TakeReel();
+                if (Mathf.Abs(wheel) > 0.01f && !skill) Zoom(wheel);
             }
 
             var pawn = Target;

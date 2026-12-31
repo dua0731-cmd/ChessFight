@@ -395,6 +395,8 @@ namespace ChessFight.Game
             StepGoalShow(covered);   // R1142
             if (covered && skillShow != null) CloseShow();   // R1135 ⑤: off to a match, or the name screen over it
             if (!ChatBox.KeysHeld && !covered) Shortcuts();
+            if (!covered) PadTurns();   // R1237
+            PadCancel(covered);
             FallbackClick(covered);
         }
 
@@ -417,8 +419,9 @@ namespace ChessFight.Game
 
         bool EnterDown => (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) && Time.unscaledTime - turnedAt >= TurnGuardKey;
 
-        // Keys work whatever happens to the pointer path, which is the point: 매칭 시작 (and the mode screen's own
-        // button) is also Enter, the friend list F, the mode screen M.
+        // Keys work whatever happens to the pointer path, which is the point: the mode screen's own button is also Enter,
+        // the friend list F, the mode screen M. In the lobby itself Enter is the chat's (R1234, the user 12-30: "로비에서 엔터로
+        // 채팅 활성화 (현재 엔터 누르면 매칭이 돌아감)"): it starts no matching, whether the chat can open or not.
         void Shortcuts()
         {
             bool enter = EnterDown;
@@ -437,6 +440,7 @@ namespace ChessFight.Game
             {
                 // R738: the key's sounds as a click's would be (the settings window plays its own).
                 if (SettingsWindow.IsOpen) SettingsWindow.Back();
+                else if (ChatBox.OverRoom && ChatBox.PutAway()) MenuSound.Play(MenuSound.Kind.Close);
                 else if (voiceMenuIndex >= 0) { MenuSound.Play(MenuSound.Kind.Close); CloseVoiceMenu(); }
                 // R1009: the code window can open over the mode screen ("방 번호로 참가"), so it shuts first.
                 else if (Visible(codeModal)) { MenuSound.Play(MenuSound.Kind.Close); Close(codeModal); }
@@ -448,7 +452,9 @@ namespace ChessFight.Game
                 else if (RulesOpen) { MenuSound.Play(MenuSound.Kind.Close); ShowRules(false); }   // R1161: back to the ranking
                 else if (nearOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseNear(); }   // R1135: back to 꾸미기 or 도전과제
                 else if (Tab != LobbyTab.Play) { MenuSound.Play(MenuSound.Kind.Tab); SetTab(LobbyTab.Play); }   // R736: back from 기물 도감 · 전적
-                else SettingsWindow.Open();
+                // The chat that is out goes in first, typing in it or not; the next Esc is the settings' (12-30, the user).
+                else if (ChatBox.PutAway()) MenuSound.Play(MenuSound.Kind.Close);
+                else if (!GamePad.BackOnly) SettingsWindow.Open();   // R1233: the controller's B only goes back
                 return;
             }
             if (SettingsWindow.IsOpen) return;
@@ -459,18 +465,10 @@ namespace ChessFight.Game
                 return;
             }
             if (Visible(codeModal)) { if (enter) PressCode(); return; }
-            // R1135: on the mode screen Enter is its button - 선택 완료, or 방 만들기 - and nothing while a matching goes on. In
-            // the lobby it is the row's: 경기 시작, 매칭 시작 (or a member's 연습장에서 파티 합류); while the leader's matching
-            // goes on it opens the mode screen, as the card does. Not the second half of a double press (StationGuard).
+            // R1135: on the mode screen Enter is its button - 선택 완료, or 방 만들기 - and nothing while a matching goes on.
             if (ModeSelectOpen)
             {
                 if (enter && Usable(msDone)) { MenuSound.Play(MenuSound.Kind.Confirm); PressDone(); return; }
-            }
-            else if (enter && ChattingWith == 0 && Time.unscaledTime >= stationGuardUntil)   // an open 1:1 chat takes Enter (FriendChatWindow)
-            {
-                if (Usable(start)) { MenuSound.Play(MenuSound.Kind.Confirm); StartGame?.Invoke(); }
-                else if (Usable(play)) { FallbackSound(play); PressPlay(); }
-                else if (msModel.Busy && Usable(modeCard)) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
             }
             if (LegacyKeys.Down(KeyCode.F))
             {
@@ -564,6 +562,7 @@ namespace ChessFight.Game
             if (panel != partyPanel) Close(partyPanel);
             Show(panel, true);
             LitTops();
+            PadFocus.To(panel);   // R1237: the controller's choice goes into it
         }
         void Close(VisualElement panel)
         {
@@ -593,10 +592,15 @@ namespace ChessFight.Game
             codeNote = root.Q<Label>("code-note");
             codeEmpty = root.Q<Label>("code-empty");
             if (code == null) return;
+            PadFocus.Text(code, CodeWritten);   // R1237
+            PadFocus.First(code, 8);
             code.RegisterValueChangedCallback(_ => DrawCode());
             code.RegisterCallback<FocusInEvent>(_ => codeBox?.EnableInClassList("code-box-on", true));
             code.RegisterCallback<FocusOutEvent>(_ => codeBox?.EnableInClassList("code-box-on", false));
         }
+
+        // The number is in: on to the button that joins, if it reads as one.
+        void CodeWritten() => PadFocus.To(codeRoom ? joinMatch : joinParty);
 
         // From the party's card a friend's party is what is joined, from the mode screen a room: that button is the gold one,
         // and Enter is it. The field is empty and has the keyboard, so a number can be typed or pasted (Ctrl+V) at once.
@@ -616,6 +620,7 @@ namespace ChessFight.Game
             Turned();
             DrawCode();
             code?.schedule.Execute(() => { if (Visible(codeModal)) code.Focus(); }).StartingIn(30);
+            PadKeyboard.Ask(code, CodeWritten);   // (by controller only)
         }
 
         // The buttons are on once the number reads as one; a number that does not says so under the field.

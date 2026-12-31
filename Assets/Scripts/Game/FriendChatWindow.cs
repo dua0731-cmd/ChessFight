@@ -31,6 +31,8 @@ namespace ChessFight.Game
 
         static FriendChatWindow current;
         public static bool KeysHeld => current != null && current.HoldsKeys;
+        // R1234: open on the screen, Enter is its own (it takes the line up again), not the lobby's chat's (ChatBox).
+        public static bool TakesEnter => current != null && current.open && !current.Covered;
 
         // The lobby's say: whether it may show now (the play tab, not matching), and whether the friends card is open.
         public bool Allowed { get; set; } = true;
@@ -103,8 +105,11 @@ namespace ChessFight.Game
             field.maxLength = ChatText.MaxLength;
             Wire(field);
             lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
+            float rolled = 0f;
+            PadFocus.Scroller(lines, by => { rolled -= by / RollLine; int whole = (int)rolled; if (whole == 0) return; rolled -= whole; Scroll(whole); });
             Show(window, false);
         }
+        const float RollLine = 26f;   // the panel's units the right stick rolls to one line
 
         // The text field's own setup, for the first one and each fresh one after a sent line (R1024, FreshTextField).
         void Wire(TextField f)
@@ -114,16 +119,17 @@ namespace ChessFight.Game
             FieldCaret.Attach(f, new Color(1f, .863f, .596f));
             f.selectAllOnFocus = false;
             f.selectAllOnMouseUp = false;
+            PadFocus.Text(f, () => { if (open) submitFrame = Time.frameCount; }, true);   // R1237: written by controller too (PadKeyboard)
             // Enter and Esc belong to the window (left to the field, Enter gives up the focus).
             f.RegisterCallback<KeyDownEvent>(e =>
             {
-                if (e.keyCode == KeyCode.Escape) { Swallow(e); Close(); return; }
+                if (e.keyCode == KeyCode.Escape) { Swallow(e); Escaped(); return; }
                 bool enter = e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n' || e.character == '\r';
                 if (enter || e.keyCode == KeyCode.Tab || e.character == '\t') Swallow(e);
             }, TrickleDown.TrickleDown);
             f.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
             f.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
-            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Close(); }, TrickleDown.TrickleDown);
+            f.RegisterCallback<NavigationCancelEvent>(e => { Swallow(e); Escaped(); }, TrickleDown.TrickleDown);
         }
 
         // realName: a friend's Steam name (the window shows "플레이어 N" itself under streamer mode, R792);
@@ -144,6 +150,23 @@ namespace ChessFight.Game
             friend = id; open = true; noteError = false;
             drawnVersion = -1;
             focusFrames = 3;
+            PadFocus.To(field);
+        }
+
+        // Esc while typing here: every chat on the screen goes in, so that the next Esc is the settings' (ChatBox.PutAway).
+        void Escaped()
+        {
+            if (!open) return;
+            MenuSound.Play(MenuSound.Kind.Close);
+            ChatBox.PutAway();
+        }
+
+        /// <summary>Shuts the window if it is on the screen; true when it was.</summary>
+        public static bool PutAway()
+        {
+            if (!TakesEnter) return false;
+            current.Close();
+            return true;
         }
 
         public void Close()
@@ -185,7 +208,7 @@ namespace ChessFight.Game
             window.style.bottom = BottomGap;
             book.Viewing = friend;
             book.MarkRead(friend);
-            // R1135: Enter with the line not in hand takes it up again (the lobby's own Enter, 매칭 시작, waits while a chat is open).
+            // R1135: Enter with the line not in hand takes it up again (the lobby's chat leaves it Enter meanwhile: TakesEnter).
             if (focusFrames == 0 && submitFrame < 0 && !Typing && (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter))) focusFrames = 3;
             if (focusFrames > 0) { focusFrames--; if (Typing) focusFrames = 0; else field.Focus(); }
 
@@ -197,7 +220,7 @@ namespace ChessFight.Game
             else if (Typing && submitFrame < 0)
             {
                 KeepCaretInside();
-                if (LegacyKeys.Down(KeyCode.Escape)) { MenuSound.Play(MenuSound.Kind.Close); Close(); return; }
+                if (LegacyKeys.Down(KeyCode.Escape)) { Escaped(); return; }
                 if (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) submitFrame = Time.frameCount;
             }
             Refresh();

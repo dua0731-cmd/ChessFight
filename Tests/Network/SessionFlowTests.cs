@@ -1810,7 +1810,8 @@ public static partial class SessionFlowTests
                 Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];
                 Check(clients.All(x=>x.Host==host.Self&&x.Manager==maker.Self&&x.RoomRules==0),"setup: the best PC hosts, the maker manages, no rules yet");
                 Check(maker.CanSetRules&&!host.CanSetRules&&!c.CanSetRules,"who may set the rules");
-                int rules=new PawnRushRules{Relief=PawnRushRules.ReliefBoth,After=PawnRushRules.AfterDelay,Finish=PawnRushRules.FinishPeople}.Encode();
+                int rules=new PawnRushRules{Finish=PawnRushRules.FinishPeople}.Encode();   // (R1234: the relief and the pad are settled)
+                As(maker,()=>maker.SetRules(new PawnRushRules{Relief=PawnRushRules.ReliefBoth,After=PawnRushRules.AfterDelay}.Encode()+2+8));Step(20);Check(clients.All(x=>x.RoomRules==0),"a settled rule was picked");
                 As(c,()=>c.SetRules(rules));Step(20);Check(clients.All(x=>x.RoomRules==0),"a player who does not manage set the rules");
                 As(maker,()=>maker.SetRules(rules));Step(20);
                 Check(clients.All(x=>x.RoomRules==rules&&x.Error==""),"the manager's rules did not reach the room: "+maker.RoomRules);

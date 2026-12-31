@@ -19,7 +19,7 @@ namespace ChessFight.BotPlay
             const float SpotOut = .647f;                  // of a circle's radius from its middle to six of its places (1.1 m; .7 on the lid); the seventh is the middle
             // m between two climbers on the worm, and from those to the next: as the hands take hold of a wall the body is upright on it at
             // once (RagdollPawn.ApplyClimbPose), and its head and hands, at 30 to 60 m/s, floor whoever is within a metre of it, and it too
-            const float Lane = 1.4f, Clear = 1.25f, Near = .5f;
+            const float Lane = 1.4f, Clear = 1.1f, Near = .75f;   // (the slug strikes whoever stands within 0.6 m of the face as it leaves the foot: 12-30)
             const float Body = .3f;
             const float PierMouth = 4.4f;                 // m along a pier to where the tower's top ends beside it
             const float Touches = .935f;                  // of the way to where it is thrown its feet are on the floor's height
@@ -184,7 +184,7 @@ namespace ChessFight.BotPlay
                 return gone > 0f && gone < 8.4f && Mathf.Abs(q.x * back.z - q.z * back.x) < Lab.BridgeW * .5f + .3f;
             }
 
-            // Two abreast at its foot, as near as the hands reach it from; the next three behind them, and two by two along the bridge.
+            // Two abreast at its foot, a step clear of the slug; the next three behind them, and two by two along the bridge.
             public static Vector3 Row(int k)
             {
                 if (k < Lanes) return foot + along * ((k - .5f) * Lane) + outward * Near;
@@ -219,7 +219,7 @@ namespace ChessFight.BotPlay
                     || gone > 0f && Mathf.Abs(q.x * back.z - q.z * back.x) < Lab.BridgeW * .5f - round;
             }
 
-            // Where the slug's middle is over the worm's foot (it goes by the hands of whoever hangs there: he lets go).
+            // Where the slug's middle is over the worm's foot (it knocks off whoever hangs there and it touches).
             public static float Slug(double t) => T.Slug(t);
             public static double Pumped(double t) => T.Mod(t, T.PumpCycle);
 

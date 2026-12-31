@@ -226,6 +226,7 @@ namespace ChessFight.Game
             // The settings window over the menu: Esc steps back through it (its lists, then the window).
             if (SettingsWindow.IsOpen) { SettingsWindow.Back(); return; }
             if (confirm) { Ask(false); return; }
+            if (!open && GamePad.BackOnly) return;   // R1233: the controller's B only goes back; its Menu button opens this
             MenuSound.Play(open ? MenuSound.Kind.Close : MenuSound.Kind.Open);
             SetOpen(!open);
         }
@@ -259,7 +260,7 @@ namespace ChessFight.Game
             if (cursorTaken) return;
             cursorTaken = true;
             savedLock = Cursor.lockState;
-            savedVisible = Cursor.visible;
+            savedVisible = Cursor.visible || PadFocus.Active;   // (hidden for the controller only)
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             GameSettings.PointerTaken = true;

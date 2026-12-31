@@ -75,9 +75,12 @@ namespace ChessFight.RagdollLab
         public void Hint()
         {
             if (Afloat)
-                PracticeYardHud.Current?.Notice(Loc.T("오리 둥둥!   이동 키로 헤엄치기   R 출발점으로"), 4);
+                PracticeYardHud.Current?.Notice(GamePad.Showing ? Loc.F("오리 둥둥!   왼쪽 스틱으로 헤엄치기   {0} 출발점으로", GamePad.NameOf(GamePad.Down))
+                                                                : Loc.T("오리 둥둥!   이동 키로 헤엄치기   R 출발점으로"), 4);
             else if (Active)
-                PracticeYardHud.Current?.Notice(Loc.F("이동 키로 운전   {0} 내리기   R 출발점으로", "[" + GameSettings.KeyCap(GameKey.YardRide) + "]"), 4);
+                PracticeYardHud.Current?.Notice(GamePad.Showing
+                    ? Loc.F("왼쪽 스틱으로 운전   {0} 내리기   {1} 출발점으로", GamePad.NameOf(GameKey.YardRide), GamePad.NameOf(GamePad.Down))
+                    : Loc.F("이동 키로 운전   {0} 내리기   R 출발점으로", "[" + GameSettings.KeyCap(GameKey.YardRide) + "]"), 4);
         }
 
         void SetModel(byte type, int layer)

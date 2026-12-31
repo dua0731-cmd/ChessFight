@@ -140,7 +140,6 @@ namespace ChessFight.Game
                                 : Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, 파티 나가기를 합니다. F 키로도 엽니다.") },
             new GuideStep { Title = Loc.T("내 이름"), Targets = () => Named("profile-open"),
                             Body = Loc.T("누르면 게임에서 쓰는 이름을 바꿀 수 있습니다.") },
-            // (No word of the chat: there is none in the lobby since 10-17, and Enter is 매칭 시작 here.)
             new GuideStep { Title = Loc.T("설정"), Targets = () => Named("settings-open"),
                             Body = Loc.T("톱니바퀴나 Esc 키로 설정 창을 열어 화면, 소리, 조작 키를 바꿉니다. 튜토리얼과 이 안내는 설정의 조작 탭에서 다시 볼 수 있습니다.") },
         };

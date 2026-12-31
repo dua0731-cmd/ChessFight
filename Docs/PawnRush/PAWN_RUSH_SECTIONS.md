@@ -164,6 +164,7 @@ dy: "각 맵의 위치들이 많이 떨어져 있는데 마법 같은 거에 의
   - 출구 쪽: `MiniGamePalaceArt.CorridorOverdoor`. 알현실 E의 부채창, 작전실 남쪽 벽의 위, 서재 문 위의 머리벽, 국왕 집무실 문 위.
   - 미니게임 쪽: `MiniGamePalaceArt.CorridorSeams`. 끝 공간 문의 뒷벽(문의 그림에는 뒷면이 없다), 자기 방을 가진 중반 · 후반 미니게임 문 둘레의 돌.
   - 구간 안: `WallPanes`로 막은 서재 입구의 안쪽 면(`RoyalLibraryDressing.Doorway`)과 금고실 앞쪽 두 모서리(`RoyalVaultDressing.Corners`), 알현실 바닥 밑판(`ThroneHallSection.Shell`).
+  - **엔딩 왕좌 계단 홀의 발판(R1234, 12-30, 사용자 "엔딩구간 발판 z-fighting도 검사해", Unity 확인 전):** `TH_Stair.fbx` 안에서 셋을 고쳤다. 왕관 발판의 금테가 뒤집혀 있어 검은 밑면이 돌바닥과 같은 높이에서 깜빡였고, 마지막 계단의 윗면이 발판 윗면과 겹쳤고, 왕좌 뒤 난간 모서리 두 곳에는 기둥이 두 개씩 겹쳐 있었다. **이 모델을 `th_build.py`(JY PC의 `C:\cf-art\blender\hall`)로 다시 뽑으면 되돌아온다.** 다시 뽑은 뒤에는 `ArtSource/PawnRush/Endgame/fix_th_stair.py`를 한 번 돌린다. 걷는 판정은 회색 상자라 그대로다.
   - **새 구간의 입구가 통로보다 크게 열리면 `CorridorOverdoor`에 한 조각을 더한다.** 이름은 천장 조각의 이름(`Ceiling …`)으로 시작하지 않는다(하늘 벽이 그 이름으로 천장 높이를 잰다).
 - **빛:** 장소마다의 `ZoneLight`는 `ZoneLight.Gate`로 지금 장소만 1이다. 통로 −2 ~ 12 m에서 부드럽게 넘어간다. 카메라가 한 번에 12 m 넘게 옮겨 가면(관전 대상 바꾸기, 되살아나기) 그 자리의 빛으로 바로 바뀐다.
 - **폰:** 숨은 장소의 폰은 `ShadowsOnly`로만 둔다(스킬이 `enabled`와 `forceRenderingOff`를 쓰기 때문).

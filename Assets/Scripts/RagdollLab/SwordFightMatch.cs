@@ -281,7 +281,7 @@ namespace ChessFight.RagdollLab
                     if (GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
                     if (GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
                     // JY-sword-rework: Q is the new versions' ultimate (a client's Q goes to the host: LabNetLink.Sword.cs).
-                    if (SwordReworkNow.Has(SwordFeature.Ultimate) && Input.GetKeyDown(KeyCode.Q)) me.Skills.PressUlt();
+                    if (SwordReworkNow.Has(SwordFeature.Ultimate) && (Input.GetKeyDown(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate))) me.Skills.PressUlt();
                 }
                 // R236: the bishop picks his diagonal while E is held (let go: he goes).
                 if (!LabNetLink.SwordClient) me.Skills.HoldEdge(game.KeysFree && !SwordFightGame.InputLocked && GameSettings.Held(GameKey.Skill));
@@ -451,14 +451,22 @@ namespace ChessFight.RagdollLab
         int ChooseSpawn(SwordFightPawn who)
         {
             var ox = new List<double>(); var oz = new List<double>(); var ex = new List<double>(); var ez = new List<double>();
+            var promised = new List<int>();
             foreach (var f in game.Fighters.Values)
             {
-                if (f == null || f == who || !f.Alive) continue;
+                if (f == null || f == who) continue;
+                if (!f.Alive)
+                {
+                    // R1234: another one waiting has its square already (the hand is lowering it): not the same one again.
+                    var waiting = rules.Get(f.Id);
+                    if (waiting != null && waiting.SpawnCell >= 0 && waiting.SpawnCell < SwordBoard.Count) promised.Add(waiting.SpawnCell);
+                    continue;
+                }
                 var p = f.Pawn.Hips.position;
                 ox.Add(p.x); oz.Add(p.z);
                 if (f.Pawn.Team != who.Pawn.Team) { ex.Add(p.x); ez.Add(p.z); }
             }
-            int cell = SwordBoard.ChooseSpawn(who.Pawn.Team, ErasedNow, QueenDone, Cell, ox.ToArray(), oz.ToArray(), ex.ToArray(), ez.ToArray());
+            int cell = SwordBoard.ChooseSpawn(who.Pawn.Team, ErasedNow, QueenDone, Cell, ox.ToArray(), oz.ToArray(), ex.ToArray(), ez.ToArray(), promised);
             return cell >= 0 ? cell : SwordBoard.StartCell(who.Pawn.Team, who.Slot);
         }
 

@@ -202,7 +202,10 @@ namespace ChessFight.Game
                 }
                 y += Plain + Gap + 1f;
             }
-            if (Button("cancel", Side, y, iw, Plain, Loc.T("매칭 취소"), HudGlass.Wood.Red, 13.4f))
+            bool held = GamePad.HeldToCancel(out float share);   // R1237: B held is this button
+            TouchOf("cancel", false, false).Fill = share;
+            if (held) MenuSound.Play(MenuSound.Kind.Click);
+            if (Button("cancel", Side, y, iw, Plain, Loc.T("매칭 취소"), HudGlass.Wood.Red, 13.4f) || held)
             {
                 var cancel = yardCancel;
                 SetOpen(false);

@@ -8,7 +8,8 @@ namespace ChessFight.RagdollLab
     /// user 12-08: "나머지는 제안과 권장대로 작업해주고" - every recommended choice, D1 to D10). Five tiers, the upper wins:
     ///
     ///   1 the guard     a respawn's 2 s, a queen's sacrifice, the water: no skill takes the piece (RagdollPawn.RespawnGuard.cs)
-    ///   2 the wall      a straight skill does not reach through anything solid between the two chests (InSight4); the
+    ///   2 the wall      a straight skill does not reach through anything solid between the two chests (InSight4), the
+    ///                   queen's blast and shout only not to a piece wholly behind it (InSightBody4, R1234); the
     ///                   knight's stomp, the holy water and the timber go over; the own team's walls let its skills through
     ///   3 the holds     frozen > lifted > flying > bound > a rope (one, the first) > the pig (RagdollPawn.Cc.cs, the holds)
     ///   4 the grades    frozen 4 > flat 3 > bound 2 > tiny, dizzy, tired (heavy, slippery) 1: the stronger takes, the
@@ -63,6 +64,44 @@ namespace ChessFight.RagdollLab
             if (d < 0.05f) return true;
             return !SolidRay(from, way / d, Mathf.Max(0f, d - 0.2f), out _);
         }
+
+        /// <summary>R1234: how far beside its chest a piece still shows (m), and how high over its hips one on the floor does: a
+        /// kerb or a step lower than that hides nobody.</summary>
+        const float SightSide4 = 0.2f, SightRise4 = 0.45f;
+
+        /// <summary>R1234 (user 12-30, 팔방 밀치기: "구조물뒤에 있는게 아니라 판정 거리 안에 들어가 있는데 데미지가 안입혀져"): the wall
+        /// tier for what goes out all round - the queen's blast, her shout. One line from chest to chest was cut by anything
+        /// it grazed: a kerb, a rail, a step, a corner with half the piece out beside it. Behind a wall is now only a piece no
+        /// part of which shows: from the queen's chest and head, none of its head, chest, hips, either side of its chest or
+        /// (on the floor) a little over its hips. The skills that strike in a line keep InSight4.</summary>
+        bool InSightBody4(RagdollPawn o)
+        {
+            if (o == null || o.bodies == null) return false;
+            if (InSight4(o)) return true;
+            Vector3 chest = o.bodies[(int)BodyId.Chest].position, hips = o.bodies[0].position;
+            Vector3 mine = bodies[(int)BodyId.Chest].position;
+            Vector3 side = Vector3.Cross(Vector3.up, Flat(chest - mine));
+            side = side.sqrMagnitude > 1e-4f ? side.normalized * SightSide4 : Vector3.zero;
+            for (int eye = 0; eye < 2; eye++)
+            {
+                Vector3 from = eye == 0 ? mine : bodies[(int)BodyId.Head].position;
+                if (ShowsAt4(from, o.bodies[(int)BodyId.Head].position) || ShowsAt4(from, chest) || ShowsAt4(from, hips)) return true;
+                // Beside and over the piece: only as far as nothing solid stands between it and there (a thin wall it leans on).
+                if (side != Vector3.zero && (ShowsBeside4(from, chest, side) || ShowsBeside4(from, chest, -side))) return true;
+                if (ShowsBeside4(from, hips, Vector3.up * SightRise4)) return true;
+            }
+            return false;
+        }
+
+        bool ShowsAt4(Vector3 from, Vector3 to)
+        {
+            Vector3 way = to - from;
+            float d = way.magnitude;
+            return d < 0.05f || !SolidRay(from, way / d, d, out _);
+        }
+
+        bool ShowsBeside4(Vector3 from, Vector3 body, Vector3 off) =>
+            !SolidRay(body, off.normalized, off.magnitude, out _) && ShowsAt4(from, body + off);
 
         /// <summary>How far before a rook wall's face a holy water's puddle or a knight's mark keeps (m).</summary>
         const float WallKeepOff4 = 0.35f;

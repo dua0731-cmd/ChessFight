@@ -94,9 +94,10 @@ namespace ChessFight.PawnRush.Editor
                 if (fall.cp == 2 || fall.cp == 6) Shot("fall_" + fall.cp + "_" + (water ? "water" : "pit"));
                 Vector3 back = Vector3.zero, after = Vector3.zero;
                 bool again = false;
+                float held = float.MaxValue;
                 if (taken && fallBack != null)
                 {
-                    w = Wait(delay); while (w.MoveNext()) yield return null;
+                    w = Wait(delay); while (w.MoveNext()) { held = Mathf.Min(held, Hips.y); yield return null; }
                     back = frame.InverseTransformPoint(fallBack.RespawnPosition);
                     driver.Teleport(fallBack.RespawnPosition, fallBack.transform.rotation);
                     for (int i = 0; i < 3; i++) yield return null;
@@ -106,11 +107,12 @@ namespace ChessFight.PawnRush.Editor
                     again = fallZone != null;
                 }
                 double sunk = water && !double.IsNaN(touched) ? fallAt - touched : 0.0;
-                bool shallow = !water || fallLowest > fall.face - 1.2f && sunk < .15;
+                // (R1234: held up by the water while it waits - its hips never under a body's half)
+                bool shallow = !water || fallLowest > fall.face - 1.2f && sunk < .15 && held > fall.face - .9f;
                 bool home = before == fall.cp && fallBest == fall.cp && !again && Mathf.Abs(after.y - back.y) < 1.2f && new Vector2(after.x - back.x, after.z - back.z).magnitude < 1.5f;
-                Check("fall: " + fall.name, taken && delay == 0f && shallow && home,
+                Check("fall: " + fall.name, taken && delay == T.Respawn && shallow && home,
                       zone + ", " + (taken ? F(fallAt - let) + " s after it was let go" : "not taken in 4 s, lowest y " + F(deepest)) +
-                      (water ? "; " + F(sunk) + " s after touching the water, its lowest limb " + F(fall.face - fallLowest) + " m under" : "; hips at y " + F(fallHips)) +
+                      (water ? "; " + F(sunk) + " s after touching the water, its lowest limb " + F(fall.face - fallLowest) + " m under, its hips " + F(fall.face - held) + " m under at the most while it waits" : "; hips at y " + F(fallHips)) +
                       "; back at checkpoint " + fallBest + (again ? " and taken again" : "") + ", stands at " + after.ToString("0.0"));
             }
 

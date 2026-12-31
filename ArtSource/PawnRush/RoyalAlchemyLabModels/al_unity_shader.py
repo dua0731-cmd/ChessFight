@@ -55,7 +55,8 @@ def main():
         print("AL_SHADER", rel)
     rt.meta(OUT + "/AlchemyZone.hlsl", "ShaderIncludeImporter:\n" + tail)
     for rel in ("AlchemyGlow", "AlchemyGlass", "AlchemyFlow", "AlchemyMist", "AlchemyWisp", "AlchemyMotes", "AlchemyPlume", "AlchemyCharge", "AlchemyPuff", "AlchemyLiquid",
-                "AlchemyJet", "AlchemySpeck", "AlchemyMolten", "AlchemyBoil", "AlchemyRing", "AlchemyMark"):
+                "AlchemyJet", "AlchemySpeck", "AlchemyMolten", "AlchemyBoil", "AlchemyRing", "AlchemyMark",
+                "AlchemyJump", "AlchemyJumpScreen"):
         rt.meta(OUT + "/" + rel + ".shader", "ShaderImporter:\n" + tail.replace("{}\n", "{}\n  defaultTextures: []\n  nonModifiableTextures: []\n"))
 
 

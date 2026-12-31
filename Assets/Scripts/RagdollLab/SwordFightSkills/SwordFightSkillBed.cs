@@ -147,12 +147,12 @@ namespace ChessFight.RagdollLab
             // (LabNetLink.Sword.cs reads them); the host's own act here, as offline.
             if (!LabNetLink.SwordClient)
             {
-                if (free && Input.GetKeyDown(skillKey)) me.Skills.PressKey();
+                if (free && (Input.GetKeyDown(skillKey) || GamePad.Pressed(GameKey.Use))) me.Skills.PressKey();
                 if (free && GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
                 if (free && GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
                 me.Skills.HoldEdge(free && GameSettings.Held(GameKey.Skill));
                 // R1026: Q, the ultimate (as the match reads it, SwordFightMatch; a client's goes to the host).
-                if (free && Input.GetKeyDown(KeyCode.Q)) me.Skills.PressUlt();
+                if (free && (Input.GetKeyDown(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate))) me.Skills.PressUlt();
                 if (ultAlwaysFull && !me.Skills.UltActive) me.Skills.AddUlt(100f);
             }
             if (ChatBox.KeysHeld || LabNetLink.KeysTaken) return;
@@ -1007,7 +1007,7 @@ namespace ChessFight.RagdollLab
                 bool uRun = s.UltActive, uReady = s.UltReady;
                 string uLine = uRun ? (s.RushUltOn ? SwordFightSkills.RushUltHow(s.Piece) : "<b>쓰는 중</b>") : uReady ? "<color=#FFE07A><b>지금 쓸 수 있어요!</b></color>"
                     : LabNetLink.SwordClient ? "게이지는 방장 PC에서" : $"게이지 {s.UltGauge:0}%";
-                SkillKeyCard.Draw(SkillKeyCard.Slot(2), "Q", UltLabel(s.Piece), uLine, pal, uRun || uReady, uReady,
+                SkillKeyCard.Draw(SkillKeyCard.Slot(2), GamePad.UltimateName, UltLabel(s.Piece), uLine, pal, uRun || uReady, uReady,
                     uRun ? 0f : 1f - Mathf.Clamp01(s.UltGauge / 100f), board);
             }
             if (s.EdgeParams == null) return;

@@ -8,7 +8,7 @@ namespace ChessFight.PawnRush
     // What makes the Royal Alchemy Lab a section of the round: twelve checkpoints (the design's), the floors that end a run -
     // the store's (1.5 s: everything that falls ends there), the cauldron's dome (1.5 s) and the open flask's gold (1 s, 12-29) - and a deep one under it all,
     // the crossings in the air (the two steam jumps' throws, the pressure fork's two rows), the progress path, the beats, the
-    // signs and the arrows. A fall of
+    // arrows. A fall of
     // more than 8 m is the character's own FallDistanceRespawn as well. All in the lab's frame, which is the section's.
     public static partial class RoyalAlchemyLabBuilder
     {
@@ -65,7 +65,6 @@ namespace ChessFight.PawnRush
             Gap("AL pressure fork to the cooling tank", V(-9f, 16.6f, 53f), V(-2.5f, 19.6f, 65f), "압력 갈래: 센 원 하나만 냉각 통 뚜껑의 금 고리로 튕김 (17.6 → 17.6 m)");
             Gap("AL cooling tank to the receiving flask", V(-4.5f, 16.6f, 65f), V(1.5f, 19.6f, 79f), "압력 갈래: 지금 압력이 온 원만 받는 플라스크의 금 고리로 튕김");
             ProgressRoute(b);
-            Signs(b);
         }
 
         // ------------------------------------------------------------------ checkpoints
@@ -78,10 +77,11 @@ namespace ChessFight.PawnRush
         // v0.4 (12-28, the user: "사진에서 죽으면 증류 단지 때문에 리스폰 되자마자 바로 죽어"): 8 stood between pots 1 and 2, its spots 13 cm
         // out of the foam and the foam's push at whoever took one step; now on the pier past the last pot, 6.9 m from it. Who the
         // pots throw off starts again before the first one (7). 10 and 11 stand on the fork's line, facing along it.
+        // 12-30: 6 is 1.2 m back along the bridge - the hot slug now strikes whoever stands against the worm's foot (CoolingWorm).
         public static readonly Vector3[] CheckpointAt =
         {
             V(0f, L0, 3.5f), V(1.2f, StemY(20.5f), 20.5f), V(-1.8f, L1, 33.9f), V(-18.13f, L1, 38.95f), V(-30.2f, L1, 45.4f), V(3.03f, L2, 56.57f),
-            V(25.11f, L2, 49.55f), V(27.04f, L3, 47.67f), V(23.33f, L3, 36.73f), V(-5.09f, L4, 42.82f), OnAxis(0f, -15.3f, L4), OnAxis(0f, -.6f, L4),
+            V(23.97f, L2, 49.92f), V(27.04f, L3, 47.67f), V(23.33f, L3, 36.73f), V(-5.09f, L4, 42.82f), OnAxis(0f, -15.3f, L4), OnAxis(0f, -.6f, L4),
         };
         public static readonly float[] CheckpointYaw = { 0f, 0f, 270f, 292.7f, 299f, 107.7f, 107.7f, 70.9f, 277.9f, 328f, ForkYaw, ForkYaw };
 
@@ -152,28 +152,8 @@ namespace ChessFight.PawnRush
             };
         }
 
-        // ------------------------------------------------------------------ signs, arrows and carpets
-
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (yaw 0: read coming from
-        // -z, 90: coming from -x, -90: coming from +x, 180: coming from +z).
-        static void Signs(CourseBuilder b)
-        {
-            var at = b.parent;
-            Look.Sign(at, "왕실 연금술실 · 증류하는 날", V(0f, 5.6f, .8f), 1.4f);
-            Look.Sign(at, "1. 풀무 바람: 풀무 가죽이 부풀면 곧 바람 — 쇠 기둥의 바람막이 판 뒤에 숨었다가 다음 기둥까지 달린다",
-                      V(0f, 3.4f, 5.6f), .8f);
-            Look.Sign(at, "2. 관 마디: 이음 테가 밀리면 곧 열린다 · 탑 쪽부터 물결처럼 — 닫힌 마디를 건너거나 열린 틈을 뛰어넘는다",
-                      V(-6.6f, L1 + 3.4f, 34.6f), .8f, -67f);
-            Look.Sign(at, "3. 슈퍼 점프: 압력계 바늘이 빨간 칸에 닿으면 '펑' — 원 위에 선 모두를 증기가 목 고리로 튕겨 올린다",
-                      V(-18f, L1 + 4.6f, 56.3f), .8f, 90f);
-            Look.Sign(at, "4. 냉각관: 들보가 내려가면 뜨거운 덩어리가 관을 오른다 — 덩어리가 지나간 바로 뒤에 주황 관을 오른다",
-                      V(6.5f, L2 + 3.2f, 55.4f), .8f, 107.7f);
-            Look.Sign(at, "5. 증류 단지: 뚜껑이 덜컹이면 곧 끓어 넘친다 · 거품이 탑 밖으로 민다 — 부두 끝 원의 증기가 꼭대기 판으로 튕겨 올린다",
-                      V(29.9f, L3 + 3.2f, 48.65f), .8f, 71f);
-            Look.Sign(at, "6. 투구 뚜껑: 판에 그을음 고리가 보이면 김이 퍼진다 — 다이빙으로 김 밑을 지난다",
-                      Polar(StillC, 6f, 226f, L4 + 3.3f), .8f, -46f);
-            // (⑦ has none since v0.4: the line, the lights and the running balls say it. The user, 12-27: no way signs' texts.)
-        }
+        // ------------------------------------------------------------------ arrows and carpets
+        // (no signs: the user, 12-30, "연금술실 길 안내 글 지워주고"; the floor's gold and the machines say it)
 
         // Gold arrows along the way (">", every 4 m on each walked leg) and red carpets where it starts and ends.
         static void TheWay(CourseBuilder b)

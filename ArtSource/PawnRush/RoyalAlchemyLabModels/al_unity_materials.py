@@ -9,7 +9,7 @@ An FBX slot has the material's own name, so there is no table of slots. The crys
 their own), the glass (by facing, AlchemyGlass) and what only shines (AlchemyGlow) have none in the library. AL_UNITY_ROOT: write
 under another folder.
 """
-import json, os, shutil, sys
+import json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "CarriageYardModels", "textures"))
@@ -32,7 +32,8 @@ AIR = {"AL_Mist": ("AlchemyMist", {"_Dense": 1.1, "_Cover": .57, "_Steps": 6}), 
        "AL_Charge": ("AlchemyCharge", {"_Glow": 1.6}), "AL_Puff": ("AlchemyPuff", {"_Thick": .6, "_Glow": 5}),
        "AL_Liquid": ("AlchemyLiquid", {"_Glow": .9, "_Thick": 1}),       # RoyalAlchemyLabDressing.Air.cs, .Charge.cs, .Draught.cs
        "AL_Jet": ("AlchemyJet", {"_Thick": .8, "_Glow": 1}), "AL_Speck": ("AlchemySpeck", {"_Glow": 3}), "AL_Molten": ("AlchemyMolten", {"_Glow": 1}),
-       "AL_Boil": ("AlchemyBoil", {"_Glow": 1}), "AL_SteamRing": ("AlchemyRing", {"_Thick": .95}), "AL_Mark": ("AlchemyMark", {"_Glow": 1.6})}  # .Devices.cs
+       "AL_Boil": ("AlchemyBoil", {"_Glow": 1}), "AL_SteamRing": ("AlchemyRing", {"_Thick": .95}), "AL_Mark": ("AlchemyMark", {"_Glow": 1.6}),   # .Devices.cs
+       "AL_Jump": ("AlchemyJump", {"_Thick": .86, "_Glow": 1}), "AL_JumpScreen": ("AlchemyJumpScreen", {"_Thick": .8, "_Glow": 1})}  # .Jumps.cs, RoyalAlchemyLabJumpScreen.cs
 SAME = {"AL_SilverSheet": "AL_Argent", "AL_GoldSheet": "AL_Aurum", "AL_Verdigris": "AL_Emerald"}                       # al_mineral.py's pictures on the sheets' slots
 
 
@@ -72,14 +73,21 @@ def other(name):
     return text
 
 
+def standing(rel):
+    """The GUID of the .meta that stands (the jump's two were made without this script), else the path's."""
+    at = os.path.join(ROOT, rel + ".meta")
+    return re.search(r"guid: (\w+)", open(at, encoding="utf-8").read()).group(1) if os.path.exists(at) else ru.guid(rel)
+
+
 def air(name):
     """The smoke and sparks: AL_Smoke's four noises (al_mineral.py; numbers, not colours) and the shader's own floats."""
     rel = "%s/Textures/AL_Smoke.png" % ART
-    shutil.copyfile(os.path.join(LIB, "AL_Smoke.png"), os.path.join(ROOT, rel))
+    if os.path.exists(os.path.join(LIB, "AL_Smoke.png")):       # (the library is not in the repository; without it the picture in Unity stands)
+        shutil.copyfile(os.path.join(LIB, "AL_Smoke.png"), os.path.join(ROOT, rel))
     if not os.path.exists(os.path.join(ROOT, rel + ".meta")):
         ru.write(rel + ".meta", must(ru.texture_meta(ru.guid(rel), False, 512), "    sRGBTexture: 1\n", "    sRGBTexture: 0\n"))
     shader, floats = AIR[name]
-    text = ru.material(name, None, None, 1.0, 0.0, ru.guid(ART + "/Shaders/%s.shader" % shader))
+    text = ru.material(name, None, None, 1.0, 0.0, standing(ART + "/Shaders/%s.shader" % shader))
     text = must(text, "  m_ValidKeywords:\n  - _NORMALMAP\n  - _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A\n", "  m_ValidKeywords: []\n")
     text = must(text, "    RenderType: Opaque\n", "    RenderType: Transparent\n")
     if name not in ("AL_Motes", "AL_Speck", "AL_Molten", "AL_Boil", "AL_Mark"):

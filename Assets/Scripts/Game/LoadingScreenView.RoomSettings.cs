@@ -55,13 +55,6 @@ namespace ChessFight.Game
         readonly Button[] finishPicks = new Button[PawnRushRules.FinishChoices.Length];
         readonly List<CourseRow> courseRows = new List<CourseRow>();
 
-        // What a rule's choice does, by PawnRushRules.Choices' order; and the order its choices stand in.
-        static readonly string[][] RuleWords =
-        {
-            new[] { "한 팀이 미니게임을 깨면 쉬운 길이 열립니다", "쉬운 길이 열리지 않습니다", "두 팀이 모두 깨면 쉬운 길이 열립니다" },
-            new[] { "깬 팀의 문이 바로 열립니다", "팀원이 모두 문 앞 발판에 모이면 열립니다", "20초 뒤 상대 팀의 문도 열립니다" },
-        };
-        static readonly int[][] RuleOrder = { new[] { 0, 2, 1 } };
         // The slots' short names (PawnRushSections.SlotNames are the editor's).
         static readonly string[] CourseSlotNames = { "초반", "미니게임 1", "중반", "미니게임 2", "후반", "엔딩" };
 
@@ -169,23 +162,18 @@ namespace ChessFight.Game
                 var names = PawnRushRules.ChoiceNames(setting);
                 var buttons = new Button[names.Length];
                 ruleButtons.Add(buttons);
-                // R1042: a setting with one choice (the ending map: hall E only) is not shown.
+                // R1042: a setting with one choice (the ending map: hall E only; R1234: the relief and the pad too) is not shown.
                 if (names.Length < 2) continue;
                 rulesPage.Add(Text(Loc.T(PawnRushRules.SettingName(setting)), "rm-label"));
                 var list = Box(tight ? "rm-picks-row" : "rm-picks");
-                var order = setting < RuleOrder.Length ? RuleOrder[setting] : null;
                 for (int k = 0; k < names.Length; k++)
                 {
-                    int s = setting, c = order != null && k < order.Length ? order[k] : k;
+                    int s = setting, c = k;
                     var button = Press(tight ? Loc.T(names[c]) : "", (tight ? "rm-chip" : "rm-pick") + " " + MenuSound.SoundClass(MenuSound.Kind.Toggle), () =>
                     {
                         if (State.CanSetRules && PawnRushRules.Ready(s, c)) RulesRequested?.Invoke(PawnRushRules.Decode(State.Rules).With(s, c).Encode());
                     });
-                    if (!tight)
-                    {
-                        button.Add(Text(Loc.T(names[c]), "rm-pick-name"));
-                        if (setting < RuleWords.Length && c < RuleWords[setting].Length) button.Add(Text(Loc.T(RuleWords[setting][c]), "rm-pick-text"));
-                    }
+                    if (!tight) button.Add(Text(Loc.T(names[c]), "rm-pick-name"));
                     buttons[c] = button;
                     list.Add(button);
                 }

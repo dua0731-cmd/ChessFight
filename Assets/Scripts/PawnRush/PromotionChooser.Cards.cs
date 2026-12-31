@@ -61,6 +61,8 @@ namespace ChessFight.PawnRush
                 Pick(pieces[at]);
                 return;
             }
+            for (int i = 0; i < count; i++)   // R1237
+                if (PadFocus.Took("card " + i) && PawnRushPromoTeam.Offered(pad, pieces[i])) { Pick(pieces[i]); return; }
             if (e.type != EventType.Repaint) return;
 
             int team = pad.Station != null && pad.Station.Team == Teams.Black ? 1 : 0;
@@ -86,7 +88,8 @@ namespace ChessFight.PawnRush
             HudGlass.Edged(new Rect(track.xMax + 14f * s, top + 134f * s, 60f * s, 32f * s), seconds, HudGlass.Display(seconds), 24f * s, HudGlass.Amber, TextAnchor.MiddleLeft, 2f * s);
 
             // the card under the mouse opens; the row stays in the middle of the screen
-            over = CardAt(e.mousePosition, count);
+            over = PadFocus.Active ? -1 : CardAt(e.mousePosition, count);
+            for (int i = 0; i < count; i++) if (PadRing.Glow("card " + i) > 0f) over = i;   // R1237
             float step = 1f - Mathf.Exp(-Opening * Mathf.Clamp(Time.unscaledTime - lastDrawn, 0f, .1f));
             lastDrawn = Time.unscaledTime;
             float wide = (count - 1) * CardGap;
@@ -105,6 +108,7 @@ namespace ChessFight.PawnRush
                 float w = Mathf.Lerp(ClosedW, OpenW, open[i]) * s, h = Mathf.Lerp(ClosedH, OpenH, open[i]) * s;
                 places[i] = new Rect(x, top + Middle * s - h * .5f, w, h);
                 Card(places[i], rise, i, pieces[i], team, s);
+                if (PawnRushPromoTeam.Offered(pad, pieces[i])) PadFocus.Offer("card " + i, places[i], Lean);   // R1237
                 x += w + CardGap * s;
             }
             HudGlass.Text(new Rect(0f, top + 598f * s, Screen.width, 24f * s),

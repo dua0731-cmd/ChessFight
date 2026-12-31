@@ -1678,7 +1678,9 @@ namespace ChessFight.RagdollLab
                     }
                 }
                 if (dist > s.queenRadius) continue;
-                if (!InSight4(other)) continue;   // R1195 (skill priority §4-2, R1034): the blast does not go through a wall
+                // R1195 (skill priority §4-2, R1034): the blast does not go through a wall; R1234: only a piece wholly behind it is
+                // spared (a kerb, a rail or a corner's edge between the chests used to spare one standing in the open).
+                if (!InSightBody4(other)) continue;
                 freed += ReleaseGripOnAllies(other);
                 Vector3 dir = d.magnitude > 0.05f ? d.normalized : Flat(facing).normalized;
                 string result;

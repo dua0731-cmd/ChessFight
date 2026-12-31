@@ -620,21 +620,25 @@ namespace ChessFight.PawnRush
     // ------------------------------------------------------------------ ④ the cooling worm
 
     // The worm's climbing face (orange, held) on the east athanor and the beam pump on the bridge: a slug of hot metal
-    // climbs the face every PumpCycle s; a climber whose hands it reaches lets go (IHitReceiver.ApplyHit with `drop`, the
-    // only hit a hanging pawn takes) and drops to the landing at its foot. Only the hands (the top of the climber's body):
-    // a slug passing the hanging legs would leave no window at all - it climbs at 2 m/s, a pawn at 1.2 m/s (grey box: the
-    // design's "덩어리가 손에 닿으면 손을 놓는다"). Nobody standing at the foot is touched.
+    // climbs the face every PumpCycle s and strikes whoever it touches (IHitReceiver.ApplyHit with `drop`, the only hit a
+    // hanging pawn takes): a climber drops to the landing at the foot, one who leans on the foot of it is knocked back.
+    // 12-30 (the user, with a picture of the slug on the coil: "연금술실 판정 넣어주고 콜라이더에 맞게"): what it touches with is
+    // what is drawn - a roll as wide, as high and as far out of the face as AlchemyMolten.shader's - against the pawn's own
+    // colliders, any of them. Before, only the hands counted, and in truth nobody's: a hanging pawn is kinematic, which
+    // ImportedObstacleActor.AddObstacleHit turns away (ShakeOff does not). The way up is right behind one: the next leaves the foot PumpCycle s after it.
     public sealed class CoolingWorm : MonoBehaviour, IAlchemyPicture
     {
-        // How far the slug's middle may be from a climber's top for the slug to be at the hands.
-        public const float AtHands = (float)RoyalAlchemyLabTimes.SlugLen * .5f + .25f;
+        // The slug as RoyalAlchemyLabDressing.Devices.cs's MetalMesh draws it: a roll SlugR m thick to its skin, its axis SlugOut
+        // m out of the face, round at its ends, SlugHalf m from the middle to either tip. Change them together.
+        public const float SlugR = .27f, SlugOut = .06f, SlugHalf = (RoyalAlchemyLabBuilder.WormW - .2f) * .5f;
+        // m/s a struck pawn is thrown out of the face and down, s it is down.
+        const float KnockOut = 2.2f, KnockDown = .5f, DownFor = .5f;
 
         [SerializeField] Transform space, slug, beam;
         [SerializeField] Vector3 foot, outward;
         [SerializeField] float width = 2.4f;
 
         static readonly Collider[] found = new Collider[256];
-        static readonly List<Collider> parts = new List<Collider>();
         readonly HashSet<ImportedObstacleActor> shaken = new HashSet<ImportedObstacleActor>();
         long shakenSlug = long.MinValue;
         public int Dropped { get; private set; }
@@ -670,31 +674,37 @@ namespace ChessFight.PawnRush
             if (float.IsNaN(h) || !ObstacleClock.Authority || space == null) return;
             long index = (long)Math.Floor(now / RoyalAlchemyLabTimes.PumpCycle);
             if (index != shakenSlug) { shaken.Clear(); shakenSlug = index; }
-            // Everyone on the worm's face (a box over all of it, out as far as a climber's body reaches) who is off the
-            // ground and whose top is at the slug.
-            var turn = space.rotation * Quaternion.LookRotation(outward, Vector3.up);
-            Vector3 centre = space.TransformPoint(foot + Vector3.up * (RoyalAlchemyLabTimes.Worm * .5f) + outward * .6f);
-            int n = Physics.OverlapBoxNonAlloc(centre, new Vector3(width * .5f, RoyalAlchemyLabTimes.Worm * .5f + 1f, .6f), found, turn, ~0, QueryTriggerInteraction.Ignore);
-            float at = space.TransformPoint(foot + Vector3.up * h).y;
+            // Everyone any of whose colliders is in the roll, once a slug.
+            Ends(h, out Vector3 a, out Vector3 b);
+            int n = Physics.OverlapCapsuleNonAlloc(space.TransformPoint(a), space.TransformPoint(b), SlugR, found, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(found[i]);
-                if (actor == null || !actor.CanReceiveObstacle || shaken.Contains(actor) || actor.Grounded) continue;
-                if (Mathf.Abs(Top(actor.gameObject) - at) > AtHands) continue;
-                shaken.Add(actor);
-                actor.AddObstacleHit(space.TransformDirection(outward * 1.5f + Vector3.down * .5f), .5f);
+                if (actor == null || !actor.CanBeShakenOff || !shaken.Add(actor)) continue;
+                actor.ShakeOff(space.TransformDirection(outward * KnockOut + Vector3.down * KnockDown), DownFor);
                 Dropped++;
             }
         }
 
-        // The highest point of a character's solid parts (a climber's hands).
-        static float Top(GameObject owner)
+        // The two middles of the roll's round ends (the section's frame) with the slug `h` m over the foot.
+        public void Ends(float h, out Vector3 a, out Vector3 b)
         {
-            float top = float.NegativeInfinity;
-            if (owner == null) return top;
-            owner.GetComponentsInChildren(false, parts);
-            foreach (var c in parts) if (c.enabled && !c.isTrigger) top = Mathf.Max(top, c.bounds.max.y);
-            return top;
+            Vector3 middle = foot + Vector3.up * h + outward * SlugOut, side = Vector3.Cross(Vector3.up, outward) * (SlugHalf - SlugR);
+            a = middle - side;
+            b = middle + side;
+        }
+
+        // (the Scene view: what it touches with)
+        void OnDrawGizmosSelected()
+        {
+            float h = RoyalAlchemyLabTimes.Slug(ObstacleClock.Now);
+            if (space == null || float.IsNaN(h)) return;
+            Ends(h, out Vector3 a, out Vector3 b);
+            Gizmos.color = new Color(1f, .5f, .1f);
+            Gizmos.DrawWireSphere(space.TransformPoint(a), SlugR);
+            Gizmos.DrawWireSphere(space.TransformPoint(b), SlugR);
+            foreach (var up in new[] { Vector3.up, Vector3.down, outward, -outward })
+                Gizmos.DrawLine(space.TransformPoint(a + up * SlugR), space.TransformPoint(b + up * SlugR));
         }
     }
 
