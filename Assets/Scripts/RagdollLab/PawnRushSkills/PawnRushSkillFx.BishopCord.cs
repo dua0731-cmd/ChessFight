@@ -210,7 +210,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Every rope that has caught on something, held or tied (each frame).</summary>
         void WatchRopes()
         {
-            foreach (var r in SkillRope.Live) if (r != null) RopeFx(r);
+            foreach (var r in SkillRope.Live) if (r != null && !StoleDraws(r)) RopeFx(r);
         }
 
         /// <summary>
