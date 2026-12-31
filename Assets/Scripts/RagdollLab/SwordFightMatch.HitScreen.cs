@@ -7,8 +7,8 @@ namespace ChessFight.RagdollLab
     /// R1107 (팀 12-16, 박승규 목록 5번: "소드 파이트 스킬로 인한 타격 시 각 플레이어 화면에 그려지는 드로우 콜"): when an enemy's
     /// skill (F, E or the ultimate) lands on the piece played on this PC, this screen - and only this screen - shows it:
     /// the edges flush red for a moment and a bright red arc on the side the blow came from. Everyone else's screen is
-    /// unchanged, so each player sees the hits on themselves. Sword cuts keep their own sound and flash (R808); this is for
-    /// skills only.
+    /// unchanged, so each player sees the hits on themselves. R1237 (the user 12-31, no hit feel): a sword's cut does too,
+    /// weaker and shorter than a skill (it was left out until then).
     /// <list type="bullet">
     /// <item>Every PC already hears every skill moment (SwordFightSkills.Fx, OnSkillFx; the ultimates through
     /// RagdollPawn.SkillFx, OnRushFx), so nothing new goes over the wire and the protocol stays as it is.</item>
@@ -23,6 +23,8 @@ namespace ChessFight.RagdollLab
         const float HitScreenTime = 0.55f, HitScreenUltTime = 0.85f;
         /// <summary>The edges' red at its peak (alpha), a skill's and an ultimate's.</summary>
         const float HitScreenEdge = 0.55f, HitScreenUltEdge = 0.75f;
+        /// <summary>R1237: a sword's cut: how long, how red.</summary>
+        const float HitScreenCutTime = 0.35f, HitScreenCutEdge = 0.36f;
         static readonly Color HitScreenRed = new Color(0.86f, 0.08f, 0.06f);
 
         float hitScreenAt = -10f, hitScreenLength, hitScreenPeak;
@@ -44,13 +46,22 @@ namespace ChessFight.RagdollLab
             HitScreenNote(e.target, e.by, e.target.Hips.position, true);
         }
 
-        void HitScreenNote(RagdollPawn target, RagdollPawn by, Vector3 at, bool ultimate)
+        /// <summary>R1237: a sword's cut on this PC's own piece (SwordFightPawn.Cut, every PC).</summary>
+        void HitScreenCut(SwordFightPawn victim, SwordFightPawn by)
+        {
+            if (victim == null || victim.Pawn == null) return;
+            HitScreenNote(victim.Pawn, by != null ? by.Pawn : null, victim.Pawn.Hips.position, HitScreenCutTime, HitScreenCutEdge);
+        }
+
+        void HitScreenNote(RagdollPawn target, RagdollPawn by, Vector3 at, bool ultimate) =>
+            HitScreenNote(target, by, at, ultimate ? HitScreenUltTime : HitScreenTime, ultimate ? HitScreenUltEdge : HitScreenEdge);
+
+        void HitScreenNote(RagdollPawn target, RagdollPawn by, Vector3 at, float length, float peak)
         {
             var me = LocalPawn();
             if (me == null || target != me) return;
             if (by != null && (by == me || by.Team == me.Team)) return;
             float now = Time.unscaledTime;
-            float length = ultimate ? HitScreenUltTime : HitScreenTime, peak = ultimate ? HitScreenUltEdge : HitScreenEdge;
             // A second blow while the first still shows: start again, never weaker than what is left of the first.
             float left = HitScreenLevel(now);
             hitScreenAt = now;

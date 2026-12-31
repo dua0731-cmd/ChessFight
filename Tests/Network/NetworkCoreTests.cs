@@ -10241,6 +10241,37 @@ public static class NetworkCoreTests
                 // Two turrets take turns, one fires every time.
                 for (long n = -20; n < 20; n++)
                     Check(TurretVolleys.Turret(3, n, 2) != TurretVolleys.Turret(3, n + 1, 2) && TurretVolleys.Turret(3, n, 1) == 0, "two take turns"); });
+            Test("R1237 Pawn Rush standings: a racer that falls keeps the place it had until it stands again", () => {
+                var fall = new PawnRushStandings.FallHold();
+                double at = 0, y = 20;
+                bool Step(double down, bool dropped = false) { at += .1; y -= down; return fall.Step(y, at, dropped); }
+                Check(!Step(0, true), "nothing known yet: nothing to keep");
+                fall.Found(2, .6);
+                Check(!Step(.05) && !Step(.1), "walking down a slope is no fall");
+                fall.Found(2, .62);
+                // Off the edge: 1 m/s, 2 m/s ... each tenth of a second; the place under it is another beat's.
+                bool held = false;
+                for (int i = 1; i <= 8; i++)
+                {
+                    if (Step(.1 * i)) held = true;
+                    else fall.Found(2, i <= 2 ? .62 : .1);
+                }
+                Check(held && fall.Falling && fall.Section == 2 && Math.Abs(fall.Through - .62) < 1e-9, "the place from before the fall: " + fall.Section + " " + fall.Through);
+                // On the water (the course's rule has it): still kept, though it hardly goes down.
+                Check(Step(0, true) && Step(.02, true) && !fall.Falling, "kept while the rule has it");
+                // Put back at the checkpoint, up there: at once its own place again.
+                Check(!Step(-9), "back: no longer kept");
+                fall.Found(2, .5);
+                Check(fall.Through == .5, "and a new place taken");
+                // A fall no rule catches (down to a lower floor) ends where it lands.
+                for (int i = 1; i <= 7; i++) Step(.1 * i);
+                Check(fall.Falling && !Step(.05) && !fall.Falling, "landed");
+                // Asked again in the same moment, the same answer.
+                bool same = fall.Step(y, at, false);
+                Check(!same, "twice in one moment");
+                // A long gap (a hitch, another round) starts afresh.
+                at += 5; y -= 40;
+                Check(!fall.Step(y, at, false), "a gap is no fall"); });
             Test("R682 Pawn Rush standings: a rank from the section and how far through it, level racers share it, the list keeps this PC's own racer, the track's segments", () => {
                 // Six racers: two in the fourth section's mini-game (their team's progress 0.45), one there for the other
                 // team (0.2), three in the third section by distance.
