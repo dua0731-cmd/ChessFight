@@ -546,11 +546,16 @@ public static class NetworkCoreTests
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
+            // R1262: a collection with that many crowns in its purse and nothing bought (the prices and the road's numbers: CrownRules).
+            Func<int, CourtInventory> purse = crowns => CourtInventory.Read("5:0:80:" + new CourtInventory().Look + ":0:0:" + new string('0', 25) + ":0:" + crowns + ",0,0,0,0");
             Test("R1135 꾸미기's collection: crowns, no wrong slot, worn and saved", () => {
                 var bag = CourtInventory.Read(null);
-                Check(bag.Balance == 3 && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
+                Check(bag.Balance == CrownRules.Welcome && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
                 Check(!bag.Equip(-1) && !bag.Purchase(200) && !bag.Purchase(2) && !bag.Equip(2) && !bag.Equip(35) && !bag.Equip(5), "no such item (0-3 are gone), or not owned");
-                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == 3, "a prize is not for sale; too dear");
+                int dear = CourtInventory.Cost(8);
+                bag = purse(dear - 1);
+                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == dear - 1, "a prize is not for sale; one crown short");
+                bag = purse(CourtInventory.Cost(36));
                 Check(bag.Purchase(36) && bag.Balance == 0 && !bag.Purchase(36), "bought once");
                 Check(!bag.Purchase(5) && bag.Equip(36) && bag.Equip(4) && !bag.Equip(7), "a sword and a ride worn; an emote needs a key");
                 var read = CourtInventory.Read(bag.Encode());
@@ -629,14 +634,18 @@ public static class NetworkCoreTests
                 var book = new RecordBook();
                 var pr = GameModes.KingRush.Key;
                 var sf = GameModes.SwordFight.Key;
+                // R1262: the crowns are the road's: so many squares walked, this much paid.
+                Func<CourtInventory, int, int, bool> walked = (b, squares, paid) =>
+                    b.Balance == CrownRules.Welcome + squares / CrownRules.Steps - paid && b.Road.Step == squares % CrownRules.Steps;
+                int won = CrownRules.PawnRush + CrownRules.Win;
                 var hold = RecordBuild.Left(pr, PieceKind.Pawn, 3, 3); hold.Match = 1;
-                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && bag.Balance == 3, "nothing for leaving");
+                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && walked(bag, 0, 0), "nothing for leaving");
                 var first = new MatchRecord { Match = 1, Mode = pr, Result = RecordResult.Win };
-                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && bag.Balance == 4, "the match finished after all");
+                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && walked(bag, won, 0), "the match finished after all");
                 Check(!book.Add(first) && !bag.Reconcile(book) && !CourtInventory.Read(bag.Encode()).Reconcile(RecordBook.Decode(book.Encode())), "never paid twice");
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
-                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && walked(bag, 10 * won, 0), "the three goals of 폰 러쉬");
                 bool offered = GameModes.FunOffered;
                 try
                 {
@@ -647,18 +656,19 @@ public static class NetworkCoreTests
                 finally { GameModes.FunOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
-                Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
+                int squares = 10 * won + 2 * CrownRules.SwordFight, at = 100;
+                // matches lost until the three things can be paid
+                for (; bag.Balance < CourtInventory.Cost(35) + CourtInventory.Cost(5) + CourtInventory.Cost(8); squares += CrownRules.PawnRush)
+                    Check(book.Add(new MatchRecord { Match = (ulong)++at, Mode = pr, Result = RecordResult.Loss }) && bag.Reconcile(book), "one more match");
+                int paid = CourtInventory.Cost(35) + CourtInventory.Cost(5) + CourtInventory.Cost(8);
+                Check(walked(bag, squares, 0) && bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && walked(bag, squares, paid), "all three bought");
                 foreach (int i in new[] { 4, 5, 6, 8, 9, 10, 35, 37, 39 })
                     Check(CourtInventory.Read(bag.Encode()).Owned(i), "all of it kept");
-                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
+                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(1000 + i), Mode = sf, Result = RecordResult.Loss });
                 var reload = CourtInventory.Read(bag.Encode());
-                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && reload.Balance == 4 + RecordBook.Kept && !reload.Reconcile(book), "matches the list no longer keeps count"); });
+                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && walked(reload, squares + RecordBook.Kept * CrownRules.SwordFight, paid) && !reload.Reconcile(book), "matches the list no longer keeps count"); });
             Test("R1135 emote keys: the free one on Ctrl+1, a bought one on the first empty key, swapped, cleared and kept", () => {
-                var bag = new CourtInventory();
-                var book = new RecordBook();
-                for (int i = 0; i < 35; i++) book.Add(new MatchRecord { Match = (ulong)(i + 1), Mode = GameModes.KingRush.Key, Result = RecordResult.Loss });
-                bag.Reconcile(book);
-                int opening = bag.Balance;
+                var bag = purse(20 * CrownRules.Emote + 1);
                 for (int page = 0; page < CourtInventory.Pages; page++)
                 {
                     int free = CourtInventory.Show(page, 1);
@@ -679,12 +689,11 @@ public static class NetworkCoreTests
                     Check(bag.Assign(last, 1) && !bag.Wearing(free), "one that had no key takes a key over");
                     Check(!bag.Assign(last, 6) && !bag.Assign(last, 1), "no sixth key; already there");
                 }
-                Check(bag.Balance == opening - 20 && bag.NativeKey(PieceKind.King, 1) == 0, "one crown each");
+                Check(bag.Balance == 1 && bag.NativeKey(PieceKind.King, 1) == 0, "an emote's price each");
                 var pawn = PieceKind.Pawn;
                 for (int n = 1; n <= 5; n++) bag.Assign(CourtInventory.Show(0, n), 0);
                 Check(bag.NativeKey(pawn, 1) == 0 && CourtInventory.Read(bag.Encode()).NativeKey(pawn, 1) == 0, "all of them emptied stay empty");
-                string old = new CourtInventory().Encode();
-                old = old.Substring(0, old.LastIndexOf(':') + 1);
+                string old = "4:0:80:" + new CourtInventory().Look + ":0:0:";
                 Check(CourtInventory.Read(old + new string('0', 20)).NativeKey(pawn, 1) == 1, "a save from before: the free one on its key");
                 var four = CourtInventory.Read(old + "0100" + new string('0', 16));
                 Check(four.NativeKey(pawn, 1) == 0 && four.NativeKey(pawn, 2) == 1 && four.NativeKey(PieceKind.Rook, 1) == 1, "a save with four keys a piece");
@@ -692,6 +701,95 @@ public static class NetworkCoreTests
                 var copy = bare.TestCopy();
                 for (int i = 0; i < CourtInventory.Count; ++i) Check(copy.Owned(i) == CourtInventory.Kind(i) >= 0, "all open to try");
                 Check(!bare.Owned(11) && !bare.Owned(8) && copy.Balance == bare.Balance && copy.NativeKey(pawn, 1) == 1, "the real one untouched"); });
+            // R1262 왕관 길 (CrownRoad): every number is read from CrownRules, so a price or a rule may change without these.
+            Func<int, string, RecordResult, bool, MatchRecord> ended = (match, mode, result, room) => new MatchRecord { Match = (ulong)match, Mode = mode, Result = result, Custom = room, Ours = 5, Theirs = 5 };
+            Test("R1262 왕관 길: squares by the mode and the win; the crown on the last square, the rest carried on; none for a match sat through, nor later", () => {
+                string pr = GameModes.KingRush.Key, sf = GameModes.SwordFight.Key;
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                int match = 0, walked = 0;
+                CrownWalk Play(string mode, RecordResult result, bool room = false, bool idle = false)
+                {
+                    var record = ended(++match, mode, result, room);
+                    Check(!bag.Reconcile(book) && book.Add(record), "into the book");
+                    int before = bag.Balance;
+                    var w = bag.Finish(book, record, idle);
+                    Check(w.From == CrownRules.FirstSquare + walked % CrownRules.Steps, "from where it stood");
+                    walked += w.Steps;
+                    Check(w.To == CrownRules.FirstSquare + walked % CrownRules.Steps && w.To == bag.Road.Square && bag.Road.Left == CrownRules.LastSquare - w.To, "to where it stands");
+                    Check(bag.Balance == before + w.Crowns && bag.Balance == CrownRules.Welcome + walked / CrownRules.Steps, "a crown for each time it reached the end");
+                    Check(!bag.Reconcile(book), "and never again for the same match");
+                    bag = CourtInventory.Read(bag.Encode());
+                    return w;
+                }
+                Check(bag.Road.Square == CrownRules.FirstSquare && bag.Road.Left == CrownRules.Steps, "it sets out from the pawns' own square");
+                var a = Play(pr, RecordResult.Win);
+                Check(a.Finish == CrownRules.PawnRush && a.Win == CrownRules.Win && a.Steps == a.Finish + a.Win, "a race won");
+                var b = Play(pr, RecordResult.Loss, true);
+                Check(b.Steps == CrownRules.PawnRush && b.Win == 0, "one lost, in a room");
+                Check(Play(sf, RecordResult.Win).Steps == CrownRules.SwordFight + CrownRules.Win && Play(sf, RecordResult.Draw).Steps == CrownRules.SwordFight, "소드 파이트; a draw is no win");
+                var idle = Play(pr, RecordResult.Win, false, true);
+                Check(idle.Idle && idle.Steps == 0 && idle.Crowns == 0 && idle.From == idle.To, "sat through");
+                for (int i = 0; i < 40; i++) Play(i % 3 == 0 ? sf : GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, (RecordResult)(i % 2), i % 5 == 0, i % 7 == 0);
+                Check(bag.Balance > CrownRules.Welcome && bag.Progress(0) == CourtInventory.Target(0), "crowns came"); });
+            Test("R1262 왕관 길: Steam's totals on a new PC walk once; a lost book costs nothing and pays nothing twice", () => {
+                string pr = GameModes.KingRush.Key, sf = GameModes.SwordFight.Key;
+                var book = new RecordBook();
+                for (int i = 1; i <= 30; i++) book.Add(ended(i, i % 2 == 0 ? pr : sf, i % 3 == 0 ? RecordResult.Win : RecordResult.Loss, false));
+                int squares = 15 * CrownRules.PawnRush + 15 * CrownRules.SwordFight + 10 * CrownRules.Win;
+                var bag = new CourtInventory();
+                Check(bag.Reconcile(book) && !bag.Reconcile(book) && bag.Balance == CrownRules.Welcome + squares / CrownRules.Steps && bag.Road.Step == squares % CrownRules.Steps, "all of them, once");
+                int crowns = bag.Balance, step = bag.Road.Step;
+                var empty = new RecordBook();
+                Check(!bag.Reconcile(empty) && bag.Balance == crowns, "the book lost");
+                var next = ended(31, sf, RecordResult.Loss, false);
+                empty.Add(next);
+                Check(bag.Finish(empty, next).Steps == CrownRules.SwordFight && !bag.Reconcile(empty), "a match after it still walks");
+                book.Add(next);
+                Check(!bag.Reconcile(book) && bag.Balance * CrownRules.Steps + bag.Road.Step == crowns * CrownRules.Steps + step + CrownRules.SwordFight, "the old ones given back are not walked again"); });
+            Test("R1262 왕관 길: a collection from before it keeps its crowns, its things and its keys; a price raised later takes nothing back", () => {
+                var book = new RecordBook();
+                for (int i = 1; i <= 40; i++) book.Add(ended(i, GameModes.KingRush.Key, RecordResult.Loss, false));
+                // 40 matches, a crown each: 3 + 40; bought the king's first sword (3), the duck (3) and three of the pawn's emotes (1 each)
+                ulong things = 1UL << 4 | 1UL << 6 | 1UL << 35 | 1UL << 5 | 1UL << 11 | 1UL << 12 | 1UL << 13;
+                var old = CourtInventory.Read("4:40:" + things + ":" + (6 | 7 << 4 | 1 << 8) + ":0:0:2314010000100001000010000");
+                Check(old.Balance == 3 + 40 - 3 - 3 - 3, "what was in the purse is in it still");
+                Check(old.Owned(35) && old.Wearing(35) && old.Wearing(5) && old.Owned(11) && old.Owned(13) && !old.Owned(14) && old.Owned(37) && !old.Owned(9), "everything bought and won");
+                Check(old.NativeKey(PieceKind.Pawn, 1) == 2 && old.NativeKey(PieceKind.Pawn, 2) == 3 && old.NativeKey(PieceKind.Pawn, 4) == 4, "the keys");
+                int had = old.Balance;
+                Check(old.Reconcile(book) && old.Balance == had && old.Road.Step == 0 && !old.Reconcile(book), "its matches gave their crowns then, and do not walk now");
+                var match = ended(41, GameModes.KingRush.Key, RecordResult.Loss, false);
+                book.Add(match);
+                Check(old.Finish(book, match).Steps == CrownRules.PawnRush && old.Road.Step == CrownRules.PawnRush % CrownRules.Steps, "the next one does");
+                Check(old.Purchase(36) && old.Balance == had - CourtInventory.Cost(36), "bought at today's price");
+                var kept = CourtInventory.Read(old.Encode());
+                Check(kept.Balance == old.Balance && kept.Look == old.Look && kept.Owned(36) && kept.Owned(5) && kept.Progress(1) == old.Progress(1) && kept.Road.Encode() == old.Road.Encode() && kept.Encode() == old.Encode(), "all of it kept"); });
+            Test("R1262 왕관 길: what a newer build sells is not lost in this one; nonsense is a new collection", () => {
+                string plain = new CourtInventory().Encode();
+                var f = plain.Split(':');
+                f[2] = (ulong.Parse(f[2]) | 1UL << 60).ToString();
+                f[1] = "4";
+                var newer = CourtInventory.Read(string.Join(":", f));
+                Check(!newer.Owned(60) && newer.Encode() == string.Join(":", f), "an item this build does not know, and what was paid for it");
+                foreach (string road in new[] { "", "1,2,3", "3,0,0,0,-1", "3,x,0,0,0", "99999999999,0,0,0,0" })
+                {
+                    f = plain.Split(':');
+                    f[8] = road;
+                    Check(CourtInventory.Read(string.Join(":", f)).Encode() == plain, "a broken road: " + road);
+                }
+                Check(CrownRoad.Read("3,99,0,0,0").Left > 0, "never past the last square"); });
+            Test("R1262 shop: everything not free or a prize has its price, a later set is dearer, and it all costs more than the first crowns", () => {
+                int all = 0, things = 0;
+                for (int i = 0; i < CourtInventory.Count; i++)
+                {
+                    int cost = CourtInventory.Cost(i);
+                    bool sold = CourtInventory.Kind(i) >= 0 && CourtInventory.GoalFor(i) < 0 && CourtInventory.Native(i) != 1 && i != 4 && CourtInventory.Kind(i) != CourtInventory.Spray;
+                    Check(cost > 0 == sold, "for sale or not: " + i);
+                    if (CourtInventory.Set(i) > 0 && CourtInventory.GoalFor(i) < 0) Check(cost > CrownRules.Sword(CourtInventory.Set(i) - 1), "a later set is dearer: " + i);
+                    all += cost;
+                    if (cost > 0) things++;
+                }
+                Check(things == 35 && all > CrownRules.Welcome, "thirty-five things"); });
             Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
                 var r = new MatchResult { Sword = true, WinningTeam = 1 };
                 r.Score[0] = 3; r.Score[1] = 11;

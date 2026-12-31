@@ -250,6 +250,11 @@ namespace ChessFight.PawnRush.Editor
             Add("r8_tall", () => Result(Sword(1), 0, ready), 8.5f);
             shots[shots.Count - 1].Wide = 1440;
             Add("r9_going", () => Result(Rush(0, 3, false), 0, new RematchView(RematchState.Going)), 8f);
+            // R1262 왕관 길 along the foot: on the way, the crown put on, the next pawn after it, and a match sat through
+            Add("rc1_walk", () => Result(Rush(0, 5, false), 0, ready, walk: Walked(3, 3, 1)), 5.65f);
+            Add("rc2_crown", () => Result(Rush(0, 6, true), 0, ready, walk: Walked(6, 3, 1)), 6.1f);
+            Add("rc3_next", () => Result(Rush(0, 6, true), 0, ready, walk: Walked(6, 3, 1)), 9f);
+            Add("rc4_idle", () => Result(Rush(0, 5, false), 1, new RematchView(RematchState.Stopped, Loc.F("매칭 정지, {0} 남음", "6:58")), walk: new CrownWalk { From = 5, To = 5, Finish = 3, Idle = true }), 8.5f);
             AddPad("pr1_win", () => Result(Rush(0, 5, false), 0, ready), 0, 8f);
             AddPad("pr2_sword", () => Result(Sword(0), 0, ready), GamePad.Left, 8f);
             Add("pr9_end", () => XInputPad.Pretend = null);
@@ -261,8 +266,18 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
+        // What a match did on 왕관 길 from that square on.
+        static CrownWalk Walked(int from, int finish, int win)
+        {
+            var walk = new CrownWalk { From = from, Finish = finish, Win = win };
+            int at = from - CrownRules.FirstSquare + walk.Steps;
+            walk.Crowns = at / CrownRules.Steps;
+            walk.To = CrownRules.FirstSquare + at % CrownRules.Steps;
+            return walk;
+        }
+
         // The scene as a match opens it (its way out does nothing here).
-        static void Result(MatchResult result, int team, RematchView view, bool room = false)
+        static void Result(MatchResult result, int team, RematchView view, bool room = false, CrownWalk? walk = null)
         {
             if (host != null) UnityEngine.Object.DestroyImmediate(host);
             PawnRushResultFlow.ToRoom = room;
@@ -271,10 +286,10 @@ namespace ChessFight.PawnRush.Editor
             // me: the first of white, the second of black, so 폰돌이 or 갬빗
             int me = team * result.Players.Count / 2 + team;
             for (int i = 0; i < result.Players.Count; i++) result.Players[i].Self = i == me;
-            // as if its record had just brought a crown
+            // as if its record had just been written
             const System.Reflection.BindingFlags Kept = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-            typeof(CourtCloset).GetField("lastEarned", Kept).SetValue(null, 1);
-            typeof(CourtCloset).GetField("lastEarnedAt", Kept).SetValue(null, Time.realtimeSinceStartup);
+            typeof(CourtCloset).GetField("lastWalk", Kept).SetValue(null, walk ?? Walked(3, result.Sword ? 1 : 3, result.WinningTeam == team ? 1 : 0));
+            typeof(CourtCloset).GetField("lastWalkAt", Kept).SetValue(null, Time.realtimeSinceStartup);
             PawnRushResultFlow.Show(result, team);
         }
 

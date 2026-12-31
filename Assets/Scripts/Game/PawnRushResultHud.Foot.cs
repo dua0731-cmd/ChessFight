@@ -5,20 +5,19 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // R1185: along the foot of the result: the crowns this match brought on the left; the countdown and the buttons on the right, and
-    // 결과판 숨기기 at the top left.
+    // R1185: along the foot of the result: what this match brought on 왕관 길 on the left (PawnRushResultHud.Road.cs); the countdown and
+    // the buttons on the right, and 결과판 숨기기 at the top left.
     //
     // The buttons (StepButtons, RematchView, R1157): 다시 매칭 looks for the next match. For a party's member it is off (its leader presses
     // it), while matchmaking is stopped it is off with the time left beside it, and a room a player made has only 방으로.
     public sealed partial class PawnRushResultHud
     {
-        VisualElement act, reward;
-        Label stopText, rewardText, purse;
+        VisualElement act;
+        Label stopText;
         Button again, home, homeMain;
         RematchView buttonsFor;
         float buttonsAt;
         bool buttonsSet;
-        int earned;
 
         // What 다시 매칭 can do now (PawnRushResultFlow.Rematch online; Ready in a preview). Asked four times a second.
         public Func<RematchView> Rematch;
@@ -28,29 +27,17 @@ namespace ChessFight.Game
             foot = new VisualElement { pickingMode = PickingMode.Ignore };
             foot.style.position = Position.Absolute;
             foot.style.left = 0; foot.style.right = 0; foot.style.bottom = 0;
-            foot.style.height = 76;
+            foot.style.height = FootTall;
             foot.style.opacity = 0;
             screen.Add(foot);
-
-            reward = Row();
-            reward.style.position = Position.Absolute;
-            reward.style.left = 32; reward.style.top = 17; reward.style.height = 26;
-            var crown = new MenuMarks.CrownMark(GoldLine, Color.clear, 0f);
-            crown.style.flexGrow = 0;
-            crown.style.width = 20; crown.style.height = 15; crown.style.marginLeft = 16; crown.style.marginRight = 7;
-            reward.Add(rewardText = Bold("", 14f, Warm));
-            // the crown stands beside what is in the purse now
-            reward.Add(crown);
-            reward.Add(purse = Bold("", 16.5f, GoldLine));
-            reward.style.opacity = 0;
-            reward.style.display = DisplayStyle.None;
-            foot.Add(reward);
-            earned = 0;
+            BuildRoad();
 
             act = Row();
             act.style.position = Position.Absolute;
             act.style.right = 30; act.style.top = 5; act.style.height = 52;
             foot.Add(act);
+            reward.RegisterCallback<GeometryChangedEvent>(FitRoad);
+            act.RegisterCallback<GeometryChangedEvent>(FitRoad);
             stopText = Bold("", 14f, Warn);
             stopText.style.marginRight = 18;
             act.Add(stopText);
@@ -69,7 +56,7 @@ namespace ChessFight.Game
             StepButtons(Time.unscaledTime);
         }
 
-        // The countdown's words, the buttons as they are now, and the crowns once they are in the purse.
+        // The countdown's words and the buttons as they are now.
         void StepFoot(float left, float now)
         {
             StepButtons(now);
@@ -84,14 +71,6 @@ namespace ChessFight.Game
         {
             if (buttonsSet && now < buttonsAt) return;
             buttonsAt = now + .25f;
-            int got = CourtCloset.EarnedNow;
-            if (got != earned)
-            {
-                earned = got;
-                reward.style.display = got > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                rewardText.text = Loc.F("왕관 {0}개를 받았습니다", got);
-                purse.text = CourtCloset.Balance.ToString();
-            }
             RematchView view;
             try { view = Rematch?.Invoke() ?? default; }
             catch (Exception e) { Debug.LogException(e); view = default; }

@@ -23,9 +23,9 @@ namespace ChessFight.Game
     {
         LobbyArt.ModeEmblem cardEmblem;
         Button goalCard;
-        Label purseCount, goalName, goalCount;
+        Label goalName, goalCount;
         VisualElement goalPicture, goalFill, profileFace;
-        int goalShown = -1, closetSeen = -1, crownsShown = -1;
+        int goalShown = -1, closetSeen = -1;
         PieceKind? faceShown;
         bool frontShut;
 
@@ -42,8 +42,7 @@ namespace ChessFight.Game
 
             // the piece I play most beside my name
             profileFace = root.Q<VisualElement>("profile-face");
-            purseCount = root.Q<Label>("purse");
-            root.Q("purse-crown")?.Add(new MenuMarks.CrownMark(PieceFigure.Hex(0xFFC03A), Color.clear, 0f));
+            BuildPurse();
 
             // the challenge a match has just brought on (NetworkHudView.GoalShow.cs)
             goalCard = Bind(root, "next-goal", () => { if (goalShown >= 0) OpenGoal(goalShown); });
@@ -76,8 +75,7 @@ namespace ChessFight.Game
             }
             if (closetSeen == CourtCloset.Version) return;
             closetSeen = CourtCloset.Version;
-            int crowns = CourtCloset.Balance;
-            if (purseCount != null && crowns != crownsShown) purseCount.text = (crownsShown = crowns).ToString();
+            RenderPurse();
             var face = RecordGlance.Of(MatchRecords.Book, null, false).Piece;
             if (profileFace != null && faceShown != face) { faceShown = face; SetIcon(profileFace, face, 0); }
         }

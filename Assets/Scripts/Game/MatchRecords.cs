@@ -36,6 +36,9 @@ namespace ChessFight.Game
         // which match of the room it is (the room opens again with the same id after each, R1048).
         static bool armedCustom;
         static int armedRound;
+        // R1262 (왕관 길, CrownRules.IdlePresses): the presses of anything since this player came into it, and when that was.
+        static int presses;
+        static float armedAt;
         static bool written;
         static PieceKind notedPiece;
         static int notedOurs, notedTheirs;
@@ -67,7 +70,8 @@ namespace ChessFight.Game
             armedMode = "";
             armedRanked = false;
             armedCustom = false;
-            armedRound = 0;
+            armedRound = presses = 0;
+            armedAt = 0f;
             written = false;
             log = null;
             holdAt = 0f;
@@ -207,6 +211,7 @@ namespace ChessFight.Game
             bool same = armed == match && armedMode == mode && armedRound == round;
             if (same && !written)
             {
+                if (LegacyKeys.AnyDown()) presses++;
                 if (!armedCustom && Time.realtimeSinceStartup >= holdAt) Hold();
                 return;
             }
@@ -226,6 +231,11 @@ namespace ChessFight.Game
             else if (ranked && !custom) KeepOnePending(mode);
             if (ranked && !custom && mode == GameModes.SwordFight.Key) laterSword++;
             else if (ranked && !custom && mode == GameModes.KingRush.Key) laterRush++;
+            if (!same)
+            {
+                presses = 0;
+                armedAt = Time.realtimeSinceStartup;
+            }
             armed = match;
             armedMode = mode;
             armedRanked = ranked && !custom;
@@ -259,6 +269,9 @@ namespace ChessFight.Game
             if (mode == GameModes.SwordFight.Key) pendingSword = Math.Max(1, pendingSword);
             else if (mode == GameModes.KingRush.Key) pendingRush = Math.Max(1, pendingRush);
         }
+
+        // R1262: sat through without playing (a player who came in only at its end is not judged).
+        static bool Idle => presses < CrownRules.IdlePresses && Time.realtimeSinceStartup - armedAt >= CrownRules.IdleAfter;
 
         static bool HasEnd(ulong match, string mode, int round)
         {
@@ -329,7 +342,7 @@ namespace ChessFight.Game
                 try { CourtCloset.Refresh(); } catch (Exception e) { Debug.LogException(e); }
                 if (!Book.Add(record)) return;
                 Save();
-                try { CourtCloset.OnMatchSaved(); } catch (Exception e) { Debug.LogException(e); }
+                try { CourtCloset.OnMatchSaved(record, Idle); } catch (Exception e) { Debug.LogException(e); }
                 Debug.Log(LogLine(record));
                 Changed?.Invoke();
             }
