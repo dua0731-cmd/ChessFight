@@ -67,10 +67,6 @@ namespace ChessFight.RagdollLab
         [Tooltip("혼자 달려도 하늘에서 한 닢씩 떨어지는 간격 (초): 뒤처졌을 때, 앞서 있을 때 · 쏟은 동전이 바닥에 있는 시간 (초)")]
         public float coinDrip = 4f, coinDripAhead = 8f, coinLies = 14f;
 
-        [Tooltip("영대(F)에 걸린 적에게서 튀어나오는 동전: 몸에 감긴 순간, 뿅 끌려올 때마다, 패대기 한 번, 낚아채기 · 우리가 턴 적의 스태미나를 이 밑으로는 안 깎는다 (몫)")]
-        public int stoleCaught = 1, stoleHopped = 1, stoleSlammed = 2, stoleYanked = 2;
-        public float stoleLeaves = 0.12f;
-
         [Header("룰렛 (E)")]
         [Tooltip("동 · 은 · 금 룰렛에 드는 동전, 도는 시간 (초), 돌 때 맞으면 더 도는 시간 (초), 나온 것을 쓴 뒤 쿨타임 (초)")]
         public int wheelBronze = 3;

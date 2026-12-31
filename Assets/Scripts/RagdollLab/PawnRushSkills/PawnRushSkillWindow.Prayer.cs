@@ -50,7 +50,7 @@ namespace ChessFight.RagdollLab
             Put(BishopRow, 0, SetOf[i][0]);
             if (messageWarn && Time.unscaledTime < messageUntil) return;
             Put(BishopRow, 1, SetOf[i][1]);
-            Say(i == 0 ? "비숍 F ← 영대, E ← 십일조 룰렛 · 영대로 끌고 패대기쳐 동전을 털고, E로 룰렛을 돌려요"
+            Say(i == 0 ? "비숍 F ← 영대, E ← 십일조 룰렛 · E로 헌금을 걷고, 3닢부터는 E로 룰렛을 돌려요"
                 : i == 1 ? "비숍 F ← 영대, E ← 기도" : "비숍 F ← 십일조 걷기, E ← 십일조 룰렛 · F로 동전을 걷어 E로 룰렛을 돌려요", false);
         }
 
