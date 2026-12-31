@@ -9,7 +9,7 @@ namespace ChessFight.Network
     //            switches off - once one team has cleared that mini-game (the user's option 1, the default since
     //            R962), or once both have (option 2), or never.
     //   After    what a team that has cleared its mini-game meets: its gate open, a pad at the gate that
-    //            most of the team must stand on together (option 3, the only way since R1234), or its gate open and the other team's gate
+    //            the whole team must stand on together (R1235; option 3, the only way since R1234), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
