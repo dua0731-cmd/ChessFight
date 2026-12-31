@@ -205,6 +205,37 @@ namespace ChessFight.Game
             return false;
         }
 
+        // R1238: where the six lines from `eye` enter an obstacle - what CameraFade may draw see-through. Walls, the floor and the
+        // other pieces are none.
+        public struct Entry { public int line; public Vector3 point; }
+
+        public static void Obstacles(Vector3 eye, Vector3 body, Vector3 right, Transform own, List<Entry> into)
+        {
+            var p = PieceAt(body, own);
+            for (int k = 0; k < Marks.Length; k++)
+            {
+                Vector3 d = body + right * Marks[k].x + Vector3.up * Marks[k].y - eye;
+                float length = d.magnitude;
+                if (length <= .05f) continue;
+                d /= length;
+                length -= .05f;
+                int n = Physics.RaycastNonAlloc(eye, d, lineMet, length, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = lineMet[i].collider;
+                    if (!Ignored(c, own) && Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p) == Cover.Behind)
+                        into.Add(new Entry { line = k, point = lineMet[i].point });
+                }
+                int m = CameraSolids.All(eye, d, length, shellMet);
+                for (int i = 0; i < m; i++)
+                {
+                    var model = CameraSolids.SourceOf(shellMet[i].collider);
+                    if (model != null && (CameraSolids.IsPart(shellMet[i].collider) || Hit(model, null, shellMet[i].point, false, p) == Cover.Behind))
+                        into.Add(new Entry { line = k, point = shellMet[i].point });
+                }
+            }
+        }
+
         // The six points' lines from `eye`, counted until `enough` are shown or can no longer be (`any`: until one is
         // shown, then).
         static int Count(Vector3 eye, Vector3 body, Vector3 right, in Piece p, int enough, bool any)

@@ -216,6 +216,7 @@ namespace ChessFight.Game
             RenderPipelineManager.beginCameraRendering -= HideOwnBody;
             RenderPipelineManager.endCameraRendering -= ShowOwnBody;
             ShowOwnBody(default, null);
+            fade?.Clear();
             bodyClose = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -225,6 +226,8 @@ namespace ChessFight.Game
         {
             silhouette?.Dispose();
             silhouette = null;
+            fade?.Dispose();
+            fade = null;
         }
 
         void LateUpdate()
@@ -265,9 +268,10 @@ namespace ChessFight.Game
                 bodyClose = false;
                 if (view != null && baseNear > 0f) view.nearClipPlane = baseNear;
                 Fly(dt);
+                fade?.Clear();
                 return;
             }
-            if (target == null) return;
+            if (target == null) { fade?.Clear(); return; }
             if (Steer != null)
             {
                 Vector3 along = Steer(target.position);
@@ -481,6 +485,9 @@ namespace ChessFight.Game
                 // replaced ④ ⑤'s round window).
                 if (silhouette == null) silhouette = new CameraSilhouette(view);
                 silhouette.Frame(at, body, targetRoot);
+                // R1238: the big props that hide it, see-through under the silhouette.
+                if (fade == null) fade = new CameraFade(view);
+                fade.Frame(at, body, targetRoot, dt);
             }
         }
 
@@ -537,6 +544,7 @@ namespace ChessFight.Game
 
         // R1127 ⑥: the piece's silhouette (made with the first frame that has a camera to draw it in).
         CameraSilhouette silhouette;
+        CameraFade fade;
 
         // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
         // the camera eases in to it. R1127: 2 m -> 0.8 m (the eye check below covers the rest).
