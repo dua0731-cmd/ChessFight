@@ -32,6 +32,10 @@ namespace ChessFight.RagdollLab
         // Seconds since this piece was last hit (HurtFade), and what follow-up hits have added to the knockdown it is in
         // (DownDelay's cap is per knockdown).
         float sinceHurt, downGranted;
+        // 연계 베기 (Combo, 2026-12-29): seconds since a skill last landed on this piece, -1 with none waiting for its cut.
+        float sinceSkill = -1f;
+        /// <summary>연계 베기: a skill has just landed on this piece and the next cut on it throws further (the host's).</summary>
+        public bool ComboOpen => sinceSkill >= 0f && SwordRework.Combo(SwordReworkNow.Settings, sinceSkill) > 1f;
 
         /// <summary>
         /// Every Sword Fight knockdown goes through here (the click cut, the skills, the ultimates, the floor, the board's
@@ -105,24 +109,32 @@ namespace ChessFight.RagdollLab
             // A hit calls a charge off (a cut's victim is stopped by its cutter anyway; the board and the floor stop nobody).
             if (Charging) CancelCharge();
             bool hurtOn = s.Has(SwordFeature.Hurt);
-            if (hurtOn)
+            float before = Hurt;
+            // Sway: the more hurt, the further (by the meter before this hit).
+            if (hurtOn) push *= SwordRework.Fly(s, before);
+            // 연계 베기: the cut after a skill's hit, once (the switch off, no skill before it, too late: times 1).
+            float combo = kind == SwordHurtKind.Sword ? SwordRework.Combo(s, sinceSkill) : 1f;
+            push *= combo;
+            // 2026-12-29 (개편판, SwordVariant.Trio): the knockdown's two rules no longer wait for the hurt meter - a version
+            // without the meter still keeps a downed piece's count (DownDelay). Every version before it has the meter
+            // wherever it has either rule, so they play as they did.
+            float left = Pawn.KnockdownLeft;
+            // DownDelay: a piece already down keeps what it still owes and gains a little, up to the knockdown's cap -
+            // instead of a fresh count every hit (so rolling a downed piece to the edge still works, but not for ever).
+            if (left > 0f && s.Has(SwordFeature.DownDelay)) seconds = SwordRework.DownAgain(s, left, seconds, ref downGranted);
+            else
             {
-                float before = Hurt;
-                // Sway: the more hurt, the further (by the meter before this hit).
-                push *= SwordRework.Fly(s, before);
-                float left = Pawn.KnockdownLeft;
-                // DownDelay: a piece already down keeps what it still owes and gains a little, up to the knockdown's cap -
-                // instead of a fresh count every hit (so rolling a downed piece to the edge still works, but not for ever).
-                if (left > 0f && s.Has(SwordFeature.DownDelay)) seconds = SwordRework.DownAgain(s, left, seconds, ref downGranted);
-                else
-                {
-                    // SlowRise: a fresh knockdown lasts longer the more hurt the piece is.
-                    seconds = SwordRework.Down(s, before, seconds);
-                    downGranted = 0f;
-                }
+                // SlowRise: a fresh knockdown lasts longer the more hurt the piece is (the blow's own seconds without it).
+                if (hurtOn) seconds = SwordRework.Down(s, before, seconds);
+                downGranted = 0f;
             }
             Pawn.TakeHit(push, seconds, stamina, drop);
             if (seconds <= 0f && push.sqrMagnitude <= 1e-4f) return;   // nothing landed
+            // (Every screen shows that cut: a moment like the skills', SwordFightSkills.Third.cs.)
+            if (combo > 1f && by != null) by.RaiseCombo(Pawn, push);
+            // 연계 베기: a skill's hit opens the window, a cut closes it (an ultimate, the board and the floor leave it).
+            if (kind == SwordHurtKind.Skill || kind == SwordHurtKind.Edge) sinceSkill = s.Has(SwordFeature.Combo) ? 0f : -1f;
+            else if (kind == SwordHurtKind.Sword) sinceSkill = -1f;
             if (hurtOn)
             {
                 Hurt = SwordRework.Hurt(Hurt, Gain(tune, kind));
@@ -156,6 +168,7 @@ namespace ChessFight.RagdollLab
             var s = SwordReworkNow.Settings;
             var t = SwordReworkNow.Tune;
             sinceHurt += dt;
+            if (sinceSkill >= 0f && (sinceSkill += dt) > t.ComboWindow) sinceSkill = -1f;
             if (Hurt > 0f && s.Has(SwordFeature.Hurt) && s.Has(SwordFeature.HurtFade) && sinceHurt >= t.FadeAfter)
                 Hurt = Mathf.Max(0f, Hurt - t.FadeRate * dt);
             if (waveOn) StepWave(dt);
@@ -164,7 +177,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A fall or a new round (Respawn, Eliminate): the meter empty, no charge, nothing flying.</summary>
         void ClearRework()
         {
-            Hurt = 0f; sinceHurt = 0f; downGranted = 0f;
+            Hurt = 0f; sinceHurt = 0f; downGranted = 0f; sinceSkill = -1f;
             Charging = false; ChargeLevel = 0; chargeAge = 0f; chargeRaise = 0f; chargedCut = 0; chargedHits = 0;
             chargeHeld = chargeWait = false; shapeDone = false;
             waveOn = false; waveHit.Clear();
@@ -207,7 +220,7 @@ namespace ChessFight.RagdollLab
             KnightSpinRadius = 2.3f, KingShoutRadius = 3f, KingShoutPush = .6f, KingShoutDown = 1.5f,
             BishopWaveLength = 5f, BishopBend = 2f, BishopWaveSpeed = 12f, BishopWaveHalf = .7f;
 
-        bool SkillBusy => Skills != null && (Skills.Stage != SfStage.None || Skills.EdgeStage != SfEdge.None || Skills.UltActive);
+        bool SkillBusy => Skills != null && (Skills.Stage != SfStage.None || Skills.EdgeStage != SfEdge.None || Skills.UltActive || Skills.ThirdStage != SfThird.None);
 
         /// <summary>What the piece is given to walk with while charging: ChargeMove of it, no sprint, no jump (SetInput,
         /// after the skills' own filter).</summary>

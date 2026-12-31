@@ -36,8 +36,10 @@ namespace ChessFight.RagdollLab
         /// 스킬 테스트 소드파이트는 내가 정한 것으로 바꾼다"): the match scene alone, the skill test scene (a copy of it) and a
         /// lab room play the user's fixed Sword Fight (SwordVariant.Final). F6 no longer changes it and F6's old PlayerPrefs
         /// choice (<see cref="VariantPref"/>) is not read. Batch runs too; the hit-feel check pins Classic itself
-        /// (SwordHitFeelProbe, SetVariant then SwordFightGame.ResetRound).</summary>
-        static SwordVariant LocalVariant() => SwordVariant.Final;
+        /// (SwordHitFeelProbe, SetVariant then SwordFightGame.ResetRound).
+        /// 2026-12-29: 개편판 (SwordVariant.Trio) in its place only while this run's development switch is on
+        /// (SwordTrial: the launch option or F6 offline in a development build) - the fixed version itself is as it was.</summary>
+        static SwordVariant LocalVariant() => SwordTrial.Played;
 
         /// <summary>JY-sword-rework: back to this PC's own offline choice (<see cref="LocalVariant"/>, else Classic) - LabNetLink's
         /// SwordExit on leaving a lab room, where a client played the host's version (Adopt). Like SetVariant it acts from the
@@ -60,6 +62,8 @@ namespace ChessFight.RagdollLab
             SwordReworkNow.ClockOf = () => Clock;
             // The host's rules (its physics steps before Update rebuilds the view), a client's view.
             SwordReworkNow.LiveOf = () => Authority ? rules.Live : Live(view.Phase);
+            // 2026-12-29: the screen says so while 개편판 plays (development builds; SwordTrialBadge).
+            if (Debug.isDebugBuild && GetComponent<SwordTrialBadge>() == null) gameObject.AddComponent<SwordTrialBadge>();
         }
 
         void ReworkDestroy()
@@ -74,7 +78,9 @@ namespace ChessFight.RagdollLab
         {
             bool client = game != null && game.Networked && !game.Authority;
             // R1025 (LOCKED): the user's fixed version, never Classic, when the room has said nothing (yet).
-            if ((PicksBefore || client) && !variantFromRoom && settings.Variant != SwordVariant.Final) SwordRework.Apply(settings, SwordVariant.Final);
+            // (2026-12-29: or 개편판 with this run's development switch on, SwordTrial. A client is put right by its host's text.)
+            var mine = SwordTrial.Played;
+            if ((PicksBefore || client) && !variantFromRoom && settings.Variant != mine) SwordRework.Apply(settings, mine);
             // Every PC plans the board from its own Tune, which is never sent: a room's host plays the version's own board
             // numbers, not what an offline F5 slider left (review #5; a client's tune is fresh from Apply or Adopt).
             if (game != null && game.Networked && game.Authority && settings.Rework && settings.Tune != null)
@@ -126,6 +132,11 @@ namespace ChessFight.RagdollLab
             {
                 case SfFxKind.ChargedHit: cause = SwordCause.Charge; return true;
                 case SfFxKind.UltHit: cause = SwordCause.Ultimate; return true;
+                // 2026-12-29 (Third): a third skill's hit is credited as a skill's (the match text has no cause of its own for it).
+                case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:
+                case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:
+                case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
+                    cause = SwordCause.Skill; return true;
                 default: cause = SwordCause.Self; return false;
             }
         }

@@ -81,10 +81,15 @@ namespace ChessFight.RagdollLab
         /// <summary>Building walls: the camera follows the clone (any PC: the plan point is the clone).</summary>
         public bool JyBuilding => PlanSkill == PawnRushSkillIds.WallBuild && planPhase == PlanPhase.Active;
 
+        /// <summary>2026-12-29 (Sword Fight's 개편판): a point a skill hands the camera while its body is somewhere the
+        /// camera should not go (the bishop under the board: his shadow on it). Null - as it always is outside that
+        /// skill - leaves the camera as it was.</summary>
+        public Vector3? SkillCameraPoint { get; set; }
+
         /// <summary>Where the camera follows instead of the body (LabCamera): the clone while building.</summary>
         public Vector3? CameraFollowOverride => JyBuilding
             ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)
-            : (Vector3?)null;
+            : SkillCameraPoint;
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
         public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : 1f;
 

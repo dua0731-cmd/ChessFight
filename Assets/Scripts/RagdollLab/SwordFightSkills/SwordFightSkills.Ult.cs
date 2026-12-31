@@ -191,7 +191,7 @@ namespace ChessFight.RagdollLab
                 return;
             }
             if (Pawn.State != PawnState.Active) return;
-            if (EdgeStage != SfEdge.None || (Stage != SfStage.None && Stage != SfStage.Aim)) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return; }
+            if (EdgeStage != SfEdge.None || (Stage != SfStage.None && Stage != SfStage.Aim) || ThirdStage != SfThird.None) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return; }
             if (Stage == SfStage.Aim) Clear();
             ultHit.Clear();
             UltDeep = false;

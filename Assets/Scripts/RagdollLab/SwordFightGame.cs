@@ -51,6 +51,8 @@ namespace ChessFight.RagdollLab
         public int Revision { get; private set; }
         /// <summary>The skill test's online panel is open (LabNetLink, R121): the mouse is free for its buttons.</summary>
         public bool UiWantsCursor { get; set; }
+        /// <summary>2026-12-29: F6 alone is the skill test bed's (the fixed version and 개편판); the sword's controls are Shift+F6.</summary>
+        public bool PlainF6Taken { get; set; }
         bool cursorWanted;
         Material white, black;
         SwordFightHud hud;
@@ -195,7 +197,8 @@ namespace ChessFight.RagdollLab
             if (GameMenu.IsOpen != MenuOpen) SetMenu(GameMenu.IsOpen);
             bool online = Networked || LeaveMatch != null;
             if (online != menuOnline) { menuOnline = online; GameMenu.Use(gameObject, Exit, online); }
-            if (Match == null && !Finished && !ChatBox.KeysHeld && Input.GetKeyDown(KeyCode.F6)) ToggleControls();
+            if (Match == null && !Finished && !ChatBox.KeysHeld && Input.GetKeyDown(KeyCode.F6)
+                && (!PlainF6Taken || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))) ToggleControls();
             if (sandbox && !Networked) SandboxKeys();
             if (!Networked && !Finished && Local != null) Local.SetInput(ReadLocalInput());
             if (Finished) RefreshCursor();
@@ -260,7 +263,9 @@ namespace ChessFight.RagdollLab
             foreach (var f in Fighters.Values)
             {
                 if (Finished) { f.StopCombat(); continue; }
-                if (f.Alive && (f.Pawn.Hips.position.y < -3 || !f.Pawn.IsFinite()))
+                // 2026-12-29 (개편판): a bishop under the board on purpose (그림자 비숍) has not fallen, as in SwordFightMatch.
+                bool under = f.Skills != null && f.Skills.Submerged;
+                if (f.Alive && ((f.Pawn.Hips.position.y < -3 && !under) || !f.Pawn.IsFinite()))
                 {
                     if (Rules.RingOut(f.Id, f.Pawn.Team)) { f.Eliminate(); Revision++; }
                 }

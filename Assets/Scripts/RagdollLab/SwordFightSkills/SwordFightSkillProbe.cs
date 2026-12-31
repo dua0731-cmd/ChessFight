@@ -49,6 +49,7 @@ namespace ChessFight.RagdollLab
         IEnumerator Main(string name)
         {
             SwordFightSkillBed.Scripted = true;
+            bed.FollowVariant();   // 2026-12-29: the runs check the fixed version (개편판 only with SwordTrial), with cooldowns
             var lines = new List<string>();
             void OnLog(SwordFightSkills s, string l) => lines.Add($"{Time.time:0.00} {l}");
             SwordFightSkills.Log += OnLog;

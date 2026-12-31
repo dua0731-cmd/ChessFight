@@ -356,7 +356,9 @@ namespace ChessFight.RagdollLab
             foreach (var f in game.Fighters.Values)
             {
                 if (f == null) continue;
-                bool fell = f.Alive && (f.Pawn.Hips.position.y < floor.Top - 3f || !f.Pawn.IsFinite());
+                // 2026-12-29 (개편판): a bishop under the board on purpose (그림자 비숍) has not fallen.
+                bool under = f.Skills != null && f.Skills.Submerged;
+                bool fell = f.Alive && ((f.Pawn.Hips.position.y < floor.Top - 3f && !under) || !f.Pawn.IsFinite());
                 if (fell)
                 {
                     if (rules.Live) RingOut(f);

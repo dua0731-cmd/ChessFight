@@ -492,7 +492,13 @@ namespace ChessFight.Network
         // v128 (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
         //      0 means the pad now: an older PC reads it as a gate that opens on the clear. The jewel workshop's falls also wait
         //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v128";
+        // v129 on seoungtest only (R1229, 2026-12-30): main's v128 joined with the branch's own v126 (2026-12-29, another build than
+        //      main's v126): Sword Fight's reworked version (SwordVariant.Trio, a developer's switch) sends each piece's third
+        //      skill after the collapsed floor of its state packet (SwordWire: the sixth header byte's bit 2) and raises
+        //      moments an older build has no name for; an older PC would drop every such state. A packet with no third skill
+        //      in it - every packet of the user's fixed version - is byte for byte what it was. When this joins main, take a
+        //      number main has not used.
+        public const string Protocol = "chessfight.dua0731.network.v129";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

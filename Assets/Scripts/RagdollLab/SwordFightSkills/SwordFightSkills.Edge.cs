@@ -140,7 +140,8 @@ namespace ChessFight.RagdollLab
         bool? holdOverride;
 
         // R624: from Core (SwordSkillNames), shared with the entrance screen's pick cards.
-        public static string EdgeName(PieceKind kind) => SwordSkillNames.Edge(kind);
+        public static string EdgeName(PieceKind kind) =>
+            kind == PieceKind.Queen && SwordReworkNow.Has(SwordFeature.Third) ? SwordSkillNames.TrioEdge(kind) : SwordSkillNames.Edge(kind);   // 2026-12-29 (개편판)
 
         // ---------------------------------------------------------------- the step
 
@@ -167,7 +168,7 @@ namespace ChessFight.RagdollLab
                 CheckEdge();
                 if (!press) return false;
                 if (edgeCooldownLeft > 0f) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} 쿨타임 {edgeCooldownLeft:0.0}초"); return false; }
-                if (Stage != SfStage.None && Stage != SfStage.Aim) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return false; }
+                if ((Stage != SfStage.None && Stage != SfStage.Aim) || ThirdStage != SfThird.None) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return false; }
                 if (UltStage != SfUlt.None) { Say($"{Pawn.DisplayName}: 궁극기를 쓰는 중"); return false; }
                 if (!EdgeCondition) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} — {EdgeWhy}"); return false; }
                 if (Stage == SfStage.Aim) Clear();
@@ -504,6 +505,8 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Queen:
                 {
+                    // 2026-12-29 (개편판): the new queen's E is 암전 (SwordFightSkills.QueenTrio.cs), on the same condition.
+                    if (QueenNew) { BeginDark(floor); break; }
                     var target = EdgeTarget;
                     EdgeAt = target.Hips.position;
                     EdgeOut = EdgeGlow.outward;
@@ -778,6 +781,7 @@ namespace ChessFight.RagdollLab
             var floor = SwordFightEdgeFloor.Current;
             if (EdgeStage == SfEdge.Windup)
             {
+                if (QueenNew) { StepDark(); return; }   // 2026-12-29 (개편판): 암전 holds nobody and is not called off
                 if (Pawn.State != PawnState.Active) { InterruptEdge("넘어짐"); return; }
                 if (!QueenHolds(floor, EdgeTarget, out string why)) { CancelEdge(why); return; }
                 if (EdgeTime >= X.queenLine) QueenStrikes(floor);

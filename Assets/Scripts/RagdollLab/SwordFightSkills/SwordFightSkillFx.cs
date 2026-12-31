@@ -98,6 +98,7 @@ namespace ChessFight.RagdollLab
             if (tintTex != null) Destroy(tintTex);
             if (ghostMat != null) Destroy(ghostMat);
             DestroyBishopParts();
+            DestroyThirdParts();
             DestroyShieldParts();
             DestroyBreaches();
             jetDust?.Destroy();
@@ -660,13 +661,15 @@ namespace ChessFight.RagdollLab
         {
             BishopDrawWatch(s);   // R194: his second sword forming as he calls the X cut (every screen)
             EdgeMarks(s, s.Pawn == Viewer);   // the edge skills (R103): offline only the player's own can be used
+            ThirdMarks(s);   // 2026-12-29 (개편판): a third skill's marks, on every screen (SwordFightSkillFx.Third.cs)
             bool mine = s.Pawn == Viewer || ViewOverride != null;
             if (s.Stage == SfStage.Aim && !mine) return;   // the aim is the owner's own
             float aimAlpha = s.Stage == SfStage.Aim ? 0.55f : 1f;
             switch (s.Piece)
             {
                 case PieceKind.King: KingMarks(s, S); break;
-                case PieceKind.Queen: QueenMarks(s, S, aimAlpha); break;
+                // 2026-12-29 (개편판): the new queen's F is her eight swords (SwordFightSkillFx.ThirdPieces.cs).
+                case PieceKind.Queen: if (s.QueenNew) QueenCrownMarks(s); else QueenMarks(s, S, aimAlpha); break;
                 case PieceKind.Rook: RookMarks(s, S, aimAlpha); break;
                 case PieceKind.Bishop: BishopMarks(s, S, aimAlpha); break;
                 case PieceKind.Knight: KnightMarks(s, S, aimAlpha); break;
@@ -1450,6 +1453,9 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework: the ultimates' moments (SwordFightSkillFx.UltLight.cs; never raised in Classic).
             if (OnUltFx(e)) return;
             if (OnEdgeFx(e)) return;
+            // 2026-12-29 (개편판): the third skills' moments and 연계 베기's (SwordFightSkillFx.Third.cs; never raised in
+            // the user's fixed version).
+            if (OnThirdFx(e)) return;
             switch (e.kind)
             {
                 case SfFxKind.Cast:

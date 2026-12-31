@@ -957,6 +957,9 @@ namespace ChessFight.RagdollLab
                     Pair(m, mesh);
             Pair(GhostMaterial(), quad);
             Pair(EnergyMaterial(), quad);
+            Pair(ThirdMaterial(), quad);   // 2026-12-29: the third skills' discs (SwordFightSkillFx.Third.cs)
+            WarmRose(Pair);                // 2026-12-31: the queen's rose chain (SwordFightSkillFx.RoseChain.cs)
+            WarmDecree(Pair);              // 2026-12-31: the king's splits, circle, crown and light (SwordFightSkillFx.KingDecree.cs)
             Pair(ShieldMaterial(), ShieldMesh());
             Pair(IconMaterial(), quad);
             if (BreachReady()) Pair(matBreach, quad);

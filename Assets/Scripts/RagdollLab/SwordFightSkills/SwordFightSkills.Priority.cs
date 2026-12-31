@@ -36,6 +36,9 @@ namespace ChessFight.RagdollLab
             get
             {
                 if (!SwordFightPawn.PriorityOn || NetPuppet || Pawn == null) return 0;
+                // 2026-12-29 (Third): a third skill is on F's rung - its active part holds against a cut, its windup
+                // and its recovery against nothing.
+                if (ThirdStage != SfThird.None) return ThirdStage == SfThird.Active ? 1 : 0;
                 if (EdgeStage != SfEdge.None)
                 {
                     switch (Piece)
@@ -90,7 +93,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < All.Count; i++)
             {
                 var s = All[i];
-                if (s != null && s.Pawn == p) return s.Seized;
+                if (s != null && s.Pawn == p) return s.Seized || s.Submerged;   // 2026-12-29: nor a bishop under the board
             }
             return false;
         }
@@ -109,6 +112,7 @@ namespace ChessFight.RagdollLab
         void Break(string why)
         {
             if (Pawn == null) return;
+            BreakThird(why);   // 2026-12-29 (Third): its third skill too, with its cooldown
             if (Stage != SfStage.None && !Released)
             {
                 bool started = Stage != SfStage.Aim;
@@ -294,6 +298,8 @@ namespace ChessFight.RagdollLab
             pinLeft = 0f;
             struckLeft = 0f;
             seizedLeft = 0f;
+            // 2026-12-29 (Third): a third skill ends with its cooldown, as an F skill does below.
+            if (ThirdStage != SfThird.None) FinishThird();
             if (Released) return;
             if (Stage != SfStage.None && Stage != SfStage.Aim) StartCooldown();
             if (Stage != SfStage.None) Clear();

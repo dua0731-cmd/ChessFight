@@ -15,6 +15,14 @@ $sources += Join-Path $projectRoot 'Tests/Network/NetworkCoreTests.cs'
 if ($LASTEXITCODE -ne 0) { throw 'Core test compilation failed.' }
 & $mono $output
 if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' }
+# 2026-12-29: SwordVariant.Trio (the user's Sword Fight skill rework) - its own program, so it merges without touching NetworkCoreTests.cs.
+$trioOutput = Join-Path $outputDirectory 'SwordTrioTests.exe'
+$trioSources = @($coreSources)
+$trioSources += Join-Path $projectRoot 'Tests/Network/SwordTrioTests.cs'
+& $mono $compiler '-nologo' '-langversion:latest' "-out:$trioOutput" @trioSources
+if ($LASTEXITCODE -ne 0) { throw 'Sword trio test compilation failed.' }
+& $mono $trioOutput
+if ($LASTEXITCODE -ne 0) { throw 'Sword trio tests failed.' }
 $sessionOutput = Join-Path $outputDirectory 'SessionFlowTests.exe'
 $sessionSources = @($coreSources)
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.cs'

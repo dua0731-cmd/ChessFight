@@ -37,7 +37,16 @@ namespace ChessFight.Network
 //           Expansion's box every five falls (no UltBox), about once or twice a player a match.
     // The lobby's "swordfight" plays Final (GameModes.SwordVariantOf), and so do the match scene alone and the skill test
     // scene. Classic, Retouch and Expansion stay only as code: no lobby key plays them (Classic: the hit-feel check).
-    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2, Final = 3 }
+    //
+    // 2026-12-29 (the user's skill rework, Docs/GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md; "seoungtest에서 시작 하자"):
+    //   Trio - "개편판", the version being built BESIDE Final: three skills a piece, and from the user's own sheet
+    //          "출시판에서 차징 공격(모아 베기)과 피격 후 일어나지 못하는 효과를 제거". Final is not changed by it (still LOCKED)
+    //          and no lobby key plays it: a PC plays it only through the development switch (SwordTrial, below), until the
+    //          user has seen it in Unity and says in their own words to put it in Final's place.
+    //          Step 2 of the plan (what is here now): Final without the charged cut, the hurt meter and the slower get-up -
+    //          a knockdown lasts what the blow says (0.65 s) whatever came before, and a hit on a downed piece neither
+    //          starts its count again nor adds to it. The third skills come on top (step 3 on). Nobody has seen it in Unity.
+    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2, Final = 3, Trio = 4 }
 
     [Flags]
     public enum SwordFeature : uint
@@ -88,6 +97,13 @@ namespace ChessFight.Network
         /// ultimate with its "!!" cast - the knight's 나이트메어, the bishop's 롱 다이애거널, the rook's 룩앤롤, the queen's 여왕
         /// 강림, the king's 킹 워크 - sized to this board (SwordFightSkills.UltRush.cs). For now: JY is planning the game's own.</summary>
         RushUlt = 1 << 17,
+        /// <summary>2026-12-29 (개편판, the user: "스킬은 모든 기물 폰은 안나옴 3개까지 늘릴 생각이야"): a third skill a
+        /// piece, on the right click (SwordFightSkills.Third.cs).</summary>
+        Third = 1 << 18,
+        /// <summary>2026-12-29 (개편판, 연계 베기): a cut on a piece a skill landed on within <see cref="SwordTune.ComboWindow"/>
+        /// seconds throws <see cref="SwordTune.ComboPush"/> times as far, once. What the charged cut was for, moved to the
+        /// cut after a skill (the user's sheet: "평타가 계속 쓰이도록").</summary>
+        Combo = 1 << 19,
     }
 
     /// <summary>A version's numbers. Plain fields: the host's switch panel edits them for a test; the ones a client's
@@ -114,6 +130,11 @@ namespace ChessFight.Network
         public float ChargeMove = 0.5f, ChargeHold = 2.5f;
         /// <summary>The charged cut's throw at level 1 and 2 (times a cut's) and its knockdown (times a cut's).</summary>
         public float ChargePush1 = 1.35f, ChargePush2 = 1.8f, ChargeDown1 = 1.15f, ChargeDown2 = 1.45f;
+
+        // ---- 연계 베기 (Combo)
+        /// <summary>Seconds after a skill's hit in which the next cut on that piece is a combo cut, and what its throw
+        /// is times (the charged cut's level 1). First numbers: to be measured.</summary>
+        public float ComboWindow = 1.5f, ComboPush = 1.35f;
 
         // ---- the ultimate
         /// <summary>The gauge (0..100): a second in play, a hit landed, a hit taken, a ring-out credited, a fall.</summary>
@@ -169,6 +190,14 @@ namespace ChessFight.Network
                     return SwordFeature.TimeMatch
                          | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
                          | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
+                case SwordVariant.Trio:
+                    // 2026-12-29 (개편판, step 2): Final without Charge, Hurt and SlowRise. DownDelay stays on with nothing
+                    // to add (SwordTune.DownAdd 0): without the switch a hit on a downed piece starts its count again, as
+                    // Classic's does, and a piece could be kept down for as long as it is hit.
+                    // Step 3: 연계 베기 (Combo) and the third skill's slot (Third).
+                    return SwordFeature.TimeMatch | SwordFeature.DownDelay
+                         | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt
+                         | SwordFeature.Combo | SwordFeature.Third;
                 default:
                     return SwordFeature.None;
             }
@@ -219,6 +248,13 @@ namespace ChessFight.Network
                     t.DownAdd = 0.22f; t.DownCap = 0.9f;
                     t.UltPerSecond = 0.1875f; t.UltPerHit = 1.5f; t.UltPerHurt = 1.125f; t.UltPerOut = 4.5f; t.UltPerFall = 3f;
                     break;
+                case SwordVariant.Trio:
+                    // 2026-12-29 (개편판, step 2): no meter (the Hurt* numbers stay 0), a knockdown the blow's own seconds
+                    // (no SlowRise: DownMin and DownMax unused), and nothing added to a downed piece's count. The gauge is
+                    // Final's for now: to be counted again once the third skills land hits of their own (plan 8-4).
+                    t.DownAdd = 0f; t.DownCap = 0f;
+                    t.UltPerSecond = 0.1875f; t.UltPerHit = 1.5f; t.UltPerHurt = 1.125f; t.UltPerOut = 4.5f; t.UltPerFall = 3f;
+                    break;
             }
             return t;
         }
@@ -235,7 +271,7 @@ namespace ChessFight.Network
         public static void Apply(SwordMatchSettings s, SwordVariant v, SwordFeature features)
         {
             if (s == null) return;
-            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion && v != SwordVariant.Final) v = SwordVariant.Classic;
+            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion && v != SwordVariant.Final && v != SwordVariant.Trio) v = SwordVariant.Classic;
             if (v == SwordVariant.Classic) features = SwordFeature.None;
             s.Variant = v;
             s.Features = features;
@@ -304,6 +340,15 @@ namespace ChessFight.Network
             return Math.Max(0.05f, Math.Max(0f, left) + add);
         }
 
+        /// <summary>연계 베기 (Combo): how many times as far a cut throws a piece a skill landed on
+        /// <paramref name="sinceSkill"/> seconds ago. 1 with the switch off, with no skill before the cut (a negative
+        /// number) and past the window.</summary>
+        public static float Combo(SwordMatchSettings s, float sinceSkill)
+        {
+            if (s == null || !s.Has(SwordFeature.Combo) || sinceSkill < 0f || sinceSkill > s.Tune.ComboWindow) return 1f;
+            return Math.Max(1f, s.Tune.ComboPush);
+        }
+
         /// <summary>The meter after a hit worth <paramref name="gain"/>.</summary>
         public static float Hurt(float hurt, float gain)
         {
@@ -347,7 +392,44 @@ namespace ChessFight.Network
         /// <summary>The version's name on the lobby's buttons and the match's screens (Korean: the string table's key).</summary>
         public static string Name(SwordVariant v)
         {
-            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판" : v == SwordVariant.Final ? "확정판" : "기본";
+            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판" : v == SwordVariant.Final ? "확정판"
+                 : v == SwordVariant.Trio ? "개편판" : "기본";
+        }
+    }
+
+    /// <summary>2026-12-29: the development switch for 개편판 (<see cref="SwordVariant.Trio"/>). Wherever a PC says itself
+    /// which Sword Fight is played - the match scene alone, the skill test scene, the bot runs and the rooms it hosts - it
+    /// asks <see cref="Played"/>: the user's fixed version, or 개편판 while the switch is on. The switch is this run's only
+    /// (never saved): the launch option <see cref="Flag"/>, or F6 in the match scene offline in a development build
+    /// (SwordFightMatch.Dev.cs). A build made for players (TestSwitch.InEveryBuild false) plays the fixed version whatever
+    /// the switch says. A client plays what its host's match text says (SwordRework.Adopt), as with every version.
+    /// The lobby is not touched: GameModes.SwordVariantOf still answers Final and no key names 개편판.</summary>
+    public static class SwordTrial
+    {
+        public const string Flag = "-swordTrio";
+        static bool? on;
+
+        /// <summary>The switch: the launch option until something sets it.</summary>
+        public static bool On
+        {
+            get
+            {
+                if (on == null) on = Asked();
+                return on.Value;
+            }
+            set { on = value; }
+        }
+
+        /// <summary>The version this PC plays where it is the one to say.</summary>
+        public static SwordVariant Played => TestSwitch.InEveryBuild && On ? SwordVariant.Trio : SwordVariant.Final;
+
+        /// <summary>What a room's mode plays on this PC: the lobby's version, the fixed one giving way to <see cref="Played"/>.</summary>
+        public static SwordVariant Of(SwordVariant rooms) => rooms == SwordVariant.Final ? Played : rooms;
+
+        static bool Asked()
+        {
+            try { return Array.IndexOf(Environment.GetCommandLineArgs(), Flag) >= 0; }
+            catch (Exception) { return false; }
         }
     }
 }

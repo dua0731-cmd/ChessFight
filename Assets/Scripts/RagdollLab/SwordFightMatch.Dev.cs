@@ -64,6 +64,19 @@ namespace ChessFight.RagdollLab
         {
             if (PicksBefore) { reworkPanel = false; return; }
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            // 2026-12-29 (the user's skill rework; SwordTrial in Core/SwordVariants.cs): F6 alone, offline, flips this run
+            // between the user's fixed version and 개편판 (SwordVariant.Trio) and starts the round again. It is the way to
+            // look at 개편판 in the Editor; the fixed version itself is not changed (R1025 stays LOCKED), nothing is saved,
+            // and a room never reads this key.
+            if (!shift && Input.GetKeyDown(KeyCode.F6) && TestSwitch.InEveryBuild && game != null && !game.Networked)
+            {
+                SwordTrial.On = !SwordTrial.On;
+                reworkPanel = false;
+                UseLocalVariant();
+                game.ResetRound();
+                Debug.Log($"[SwordFight] F6: {SwordRework.Name(settings.Variant)} ({settings.Variant}), switches {settings.Features}");
+                return;
+            }
             // R1025 (LOCKED, HANDOFF §4 rule 16): F6 no longer changes the version - every match plays the user's fixed one.
             // Classic (the hit-feel check) has no panel, so F5 and Shift+F6 stay main's there (review #8).
             if (!settings.Rework) { reworkPanel = false; return; }
@@ -90,6 +103,7 @@ namespace ChessFight.RagdollLab
             (SwordFeature.DeepUlt, "깊은 궁극기"), (SwordFeature.Unlocks, "시간 해금 (E 1:00, Q 2:00)"),
             (SwordFeature.Awakening, "각성 (3:00)"), (SwordFeature.Bots, "더미가 싸움"),
             (SwordFeature.UltBox, "궁극기 상자 (5번 떨어질 때마다)"), (SwordFeature.RushUlt, "폰러시 궁극기 (임시)"),
+            (SwordFeature.Third, "셋째 스킬 (우클릭)"), (SwordFeature.Combo, "연계 베기 (스킬 뒤 베기 1.35배)"),
         };
 
         /// <summary>F5's panel (OnGUI, last): the version, a toggle per switch, sliders for the numbers tried most.</summary>

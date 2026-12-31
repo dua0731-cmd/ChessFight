@@ -33,6 +33,10 @@ run_tests() {
   mcs -nologo -langversion:experimental -out:"$OUT/NetworkCoreTests.exe" \
       Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Tests/Network/NetworkCoreTests.cs
   mono "$OUT/NetworkCoreTests.exe"
+  # 2026-12-29: SwordVariant.Trio (the user's Sword Fight skill rework) - its own program, as in Test-NetworkCore.ps1.
+  mcs -nologo -langversion:experimental -out:"$OUT/SwordTrioTests.exe" \
+      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Tests/Network/SwordTrioTests.cs
+  mono "$OUT/SwordTrioTests.exe"
   mcs -nologo -langversion:experimental -nowarn:414 -r:System.Web.Extensions.dll -out:"$OUT/SessionFlowTests.exe" \
       Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Assets/Scripts/Network/SteamSession.Answers.cs Assets/Scripts/Network/SteamVoice.cs Assets/Scripts/Network/SteamRoute.cs Assets/Scripts/Network/ReceiveErrors.cs Tests/Network/FakeVoice.cs Tests/Network/VoiceFlowTests.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs Tests/Network/MatchFixTests.cs
   # R1197: twice at the same time - as they are, and with the matching's fixes switched off (its lines go to a file).

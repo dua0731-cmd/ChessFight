@@ -109,6 +109,8 @@ namespace ChessFight.RagdollLab
         {
             StepSkills();
             if (!NetPuppet) StepBodyMotion(Time.fixedDeltaTime);
+            // 2026-12-29 (개편판): the camera stays over the board while the bishop is under it (any PC, from the state).
+            if (Pawn != null && Piece == PieceKind.Bishop) Pawn.SkillCameraPoint = ShadeCamera;
         }
 
         void StepBodyMotion(float dt)
@@ -152,10 +154,12 @@ namespace ChessFight.RagdollLab
         bool BuildKey(out BodyKey k)
         {
             k = default;
+            if (ThirdStage != SfThird.None) return ThirdKey(ref k);   // 2026-12-29 (Third): never beside an F or an E
             switch (Piece)
             {
                 case PieceKind.King: return EdgeStage != SfEdge.None ? KingEdgeKey(ref k) : KingKey(ref k);
-                case PieceKind.Queen: return QueenKey(ref k);
+                // 2026-12-29 (개편판): the new queen's F has its own stance (her E keeps the old cut's).
+                case PieceKind.Queen: return QueenNew && EdgeStage == SfEdge.None ? CrownKey(ref k) : QueenKey(ref k);
                 case PieceKind.Rook: return EdgeStage != SfEdge.None ? RookEdgeKey(ref k) : RookKey(ref k);
                 case PieceKind.Bishop: return EdgeStage != SfEdge.None ? BishopEdgeKey(ref k) : BishopKey(ref k);
                 case PieceKind.Knight: return EdgeStage != SfEdge.None ? KnightEdgeKey(ref k) : KnightKey(ref k);
@@ -183,6 +187,10 @@ namespace ChessFight.RagdollLab
             if (NetPuppet || Pawn == null) return null;
             if (struckLeft > 0f && Pawn.State == PawnState.Active && part >= (int)BodyId.Chest && part <= (int)BodyId.HandR)
                 return struckPose[part];
+            // 2026-12-31: wound in the queen's rose chain, both arms are held to its sides.
+            if (chainBoundUntil >= Time.fixedTime && (part == (int)BodyId.ArmL || part == (int)BodyId.ArmR))
+                return Quaternion.FromToRotation(part == (int)BodyId.ArmL ? Vector3.left : Vector3.right,
+                    new Vector3(part == (int)BodyId.ArmL ? -0.24f : 0.24f, -0.96f, 0.12f).normalized);
             if (!bodyOn || Pawn.State != PawnState.Active) return null;
             var k = bodyKey;
             switch ((BodyId)part)
@@ -286,6 +294,7 @@ namespace ChessFight.RagdollLab
                 switch (Piece)
                 {
                     case PieceKind.King:
+                        if (ThirdStage != SfThird.None) return ThirdStage != SfThird.Recovery || ThirdTime < 0.25f;   // 왕명: both hands on the hilt
                         return EdgeStage == SfEdge.Active || (EdgeStage == SfEdge.Recovery && EdgeTime < 0.3f)
                             || (EdgeStage == SfEdge.None && (HostStage == SfStage.Windup || HostStage == SfStage.Active || (HostStage == SfStage.Recovery && KingCountered)));
                     case PieceKind.Queen:

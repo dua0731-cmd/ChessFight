@@ -131,6 +131,10 @@ namespace ChessFight.RagdollLab
                         if (((int)(kit.Clock / F) % 5) == 0) HotSparks(s.Hilt, s.EdgeOut + Vector3.up * 0.4f, 1, 2.2f);
                     }
                     break;
+                // 2026-12-29 (개편판): the new queen's E is the dark and the eyes (SwordFightSkillFx.ThirdPieces.cs).
+                case PieceKind.Queen when s.QueenNew:
+                    QueenDarkMarks(s);
+                    break;
                 case PieceKind.Queen:
                     if (s.EdgeStage == SfEdge.Windup && s.EdgeTarget != null) { if (RealEdge(PieceKind.Queen)) RealQueenLine(s, X); else QueenLine(s, X); }
                     break;

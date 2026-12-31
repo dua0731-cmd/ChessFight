@@ -38,10 +38,18 @@ namespace ChessFight.RagdollLab
         /// <summary>Development (F10): every cooldown over at once.</summary>
         public void ClearCooldowns()
         {
-            cooldownLeft = 0f;
-            edgeCooldownLeft = 0f;
+            EndCooldowns();
             // JY-sword-rework: and the ultimate ready (its gauge full or its cooldown over; nothing in Classic).
             if (SwordReworkNow.Has(SwordFeature.Ultimate)) FillUlt();
+        }
+
+        /// <summary>F, E and the third skill ready now; what runs goes on, and the ultimate is left as it is (the skill test
+        /// bed's 스킬 무제한, every step).</summary>
+        public void EndCooldowns()
+        {
+            cooldownLeft = 0f;
+            edgeCooldownLeft = 0f;
+            thirdCooldownLeft = 0f;
         }
 
         void StepPawn(bool press, float dt)

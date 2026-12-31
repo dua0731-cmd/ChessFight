@@ -27,11 +27,13 @@ namespace ChessFight.RagdollLab
         {
             "", "조준 (F 발동 · 좌·우클릭 취소)", "예고", "예고 · 고정", "예고 · 적 조준", "도약", "받아내기", "반격", "빈틈", "후딜", "돌진", "충격파", "손",
             "막힘",   // R130: the queen's thrust stopped by a king's guard (appended: the codes before it stay)
+            CrownText, CrownStarText,   // 2026-12-29 (개편판): the new queen's F (appended)
         };
         static readonly string[] EdgeDetailCodes =
         {
             "", "칼 박기", "매달림", "귀환", "착지", "금색 선", "막힘", "헛벰", "후딜", "내려치기", "손", "웅크림", "공중제비", "뒷발차기",
             AimLine, "준비", "미끄럼",   // R236: the bishop's slide (appended: the codes before it stay)
+            DarkText,   // 2026-12-29 (개편판): the new queen's E (appended)
         };
         string[] whyTexts;
 
@@ -62,6 +64,7 @@ namespace ChessFight.RagdollLab
             w.EdgeCondition = EdgeCondition;
             w.Why = Code(WhyTexts(), EdgeWhy);
             w.EdgeTarget = EdgeTarget != null ? refOf(EdgeTarget) : SkillWire.None;
+            CaptureThird(ref w, refOf);   // 2026-12-29 (Third): after the collapses on the wire (SwordWire)
 
             w.Skill = Stage != SfStage.None || cooldownLeft > 0f || slowLeft > 0f || pinLeft > 0f;
             if (w.Skill)
@@ -204,6 +207,7 @@ namespace ChessFight.RagdollLab
                 if (Piece == PieceKind.Rook && EdgeParams != null && floor != null && floor.Find())
                     EdgeChunk = floor.ChunkAt(EdgeGlow, EdgeParams.rookChunkWidth, EdgeParams.rookChunkDepth, out rookLip);
             }
+            ApplyThird(w, pawnOf);   // 2026-12-29 (Third)
             ApplyPrediction();
         }
 
@@ -221,6 +225,7 @@ namespace ChessFight.RagdollLab
             edgeCooldownLeft -= coolDt;
             slowLeft -= dt;
             pinLeft -= dt;
+            AdvanceThirdView(dt, coolDt);
             if (predictLeft > 0f)
             {
                 predictLeft -= dt;
@@ -256,7 +261,12 @@ namespace ChessFight.RagdollLab
         {
             // JY-sword-rework (check-fixnet #3): the host drops F while this piece's ultimate runs - no aim or guard to guess
             // (UltActive is never true in Classic).
-            if (!HasSkill || Pawn == null || S == null || Pawn.State != PawnState.Active || EdgeStage != SfEdge.None || UltActive) return;
+            // 2026-12-29 (Third): nor while its third skill runs. (The third skill itself is not guessed: it shows when the
+            // host's state says so.)
+            if (!HasSkill || Pawn == null || S == null || Pawn.State != PawnState.Active || EdgeStage != SfEdge.None || UltActive
+                || ThirdStage != SfThird.None) return;
+            // 2026-12-29 (개편판): the new queen's F has no aim to draw ahead of the host's word.
+            if (QueenNew) return;
             switch (key)
             {
                 case 0:
@@ -360,6 +370,7 @@ namespace ChessFight.RagdollLab
             FallTime = -1f;
             // JY-sword-rework: an ultimate in flight is called off; its gauge (or cooldown) goes on from the host's text.
             AdoptUlt();
+            AdoptThird();   // 2026-12-29 (Third): and a third skill, with its cooldown
         }
 
         /// <summary>This PC hands the host role on: whatever it was carrying (a flight, a dash, pieces passing through)

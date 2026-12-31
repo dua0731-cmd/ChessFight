@@ -425,9 +425,9 @@ namespace ChessFight.RagdollLab
             Image(new Rect(0f, 0f, w, h), Baked("vignette", VignetteTex), 1f, .85f);
         }
 
-        // A slot that waited a moment ago and can be used now jumps once (F, Q, E).
-        readonly bool[] slotWaits = new bool[3];
-        readonly float[] slotReadyAt = { -9f, -9f, -9f };
+        // A slot that waited a moment ago and can be used now jumps once (F, Q, E; 2026-12-29: 3 = the third skill).
+        readonly bool[] slotWaits = new bool[4];
+        readonly float[] slotReadyAt = { -9f, -9f, -9f, -9f };
 
         float Popped(int slot, bool waits)
         {
@@ -467,6 +467,23 @@ namespace ChessFight.RagdollLab
                 Middle = left > 0f ? Seconds(left) : null, Done = left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(0, left > 0f)
             }, s);
 
+            // 2026-12-29 (개편판, SwordFeature.Third): the third skill's tile, left of F so the three the fixed version has
+            // stay where they are. Its key is the right click. Only for a piece whose third skill is made; it has no
+            // picture of its own yet (the tile shows the piece).
+            bool third = !pawn && sk != null && sk.HasThird;
+            if (third)
+            {
+                left = sk.ThirdCooldown;
+                total = sk.ThirdCooldownTotal;
+                HudSkill.Draw(new Rect(first - step, y, box, box), new HudSkill.View
+                {
+                    Icon = null, Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Grab),
+                    Name = Loc.T(SwordFightSkills.ThirdName(piece)),
+                    Look = !alive ? HudSkill.Look.Out : left > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
+                    Middle = left > 0f ? Seconds(left) : null, Done = left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(3, left > 0f)
+                }, s);
+            }
+
             // E: quiet while standing, flashing once a fall starts (the moment it can be used)
             if (!pawn)
             {
@@ -488,7 +505,7 @@ namespace ChessFight.RagdollLab
             }
 
             GUI.color = new Color(1f, 1f, 1f, colour.a * (alive ? 1f : .4f));
-            DrawControls(first - 20f * s, y + box * .5f, s, ultRun ? ultKeys : null, alive && me.ChargeLit);
+            DrawControls(first - (third ? step : 0f) - 20f * s, y + box * .5f, s, ultRun ? ultKeys : null, alive && me.ChargeLit);
             GUI.color = colour;
             DrawWayBack(w, h, s, me);
         }

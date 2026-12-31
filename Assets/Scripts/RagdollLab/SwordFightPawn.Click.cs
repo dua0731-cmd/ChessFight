@@ -404,7 +404,7 @@ namespace ChessFight.RagdollLab
                 remoteOffArm = Mathf.MoveTowards(remoteOffArm, remoteCut > 0f ? 1f : 0f, dt / (remoteCut > 0f ? .2f : .3f));
             }
             if (!ClassicControls || !Alive || Pawn.State != PawnState.Active) return 0f;
-            if (Skills != null && (Skills.HostStage != SfStage.None || Skills.EdgeStage != SfEdge.None)) return 0f;
+            if (Skills != null && (Skills.HostStage != SfStage.None || Skills.EdgeStage != SfEdge.None || Skills.ThirdStage != SfThird.None)) return 0f;
             return Smooth(Authority ? offArmOn : remoteOffArm);
         }
 

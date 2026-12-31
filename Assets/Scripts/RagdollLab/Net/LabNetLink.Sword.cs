@@ -197,7 +197,9 @@ namespace ChessFight.RagdollLab
                     string key = NetModeKey();
                     // R1025 (LOCKED, HANDOFF §4 rule 16): every lobby Sword Fight plays the user's fixed version, even
                     // while the room's data still reads empty (never Classic for that moment).
-                    sword.Match.SetVariant(SwordVariant.Final);
+                    // (2026-12-29: 개편판 instead while this run's development switch is on, SwordTrial - the host's is the
+                    // one that counts, a client follows the host's match text.)
+                    sword.Match.SetVariant(SwordTrial.Played);
                     // Review #6: the room's data can read empty for a moment: read again while the pick lasts (SwordModeLate).
                     swordModeLate = !GameModes.Sword(key);
                 }
@@ -314,11 +316,11 @@ namespace ChessFight.RagdollLab
             if (match != null && match.Phase == SwordPhase.Pick)
             {
                 if (!known) return;
-                var variant = GameModes.SwordVariantOf(key);
+                var variant = SwordTrial.Of(GameModes.SwordVariantOf(key));
                 if (match.Variant != variant) match.SetVariant(variant);
                 if (Trace) Log($"sword match: the room's mode read late ({key}): {variant}");
             }
-            else if (match != null && NetIsHost && (!known || GameModes.SwordVariantOf(key) != match.Variant))
+            else if (match != null && NetIsHost && (!known || SwordTrial.Of(GameModes.SwordVariantOf(key)) != match.Variant))
                 Debug.LogWarning($"[LabNetLink] Sword Fight: the room's mode ({(known ? key : "unread")}) was not readable before the pick ended; this match plays {match.Variant} as it began.");
             swordModeLate = false;
         }
@@ -828,7 +830,7 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework (check-fixnet #3): an F press while this piece's ultimate runs starts nothing (the host drops it),
             // so it is no lost reaction (never in Classic).
             bool starts = skill && stage == SfStage.None && s.Cooldown <= 0.05f && s.HasSkill && s.EdgeStage == SfEdge.None
-                          && s.Pawn != null && s.Pawn.State == PawnState.Active && !s.UltActive;
+                          && s.Pawn != null && s.Pawn.State == PawnState.Active && !s.UltActive && s.ThirdStage == SfThird.None;
             bool timed = starts || (aiming && (skill || click || cancel)) || (edge && s.EdgeReady);
             float now = Time.realtimeSinceStartup;
             if (timed && swordPressAt < 0f)

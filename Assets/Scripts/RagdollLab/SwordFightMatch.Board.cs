@@ -555,6 +555,9 @@ namespace ChessFight.RagdollLab
             {
                 case SfFxKind.KingCounterHit: case SfFxKind.RookHit: case SfFxKind.QueenHit: case SfFxKind.KnightHit:
                 case SfFxKind.QueenCut: case SfFxKind.KnightKickHit: case SfFxKind.BishopPin:
+                case SfFxKind.KingDecreeHit:   // 2026-12-29 (Third)
+                case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit:
+                case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
                     shake = Mathf.Max(shake, 0.2f);
                     break;
             }

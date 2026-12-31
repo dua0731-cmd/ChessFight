@@ -38,6 +38,8 @@ namespace ChessFight.RagdollLab
             var set = SwordFightClipSet.Current;
             if (set == null) return null;
             if (EdgeStage == SfEdge.Aim) return null;   // R236: the bishop picking his way (no clip)
+            // 2026-12-29 (개편판): the new queen's F and E are other moves with other timings - no clip of the old ones.
+            if (QueenNew) return null;
             if (EdgeStage != SfEdge.None)
             {
                 if (EdgeStage == SfEdge.Windup) stage = SkillClipTiming.Windup;

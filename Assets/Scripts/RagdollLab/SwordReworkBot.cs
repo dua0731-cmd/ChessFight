@@ -47,6 +47,8 @@ namespace ChessFight.RagdollLab
         const float ChargeChance = .35f, ChargeWait = 2f;
         /// <summary>The share of the times F, the king's guard, E, the king's catch and Q could go that they do.</summary>
         const float SkillChance = .45f, GuardChance = .4f, EdgeChance = .6f, CatchChance = .75f, UltChance = .8f;
+        // 2026-12-29 (개편판, SwordFeature.Third): one roll each time the third skill has someone to hit.
+        const float ThirdChance = .5f;
         /// <summary>Retouch's board moves: the share of the warned squares it stands on that it walks off (the rest catch it -
         /// mild, and funny), and its reaction after the warning shows (s).</summary>
         const float DodgeChance = .7f, DodgeMin = .25f, DodgeMax = .7f;
@@ -63,7 +65,7 @@ namespace ChessFight.RagdollLab
         // awake: it is acting (in play, alive); off for a step, it takes a moment before it starts again (Wake).
         bool awake, foeWasCutting, edgeSeen, ultSeen, holding, inReach;
         float lookIn, cutIn, chargeIn, skillIn, edgeIn, ultIn, againIn, pauseIn, pauseLeft, wobbleIn, wobble, aimIn,
-            bishopIn, stepLeft, heldFor;
+            bishopIn, stepLeft, heldFor, thirdIn;
         int aimTries, agains, holdLevel;
         Vector3 stepWay;
         // Board moves (BoardMoves): the match this step (null without the moves), the warned square it stands on and whether
@@ -122,7 +124,8 @@ namespace ChessFight.RagdollLab
             if (pauseIn <= 0f && !holding) { pauseLeft = Range(.4f, 1f); pauseIn = Range(4f, 8f); }
 
             bool down = pawn.State != PawnState.Active;
-            bool busy = skills != null && (skills.Stage != SfStage.None || skills.EdgeStage != SfEdge.None || skills.UltActive);
+            bool busy = skills != null && (skills.Stage != SfStage.None || skills.EdgeStage != SfEdge.None || skills.UltActive
+                                           || skills.ThirdStage != SfThird.None);
             bool key = false;
             if (skills != null)
             {
@@ -334,6 +337,18 @@ namespace ChessFight.RagdollLab
                 return true;
             }
 
+            // 2026-12-29 (개편판, SwordFeature.Third): the third skill, now and then, when it has someone to hit. Never in
+            // the user's fixed version (HasThird is false there, and nothing below changes).
+            if (skills.HasThird && thirdIn <= 0f && !down && !busy && !holding && skills.ThirdCooldown <= 0f)
+            {
+                thirdIn = Range(1f, 2f);
+                if (WantsThird(skills) && Chance(ThirdChance))
+                {
+                    skills.PressThird();
+                    return true;
+                }
+            }
+
             // F: now and then, when the piece's skill has someone to hit.
             if (skillIn <= 0f && !down && !busy && !holding && piece != PieceKind.King && skills.Cooldown <= 0f
                 && (skills.HasSkill || SwordFightSkills.PawnSteps))
@@ -355,6 +370,26 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
+        /// <summary>The third skill has someone to hit now. The king's 왕명: his target well inside the circle (it has a
+        /// second to walk out of it).</summary>
+        bool WantsThird(SwordFightSkills skills)
+        {
+            if (target == null || target.Protection > 0f) return false;
+            switch (piece)
+            {
+                case PieceKind.King: return dist <= SwordFightSkills.Third.kingCircle - .9f;
+                // The rook's sweep takes a second and a half to come: only at someone well inside it.
+                case PieceKind.Rook: return dist <= SwordFightSkills.Third.rookRadius - 1.5f;
+                // The knight's path runs 7.5 m ahead: at someone on its way, not right at its feet.
+                case PieceKind.Knight: return dist >= 1.5f && dist <= 6.5f && FloorAhead(way, 3f);
+                // The bishop's only at the edge with an enemy in reach (the skill says).
+                case PieceKind.Bishop: return skills.ThirdOpen(out _);
+                // The queen's chain reaches 7 m: at someone too far for the sword.
+                case PieceKind.Queen: return dist >= 2.5f && dist <= SwordFightSkills.Third.queenChain - .7f;
+                default: return false;
+            }
+        }
+
         /// <summary>F has someone to hit now (the target, in the skill's reach, the floor safe where it goes).</summary>
         bool WantsSkill(SwordFightSkills skills)
         {
@@ -363,6 +398,8 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 // 꼬치 베기 dashes her whole line and sails off the board where it ends: only with floor past it.
+                // 2026-12-29 (개편판): the new queen's F is her eight swords - up when someone is close enough to cut her.
+                case PieceKind.Queen when skills.QueenNew: return dist <= 3.5f;
                 case PieceKind.Queen: return dist >= 2f && dist <= p.queenLength - 1f && FloorAhead(way, p.queenLength + 1f);
                 case PieceKind.Rook: return dist >= 1.5f && dist <= Mathf.Min(6.5f, p.rookLength);
                 case PieceKind.Bishop: return dist >= 2f && dist <= p.bishopRange - .5f;
@@ -590,6 +627,7 @@ namespace ChessFight.RagdollLab
             cutIn = Range(.8f, 1.4f);
             chargeIn = Range(2f, 4f);
             skillIn = Range(2f, 4f);
+            thirdIn = Range(3f, 6f);
             pauseIn = Range(4f, 8f);
         }
 
@@ -609,6 +647,7 @@ namespace ChessFight.RagdollLab
         {
             lookIn -= dt; cutIn -= dt; chargeIn -= dt; skillIn -= dt; edgeIn -= dt; ultIn -= dt; againIn -= dt;
             pauseIn -= dt; pauseLeft -= dt; wobbleIn -= dt; aimIn -= dt; bishopIn -= dt; stepLeft -= dt; dodgeIn -= dt;
+            thirdIn -= dt;
         }
 
         // ---------------------------------------------------------------- small helpers

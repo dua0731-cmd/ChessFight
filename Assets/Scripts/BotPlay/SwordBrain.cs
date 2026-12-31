@@ -131,7 +131,8 @@ namespace ChessFight.BotPlay
             float dist = to.magnitude;
             Vector3 way = dist > .05f ? to / dist : Vector3.forward;
             bool cutting = target.Attacking;
-            bool busy = Me.Attacking || Me.Charging || (Me.Skills != null && (Me.Skills.Stage != SfStage.None || Me.Skills.UltActive));
+            bool busy = Me.Attacking || Me.Charging || (Me.Skills != null && (Me.Skills.Stage != SfStage.None || Me.Skills.UltActive
+                                                                             || Me.Skills.ThirdStage != SfThird.None));
             // a cut seen starting, in reach: step back out of it (once a cut)
             if (cutting && !foeWasCutting && dist < DodgeReach && !busy && Chance(DodgeChanceBase * Persona.Dodge))
             {

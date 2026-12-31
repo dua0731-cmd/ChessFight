@@ -258,10 +258,16 @@ namespace ChessFight.RagdollLab
                 if (e.kind == SfFxKind.ChargedHit) Struck(e.target, by);
                 return;
             }
+            // 2026-12-29 (개편판): 연계 베기 is the sword's too.
+            if (e.kind == SfFxKind.ComboCut) { Struck(e.target, by); return; }
             Struck(e.target, by);
             // The ultimate (JY-sword-rework) is judged as an attack, like F: never as an edge moment.
             bool ult = e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd;
-            bool edge = !ult && e.kind >= SfFxKind.EdgeCast;
+            // 2026-12-29 (개편판): nor a third skill's moments (appended after the ultimate's): an attack like F.
+            bool third = e.kind >= SfFxKind.ThirdCast;
+            // (The new queen's E, 암전, is listed after the third skills' but is an edge skill's.)
+            bool dark = e.kind >= SfFxKind.QueenDarkCast && e.kind <= SfFxKind.QueenDarkHit;
+            bool edge = dark || (!ult && !third && e.kind >= SfFxKind.EdgeCast);
             var c = Touch(by, edge ? Mode.SwordEdge : Mode.SwordF, e.by != null ? e.by.Piece : PieceKind.Pawn);
             if (c == null) return;
             if (edge) c.mode = Mode.SwordEdge;
@@ -271,7 +277,14 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.KnightHit: case SfFxKind.KingLandHit: case SfFxKind.QueenCut: case SfFxKind.KnightKickHit:
                 case SfFxKind.BishopSlideHit:
                 case SfFxKind.UltHit:
+                case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:
+                case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:
+                case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
                     Hit(c, e.target); break;
+                case SfFxKind.QueenChainMiss:
+                    c.failed = true; break;
+                case SfFxKind.QueenCrownParry:
+                    c.helped++; break;
                 // An ultimate called off in its windup (knocked down) is a cancelled cast.
                 case SfFxKind.UltEnd when e.order == 1:
                     c.cancelled = true; break;

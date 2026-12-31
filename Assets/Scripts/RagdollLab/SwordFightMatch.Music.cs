@@ -58,6 +58,9 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.BishopPin: case SfFxKind.KnightHit: case SfFxKind.KingLandHit: case SfFxKind.QueenCut:
                 case SfFxKind.KnightKickHit: case SfFxKind.PawnHit: case SfFxKind.RookBreak: case SfFxKind.BishopHit:
                 case SfFxKind.BishopSlideHit:
+                case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:   // 2026-12-29 (Third)
+                case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:
+                case SfFxKind.QueenCrownHit: case SfFxKind.QueenDarkHit:
                     music.Duck(DuckSkill, DuckSkillHold);
                     break;
             }

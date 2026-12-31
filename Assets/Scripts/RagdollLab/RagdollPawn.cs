@@ -3219,6 +3219,7 @@ namespace ChessFight.RagdollLab
                 armR = DiveReach(false);
                 PawnRushDivePose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // Pawn Rush only
             }
+            if (Prone) { armL = ProneReach(true); armR = ProneReach(false); }   // 2026-12-31: held down flat (RagdollPawn.SwordRework.cs)
 
             SkillPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // Pawn Rush skills only
             HookPose(p, ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
@@ -3480,7 +3481,7 @@ namespace ChessFight.RagdollLab
             float armL = arm * ArmBoost(handL, p);
             float armR = arm * ArmBoost(handR, p);
             // Diving the body is limp (k = 0) but the arms hold their reach.
-            if (Diving) armL = armR = p.armSpring * p.diveArmStiffness;
+            if (Diving || Prone) armL = armR = p.armSpring * p.diveArmStiffness;
             if (Diving && PawnRushPhysics != null)
             {
                 // Pawn Rush (R246): the diving body holds its plank pose instead of going limp.

@@ -54,6 +54,17 @@ namespace ChessFight.Network
         public float GOx, GOy, GOz;
         public float GAx, GAy, GAz;
         public float GAt, GTo;              // m from the side's start, 0..655
+
+        // ---- the third skill (Third; 개편판, 2026-12-29). Not with the fighter's other parts: its eight flags are all
+        // taken, so these go after the collapses, each with its roster place (SwordWire.Write) - and a packet in which
+        // no piece has one is byte for byte what it was.
+        public bool Third;
+        public byte ThirdStage, ThirdDetail;   // SfThird; a detail code
+        public byte ThirdTarget;            // the piece it is after (SkillWire.None)
+        public float ThirdTime;             // s, 0..655
+        public float ThirdCooldown, ThirdCooldownTotal;   // s, 0..25.5
+        public float Tx, Ty, Tz;            // its point
+        public float TDx, TDy, TDz;         // its way (unit)
     }
 
     /// <summary>A chunk of floor a rook broke off (SwordFightEdgeFloor): a client runs the same collapse from the same
@@ -104,6 +115,14 @@ namespace ChessFight.Network
         public const int EdgeBytes = 1 + 1 + 1 + 2 + 1 + 1 + 1 + 6 + 3 + 6 + 6;   // 29
         public const int GlowBytes = 6 + 3 + 3 + 2 + 2;   // 16
         public const int CollapseBytes = 1 + 1 + 8 + 3 + 3 + 6 + 2 + 1 + 1;   // 26
+        /// <summary>A third skill that only cools down (the place, stage 0, the cooldown and its length), and one that runs
+        /// (+ a detail, its target, its time, its way and its point).</summary>
+        public const int ThirdIdleBytes = 1 + 1 + 1 + 1;   // 4
+        public const int ThirdBytes = ThirdIdleBytes + 1 + 1 + 2 + 3 + 6;   // 17
+        /// <summary>SfThird's last value (None, Windup, Active, Recovery).</summary>
+        public const byte ThirdStages = 3;
+        // The header's sixth byte: the match is over; third skills follow the collapses (a count, then each).
+        const byte HFinished = 1, HThirds = 2;
         public const int MaxFighters = 12, MaxCollapses = 6;
         public const float GripRange = 4.096f;
         // The arena's points: 16 bits, about 1 cm a step over +-320 m around the scene origin - SkillWire's range until
@@ -114,11 +133,18 @@ namespace ChessFight.Network
         public static int FighterSize(in SwordWireFighter f) =>
             BaseBytes + (f.Skill ? SkillBytes : 0) + (f.Edge ? EdgeBytes : 0) + (f.Glow ? GlowBytes : 0);
 
+        /// <summary>What a fighter's third skill takes after the collapses (0 without one).</summary>
+        public static int ThirdSize(in SwordWireFighter f) => !f.Third ? 0 : f.ThirdStage == 0 ? ThirdIdleBytes : ThirdBytes;
+
         public static int Size(SwordWirePacket p)
         {
-            int n = HeaderBytes + Math.Min(p.Collapses.Count, MaxCollapses) * CollapseBytes;
-            for (int i = 0; i < Math.Min(p.Fighters.Count, MaxFighters); i++) n += FighterSize(p.Fighters[i]);
-            return n;
+            int n = HeaderBytes + Math.Min(p.Collapses.Count, MaxCollapses) * CollapseBytes, thirds = 0;
+            for (int i = 0; i < Math.Min(p.Fighters.Count, MaxFighters); i++)
+            {
+                n += FighterSize(p.Fighters[i]);
+                thirds += ThirdSize(p.Fighters[i]);
+            }
+            return thirds > 0 ? n + 1 + thirds : n;
         }
 
         /// <summary>Within <paramref name="budget"/> bytes: a fighter that does not fit with its skill parts goes with
@@ -129,11 +155,14 @@ namespace ChessFight.Network
             while (p.Collapses.Count > MaxCollapses) p.Collapses.RemoveAt(p.Collapses.Count - 1);
             for (int i = p.Fighters.Count - 1; i >= 0 && Size(p) > budget; i--)
             {
+                // (One part after another, each written back before the next is weighed: the third skill's bytes are not
+                // in FighterSize, and the last one to go takes the section's count byte with it.)
                 var f = p.Fighters[i];
                 f.Glow = false;
-                if (Size(p) - FighterSize(p.Fighters[i]) + FighterSize(f) > budget) f.Edge = false;
-                if (Size(p) - FighterSize(p.Fighters[i]) + FighterSize(f) > budget) f.Skill = false;
                 p.Fighters[i] = f;
+                if (Size(p) > budget) { f.Third = false; p.Fighters[i] = f; }
+                if (Size(p) > budget) { f.Edge = false; p.Fighters[i] = f; }
+                if (Size(p) > budget) { f.Skill = false; p.Fighters[i] = f; }
             }
         }
 
@@ -161,11 +190,13 @@ namespace ChessFight.Network
         public static void Write(BinaryWriter w, SwordWirePacket p)
         {
             int fighters = Math.Min(p.Fighters.Count, MaxFighters), collapses = Math.Min(p.Collapses.Count, MaxCollapses);
+            int thirds = 0;
+            for (int i = 0; i < fighters; i++) if (p.Fighters[i].Third) thirds++;
             w.Write(p.HostTimeMs);
             w.Write((ushort)Math.Max(0, Math.Min(ushort.MaxValue, p.White)));
             w.Write((ushort)Math.Max(0, Math.Min(ushort.MaxValue, p.Black)));
             w.Write(Tenths(p.Remaining));
-            w.Write((byte)(p.Finished ? 1 : 0));
+            w.Write((byte)((p.Finished ? HFinished : 0) | (thirds > 0 ? HThirds : 0)));
             w.Write((byte)fighters);
             w.Write((byte)collapses);
             for (int i = 0; i < fighters; i++)
@@ -240,6 +271,24 @@ namespace ChessFight.Network
                 w.Write(Byte(c.Crack, 10f));
                 w.Write(Byte(c.Open, 10f));
             }
+            if (thirds == 0) return;
+            w.Write((byte)thirds);
+            for (int i = 0; i < fighters; i++)
+            {
+                var f = p.Fighters[i];
+                if (!f.Third) continue;
+                byte stage = (byte)Math.Min(f.ThirdStage, ThirdStages);
+                w.Write(f.Ref);
+                w.Write(stage);
+                w.Write(Byte(f.ThirdCooldown, 10f));
+                w.Write(Byte(f.ThirdCooldownTotal, 10f));
+                if (stage == 0) continue;
+                w.Write(f.ThirdDetail);
+                w.Write(f.ThirdTarget);
+                w.Write(Centi(f.ThirdTime));
+                WriteDir(w, f.TDx, f.TDy, f.TDz);
+                WritePoint(w, f.Tx, f.Ty, f.Tz);
+            }
         }
 
         // ---------------------------------------------------------------- read
@@ -253,10 +302,11 @@ namespace ChessFight.Network
             p.White = r.ReadUInt16();
             p.Black = r.ReadUInt16();
             p.Remaining = r.ReadUInt16() / 10f;
-            byte finished = r.ReadByte();
+            byte head = r.ReadByte();
             int fighters = r.ReadByte(), collapses = r.ReadByte();
-            if (finished > 1 || fighters > MaxFighters || collapses > MaxCollapses) return false;
-            p.Finished = finished == 1;
+            if (head > (HFinished | HThirds) || fighters > MaxFighters || collapses > MaxCollapses) return false;
+            p.Finished = (head & HFinished) != 0;
+            bool thirds = (head & HThirds) != 0;
             int length = HeaderBytes + collapses * CollapseBytes;
             var refs = new RefSet();
             for (int i = 0; i < fighters; i++)
@@ -282,6 +332,7 @@ namespace ChessFight.Network
                 f.WRot = r.ReadUInt32();
                 f.Why = r.ReadByte();
                 f.EdgeTarget = r.ReadByte();
+                f.ThirdTarget = SkillWire.None;
                 if (f.Ref == SkillWire.None || !refs.Add(f.Ref) || (f.Drawn && !f.Alive)) return false;
                 length += FighterSize(f);
                 if (length > bodyLength) return false;
@@ -331,7 +382,8 @@ namespace ChessFight.Network
                 }
                 p.Fighters.Add(f);
             }
-            if (length != bodyLength) return false;
+            // (With third skills the body goes on after the collapses: its length is checked as they are read.)
+            if (thirds ? length + 1 > bodyLength : length != bodyLength) return false;
             for (int i = 0; i < collapses; i++)
             {
                 var c = new SwordWireCollapse();
@@ -350,7 +402,40 @@ namespace ChessFight.Network
                 if (c.X1 < c.X0 || c.Z1 < c.Z0) return false;
                 p.Collapses.Add(c);
             }
-            return true;
+            if (!thirds) return true;
+            int count = r.ReadByte();
+            length++;
+            // The flag says there is at least one; each names a fighter of this packet, once.
+            if (count == 0 || count > p.Fighters.Count) return false;
+            var named = new RefSet();
+            for (int i = 0; i < count; i++)
+            {
+                if (length + ThirdIdleBytes > bodyLength) return false;
+                byte reference = r.ReadByte(), stage = r.ReadByte();
+                float cooldown = r.ReadByte() / 10f, total = r.ReadByte() / 10f;
+                length += ThirdIdleBytes;
+                int at = -1;
+                for (int k = 0; k < p.Fighters.Count; k++)
+                    if (p.Fighters[k].Ref == reference) { at = k; break; }
+                if (at < 0 || !named.Add(reference) || stage > ThirdStages) return false;
+                var f = p.Fighters[at];
+                f.Third = true;
+                f.ThirdStage = stage;
+                f.ThirdCooldown = cooldown;
+                f.ThirdCooldownTotal = total;
+                if (stage != 0)
+                {
+                    if (length + ThirdBytes - ThirdIdleBytes > bodyLength) return false;
+                    f.ThirdDetail = r.ReadByte();
+                    f.ThirdTarget = r.ReadByte();
+                    f.ThirdTime = r.ReadUInt16() / 100f;
+                    ReadDir(r, out f.TDx, out f.TDy, out f.TDz);
+                    ReadPoint(r, out f.Tx, out f.Ty, out f.Tz);
+                    length += ThirdBytes - ThirdIdleBytes;
+                }
+                p.Fighters[at] = f;
+            }
+            return length == bodyLength;
         }
 
         // ---------------------------------------------------------------- quantisation

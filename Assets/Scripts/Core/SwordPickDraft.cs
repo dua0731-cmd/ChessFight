@@ -196,6 +196,43 @@ namespace ChessFight.Network
             }
         }
 
+        // 2026-12-29 (개편판, SwordFeature.Third): the third skill, on the right click. The names are the candidate
+        // sheet's, not fixed yet (plan 13); the queen's is the third of her three new ones.
+        public static string Third(PieceKind kind)
+        {
+            switch (kind)
+            {
+                case PieceKind.King: return "왕명";
+                case PieceKind.Queen: return "장미 사슬검";
+                case PieceKind.Rook: return "성채검";
+                case PieceKind.Bishop: return "그림자 비숍";
+                case PieceKind.Knight: return "달빛 행마";
+                default: return "(폰은 스킬 없음)";
+            }
+        }
+
+        // 2026-12-29 (개편판): the queen's F and E are new where the match has third skills; the other four keep theirs.
+        // Candidate names, as the third skills' (plan 13).
+        public static string TrioSkill(PieceKind kind) => kind == PieceKind.Queen ? "왕관 검진" : Skill(kind);
+        public static string TrioEdge(PieceKind kind) => kind == PieceKind.Queen ? "암전" : Edge(kind);
+        public static string TrioSkillLine(PieceKind kind) =>
+            kind == PieceKind.Queen ? "빛의 검 여덟 자루가 다가온 칼을 받아치고, 남은 검이 여덟 방향으로 날아간다" : SkillLine(kind);
+        public static string TrioEdgeLine(PieceKind kind) =>
+            kind == PieceKind.Queen ? "가장자리의 적 둘레를 어둡게 하고, 그 옆에 나타나 둘레의 적을 판 밖으로 벤다" : EdgeLine(kind);
+
+        public static string ThirdLine(PieceKind kind)
+        {
+            switch (kind)
+            {
+                case PieceKind.King: return "칼을 바닥에 내려쳐 갈라진 금이 닿은 적을 엎드리게 하고, 한 바퀴 크게 베어 밀쳐 낸다";
+                case PieceKind.Queen: return "사슬이 된 검을 겨눈 방향으로 던져 처음 닿은 적을 휘감아 돌리며 앞으로 끌어온다";
+                case PieceKind.Rook: return "탑만 한 칼로 앞 반원을 낮게 쓸어 옆으로 날린다. 뛰면 피한다";
+                case PieceKind.Bishop: return "가장자리에서 판 밑으로 사라져 적의 발밑에서 솟구치며 X자로 벤다";
+                case PieceKind.Knight: return "ㄱ자로 세 번 번쩍이며 빠져나가고, 지나온 길이 한꺼번에 베인다";
+                default: return "폰은 스킬이 없다";
+            }
+        }
+
         // R997 (12-03, the user: the codex should let players know the skills): one plain line each for the lobby's 기물 도감.
         // Says what the skill does to the enemy and the board, as the code does it (the edge skills only at the edge).
         public static string SkillLine(PieceKind kind)

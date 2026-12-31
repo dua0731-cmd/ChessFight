@@ -404,7 +404,7 @@ namespace ChessFight.RagdollLab
                 if ((Pawn.State == PawnState.Active || Skills.KingHanging) && Skills.Blade is Vector3 skillBlade)
                 {
                     if (part != (int)BodyId.ArmR) return null;
-                    Vector3 along = Pawn.bodies[(int)BodyId.Chest].transform.InverseTransformDirection(Skills.Arm ?? AboveFloor(Hand.position, skillBlade));
+                    Vector3 along = Pawn.bodies[(int)BodyId.Chest].transform.InverseTransformDirection(Skills.Arm ?? AboveFloor(Hand.position, skillBlade, Skills.BladeOverFloor));
                     // A skill's motion may take the arm off the blade's line (a fist drawn back, a hand before the chest).
                     if (Skills.SkillSwordArm(out Vector3 arm, out float w)) along = Vector3.Slerp(along.normalized, arm.normalized, w);
                     return Quaternion.FromToRotation(Vector3.right, along);
@@ -468,7 +468,7 @@ namespace ChessFight.RagdollLab
                 else
                 {
                     Vector3 grip = Hand.position + skillBlade * Skills.Reach01;
-                    sword.SetPositionAndRotation(grip, Quaternion.LookRotation(AboveFloor(grip, skillBlade)));
+                    sword.SetPositionAndRotation(grip, Quaternion.LookRotation(AboveFloor(grip, skillBlade, Skills.BladeOverFloor)));
                 }
             }
             else if (ClassicControls)
@@ -769,7 +769,7 @@ namespace ChessFight.RagdollLab
                 if (Skills.SwordAt == null)
                 {
                     Vector3 grip = ClickGrip() + skillBlade * Skills.Reach01;
-                    sword.SetPositionAndRotation(grip, Quaternion.LookRotation(AboveFloor(grip, skillBlade)));
+                    sword.SetPositionAndRotation(grip, Quaternion.LookRotation(AboveFloor(grip, skillBlade, Skills.BladeOverFloor)));
                 }
                 return;
             }
