@@ -44,6 +44,7 @@ namespace ChessFight.RagdollLab
         public int Points => count;
         public int Pyramids => volume.Length;
         public int Feelers => feel.Length;
+        public int Hangs => on.Length;
         public float Weight { get; private set; }
         /// <summary>m³ of flesh found inside the skin.</summary>
         public float Flesh { get; private set; }
@@ -244,11 +245,18 @@ namespace ChessFight.RagdollLab
                     float c11 = xx * zz - xz * xz, c12 = xy * xz - xx * yz, c22 = xx * yy - xy * xy;
                     b = new Vector3(c00 * mx + c01 * my + c02 * mz, c01 * mx + c11 * my + c12 * mz, c02 * mx + c12 * my + c22 * mz) / -det;
                 }
-                float scale = 1f / (m0 + b.x * mx + b.y * my + b.z * mz);
+                float scale = 1f / (m0 + b.x * mx + b.y * my + b.z * mz), all = 0f;
                 for (int i = 0; i < n; i++)
                 {
+                    float w = weight[i] *= (1f + Vector3.Dot(b, off[i])) * scale;
+                    if (w > 0.008f || w < -0.008f) all += w;
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    float w = weight[i];
+                    if (w <= 0.008f && w >= -0.008f) continue;      // (what does nothing is not worth its time)
                     who.Add(near[i]);
-                    how.Add(weight[i] * (1f + Vector3.Dot(b, off[i])) * scale);
+                    how.Add(w / all);
                 }
                 from[p + 1] = who.Count;
             }
@@ -388,7 +396,18 @@ namespace ChessFight.RagdollLab
         readonly Vector3[] floorUp;
         readonly bool[] floorHere;
 
-        public Vector3 Feeler(int i)
+        Vector3[] feltAt;
+
+        /// <summary>Where the feelers are now: looked up once, for <see cref="FeelAt"/>.</summary>
+        public void Feel()
+        {
+            if (feltAt == null) feltAt = new Vector3[feel.Length];
+            for (int i = 0; i < feltAt.Length; i++) feltAt[i] = Feeler(i);
+        }
+
+        public Vector3 FeelAt(int i) => feltAt[i];
+
+        Vector3 Feeler(int i)
         {
             Vector3 p = Vector3.zero;
             int s = feel[i];
@@ -775,7 +794,6 @@ namespace ChessFight.RagdollLab
                 {
                     int o = on[j] * 9;
                     float w = by[j];
-                    if (w < 0.004f) continue;
                     nx += (bend[o] * n.x + bend[o + 3] * n.y + bend[o + 6] * n.z) * w;
                     ny += (bend[o + 1] * n.x + bend[o + 4] * n.y + bend[o + 7] * n.z) * w;
                     nz += (bend[o + 2] * n.x + bend[o + 5] * n.y + bend[o + 8] * n.z) * w;

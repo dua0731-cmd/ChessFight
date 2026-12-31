@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,14 +21,14 @@ namespace ChessFight.RagdollLab
 
         public static float Cell = 0.115f, FeelEvery = 0.07f;    // m: between two points of the grid; between two places that touch
         public static float Speed = 5.5f, Drop = 0.6f;           // m/s: what it comes with
-        public static float Shape = 0.6f, Volume = 420f, Thick = 90f, Even = 0.015f, EvenHit = 0.06f;     // JellyFlesh: how it holds together while it is soft (EvenHit: as it strikes, for a quarter of a second)
+        public static float Shape = 0.6f, Volume = 420f, Thick = 90f, Even = 0.02f, EvenHit = 0.08f;     // JellyFlesh: how it holds together while it is soft (EvenHit: as it strikes, for a quarter of a second)
         public static float TeammateGrip = 0.1f, FloorGrip = 0.8f, Heavy = 1.2f;   // (how it slides; how many times its own weight)
-        public static float Side = 17f, SideFar = 95f, Hug = 1f;    // m/s² round the teammate on the side it is to leave by, until it is this far round (degrees); and in to it, a share of that
+        public static float Side = 13f, SideFar = 0.5f, On = 0.9f, OnFar = 0.45f;    // m/s² off the teammate to the side, until its middle is this far (m) that way; a share of that on past it, until it is this far
         public static float Weak = 0.9f;                       // s without any strength
         public static float Strong = 90f, PullMost = 360f, PullCalm = 16f;      // and what comes back: the hold of its shape, the pull of its own bones, how soon it is at rest there
-        public static float StrongIn = 0.45f, FootFirst = 0.3f, Settle = 0.12f;    // s until all of it is back; how much later the head's than the foot's; the last of it, onto the body itself
-        const float Along = 60f, AlongCalm = 14f, AlongMost = 45f;   // 1/s², 1/s, m/s²: how a PC that is only told where the body is draws the lump there
-        const float LongestStep = 0.05f, SmallStep = 1f / 600f;
+        public static float StrongIn = 0.45f, FootFirst = 0.3f, Settle = 0.4f;    // s until all of it is back; how much later the head's than the foot's; and the last of it, when it takes hold
+        const float Astray = 0.45f, Along = 40f, AlongMost = 30f;   // m, 1/s², m/s²: a PC that is only told where the body is draws its lump back to it, once it is farther off than this
+        const float LongestStep = 0.07f, SmallStep = 1f / 400f;
 
         // ---------------------------------------------------------------- one at a time for each pawn
 
@@ -40,14 +41,14 @@ namespace ChessFight.RagdollLab
         public static bool Leads(RagdollPawn p, out Vector3 middle)
         {
             middle = default;
-            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > Weak) return false;
+            if (p == null || !all.TryGetValue(p, out var j) || j == null || j.flesh == null || j.age > Weak + StrongIn) return false;
             middle = j.middle;
             return true;
         }
 
         /// <summary><paramref name="way"/> is the way it is to leave by; <paramref name="much"/> 1 for a dive, less for a push on foot;
-        /// it is itself again after <paramref name="seconds"/>.</summary>
-        public static void Begin(RagdollPawn p, Vector3 way, float much, float seconds)
+        /// it is itself again after <paramref name="seconds"/>; <paramref name="hips"/>: where the host has them at that moment.</summary>
+        public static void Begin(RagdollPawn p, Vector3 way, float much, float seconds, Vector3 hips)
         {
             if (p == null || p.skin == null) return;
             if (!all.TryGetValue(p, out var j) || j == null)
@@ -56,7 +57,7 @@ namespace ChessFight.RagdollLab
                 j.pawn = p;
                 all[p] = j;
             }
-            j.Hit(way, much, seconds);
+            j.Hit(way, much, seconds, hips);
         }
 
         RagdollPawn pawn, on;
@@ -67,20 +68,27 @@ namespace ChessFight.RagdollLab
         Mesh baked;
         MeshFilter filter;
         int turn;
-        readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>(), bodyPoints = new List<Vector3>();
+        readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
         Vector3[] ownNormals;
-        public JellyFlesh flesh;
+        public JellyFlesh flesh;            // null while it is still being made
         Vector3 go = Vector3.forward, aside, middle, going, postWas;
-        float age, seconds, much;
+        float age, done, seconds, much;     // s: since it struck; as far as it is worked out
+        // All the reckoning is another thread's: first the making of the lump, then each frame's step, drawn a frame later. (The game
+        // is built with Mono: here it would cost every PC a stop of a tenth of a second and then half of every frame.)
+        Task work;
+        JellyFlesh made;
         public string Told;     // for checks
 
-        void Hit(Vector3 way, float how, float time)
+        void Hit(Vector3 way, float how, float time, Vector3 told)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (work != null) try { work.Wait(); } catch (System.AggregateException) { }
             skin = pawn.skin;
             much = how;
             seconds = time;
-            age = 0f;
+            age = done = 0f;
+            flesh = made = null;
+            skin.forceRenderingOff = false;
             way.y = 0f;
             way = way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.forward;
             // Whom it ran into: the nearest one, whichever way it is.
@@ -108,25 +116,51 @@ namespace ChessFight.RagdollLab
                 filter = gameObject.AddComponent<MeshFilter>();
                 drawn = gameObject.AddComponent<MeshRenderer>();
             }
+            drawn.enabled = false;
             gameObject.layer = skin.gameObject.layer;
             drawn.sharedMaterials = skin.sharedMaterials;
             drawn.shadowCastingMode = skin.shadowCastingMode;
             drawn.receiveShadows = skin.receiveShadows;
             drawn.renderingLayerMask = skin.renderingLayerMask;
+            foreach (var m in turns) m.Clear();
 
-            Baked(points, normals);
-            ownNormals = normals.ToArray();
+            // What only this thread may ask: the two skins and the bones as they are now.
+            var is_ = Kept(skin.sharedMesh);
+            Baked(skin, points, normals);
             Vector3 up = pawn.bodies[(int)BodyId.Head].transform.position - hips;
             up = up.sqrMagnitude > 1e-4f ? up.normalized : Vector3.up;
             Vector3 front = Vector3.ProjectOnPlane(pawn.Hips.transform.forward, up);
             if (front.sqrMagnitude < 1e-4f) front = Vector3.ProjectOnPlane(Vector3.forward, up);
-            flesh = new JellyFlesh(points, Faces(baked), Quaternion.LookRotation(front, up), Cell, FeelEvery) { Fall = Physics.gravity * Heavy };
-            Bones();
-            flesh.Against = on != null ? Thickness(on) : null;
-            flesh.Throw((go * Speed + Vector3.down * Drop) * much, Vector3.zero);
-            middle = flesh.Middle(out going);
-            foreach (var m in turns) m.Clear();
-            Told = $"{flesh.Points} points, {flesh.Pyramids} pyramids, {flesh.Feelers} feelers, {flesh.Flesh * 1000f:0} l, made in {clock.Elapsed.TotalMilliseconds:0.0} ms";
+            Quaternion turn = Quaternion.LookRotation(front, up);
+            var bones = skin.bones;
+            var into = new Matrix4x4[bones.Length];
+            for (int i = 0; i < into.Length; i++) into[i] = bones[i] != null ? bones[i].worldToLocalMatrix : Matrix4x4.identity;
+            bonesNow = new Matrix4x4[bones.Length];
+            List<Vector3> its = null;
+            Vector3 itsHips = Vector3.zero, itsUp = Vector3.up;
+            if (on != null)
+            {
+                Baked(on.skin, its = new List<Vector3>(), null);
+                itsHips = on.Hips.transform.position;
+                itsUp = Axis(on);
+            }
+            // Everywhere from where the host has it: what is drawn of the others is a moment late.
+            Vector3 shift = pawn.NetworkPuppet ? Vector3.ClampMagnitude(told - hips, 0.4f) : Vector3.zero, speed = (go * Speed + Vector3.down * Drop) * much;
+            middle = hips + shift;
+            double here = clock.Elapsed.TotalMilliseconds;
+            work = Task.Run(() =>
+            {
+                var there = System.Diagnostics.Stopwatch.StartNew();
+                ownNormals = normals.ToArray();
+                var f = new JellyFlesh(points, is_.faces, turn, Cell, FeelEvery);
+                Bones(f, is_.weights, into);
+                f.Against = its != null ? Thickness(its, itsHips, itsUp) : null;
+                f.Throw(speed, shift);
+                f.Skin(points);
+                f.Feel();
+                made = f;
+                Told = $"{f.Points} points, {f.Pyramids} pyramids, {f.Feelers} feelers, {f.Hangs} threads, {f.Flesh * 1000f:0} l, made in {here:0.0} ms here and {there.Elapsed.TotalMilliseconds:0.0} ms there";
+            });
         }
 
         void OnDestroy()
@@ -139,11 +173,11 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the body's own skin
 
-        /// <summary>The skin as its bones have it now, in the world.</summary>
-        void Baked(List<Vector3> at, List<Vector3> facing)
+        /// <summary>A skin as its bones have it now, in the world.</summary>
+        void Baked(SkinnedMeshRenderer of, List<Vector3> at, List<Vector3> facing)
         {
-            skin.BakeMesh(baked, true);
-            Matrix4x4 place = skin.transform.localToWorldMatrix;
+            of.BakeMesh(baked, true);
+            Matrix4x4 place = of.transform.localToWorldMatrix;
             baked.GetVertices(at);
             for (int i = 0; i < at.Count; i++) at[i] = place.MultiplyPoint3x4(at[i]);
             if (facing == null) return;
@@ -151,9 +185,26 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < facing.Count; i++) facing[i] = place.MultiplyVector(facing[i]).normalized;
         }
 
-        static readonly Dictionary<Mesh, BoneWeight[]> weightsOf = new Dictionary<Mesh, BoneWeight[]>();
+        /// <summary>What never changes of a skin, read once.</summary>
+        sealed class KeptSkin
+        {
+            public int[] faces;
+            public BoneWeight[] weights;
+            public List<Vector2> paint = new List<Vector2>();
+            public int[][] parts;
+            public IndexFormat format;
+        }
 
-        static int[] Faces(Mesh m) => m.triangles;
+        static readonly Dictionary<Mesh, KeptSkin> kept = new Dictionary<Mesh, KeptSkin>();
+
+        static KeptSkin Kept(Mesh of)
+        {
+            if (kept.TryGetValue(of, out var k)) return k;
+            k = new KeptSkin { faces = of.triangles, weights = of.boneWeights, format = of.indexFormat, parts = new int[of.subMeshCount][] };
+            of.GetUVs(0, k.paint);
+            for (int i = 0; i < k.parts.Length; i++) k.parts[i] = of.GetTriangles(i);
+            return kept[of] = k;
+        }
 
         // Which bones every point of the grid goes by, and where on them it is.
         const int PerPoint = 3;
@@ -161,12 +212,11 @@ namespace ChessFight.RagdollLab
         float[] boneShare;
         Vector3[] onBone;
 
-        void Bones()
+        Matrix4x4[] bonesNow;
+
+        void Bones(JellyFlesh flesh, BoneWeight[] weights, Matrix4x4[] into)
         {
-            var mesh = skin.sharedMesh;
-            if (!weightsOf.TryGetValue(mesh, out var weights)) weightsOf[mesh] = weights = mesh.boneWeights;
-            var bones = skin.bones;
-            int n = flesh.Points, b = bones.Length;
+            int n = flesh.Points, b = into.Length;
             var sum = new float[n * b];
             for (int s = 0; s < weights.Length; s++)
             {
@@ -196,7 +246,7 @@ namespace ChessFight.RagdollLab
                     bone[i * PerPoint + k] = best;
                     whole += boneShare[i * PerPoint + k] = sum[i * b + best];
                     sum[i * b + best] = 0f;
-                    if (bones[best] != null) onBone[i * PerPoint + k] = bones[best].InverseTransformPoint(flesh.Home(i));
+                    onBone[i * PerPoint + k] = into[best].MultiplyPoint3x4(flesh.Home(i));
                 }
                 for (int k = 0; k < PerPoint; k++) boneShare[i * PerPoint + k] /= Mathf.Max(1e-6f, whole);
                 float full = flesh.Full(i, Cell);
@@ -206,21 +256,18 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Where its bones would have every point of the grid now, and how much of its strength each has back: the foot
         /// first, so that it stands on the floor and grows up from there.</summary>
-        void BonesNow()
+        void BonesNow(float back, float ground, float tall)
         {
-            var bones = skin.bones;
-            float ground = pawn.FeetPoint.y, tall = Mathf.Max(0.3f, pawn.bodies[(int)BodyId.Head].transform.position.y - ground);
             for (int i = 0; i < flesh.Points; i++)
             {
                 Vector3 p = Vector3.zero;
                 for (int k = 0; k < PerPoint; k++)
                 {
                     float w = boneShare[i * PerPoint + k];
-                    if (w <= 0f) continue;
-                    p += bones[bone[i * PerPoint + k]].TransformPoint(onBone[i * PerPoint + k]) * w;
+                    if (w > 0f) p += bonesNow[bone[i * PerPoint + k]].MultiplyPoint3x4(onBone[i * PerPoint + k]) * w;
                 }
                 flesh.PullTo[i] = p;
-                float now = Mathf.Clamp01((age - Weak - FootFirst * Mathf.Clamp01((p.y - ground) / tall)) / StrongIn);
+                float now = Mathf.Clamp01((back - FootFirst * Mathf.Clamp01((p.y - ground) / tall)) / StrongIn);
                 flesh.PullNow[i] = now * now;
             }
         }
@@ -228,20 +275,13 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- what it runs into
 
         /// <summary>The one it ran into, as thick at every height as it is drawn, without its arms.</summary>
-        JellyFlesh.Post Thickness(RagdollPawn who)
+        JellyFlesh.Post Thickness(List<Vector3> at, Vector3 hips, Vector3 up)
         {
             var post = new JellyFlesh.Post();
-            var mesh = new Mesh();
-            who.skin.BakeMesh(mesh, true);
-            Matrix4x4 place = who.skin.transform.localToWorldMatrix;
-            var at = new List<Vector3>();
-            mesh.GetVertices(at);
-            Destroy(mesh);
-            Vector3 hips = who.Hips.transform.position, up = Axis(who);
             float low = float.MaxValue, high = float.MinValue;
             for (int i = 0; i < at.Count; i++)
             {
-                Vector3 p = at[i] = place.MultiplyPoint3x4(at[i]) - hips;
+                Vector3 p = at[i] -= hips;
                 float h = Vector3.Dot(p, up);
                 low = Mathf.Min(low, h);
                 high = Mathf.Max(high, h);
@@ -281,29 +321,51 @@ namespace ChessFight.RagdollLab
         }
 
         static readonly RaycastHit[] hits = new RaycastHit[16];
+        readonly Dictionary<Vector3Int, (bool here, Vector3 at, Vector3 up)> looked = new Dictionary<Vector3Int, (bool, Vector3, Vector3)>();
+        const float Look = 0.1f;        // m: one look down for all that touch within this
 
         /// <summary>The floor under every place that touches: looked for once a frame.</summary>
         void Floors()
         {
+            looked.Clear();
             for (int i = 0; i < flesh.Feelers; i++)
             {
-                Vector3 p = flesh.Feeler(i);
-                int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.35f, Vector3.down, hits, 1.1f, ~0, QueryTriggerInteraction.Ignore), best = -1;
-                for (int k = 0; k < n; k++)
-                    if (hits[k].distance > 0f && (best < 0 || hits[k].distance < hits[best].distance) && !RagdollPawn.ColliderOwner.ContainsKey(hits[k].collider)) best = k;
-                flesh.Floor(i, best >= 0, best >= 0 ? hits[best].point : default, best >= 0 ? hits[best].normal : Vector3.up);
+                Vector3 p = flesh.FeelAt(i);
+                var key = new Vector3Int(Mathf.FloorToInt(p.x / Look), Mathf.FloorToInt(p.y / 0.4f), Mathf.FloorToInt(p.z / Look));
+                if (!looked.TryGetValue(key, out var floor))
+                {
+                    int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.35f, Vector3.down, hits, 1.1f, ~0, QueryTriggerInteraction.Ignore), best = -1;
+                    for (int k = 0; k < n; k++)
+                        if (hits[k].distance > 0f && (best < 0 || hits[k].distance < hits[best].distance) && !RagdollPawn.ColliderOwner.ContainsKey(hits[k].collider)) best = k;
+                    looked[key] = floor = best >= 0 ? (true, hits[best].point, hits[best].normal) : (false, default, Vector3.up);
+                }
+                flesh.Floor(i, floor.here, floor.at, floor.up);
             }
         }
 
         // ---------------------------------------------------------------- each frame
 
-        public static double StepMs, DrawMs;     // for checks: the last frame's work
+        public static double HereMs, ThereMs, WaitMs;     // for checks: the last frame's work, on the game's thread and on the other; and how long the one stood waiting
 
         void LateUpdate()
         {
-            float dt = Mathf.Min(Time.deltaTime, LongestStep);
-            if (pawn == null || skin == null || flesh == null || (age += Time.deltaTime) > seconds) { Destroy(gameObject); return; }
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            age += Time.deltaTime;
+            if (pawn == null || skin == null || age > seconds) { Destroy(gameObject); return; }
+            if (work != null)
+            {
+                if (flesh == null && !work.IsCompleted) return;     // (its own skin, as it struck, until the lump is there)
+                try { work.Wait(); }
+                catch (System.AggregateException e) { Debug.LogException(e.InnerException); Destroy(gameObject); return; }
+                work = null;
+                if (flesh == null) flesh = made;
+            }
+            if (flesh == null) { Destroy(gameObject); return; }
+            WaitMs = clock.Elapsed.TotalMilliseconds;
+            middle = flesh.Middle(out going);
+            Draw();
+            float dt = Mathf.Min(age - done, LongestStep);
+            done = age;
             if (dt > 1e-5f)
             {
                 Floors();
@@ -316,80 +378,86 @@ namespace ChessFight.RagdollLab
                     postWas = post.foot;
                 }
                 else flesh.Against = null;
-
-                float back = Mathf.Clamp01((age - Weak) / StrongIn);       // its strength
+                float back = age - Weak, ground = 0f, tall = 1f;       // s since its strength began to come back
+                if (back > 0f)
+                {
+                    var bones = skin.bones;
+                    for (int i = 0; i < bonesNow.Length; i++) bonesNow[i] = bones[i] != null ? bones[i].localToWorldMatrix : Matrix4x4.identity;
+                    ground = pawn.FeetPoint.y;
+                    tall = Mathf.Max(0.3f, pawn.bodies[(int)BodyId.Head].transform.position.y - ground);
+                }
                 flesh.Shape = Shape;
                 flesh.Firm = Strong;
                 flesh.Volume = Volume;
                 flesh.Thick = Thick;
                 flesh.Even = Mathf.Lerp(EvenHit, Even, age / 0.25f);
-                flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back);
+                flesh.Fall = Physics.gravity * Mathf.Lerp(Heavy, 1f, back / StrongIn);
                 flesh.AgainstGrip = TeammateGrip;
                 flesh.FloorGrip = FloorGrip;
-                flesh.Pull = back > 0f ? PullMost : 0f;
-                flesh.PullCalm = PullCalm;
+                float whole = Mathf.Clamp01((age - (seconds - Settle)) / (Settle * 0.6f));      // all of it by its end: no jump back into the body itself
+                flesh.Pull = back > 0f ? PullMost * (1f + 5f * whole) : 0f;
+                flesh.PullCalm = PullCalm * (1f + 2.5f * whole);
                 flesh.PullSpeed = pawn.Hips.linearVelocity;
-                if (back > 0f)
+                flesh.Push = Way(back);
+                var f = flesh;
+                work = Task.Run(() =>
                 {
-                    BonesNow();
-                    flesh.Rest(flesh.PullTo);
-                }
-                Vector3 push = Vector3.zero;
-                if (back <= 0f && aside != Vector3.zero && on != null)
-                {
-                    // Round the teammate, like water round a stone: along its side, from in front of it to beside it.
-                    Vector3 from = middle - on.Hips.transform.position;
-                    from.y = 0f;
-                    Vector3 along = Vector3.Cross(Vector3.up, from.normalized);
-                    if (Vector3.Dot(Vector3.Cross(Vector3.up, -go), aside) < 0f) along = -along;
-                    float past = Mathf.Atan2(Vector3.Dot(from, aside), -Vector3.Dot(from, go)) * Mathf.Rad2Deg;     // 0 in front of it, 90 beside it
-                    push = along * (Side * much * Mathf.Clamp01((SideFar - past) / 25f)) + Vector3.ProjectOnPlane(-from, Vector3.up).normalized * (Side * much * Hug * Mathf.Clamp01((SideFar - past) / 25f));
-                }
-                if (pawn.NetworkPuppet && back <= 0f)
-                {
-                    Vector3 to = pawn.Hips.transform.position - middle;
-                    to.y = 0f;
-                    push += Vector3.ClampMagnitude(to * Along - new Vector3(going.x, 0f, going.z) * AlongCalm, AlongMost);
-                }
-                flesh.Push = push;
-                flesh.Step(dt, Mathf.Clamp(Mathf.CeilToInt(dt / SmallStep), 1, 40));
-                middle = flesh.Middle(out going);
+                    var there = System.Diagnostics.Stopwatch.StartNew();
+                    if (back > 0f)
+                    {
+                        BonesNow(back, ground, tall);
+                        f.Rest(f.PullTo);
+                    }
+                    f.Step(dt, Mathf.Clamp(Mathf.CeilToInt(dt / SmallStep), 1, 30));
+                    f.Skin(points);
+                    f.Normals(ownNormals, normals);
+                    f.Feel();
+                    ThereMs = there.Elapsed.TotalMilliseconds;
+                });
             }
-            StepMs = clock.Elapsed.TotalMilliseconds;
-            Draw();
-            DrawMs = clock.Elapsed.TotalMilliseconds - StepMs;
+            HereMs = clock.Elapsed.TotalMilliseconds - WaitMs;
+        }
+
+        /// <summary>What draws it off to the side while it has no strength (m/s²).</summary>
+        Vector3 Way(float back)
+        {
+            Vector3 push = Vector3.zero;
+            if (back > 0f) return push;
+            if (aside != Vector3.zero && on != null)
+            {
+                // Off the teammate to the side and on past it. (Never in to it: hung over it by the middle, it would stay there.)
+                Vector3 from = middle - on.Hips.transform.position;
+                float off = Vector3.Dot(from, aside), past = Vector3.Dot(from, go);
+                push = aside * (Side * much * Mathf.Clamp01((SideFar - off) / 0.25f)) + go * (Side * much * On * Mathf.Clamp01((OnFar - past) / 0.25f) * Mathf.Clamp01(off / 0.3f));
+            }
+            if (!pawn.NetworkPuppet) return push;
+            Vector3 to = pawn.Hips.transform.position - middle;
+            to.y = 0f;
+            return to.magnitude > Astray ? push + Vector3.ClampMagnitude(to * (1f - Astray / to.magnitude) * Along, AlongMost) : push;
         }
 
         void Draw()
         {
-            flesh.Skin(points);
-            flesh.Normals(ownNormals, normals);
-            float home = Mathf.Clamp01((age - (seconds - Settle)) / Settle);
-            if (home > 0f)
-            {
-                Baked(bodyPoints, null);
-                for (int i = 0; i < points.Count; i++) points[i] = Vector3.LerpUnclamped(points[i], bodyPoints[i], home);
-            }
             var mesh = turns[turn = (turn + 1) % turns.Length];
             if (mesh.vertexCount != points.Count) Wear(mesh);
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
             mesh.RecalculateBounds();
             filter.sharedMesh = mesh;
+            drawn.enabled = true;
             skin.forceRenderingOff = true;
         }
 
         /// <summary>The faces and the paint of the skin: only its points move after this.</summary>
         void Wear(Mesh mesh)
         {
+            var is_ = Kept(skin.sharedMesh);
             mesh.Clear();
-            mesh.indexFormat = baked.indexFormat;
+            mesh.indexFormat = is_.format;
             mesh.SetVertices(points);
-            var paint = new List<Vector2>();
-            baked.GetUVs(0, paint);
-            mesh.SetUVs(0, paint);
-            mesh.subMeshCount = baked.subMeshCount;
-            for (int i = 0; i < baked.subMeshCount; i++) mesh.SetTriangles(baked.GetTriangles(i), i, false);
+            mesh.SetUVs(0, is_.paint);
+            mesh.subMeshCount = is_.parts.Length;
+            for (int i = 0; i < is_.parts.Length; i++) mesh.SetTriangles(is_.parts[i], i, false);
         }
     }
 }

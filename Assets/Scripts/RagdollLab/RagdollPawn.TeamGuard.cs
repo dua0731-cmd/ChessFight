@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
         const float GuardAbove = 0.45f;         // m its hips are over the teammate's: it stands on it, that is no push
 
         /// <summary>The counts of a slip's moment (S3Slip) that are this shield's: every PC draws the one who slips as pudding for
-        /// `size` seconds (JellyBody), `dir` the way it leaves by: a dive, and a push on foot.</summary>
+        /// `size` seconds (JellyBody), `at` its hips, `dir` the way it leaves by: a dive, and a push on foot.</summary>
         internal const int GuardJelly = 7, GuardJellySmall = 8;
 
         // ---------------------------------------------------------------- who wears it
@@ -302,7 +302,7 @@ namespace ChessFight.RagdollLab
                 facing = go;
             }
             off.AddVelocity(go * GuardNudge);
-            Fx(SkillFxKind.S3Slip, this, FeetPoint, guardWay.normalized, flop ? GuardJelly : GuardJellySmall, guardSoft + 0.6f);
+            Fx(SkillFxKind.S3Slip, this, bodies[0].position, guardWay.normalized, flop ? GuardJelly : GuardJellySmall, guardSoft + 0.6f);
         }
 
         /// <summary>Floor to land on and no wall in the way, that side of the shielded one.</summary>
