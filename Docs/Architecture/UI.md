@@ -35,6 +35,7 @@ R47 소드파이트 경기 HUD는 `SwordFightHud.uxml/.uss` + `SwordFightTheme.t
 
 - `Game/HudGlass.Wood.cs`가 같은 나무를 IMGUI로 그린다: `Plate` · `Framed` · `Board` · `Slant` · `Notice` · `Gauge` · `Sign`. 한 번 구워 두고 기울기만 행렬로 준다.
 - 자리마다 하나씩: `HudCourse`(폰 러쉬 위쪽의 코스와 순위), `HudSkill`(스킬 칸, 두 모드 공용), `HudKeys`(조작 안내), `HudCards`(미니게임 카드), `HudRows`(겹치지 않게 줄을 나눠 줌, R1174).
+- 감정표현 휠(`EmoteWheel`, R1261)도 같은 나무다: 내 캐릭터를 둘러싼 판 다섯이고, 캐릭터 위에는 아무것도 그리지 않는다. 고른 칸만 금색인데, 키를 놓으면 바로 실행되는 칸이라서다.
 - 글자 색은 `HudGlass.Lettered(색, 투명도)`로 준다. 그냥 주면 에디터에서는 멀쩡하고 빌드에서만 어둡게 나온다([PITFALLS 301](../Environment/PITFALLS.md)).
 
 **화면마다 달라진 것**
