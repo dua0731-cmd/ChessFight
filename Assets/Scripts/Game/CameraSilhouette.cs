@@ -30,6 +30,10 @@ namespace ChessFight.Game
     // every place the banquet's timpanist, a figure without a collider the pawn stood half inside, left a hole in it.)
     // The draws are asked for as the camera's frame begins, not in LateUpdate: a draw asked for lasts for one render only
     // (12-22 in Unity: one render request took LateUpdate's), and so it is there too when a paused Editor draws the view again.
+    // R1241 (12-31, the user: "지금 언제는 파랗게 뜨고, 언제는 반투명해져. 파랗게 되는건 없애고 반투명하게 되는걸로 통일해서"): the fill
+    // lays down no colour any more, only its bit. Where the piece is hidden it is drawn again in its own materials, blended
+    // over what hides it (Again), with the edge round it as before: always PropShare of the prop and the rest the piece,
+    // whether the prop is whole (a wall, a prop that has not begun to fade) or see-through (CameraFade).
     // Every pixel of the piece that something hides shows. Which hiding things bring the camera in is CameraSight's
     // (R1127 ⑤'s rule kept: walls, broad slabs and the floor do; obstacles do not - the silhouette shows the piece).
     // Not with the camera nearer the piece than MinDepth (its body is not drawn for the camera within 0.7 m).
@@ -37,23 +41,23 @@ namespace ChessFight.Game
     {
         // Off: no silhouette, and the camera comes in to whatever hides the piece, as in R1127 ③ (a switch for comparing).
         public static bool On = true;
-        // The silhouette's colour and its edge's; the alpha is how much each covers what hides the piece (an edge of alpha 0:
-        // none). 12-22: chosen on ten backgrounds of the game (dark and pale devices, wood, gold, marble in light and shade) and
-        // seen in Unity: a paler fill was lost on a sunlit white railing and stood out like a sticker on dark shelves.
-        // (The two readonly ones come first: static fields are set in the order they are written.)
-        static readonly Color FirstTint = new Color(.3f, .68f, 1f, .75f), FirstEdge = new Color(.03f, .08f, .2f, .85f);
-        public static Color Tint = FirstTint, Edge = FirstEdge;
+        // The edge's colour; its alpha is how much it covers what hides the piece (0: none).
+        static readonly Color FirstEdge = new Color(.03f, .08f, .2f, .85f);
+        public static Color Edge = FirstEdge;
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
         // R1239 (12-31, the user: "컷오프로 푸른 색이 되니 뭔가 어색한 느낌", then of the picture with the pawn's outline: "이런 식으로
-        // 테두리 있는게 나은 것 같아"): something on the way is drawn see-through in this frame (CameraFade). There the piece shows in
-        // its own look, drawn again over the faded prop, with the edge round it; the fill stays on what does not fade.
+        // 테두리 있는게 나은 것 같아"; "폰도 결국 물체 뒤에 있는거니까 투명도를 살짝 낮추면 더 좋을 것 같아 … 물체 뒤에 있다는 것만
+        // 느껴지면 돼"): how much of what hides the piece lies over it.
+        public const float PropShare = .28f;
+        // Something on the way is drawn see-through in this frame (CameraFade), and how much is left of it.
         public bool Through;
-        // How much of it is its own look there; the rest is what shows of the piece through the prop ("폰도 결국 물체 뒤에 있는거니까
-        // 투명도를 살짝 낮추면 더 좋을 것 같아 … 물체 뒤에 있다는 것만 느껴지면 돼").
-        public static float SeenShare = .45f;
-        static readonly int SeenId = Shader.PropertyToID("_Seen"), SeenSrcId = Shader.PropertyToID("_SeenSrc"), SeenDstId = Shader.PropertyToID("_SeenDst");
+        public float Left = 1f;
+        // The own look left out (the check's masks).
+        public static bool Bare;
+        static readonly int SeenId = Shader.PropertyToID("_Seen"), SeenSrcId = Shader.PropertyToID("_SeenSrc"), SeenDstId = Shader.PropertyToID("_SeenDst"),
+                            SeenRefId = Shader.PropertyToID("_SeenRef"), SeenCompId = Shader.PropertyToID("_SeenComp");
 
         // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): PullLow;
         // with something of the place on its sight lines PullLow up to LowTo above its lowest point and PullHigh from HighFrom
@@ -66,7 +70,7 @@ namespace ChessFight.Game
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
-        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2994, EdgeQueue = 2997, ThroughQueue = 2970, HoleQueue = 2988, OpaqueLast = 2500;
+        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2970, FillQueue = 2972, EdgeQueue = 2997, HoleQueue = 2988, OpaqueLast = 2500;
         // How often the piece's models are listed again (s): a piece's model swapped in, a marker added; and how often a
         // skill's rope is looked for on it.
         const float Relist = 1f, Relook = .1f;
@@ -93,7 +97,7 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             On = true;
-            Tint = FirstTint;
+            Bare = false;
             Edge = FirstEdge;
             warnedUnreadable = false;
             skills.Clear();
@@ -211,20 +215,22 @@ namespace ChessFight.Game
         void Draw(ScriptableRenderContext context, Camera camera)
         {
             if (camera != view || stands.Count == 0 || takenIn != Time.frameCount) return;
-            fill.SetColor(ColorId, Tint);
             edge.SetColor(ColorId, Edge);
             Reach(mark);
             Reach(fill);
             Reach(edge);
-            // before the faded props lay their depth (CameraFade, 2980) nothing of them hides the piece
-            mark.renderQueue = Through ? ThroughQueue : MarkQueue;
-            fill.renderQueue = Through ? ThroughQueue + 2 : FillQueue;
+            // (the mark and the fill come before the faded props lay their depth (CameraFade, 2980): nothing of them hides the piece)
             if (Through)
             {
                 // seen: what nothing but a faded prop stands in front of (a hair's pull: the baked skin is not quite the drawn one)
                 mark.SetFloat(PullId, .015f);
                 mark.SetFloat(PullHighId, .015f);
-                Again();
+            }
+            if (!Bare)
+            {
+                // (behind a faded prop some of it shows already: so much more of it that the prop is left its share)
+                if (Through) Again(seen, HoleQueue, 1f - PropShare / Mathf.Max(Left, PropShare));
+                Again(hidden, HoleQueue + 3, 1f - PropShare);
             }
             foreach (var one in stands)
             {
@@ -238,28 +244,33 @@ namespace ChessFight.Game
             }
         }
 
-        // Over the faded props: the depth of the seen pixels thrown to the far end, then the piece in copies of its own materials.
-        Material hole, depth;
-        readonly Dictionary<Material, Material> again = new Dictionary<Material, Material>();
+        // The piece drawn again on the pixels of one stencil bit: their depth thrown to the far end, its nearest surface's depth (an arm
+        // before the body is not blended over it), then copies of its own materials, `share` of the way.
+        sealed class Layer
+        {
+            public int bit;
+            public Material hole, depth;
+            public readonly Dictionary<Material, Material> copies = new Dictionary<Material, Material>();
+        }
+        readonly Layer seen = new Layer { bit = SeenBit }, hidden = new Layer { bit = DrawnBit };
         MaterialPropertyBlock block;
 
-        void Again()
+        void Again(Layer layer, int queue, float share)
         {
-            if (hole == null)
+            if (layer.hole == null)
             {
-                hole = new Material(shader) { name = "Camera silhouette (hole)", hideFlags = HideFlags.HideAndDontSave, renderQueue = HoleQueue };
+                var hole = layer.hole = new Material(shader) { name = "Camera silhouette (hole)", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
                 hole.SetFloat(ZTestId, (float)CompareFunction.Always);
                 hole.SetFloat("_ZWrite", 1f);
                 hole.SetFloat("_Far", 1f);
                 hole.SetFloat(ColorMaskId, 0f);
-                hole.SetFloat(RefId, SeenBit);
-                hole.SetFloat(ReadId, SeenBit);
+                hole.SetFloat(RefId, layer.bit);
+                hole.SetFloat(ReadId, layer.bit);
                 hole.SetFloat(WriteId, 0f);
                 hole.SetFloat(CompId, (float)CompareFunction.Equal);
-                // its nearest surface first, so that an arm before the body is not blended over it
-                depth = new Material(Resources.Load<Shader>("Gfx/CameraFade")) { name = "Camera silhouette (depth)", hideFlags = HideFlags.HideAndDontSave, renderQueue = HoleQueue + 1 };
-                block = new MaterialPropertyBlock();
+                layer.depth = new Material(Resources.Load<Shader>("Gfx/CameraFade")) { name = "Camera silhouette (depth)", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue + 1 };
             }
+            if (block == null) block = new MaterialPropertyBlock();
             foreach (var one in stands)
             {
                 if (one.mesh == null || one.from == null) continue;
@@ -269,18 +280,20 @@ namespace ChessFight.Game
                 {
                     var own = materials[s];
                     if (own == null) continue;
-                    if (!again.TryGetValue(own, out var copy) || copy == null)
-                        again[own] = copy = new Material(own) { name = own.name + " (again)", hideFlags = HideFlags.HideAndDontSave };
+                    if (!layer.copies.TryGetValue(own, out var copy) || copy == null)
+                        layer.copies[own] = copy = new Material(own) { name = own.name + " (again)", hideFlags = HideFlags.HideAndDontSave };
                     copy.CopyPropertiesFromMaterial(own);
-                    copy.renderQueue = HoleQueue + 2;
+                    copy.renderQueue = queue + 2;
                     if (copy.HasProperty(SeenId))   // (the pieces' shader; a model in another one is drawn whole)
                     {
-                        copy.SetFloat(SeenId, SeenShare);
+                        copy.SetFloat(SeenId, share);
                         copy.SetFloat(SeenSrcId, (float)BlendMode.SrcAlpha);
                         copy.SetFloat(SeenDstId, (float)BlendMode.OneMinusSrcAlpha);
+                        copy.SetFloat(SeenRefId, layer.bit);
+                        copy.SetFloat(SeenCompId, (float)CompareFunction.Equal);
                     }
-                    Graphics.DrawMesh(one.mesh, one.matrix, hole, one.layer, view, s, null, false, false, false);
-                    Graphics.DrawMesh(one.mesh, one.matrix, depth, one.layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, layer.hole, one.layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, layer.depth, one.layer, view, s, null, false, false, false);
                     Graphics.DrawMesh(one.mesh, one.matrix, copy, one.layer, view, s, block, false, true, true);
                 }
             }
@@ -358,10 +371,13 @@ namespace ChessFight.Game
             Gone(mark);
             Gone(fill);
             Gone(edge);
-            Gone(hole);
-            Gone(depth);
-            foreach (var m in again.Values) Gone(m);
-            again.Clear();
+            foreach (var layer in new[] { seen, hidden })
+            {
+                Gone(layer.hole);
+                Gone(layer.depth);
+                foreach (var m in layer.copies.Values) Gone(m);
+                layer.copies.Clear();
+            }
             mark = fill = edge = null;
             foreach (var mesh in baked.Values) Gone(mesh);
             baked.Clear();
@@ -407,6 +423,7 @@ namespace ChessFight.Game
             mark.SetFloat(WriteId, SeenBit);
             mark.SetFloat(CompId, (float)CompareFunction.Always);
             fill = Behind("fill", FillQueue, 0f);
+            fill.SetFloat(ColorMaskId, 0f);
             edge = Behind("edge", EdgeQueue, EdgeWidth);
         }
 

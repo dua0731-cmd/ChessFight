@@ -23,7 +23,7 @@
 // R1237 (the user 12-31, Sword Fight): _HitFlash whitens a cut piece's whole body for a moment (SwordFightSkillFx.BodyFlash),
 // and the global _CharacterRimLift (rgb, 0 but in Sword Fight: SwordFightMatch) adds a rim without any light, more on a dark
 // body, so that it does not sink into a dark background.
-// R1239 (the user 12-31): behind a prop drawn see-through the follow camera's copy of the piece (CameraSilhouette) is blended a
+// R1239 R1241 (the user 12-31): behind whatever hides it the follow camera's copy of the piece (CameraSilhouette) is blended a
 // little, by _Seen; everywhere else the defaults leave it opaque.
 Shader "ChessFight/Character"
 {
@@ -53,6 +53,8 @@ Shader "ChessFight/Character"
         [HideInInspector] _Seen ("How much of it is drawn over what is there", Range(0, 1)) = 1
         [HideInInspector] _SeenSrc ("Source blend", Float) = 1
         [HideInInspector] _SeenDst ("Destination blend", Float) = 0
+        [HideInInspector] _SeenRef ("Only on this stencil bit", Float) = 0
+        [HideInInspector] _SeenComp ("Stencil compare (8: anywhere)", Float) = 8
         _SkyShare ("Share of the place's sky light and reflections (0: only its own lamps)", Range(0, 1)) = 1
     }
     SubShader
@@ -75,6 +77,7 @@ Shader "ChessFight/Character"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
             Blend [_SeenSrc] [_SeenDst], One OneMinusSrcAlpha
+            Stencil { Ref [_SeenRef] ReadMask [_SeenRef] WriteMask 0 Comp [_SeenComp] }
 
             HLSLPROGRAM
             #pragma target 3.0
