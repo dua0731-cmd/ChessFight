@@ -110,8 +110,8 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
-        // R1253 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
-        // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
+        // R1253 (dy, 12-30 and 12-31): the knight's two made anew - the vault off an enemy's head with a stomp on the second press,
+        // and 나이트댄스, F mashed into steps, that ends flat out (RagdollPawn.KnightRush.cs, KnightDance.cs). 220..224 are the knight's: 183..207 the bishop's
         // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
         public const int KnightLeap = 220, KnightRage = 221;
         // R1260 (dy 2026-12-30: "건축 모드. 이건 딱 마인크래프트야"): the rook's stone blocks (RagdollPawn.RookBuild.cs, RookBlocks.cs).
@@ -215,11 +215,11 @@ namespace ChessFight.Network
                 case PawnStorm: case PromoCountdown: case ForkBonk: case Burrow: case Bell: case Crook: case SafetyPin:
                 case Charge4: case Mower: case RookLift: case PerpetualCheck:
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
-                case KnightLeap:
+                case KnightRage:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
-                case KnightRage: case QueenBlade: case RookBuild:
+                case QueenBlade: case RookBuild:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;
