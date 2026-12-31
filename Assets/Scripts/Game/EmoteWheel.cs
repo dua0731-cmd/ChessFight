@@ -112,14 +112,17 @@ namespace ChessFight.Game
         }
 
         // R1261: in the menus' and the HUD's look ("비스듬한 호두나무", R1185). Sizes in units of the 1280 x 720 canvas: a tile, its
-        // picture (the shop's, 16 : 9), and how far the tiles' middles stand from the screen's middle, wider than high.
-        const float TileWide = 118f, TileTall = 88f, PictureTall = 62f, Across = 158f, Up = 126f;
+        // picture (the shop's, 16 : 9), and how far the tiles' middles stand from the ring's own middle, which lies Down under the
+        // screen's: there the player's own piece runs, and nothing is drawn on it (dy 2026-12-31: "크기랑 위치만 캐릭터가 잘
+        // 보이도록 수정해서").
+        const float TileWide = 96f, TileTall = 72f, PictureTall = 50f, Across = 196f, Up = 152f, Down = 24f;
+        const float Feet = 1.32f;   // the two lowest stand further out, clear of its feet and its shadow
 
         void OnGUI()
         {
             if (!open || Event.current.type != EventType.Repaint) return;
             GUI.depth = -6;   // over the notices in the middle (PawnRushTeaseHud, -5)
-            float s = HudGlass.Scale, x = Screen.width * .5f, y = Screen.height * .5f;
+            float s = HudGlass.Scale, x = Screen.width * .5f, y = Screen.height * .5f + Down * s;
             var old = GUI.color;
             float shown = Mathf.Clamp01((Time.unscaledTime - openedAt) / .08f), grown = Mathf.Lerp(.86f, 1f, shown);
             GUI.color = new Color(1f, 1f, 1f, shown);
@@ -127,13 +130,6 @@ namespace ChessFight.Game
             // the picked one last, over its neighbours
             for (int i = 0; i < places.Length; i++) if (i != at) Tile(i, x, y, grown, s);
             if (at >= 0) Tile(at, x, y, grown, s);
-
-            // where the mouse points, in the middle: letting go here picks nothing
-            HudGlass.Disc(x, y + 2f * s, 21f * s, new Color(.08f, .03f, 0f, .45f));
-            HudGlass.Disc(x, y, 20f * s, HudGlass.Cream);
-            HudGlass.Disc(x, y, 18f * s, HudGlass.Ebony);
-            var dot = Vector2.ClampMagnitude(pointer, 1f) * 12f * s;
-            HudGlass.Disc(x + dot.x, y - dot.y, 4.5f * s, at >= 0 ? HudGlass.Amber : HudGlass.Soft);
 
             bool nothing = at >= 0 && places[at] == 0;
             Below(nothing ? Loc.T("상점에서 채울 수 있습니다")
@@ -145,10 +141,10 @@ namespace ChessFight.Game
         {
             float turn = i * 2f * Mathf.PI / places.Length;
             bool on = i == at, empty = places[i] == 0;
-            float k = on ? 1.1f : 1f;
+            float k = on ? 1.1f : 1f, wide = Mathf.Sin(turn) * Across * (Mathf.Cos(turn) < -.5f ? Feet : 1f);
             if (on && playedAt >= 0f) k += .1f * Mathf.Clamp01(1f - (Time.unscaledTime - playedAt) / .15f);   // each click is felt
             float u = s * k;
-            var r = new Rect(x + Mathf.Sin(turn) * Across * grown * s - TileWide * .5f * u, y - Mathf.Cos(turn) * Up * grown * s - TileTall * .5f * u, TileWide * u, TileTall * u);
+            var r = new Rect(x + wide * grown * s - TileWide * .5f * u, y - Mathf.Cos(turn) * Up * grown * s - TileTall * .5f * u, TileWide * u, TileTall * u);
 
             HudGlass.Dusk(r, 8f * s, 4f * s, .5f);
             if (on && !empty) HudGlass.Halo(r, 10f * s, 0f, new Color(1f, .76f, .22f, .65f));
@@ -166,19 +162,19 @@ namespace ChessFight.Game
             }
             var row = empty ? r : new Rect(r.x, r.y + (4f + PictureTall) * u, r.width, (TileTall - PictureTall - 7f) * u);
             // (letters keep their size as the tile swells: a dynamic font makes a texture for each size)
-            float size = 12f * s, room = r.width - 14f * u, wide = HudGlass.Width(name, HudGlass.Body, size, true);
-            if (wide > room) size = Mathf.Max(9f * s, Mathf.Floor(size * room / wide));
+            float size = 11f * s, room = r.width - 14f * u, needs = HudGlass.Width(name, HudGlass.Body, size, true);
+            if (needs > room) size = Mathf.Max(9f * s, Mathf.Floor(size * room / needs));
             HudGlass.Text(row, HudGlass.Fit(name, room, size), HudGlass.Body, size, on && !empty ? HudGlass.Ink : empty ? HudGlass.Soft : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
 
             int key = i + 1;
             if (!GamePad.Showing && (empty || CourtCloset.NativeKey(piece, key) == places[i]))
-                HudGlass.KeyCap(new Rect(r.x + 1f * s, r.y - 8f * s, 40f * s, 18f * s), "Ctrl+" + key, s, 9.6f);
+                HudGlass.KeyCap(new Rect(r.x - 1f * s, r.y - 9f * s, 38f * s, 17f * s), "Ctrl+" + key, s, 9.2f);
         }
 
         static void Below(string text, float x, float y, float s)
         {
             float size = 12f * s, wide = HudGlass.Width(text, HudGlass.Body, size, true) + 34f * s;
-            var r = new Rect(x - wide * .5f, y + 162f * s, wide, 28f * s);
+            var r = new Rect(x - wide * .5f, y + 172f * s, wide, 28f * s);
             HudGlass.Dusk(r, 7f * s, 3f * s, .4f);
             HudGlass.Plate(r, HudGlass.Wood.Ebony, s);
             HudGlass.Text(r, text, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
