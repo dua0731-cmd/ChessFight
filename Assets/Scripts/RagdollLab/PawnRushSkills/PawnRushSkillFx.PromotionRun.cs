@@ -713,7 +713,7 @@ namespace ChessFight.RagdollLab
                 // this drawing goes with it.
                 if (!skin.enabled) continue;
                 if (g.baked == null) g.baked = new Mesh { name = "Giant look", hideFlags = HideFlags.HideAndDontSave };
-                BakeSkin(skin, g.baked);
+                BakeSkin(DrawnSkin(g.p), g.baked);   // (R1260: a pressed body's own shape, PawnRushSkillFx.RookPress.cs)
                 Vector3 feet = pivotSet ? g.pivot : FloorUnder(g.p);
                 Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
                 if (kicking)

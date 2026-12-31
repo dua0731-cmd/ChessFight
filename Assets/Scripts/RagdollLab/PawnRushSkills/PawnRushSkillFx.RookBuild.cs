@@ -300,6 +300,7 @@ namespace ChessFight.RagdollLab
             for (int i = rbStamps.Count - 1; i >= 0; i--)
                 if (!RbStampStep(rbStamps[i], dt))
                 {
+                    RbPressEnd(ref rbStamps[i].press);
                     rbStamps[i].End();
                     rbStamps.RemoveAt(i);
                 }
@@ -508,8 +509,11 @@ namespace ChessFight.RagdollLab
             public RookPrint p;
             public RagdollPawn who;
             public Vector3 at;
-            public bool late, cut, popped;
-            public float age, cutAge, outAge;
+            public bool late, hit, asked, cut, popped;
+            public float age, lieFor, waited, cutAge, outAge;
+            /// <summary>The body in it, pressed out of shape (PawnRushSkillFx.RookPress.cs), and how it lay a frame ago.</summary>
+            public RbPressed press;
+            public Quaternion lay = Quaternion.identity;
             public GameObject go;
             public MeshRenderer r;
             public Texture2D tex;
@@ -536,18 +540,32 @@ namespace ChessFight.RagdollLab
             float high = hips.y - s.at.y, away = new Vector2(hips.x - s.at.x, hips.z - s.at.z).magnitude;
             if (!s.cut)
             {
-                bool lies = high < 0.06f && away < 0.45f;
-                if (!lies && s.age < 1.2f) return true;
-                if (!lies) return false;
+                if (!s.hit)
+                {
+                    bool lies = high < 0.06f && away < 0.45f;
+                    if (!lies) return s.age < 1.2f;
+                    s.hit = true;
+                    if (!s.late)
+                    {
+                        RbSound(RbSnd.Press, s.at, 1f, 1f, 36f);
+                        RealThud(s.at, 1f, 3, 0.34f, 10);
+                        JyShake(s.at, 0.22f);
+                        JyWord("쾅!", s.at + Vector3.up * 0.9f, JyWordWhite);
+                    }
+                }
+                // As soon as it lies still it is pressed out of shape; the hole is then as wide as that has made it.
+                if (!s.asked)
+                {
+                    var lay = there ? s.who.RookLies : s.lay;
+                    bool still = Quaternion.Angle(lay, s.lay) < 0.4f;
+                    s.lay = lay;
+                    if (there && !still && (s.lieFor += dt) < 0.25f) return true;
+                    s.asked = true;
+                    if (there && !s.late) s.press = RbPressBegin(s.who, s.at);
+                }
+                if (s.press != null && !s.press.Worked && (s.waited += dt) < 0.5f) return true;
                 s.cut = true;
                 RbCut(s);
-                if (!s.late)
-                {
-                    RbSound(RbSnd.Press, s.at, 1f, 1f, 36f);
-                    RealThud(s.at, 1f, 3, 0.34f, 10);
-                    JyShake(s.at, 0.22f);
-                    JyWord("쾅!", s.at + Vector3.up * 0.9f, JyWordWhite);
-                }
                 return true;
             }
             s.cutAge += dt;
@@ -558,24 +576,48 @@ namespace ChessFight.RagdollLab
                     s.popped = true;
                     if (there && high > 0.1f)
                     {
-                        RbSound(RbSnd.Pop, s.at, 1f, Random.Range(0.96f, 1.05f), 32f);
                         RealPuff(s.at + Vector3.up * 0.1f, ToneDust, 4, 0.4f, 0.4f, 0.35f, 0.5f);
                         RealChips(s.at + Vector3.up * 0.1f, Vector3.up, FloorColor(s.at), 5, 2.4f);
-                        JyWord("뽁!", s.who.BuildHead + Vector3.up * 0.2f, JyWordWhite);
+                        if (s.press == null) RbPopped(s.who);
+                        else RbSound(RbSnd.Pop, s.at, 0.45f, 0.62f, 28f);   // (out of the floor, flat yet)
                     }
                 }
             }
             else s.outAge += dt;
+            if (s.press != null)
+            {
+                bool sprung = s.press.sprung;
+                if (!RbPressStep(s.press, dt, s.cutAge > 0.2f && !RbCovered(s.at), s.popped)) RbPressEnd(ref s.press);
+                else if (s.press.sprung && !sprung) RbPopped(s.who);
+            }
             if (s.go != null)
             {
                 if (s.on != null) s.go.transform.SetPositionAndRotation(s.on.TransformPoint(s.onAt), s.on.rotation * s.onTurn);
-                if (rbBlock == null) rbBlock = new MaterialPropertyBlock();
-                rbBlock.Clear();
-                rbBlock.SetTexture("_MainTex", s.tex);
-                rbBlock.SetColor(RbColour, new Color(1f, 1f, 1f, 1f - Mathf.Clamp01((s.outAge - 6f) / 2f)));
-                s.r.SetPropertyBlock(rbBlock);
+                RbStampPaint(s);
             }
             return s.outAge < 8f;
+        }
+
+        void RbStampPaint(RbStamp s)
+        {
+            if (rbBlock == null) rbBlock = new MaterialPropertyBlock();
+            rbBlock.Clear();
+            rbBlock.SetTexture("_MainTex", s.tex);
+            rbBlock.SetColor(RbColour, new Color(1f, 1f, 1f, 1f - Mathf.Clamp01((s.outAge - 6f) / 2f)));
+            s.r.SetPropertyBlock(rbBlock);
+        }
+
+        /// <summary>"뽁": in its own shape again.</summary>
+        void RbPopped(RagdollPawn who)
+        {
+            RbSound(RbSnd.Pop, who.Hips.position, 1f, Random.Range(0.96f, 1.05f), 32f);
+            JyWord("뽁!", who.BuildHead + Vector3.up * 0.2f, JyWordWhite);
+        }
+
+        static bool RbCovered(Vector3 at)
+        {
+            foreach (var b in RookBlocks.All) if (RbOver(b, at, RookBlocks.S * 0.5f)) return true;
+            return false;
         }
 
         static readonly List<Vector3> rbVerts = new List<Vector3>();
@@ -585,11 +627,26 @@ namespace ChessFight.RagdollLab
         /// that onto the floor under it, whatever its shape.</summary>
         void RbCut(RbStamp s)
         {
-            var skin = s.who.skin != null ? s.who.skin : s.who.GetComponentInChildren<SkinnedMeshRenderer>();
+            var skin = s.who != null ? s.who.skin != null ? s.who.skin : s.who.GetComponentInChildren<SkinnedMeshRenderer>() : null;
             if (skin == null || skin.sharedMesh == null) return;
             const int N = RbGrid;
             var body = new bool[N * N];
-            if (skin.sharedMesh.isReadable)
+            if (s.press != null && s.press.Worked && !s.press.task.IsFaulted)
+            {
+                // (Pressed out of shape: where its points lie is known.)
+                rbVerts.Clear();
+                foreach (var q in s.press.work.at)
+                {
+                    Vector3 w = s.press.origin + s.press.frame * q - s.at;
+                    rbVerts.Add(new Vector3((w.x / RbWide + 0.5f) * N, w.y, (w.z / RbWide + 0.5f) * N));
+                }
+                for (int sub = 0; sub < s.press.was.subMeshCount; sub++)
+                {
+                    s.press.was.GetTriangles(rbTris, sub);
+                    for (int i = 0; i + 2 < rbTris.Count; i += 3) RbFill(body, N, rbVerts[rbTris[i]], rbVerts[rbTris[i + 1]], rbVerts[rbTris[i + 2]]);
+                }
+            }
+            else if (skin.sharedMesh.isReadable)
             {
                 var baked = new Mesh();
                 skin.BakeMesh(baked, true);
@@ -619,24 +676,31 @@ namespace ChessFight.RagdollLab
             var line = RbWider(body, N);
             var cracks = new float[N * N];
             RbCrackLines(body, cracks, N);
-            var px = new Color32[N * N];
             // The light comes over the left shoulder of whoever looks along +z: that wall of the hole is in shade, the other lit.
+            var shade = new float[N * N];
+            var shine = new float[N * N];
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     int i = y * N + x;
-                    float dark = 0f, light = 0f;
                     if (body[i])
                     {
-                        dark = 0.68f;
+                        shade[i] = 0.68f;
                         for (int k = 1; k <= 8; k++)
-                            if (!RbIn(body, N, x - k, y + k)) { dark = 0.96f - 0.03f * k; break; }
-                        if (!RbIn(body, N, x + 2, y - 2)) { light = 0.3f; dark = 0f; }
+                            if (!RbIn(body, N, x - k, y + k)) { shade[i] = 0.96f - 0.03f * k; break; }
+                        if (!RbIn(body, N, x + 2, y - 2)) { shine[i] = 0.42f; shade[i] = 0f; }
                     }
-                    else if (line[i]) dark = 0.6f;
-                    else dark = cracks[i];
-                    px[i] = light > 0f ? new Color(0.96f, 0.9f, 0.8f, light) : new Color(0.055f, 0.045f, 0.04f, dark);
+                    else if (line[i]) shade[i] = 0.6f;
                 }
+            // (Its edge without steps.)
+            shade = RbSofter(shade, N);
+            shine = RbSofter(shine, N);
+            var px = new Color32[N * N];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float dark = body[i] ? shade[i] : Mathf.Max(shade[i], cracks[i]), all = Mathf.Max(dark, shine[i]);
+                px[i] = Color.Lerp(new Color(0.055f, 0.045f, 0.04f, all), new Color(0.96f, 0.9f, 0.8f, all), shine[i] / Mathf.Max(0.001f, dark + shine[i]));
+            }
             s.tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Rook print", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             s.tex.SetPixels32(px);
             s.tex.Apply(false, false);
@@ -649,6 +713,7 @@ namespace ChessFight.RagdollLab
             s.r.sharedMaterial = RbPaint();
             s.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             s.r.receiveShadows = false;
+            RbStampPaint(s);   // (at once: without its picture it is a white sheet for a frame)
             // On a floor that moves it goes along.
             if (Physics.Raycast(s.at + Vector3.up * 0.1f, Vector3.down, out var hit, 0.4f, ~0, QueryTriggerInteraction.Ignore) && RookBlocks.World(hit.collider) && hit.collider.attachedRigidbody != null)
             {
@@ -672,6 +737,18 @@ namespace ChessFight.RagdollLab
             return o;
         }
 
+        static float[] RbSofter(float[] g, int n)
+        {
+            var o = new float[n * n];
+            for (int y = 1; y < n - 1; y++)
+                for (int x = 1; x < n - 1; x++)
+                {
+                    int i = y * n + x;
+                    o[i] = 0.25f * g[i] + 0.125f * (g[i - 1] + g[i + 1] + g[i - n] + g[i + n]) + 0.0625f * (g[i - n - 1] + g[i - n + 1] + g[i + n - 1] + g[i + n + 1]);
+                }
+            return o;
+        }
+
         static void RbDisc(bool[] g, int n, float cx, float cy, float r)
         {
             for (int y = Mathf.Max(0, (int)(cy - r)); y <= Mathf.Min(n - 1, (int)(cy + r)); y++)
@@ -685,19 +762,32 @@ namespace ChessFight.RagdollLab
             int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x)))), x1 = Mathf.Min(n - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x))));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.z, Mathf.Min(b.z, c.z)))), y1 = Mathf.Min(n - 1, Mathf.CeilToInt(Mathf.Max(a.z, Mathf.Max(b.z, c.z))));
             float area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+            // (On its edge as it is seen from above, or hardly a pixel: its sides alone.)
+            if (Mathf.Abs(area) < 1f || x1 - x0 <= 1 && y1 - y0 <= 1)
+            {
+                RbStroke(g, n, a, b);
+                RbStroke(g, n, b, c);
+                RbStroke(g, n, c, a);
+                return;
+            }
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     if (g[y * n + x]) continue;
-                    if (Mathf.Abs(area) < 0.02f || x1 - x0 <= 1 && y1 - y0 <= 1)
-                    {
-                        g[y * n + x] = true;   // (smaller than a pixel)
-                        continue;
-                    }
                     float px = x + 0.5f, py = y + 0.5f;
                     float u = ((b.x - px) * (c.z - py) - (b.z - py) * (c.x - px)) / area, v = ((c.x - px) * (a.z - py) - (c.z - py) * (a.x - px)) / area;
                     if (u >= -0.05f && v >= -0.05f && u + v <= 1.05f) g[y * n + x] = true;
                 }
+        }
+
+        static void RbStroke(bool[] g, int n, Vector3 a, Vector3 b)
+        {
+            int steps = 1 + (int)Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.z - a.z));
+            for (int i = 0; i <= steps; i++)
+            {
+                int x = (int)Mathf.Lerp(a.x, b.x, i / (float)steps), y = (int)Mathf.Lerp(a.z, b.z, i / (float)steps);
+                if (x >= 0 && y >= 0 && x < n && y < n) g[y * n + x] = true;
+            }
         }
 
         /// <summary>A few cracks running out of the hole's edge.</summary>

@@ -163,6 +163,7 @@ namespace ChessFight.RagdollLab
             DestroySupport();
             DestroySetThree();
             DestroyPrayer();
+            DestroyRookPress();
             foreach (var a in anims) a.Destroy();
             foreach (var s in tileSets.Values) s.Destroy();
             foreach (var s in ghosts.Values) s.Destroy();
@@ -1385,6 +1386,9 @@ namespace ChessFight.RagdollLab
                 if (!kv.Value.Step(dt, cam, kv.Key == null)) { kv.Value.Destroy(); gone.Add(kv.Key); }
             foreach (var k in gone) tileSets.Remove(k);
 
+            // R1260: the rook's blocks (PawnRushSkillFx.RookBuild.cs), before the kit's step: what they throw up this frame has its place in it.
+            try { RookBuildFrame(dt); }
+            catch (System.Exception ex) { FxFault("rook build frame", ex); }
             // Design A's parts: what the skills show while they last, then every timed part, the hit flashes and,
             // after the skeleton has been posed this frame, the squashes.
             if (kit != null)
@@ -1395,11 +1399,10 @@ namespace ChessFight.RagdollLab
             else GhostSquares(dt, cam);
             try { PrayerFrame(dt); }   // R1251: the bishop's prayer (PawnRushSkillFx.Prayer.cs)
             catch (System.Exception ex) { FxFault("prayer frame", ex); }
-            try { RookBuildFrame(dt); }   // R1260: the rook's blocks (PawnRushSkillFx.RookBuild.cs)
-            catch (System.Exception ex) { FxFault("rook build frame", ex); }
             air?.Step(dt);
             arc?.Step(dt, cam);
             UltStep(dt, cam);   // the ultimates' cast: its marks, the grade, the caster's camera (PawnRushSkillFx.Ult.cs)
+            RookPressFrame();   // R1260: a body pressed out of shape in place of its own skin (PawnRushSkillFx.RookPress.cs)
 
             SwordLookStep();   // R1028: the other side's Sword Fight prefabs red on this screen (PawnRushSkillFx.SwordLook.cs)
 

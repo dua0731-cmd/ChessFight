@@ -583,6 +583,9 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>How it lies, as this PC draws it: x to its side, y towards its head, z its front.</summary>
+        public Quaternion RookLies => bodies[0].transform.rotation * Quaternion.Inverse(bindRot[0]);
+
         /// <summary>The host's: an enemy rook's block comes down on it. The body stops as it is, limbs and all, and goes into the floor
         /// in that shape (its own hindrance: 멈춤 underneath, so nothing else takes meanwhile). False: it is guarded, or no floor is
         /// under it.</summary>
