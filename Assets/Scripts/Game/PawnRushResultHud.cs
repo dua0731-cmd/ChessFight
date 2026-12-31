@@ -373,6 +373,7 @@ namespace ChessFight.Game
 
             // the countdown, from p3
             StepFoot(Mathf.Clamp(LobbySeconds - Mathf.Max(0f, tp - times[2]), 0f, LobbySeconds), now);
+            StepRoad(tp);
 
             if (toast != null)
             {

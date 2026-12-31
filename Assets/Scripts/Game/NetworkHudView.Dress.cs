@@ -484,7 +484,7 @@ namespace ChessFight.Game
             Show(p.Price, !owned && !goal);
             p.Price.text = cost.ToString();
 
-            p.Hint.text = poor ? Loc.T("왕관이 부족합니다. 경기를 끝까지 하면 왕관 1개를 받습니다.")
+            p.Hint.text = poor ? Loc.F("왕관이 {0}개 부족합니다", cost - CourtCloset.Balance)
                 : dressConfirm ? Loc.F("구매 후 남는 왕관 {0}개", CourtCloset.Balance - cost)
                 : goal ? Loc.T(goalTasks[CourtInventory.GoalFor(item)])
                 : emote ? owned ? "" : Loc.T("구매하면 빈 단축키에 바로 지정됩니다")

@@ -58,6 +58,9 @@ namespace ChessFight.PawnRush.Editor
                 chat.Where = ChatBox.Layout.Lobby;
                 return host;
             })),
+            // R1262: the crowns of the top bar with the pointer on them
+            ("1r_play_crowns", () => { hud.SetTab(LobbyTab.Play); hud.PreviewPurse(true); }),
+            ("1s_play_crowns_off", () => hud.PreviewPurse(false)),
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
@@ -439,7 +442,8 @@ namespace ChessFight.PawnRush.Editor
                 Is("a new player: nothing at the bottom left, no dot", !Up("next-goal") && !Up("goal-banner") && !CourtCloset.UnseenNews);
                 Ask("StepGoalShow", true);   // as the lobby comes back from the match
                 Played(GameModes.SwordFight.Key, RecordResult.Loss, 3);
-                if (CourtCloset.TryTakeReceipt(out string crowns)) hud.ShowReceipt(crowns); else errors.Add("no crowns for a match");
+                // (R1262: one match is not always a crown)
+                hud.ShowReceipt(CourtCloset.TryTakeReceipt(out string crowns) ? crowns : Loc.F("경기 보상으로 왕관 {0}개를 받았어요", 1));
                 Ahead(.3f);
                 Is("the lobby stands a moment first", !Up("goal-banner"));
                 Ahead(1.6f);
@@ -751,8 +755,9 @@ namespace ChessFight.PawnRush.Editor
         static void Played(string mode, RecordResult result, int knockouts)
         {
             CourtCloset.Refresh();
-            MatchRecords.Book.Add(new MatchRecord { Match = ++playedMatch, Mode = mode, Result = result, Knockouts = knockouts, Piece = PieceKind.Rook, Ours = 5, Theirs = 5, CountsToWin = result == RecordResult.Win, When = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
-            CourtCloset.OnMatchSaved();
+            var record = new MatchRecord { Match = ++playedMatch, Mode = mode, Result = result, Knockouts = knockouts, Piece = PieceKind.Rook, Ours = 5, Theirs = 5, CountsToWin = result == RecordResult.Win, When = DateTimeOffset.UtcNow.ToUnixTimeSeconds() };
+            MatchRecords.Book.Add(record);
+            CourtCloset.OnMatchSaved(record);
         }
 
         // The banner and the card run on that far now; each step takes this frame's time.

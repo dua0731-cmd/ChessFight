@@ -96,7 +96,9 @@
             <!-- 2026-12-23 (the user's picture): my piece and name, a rule, the friends, the settings - nothing else. The party's card
                  opens from the friends' one, the connection card and the FPS are gone. -->
             <!-- R1185 (the user's design of 12-28): my crowns again, before my name. -->
-            <ui:VisualElement class="a-purse" picking-mode="Ignore">
+            <!-- R1262: how far the pawn has come on 왕관 길 before them (NetworkHudView.Purse.cs). -->
+            <ui:VisualElement name="purse-box" class="a-purse">
+                <ui:VisualElement name="purse-road" class="a-purse-road" picking-mode="Ignore" />
                 <ui:VisualElement name="purse-crown" class="a-purse-crown" picking-mode="Ignore" />
                 <ui:Label name="purse" text="0" class="a-purse-count" picking-mode="Ignore" />
             </ui:VisualElement>
