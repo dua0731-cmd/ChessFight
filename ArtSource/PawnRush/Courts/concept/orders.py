@@ -333,11 +333,47 @@ def garden(version):
     ])
 
 
+# The same place with another game in it: a correction of the finished picture, never a new painting.
+SWAP = """CORRECTION OF A FINISHED PICTURE, for the 3D artists of ChessFight, a light-hearted palace race of little living chess pieces. Image 1 is the FINISHED picture of the garden court before the palace. Different mini-games come up in this same court, and only their machines change. Paint exactly the same picture once more, {task}.
+
+WHAT STAYS, stroke for stroke: the camera and the framing, the sky, the light, the palace front with its towers, roofs, windows, balcony, doors, banners and flowers, the garden wall with its arcade and the garden behind it, every plant, the blue carpet, the colour of the stone, the pattern of the floor. Laid over Image 1 all of this must coincide.
+
+WHAT GOES: the whole drawbridge game. The moat with its stone rim and its water is gone, and the same floor slabs run on without a break right up to the foot of the palace wall, with the same border along it. The two raised drawbridges, the four small battlemented towers with their lanterns and chains, the two winches, the ropes with their knots, the blocks, the rails and the gold strokes in the floor are gone, and so are the pawns that stood at them. Where the drawbridges hid them, the two team doors show again: round white stone arches with a gold keystone, a large one on the right (x 68 to 82, y 51 to 74) and a small one on the left (x 40 to 46, y 45 to 57).
+{comes}
+NOT ALLOWED: any other change of the place; furniture, plants or steps on the free floor; a yellow or brown cast over the picture; text, letters, numbers, digits, HUD, borders, split pictures; crosses or other religious signs; human people; facets on the pawns' heads; a flat illustration or a photograph."""
+
+COMES = """
+WHAT COMES: the machines of another game. Image 2 is a screenshot by the VERY SAME CAMERA in another courtyard: take from it ONLY where the machines stand, how big they are and how many there are; nothing of its stone, its buildings, its floor or its colours. The machines must look as if the workshop that made the winches in Image 1 had made them too: oak, royal blue painted wood, brass and gold, white stone, the same thick rounded shapes.
+{game}
+
+{pawns}
+"""
+
+MACHINES_D = D_GAME.replace("THE GAME OF THIS COURTYARD: THE CAPSTANS. ", "- ").format(
+    capstan="a sturdy oak drum topped like a chess rook, two broad brass bands, turned oak bars with gold caps, on a flat round base of white stone",
+    frame="a strong oak beam on two thick white stone brackets, with royal blue painted straps and gold rivets, carrying one big spoked brass pulley wheel")
+MACHINES_A = A_GAME.replace("THE GAME OF THIS COURTYARD: PAINT THE CHESS BOARD. ", "- ").replace("(x 18 to 73, y 57 to 100)", "(where it lies in Image 2)").replace(
+    "- The right team door (x 70 to 83, y 51 to 72): oak with dark bands and a big gold bar; the left one (x 41 to 46, y 46 to 57) stands open to a bright corridor.",
+    "- The right team door: oak with gold bands and a big gold bar, closed; the left one stands open to a bright corridor.").format(
+    board="thick slabs of stone with soft bevelled edges, pale blue-grey on the light squares and slate blue on the dark ones, each with four small round inlaid buttons, in a frame of white stone with a slim gold line",
+    paint="the light squares with thick glossy cream-white paint, the dark ones with thick glossy blue-black paint, with a soft wavy brushed edge and a few splashes")
+
+
+def swap(game=None):
+    if game is None:
+        return SWAP.format(task="with NO game in it: the court stands empty and open", comes="\nNOTHING COMES: the floor is free from wall to wall, sunlit, with only the blue carpet and the two low stone posts.\n")
+    return SWAP.format(task="with ANOTHER GAME in it", comes=COMES.format(game=game, pawns=PAWNS.replace("like those in Image 2, ", "as in Image 1, ")))
+
+
 NOW_C = "ref/Early_MG_C_MoatDrawbridge.jpg"
-# name -> (order, pictures); every name is painted twice (x = the second take)
+MASTER = "out/W1.png"   # the finished picture the swaps start from
+# name -> (order, pictures); every name can be painted twice (x = the second take)
 GARDEN = {
     "W1": (garden("a"), [NOW_C, "ref/look11.jpg"]),
     "W2": (garden("b"), [NOW_C, "ref/look11.jpg"]),
+    "WD": (swap(MACHINES_D), [MASTER, "ref/Early_MG_D_PortcullisCourt.jpg"]),
+    "WA": (swap(MACHINES_A), [MASTER, "ref/A_same_camera.jpg"]),
+    "W0": (swap(), [MASTER]),
 }
 
 # --- the list --------------------------------------------------------------------------------------------------------
