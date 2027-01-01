@@ -1,7 +1,7 @@
 """The orders for the concept pictures of the ten mini-games in their section courts (ends of courses 1 and 2).
 
-THE ORDERS IN USE ARE IN designs.py (2027-01-01): new designs, text only. The paint-overs below came before them and are not to be used for the
-look: dy turned them down, because what stands in the game is only a temporary model ("저 그대로가 아니라").
+THE ORDERS IN USE ARE IN places.py (2027-01-01): a grey box of each place (greybox.py) painted over, the way the wardrobe was made. The
+paint-overs of the game's screenshots below came before them and are not to be used.
 
 Each of the older pictures is painted over the game's own screenshot (Assets/Resources/Loading/CourseReveal), so a 3D artist can model
 from it on the existing plan: nothing the players touch may move. Every game gets two versions, "a" calm and "b" festive.
@@ -12,7 +12,7 @@ python orders.py        writes prompts/<name>.txt and jobs.json beside this file
 import json
 import os
 
-from designs import DESIGNS
+from places import PLACES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -402,9 +402,9 @@ def main():
             f.write(text.strip() + "\n")
         print(name, len(text))
 
-    for name, text in DESIGNS.items():  # the new designs: text only
+    for name, (text, refs) in PLACES.items():  # the places from their grey boxes: two takes each
         write(name, text)
-        jobs[name] = jobs[name + "x"] = {"prompt": f"prompts/{name}.txt", "refs": [], "shape": SHAPE}
+        jobs[name] = jobs[name + "x"] = {"prompt": f"prompts/{name}.txt", "refs": refs, "shape": SHAPE}
     for name, (text, refs) in GARDEN.items():
         write(name, text)
         jobs[name] = jobs[name + "x"] = {"prompt": f"prompts/{name}.txt", "refs": refs, "shape": SHAPE}

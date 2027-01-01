@@ -2,3 +2,5 @@ prompts/
 jobs.json
 out/
 ref/*.jpg
+ref/*.png
+__pycache__/
