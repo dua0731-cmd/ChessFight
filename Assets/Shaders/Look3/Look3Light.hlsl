@@ -23,6 +23,16 @@ float4 _Look3RoomMore;   // rgb: what the reflections show of the room times 1 +
 float4 _Look3Air;        // rgb: added to the haze's colour; w: to its thickness per metre
 float4 _Look3Calm;       // the last corridor, with a window at every step, has sun enough: from there along the hall (m), 1 / over how many metres, how much of what the sun is more goes
 
+// The blue of the shade (dy, 2027-01-01; GrandStairHallLight.cs). It is not laid over the picture: of the baked light it is the sky's share alone that
+// turns blue, as bright as it was, and only on what has no colour of its own.
+float4 _Look3Blue;       // rgb: the sky's share times 1 + this; w: how much of it the reflections of shaded stone take
+float4 _Look3BlueWay;    // x: how much of it the light takes that sunlit stone throws back; y, z: between these brightnesses of the shade, w: this much of it goes
+// The air between here and far away: nothing near by, then more and more.
+float4 _Look3Far;        // x: metres without it; y: 1 / over how many metres it comes; z: the most of it; w: how much of its own light what lies behind it keeps
+float4 _Look3FarColour;  // rgb: its light; w: how much of their own colour far things lose
+
+#define LOOK3_LUM half3(0.2126, 0.7152, 0.0722)
+
 // What the sun is multiplied by, z metres along the hall.
 half3 Look3SunTimes(float z) { return 1 + _Look3SunMore.rgb * (1 - _Look3Calm.z * smoothstep(0, 1, (z - _Look3Calm.x) * _Look3Calm.y)); }
 
@@ -36,6 +46,7 @@ struct Look3Baked
     half3 around;   // sky, lamps and bounce: times albedo it is the light that leaves the surface
     half sun;       // how much sun arrives, N.L and shadow together
     half open;      // 1 in the open, 0 in a deep corner (30 cm)
+    half sky;       // how much of around is the sky's own light (1), and not what sunlit stone throws back (0)
 };
 
 // The light pictures keep three smaller sizes only: smaller still, one stone's light would run into the next one's.
@@ -50,6 +61,52 @@ half3 Look3Relit(half3 around)
 {
     around = lerp(around, dot(around, half3(0.2126, 0.7152, 0.0722)), _Look3SunMore.w);
     return around * ((1 + _Look3ShadeMore.rgb) * pow(max(dot(around, 0.3333), 0.03), -_Look3ShadeMore.w));
+}
+
+// The sky's share of the shade. The bake still tells it by its cast: bluish where the sky lights the stone, yellowish and reddish where sunlit stone and
+// carpets do. What came blue out of the bake takes less, or it would look painted.
+half Look3SkyShare(half3 baked)
+{
+    half cast = (baked.b - baked.r) / max(dot(baked, LOOK3_LUM), 0.02);
+    return saturate(0.5 + 3.5 * cast) * (1 - 0.55 * smoothstep(0.12, 0.40, cast));
+}
+
+// 1 for white, grey and black; 0 for what has a colour of its own (cloth, wood, gold, flowers), which keeps it.
+half Look3Plain(half3 albedo)
+{
+    half high = max(albedo.r, max(albedo.g, albedo.b)), low = min(albedo.r, min(albedo.g, albedo.b));
+    return saturate(1.25 - 2.5 * (high - low) / max(high, 0.02));
+}
+
+// The shade with the sky's share of it blue. plain: Look3Plain; sun: how much sun lies there, which stays white.
+half3 Look3BlueShade(half3 around, half sky, half plain, half sun)
+{
+    half share = plain * (1 - 0.8 * saturate(2 * sun)) * lerp(_Look3BlueWay.x, 1, sky) * (1 - _Look3BlueWay.w * smoothstep(_Look3BlueWay.y, _Look3BlueWay.z, dot(around, LOOK3_LUM)));
+    return around * (1 + _Look3Blue.rgb * share);
+}
+
+// Where a warning glows on the floor (Look3Contact.cs) the stone keeps its own white: orange light on the blue of the shade would be pink.
+#define LOOK3_WARNED 6
+float4 _Look3WarnAt[LOOK3_WARNED];    // its middle, and how far its light reaches (m)
+float _Look3WarnCount;
+
+// 1 where no warning glows, 0 in the middle of one. up: how far the surface looks up, for they lie on floors only.
+half Look3Unwarned(float3 positionWS, half up)
+{
+    float most = 0;
+    int count = min((int)_Look3WarnCount, LOOK3_WARNED);
+    [loop] for (int i = 0; i < count; i++)
+    {
+        float3 d = positionWS - _Look3WarnAt[i].xyz;
+        most = max(most, abs(d.y) < 1 ? saturate(1 - (length(d.xz) - _Look3WarnAt[i].w) / 0.7) : 0);
+    }
+    return 1 - most * saturate(4 * up - 2);
+}
+
+// What a polished thing shows of the room: its shaded stone is blue too, its sunlit stone is not.
+half3 Look3BlueRoom(half3 seen, half plain)
+{
+    return seen * (1 + _Look3Blue.rgb * (_Look3Blue.w * plain * (1 - smoothstep(0.9, 2.2, dot(seen, LOOK3_LUM)))));
 }
 
 Look3Baked Look3Bake(float2 place, half4 corner, half cornerOpen, half inPicture)
@@ -69,6 +126,7 @@ Look3Baked Look3Bake(float2 place, half4 corner, half cornerOpen, half inPicture
         b.sun = corner.a;
         b.open = cornerOpen;
     }
+    b.sky = Look3SkyShare(b.around);
     b.around = Look3Relit(b.around);
     return b;
 }
@@ -170,10 +228,26 @@ half3 Look3Room(float3 p, float3 r, half rough)
     return c * (1 + _Look3RoomMore.rgb);
 }
 
-half3 Look3Hazed(half3 c, float far, half haze, half3 colour)
+// The hall's haze alone: for the sky behind the glass.
+half3 Look3HazedSky(half3 c, float far, half haze, half3 colour)
 {
     half clear = exp(-(haze + _Look3Air.w) * far);
     return c * clear + (colour + _Look3Air.rgb) * (1 - clear);
+}
+
+// How much of the far air lies before what is so many metres away.
+half Look3Away(float far)
+{
+    float w = max(far - _Look3Far.x, 0) * _Look3Far.y;
+    return _Look3Far.z * (1 - exp(-w * w));
+}
+
+half3 Look3Hazed(half3 c, float far, half haze, half3 colour, half air = 1)
+{
+    c = Look3HazedSky(c, far, haze, colour);
+    half away = Look3Away(far) * air;
+    c = lerp(c, dot(c, LOOK3_LUM), away * _Look3FarColour.w);
+    return c * (1 - away * (1 - _Look3Far.w)) + _Look3FarColour.rgb * away;
 }
 
 // What stands near by in the hall, in half metre cubes of the light that leaves it (look3/field.py), softer the farther it is and the
@@ -328,6 +402,9 @@ float Look3Outside(float3 p)
     if (before < _Look3Own.w && (abs(p.x) > _Look3Doors.z || p.y > _Look3Doors.w)) before = 0;
     return max(before, p.z - _Look3Doors.y);
 }
+
+// 1 in the hall, 0 a metre beyond its doorways (z metres along it): what stands there is not in the hall's own air and shade.
+half Look3Within(float z) { return 1 - saturate(max(_Look3Doors.x - z, z - _Look3Doors.y)); }
 
 float3 Look3Neighbour(float3 c, float3 p)
 {

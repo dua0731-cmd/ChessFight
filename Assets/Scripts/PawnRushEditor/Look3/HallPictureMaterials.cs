@@ -32,9 +32,11 @@ namespace ChessFight.PawnRush.Editor
             // marble. The approved picture had a warm stone there: .66 .585 .475 and .70 .648 .560, veins .45 and .55, roughness .55 and .52.
             var marble = new Color(.838f, .826f, .807f); var clouds = new Color(.729f, .729f, .758f); var veins = new Color(.393f, .387f, .448f);
             var dust = new Color(.604f, .546f, .492f); var warm = new Color(.787f, .739f, .674f);
-            // dy ("저 벽도 좀 더 광택이 나게"): polished like the floor. A white wall shows a mirror only where it is stronger than stone's own .04.
-            Stone(anew, "Wall", marble, clouds, veins, .25f, 1f, .07f, .05f, .16f, dust, .4f, white, 0f, 0f, warm);
-            Stone(anew, "Stone", marble, clouds, veins, .36f, 1f, .07f, .05f, .16f, dust, .4f, white, 0f, 0f, warm);
+            // dy (2027-01-01: "벽 재질에 내가 옛날에 광을 좀 넣었는데 반광으로 바꾸고 좀 매트한 질감으로"): half a shine. Polished like the floor
+            // from 2026-12-28 until then (.07, .05 and a mirror of .16: "저 벽도 좀 더 광택이 나게").
+            const float half = .36f, drift = .12f, shine = .05f;
+            Stone(anew, "Wall", marble, clouds, veins, .25f, 1f, half, drift, shine, dust, .4f, white, 0f, 0f, warm);
+            Stone(anew, "Stone", marble, clouds, veins, .36f, 1f, half, drift, shine, dust, .4f, white, 0f, 0f, warm);
             Stone(anew, "Under", new Color(.604f, .590f, .579f), cool, vein, .42f, .55f, .52f, .40f, .04f, dirt, .5f, white, .22f, 1f);
             Stone(anew, "Statue", new Color(.775f, .755f, .73f), new Color(.62f, .61f, .635f), new Color(.44f, .425f, .46f), .46f, .72f, .30f, .30f, .04f, new Color(.47f, .385f, .30f), .45f, new Color(.92f, .905f, .88f), .25f, 0f);
             Stone(anew, "Rib", new Color(.838f, .824f, .803f), cool, vein, .42f, 0f, .38f, .24f, .04f, dust, .3f, white, 0f, 0f);
@@ -76,7 +78,7 @@ namespace ChessFight.PawnRush.Editor
             // JY (2026-12-28: "그 오브젝트들은 매테리얼이 ... 좀 밋밋해 보이는 게 있어서 그것들도 맞춰주면 좋을 것 같아"): the reception's own of what it shares with the
             // hall (HallPictureImporter.ReceptionOwn). Its pieces are a tenth of a wall's size, so the marble's veins run closer on them; the red panels
             // are a veined red marble, polished; the gold is deeper and dark in its corners; no two flowers and leaves are alike.
-            Stone(anew, "ReceptionStone", marble, clouds, veins, .80f, 1f, .07f, .05f, .12f, dust, .45f, white, 0f, 0f, warm);
+            Stone(anew, "ReceptionStone", marble, clouds, veins, .80f, 1f, half, drift, shine, dust, .45f, white, 0f, 0f, warm);
             Stone(anew, "ReceptionPorphyry", new Color(.20f, .016f, .028f), new Color(.34f, .045f, .06f), new Color(.66f, .40f, .36f), 2.4f, 1f, .13f, .10f, .05f, new Color(.05f, .006f, .009f), .5f, new Color(.55f, .24f, .21f), .2f, .8f, new Color(.42f, .10f, .07f));
             // the light on the broad stone of the reception is in two pictures of its own (ArtSource/PawnRush/GrandStairHall/regalia/bake.py)
             foreach (string own in new[] { "Stone", "Porphyry" }) { var m = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Hall3_Reception" + own + ".mat"); Set(m, "_LightPicture", "Hall3_RegaliaLight.exr"); Set(m, "_SunPicture", "Hall3_RegaliaSun.png"); Done(m); }
@@ -111,7 +113,7 @@ namespace ChessFight.PawnRush.Editor
             var lamp = Of(anew, "Lamp", Glow, Kind.Stone); if (lamp != null) { lamp.SetColor("_Glow", new Color(3.2f, 2.56f, 1.76f)); Done(lamp); }
             var flame = Of(anew, "Flame", Glow, Kind.Stone); if (flame != null) { flame.SetColor("_Glow", new Color(22f, 13.6f, 6.2f)); flame.SetFloat("_Rim", 0f); Done(flame); }
             // what the game moves or breaks (GrandStairHallPicture.Own): the same marble and gold, crystal, wax, and the floating stones' own pattern
-            Moving(anew, "Marble", Loose.Stone, marble, .07f, .05f, m => { m.SetFloat("_F0", .16f); m.SetColor("_Cool", Lin(clouds)); m.SetColor("_Vein", Lin(veins)); m.SetColor("_Warm", Lin(warm)); m.SetFloat("_Scale", .75f); });
+            Moving(anew, "Marble", Loose.Stone, marble, half, drift, m => { m.SetFloat("_F0", shine); m.SetColor("_Cool", Lin(clouds)); m.SetColor("_Vein", Lin(veins)); m.SetColor("_Warm", Lin(warm)); m.SetFloat("_Scale", .75f); });
             Moving(anew, "Gold", Loose.Metal, new Color(.95f, .665f, .285f), .22f, .42f, m => { m.SetColor("_Cool", Lin(second)); m.SetFloat("_Scale", 1f); m.SetFloat("_Calm", .3f); });
             Moving(anew, "Silver", Loose.Metal, new Color(.80f, .79f, .80f), .20f, .30f, m => { m.SetColor("_Cool", Lin(new Color(.62f, .61f, .63f))); m.SetFloat("_Scale", 1f); });
             Moving(anew, "Wax", Loose.Wax, new Color(.86f, .79f, .64f), .45f, 0f, m => m.SetColor("_Glow", new Color(.16f, .10f, .045f)));
