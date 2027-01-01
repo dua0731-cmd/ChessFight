@@ -3,7 +3,7 @@
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [string]$After = '',
     [ValidateSet('Queen', 'King')][string]$Piece = 'Queen',
-    [ValidateSet('All', 'Dark', 'Crown', 'Board')][string]$Part = 'All',
+    [ValidateSet('All', 'Dark', 'Where', 'Crown', 'Board')][string]$Part = 'All',
     [int]$WaitMinutes = 60
 )
 # 2026-12-31 (R1229, the queen's 암전 and 왕관 검진 made again): films both in the skill test scene (SwordQueenFilmCheck ->
@@ -14,7 +14,8 @@
 # <copy>/Logs/swordqueenfilm_unity.log. Exit code 0 when nothing failed. Pictures only, not a play test with people, not online.
 #   ./Tools/Run-SwordQueenFilm.ps1
 # -Piece King: the king's counter instead (SwordKingFilmProbe): <copy>/Logs/SwordKingFilm.
-# -Part Dark or Crown: only that skill of the queen's (about half the time). -Part Board: the crown alone on the match's
+# -Part Dark or Crown: only that skill of the queen's (about half the time). -Part Where: only the caught piece's screen
+# as she strikes it from eight sides (dark_where, where_<degrees>). -Part Board: the crown alone on the match's
 # own wooden board (the swords cut its wood); not among All.
 # -After <script>: run on the copy (its folder as the one argument) once it is up to date - a draft laid over it.
 $ErrorActionPreference = 'Stop'

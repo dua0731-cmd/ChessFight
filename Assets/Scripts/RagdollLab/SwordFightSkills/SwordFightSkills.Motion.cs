@@ -121,7 +121,7 @@ namespace ChessFight.RagdollLab
         {
             if (Pawn == null) return;
             struckLeft -= dt;
-            bool active = Pawn.State == PawnState.Active;
+            bool active = Poised;
             // Out of a knock or a get-up it comes in over a moment, not at once.
             bodyRamp = active ? Mathf.MoveTowards(bodyRamp, 1f, dt / 0.08f) : 0f;
             BodyKey k = default;
@@ -195,7 +195,7 @@ namespace ChessFight.RagdollLab
             if (chainBoundUntil >= Time.fixedTime && (part == (int)BodyId.ArmL || part == (int)BodyId.ArmR))
                 return Quaternion.FromToRotation(part == (int)BodyId.ArmL ? Vector3.left : Vector3.right,
                     new Vector3(part == (int)BodyId.ArmL ? -0.24f : 0.24f, -0.96f, 0.12f).normalized);
-            if (!bodyOn || Pawn.State != PawnState.Active) return null;
+            if (!bodyOn || !Poised) return null;
             var k = bodyKey;
             switch ((BodyId)part)
             {
@@ -235,7 +235,7 @@ namespace ChessFight.RagdollLab
         public bool SkillSwordArm(out Vector3 arm, out float w)
         {
             arm = bodyKey.armR;
-            w = bodyOn && !NetPuppet && Pawn != null && Pawn.State == PawnState.Active ? Mathf.Clamp01(bodyKey.swordW) : 0f;
+            w = bodyOn && !NetPuppet && Poised ? Mathf.Clamp01(bodyKey.swordW) : 0f;
             return w > 0f && arm != Vector3.zero;
         }
 
@@ -293,7 +293,7 @@ namespace ChessFight.RagdollLab
         {
             get
             {
-                if (!BodyMotion || Pawn == null || Pawn.State != PawnState.Active || CarriedByBishop) return false;
+                if (!BodyMotion || !Poised || CarriedByBishop) return false;
                 if (ClipMovesFreeArm) return true;
                 switch (Piece)
                 {
@@ -308,6 +308,8 @@ namespace ChessFight.RagdollLab
                         return EdgeStage == SfEdge.Windup
                             || (EdgeStage == SfEdge.None && (Stage == SfStage.Windup || Stage == SfStage.Active || Stage == SfStage.Recovery));
                     case PieceKind.Bishop:
+                        // 2026-12-31 (개편판): under the board it hauls him along, and it is flung wide as he comes up.
+                        if (ThirdStage != SfThird.None) return ThirdStage != SfThird.Recovery || ThirdDetail == ThirdRiseText || ThirdTime < 0.25f;
                         // 10-27: and while he aims (the second sword is in that hand from F). R236: all through his slide.
                         return EdgeStage != SfEdge.None
                             || Stage == SfStage.Aim || Stage == SfStage.Windup || Stage == SfStage.Active || Stage == SfStage.Recovery;
@@ -424,6 +426,14 @@ namespace ChessFight.RagdollLab
                     k.w = k.armW = e;
                     k.armR = guardArm;
                     k.swordW = e;
+                    // 2026-12-31: a skill stopped on his shield knocks him back a little; he is set again at once.
+                    float took = shieldAt >= 0f ? t - shieldAt : 9f;
+                    if (took < ShieldJolt)
+                    {
+                        var jolt = Upper(-4f, -7f, new Vector3(-12f, -2f, 0f), new Vector3(-10f, 10f, 0f));
+                        jolt.armL = brace; jolt.armW = 1f; jolt.armR = guardArm; jolt.swordW = 1f;
+                        k = Mix(k, jolt, took < 0.04f ? Out2(took / 0.04f) : 1f - Smooth((took - 0.04f) / (ShieldJolt - 0.04f)));
+                    }
                     return true;
                 }
                 case SfStage.Active:

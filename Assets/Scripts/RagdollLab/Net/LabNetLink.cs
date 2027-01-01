@@ -135,6 +135,13 @@ namespace ChessFight.RagdollLab
             if (NetIsHost) NetMatchOver();
         }
 
+        /// <summary>R1225: the match's line for its record (MatchLineRecorder), told as it happens and answered nothing: a snapshot
+        /// that came (a late one too), the host stamping one, the picture's time moved on by a frame, a second's counts.</summary>
+        protected virtual void NetLineSnapshot(uint tick, uint hostMs) { }
+        protected virtual void NetLineStamp() { }
+        protected virtual void NetLinePicture(double movedMs) { }
+        protected virtual void NetLineSecond(LineSecond second) { }
+
         /// <summary>R149: a player's roster place (SkillWire.Ref) and back, for the Sword Fight match state.</summary>
         public byte SwordRef(ulong id) => NetRoster.TryGetValue(id, out var seat) ? SkillWire.Ref(seat.Team, seat.Slot) : SkillWire.None;
         public ulong SwordIdOf(byte reference)
@@ -685,6 +692,7 @@ namespace ChessFight.RagdollLab
             if (!snapshotSchedule.Due(Time.realtimeSinceStartupAsDouble, snapshotInterval, Before.Slipping ? 0d : SendSchedule.Early)) return;
             float now = Time.realtimeSinceStartup;
             uint stamp = NowMs();
+            NetLineStamp();   // R1225
             outgoing.Clear();
             foreach (var pair in pawns)
             {
@@ -1033,6 +1041,7 @@ namespace ChessFight.RagdollLab
             if (playbackMs <= 0d) playbackMs = target;
             double before = playbackMs;
             playbackMs = PlaybackDelay.Advance(playbackMs, target, newest.hostTimeMs, Time.unscaledDeltaTime * 1000d, out double rate, out bool jumped);
+            NetLinePicture(playbackMs - before);   // R1225
             if (jumped)
             {
                 PlaybackJumps++;
@@ -1055,6 +1064,7 @@ namespace ChessFight.RagdollLab
             // The Sword Fight test's swords go with the same two snapshots (SwordPlayback, R121).
             playFrom = from.hostTimeMs;
             playTo = to.hostTimeMs;
+            playToShot = to;
             playT = t;
             // Obstacles on the same timeline as the pawns drawn this frame (HostObstacleClock).
             double hostObstacleTime = HostObstacleClock.Interpolate(from.obstacleTime, to.obstacleTime, t);
@@ -1104,6 +1114,7 @@ namespace ChessFight.RagdollLab
                 spare.Push(snapshot);
                 return;
             }
+            NetLineSnapshot(snapshot.tick, snapshot.hostTimeMs);   // R1225
             if (lastTick != 0 && !RagdollNetProtocol.Newer(snapshot.tick, lastTick))
             {
                 spare.Push(snapshot);
@@ -1307,6 +1318,7 @@ namespace ChessFight.RagdollLab
                         if (wire == null || wire.NetFxShown) return;
                         wire.NetFxShown = true;
                     }
+                    RagdollPawn.NoteChains(kind, by, target);
                     RagdollPawn.RaiseSkillFx(new SkillFxEvent { kind = kind, by = by, target = target, at = at, dir = dir, normal = u, count = w.Count, size = w.Size, source = wire });
                     if (Trace) Log($"moment {w.Seq} {kind} by {(by != null ? by.DisplayName : "-")} on {(target != null ? target.DisplayName : "-")}, {playbackMs - w.TimeMs:0} ms after its pose");
                 }
@@ -1772,6 +1784,13 @@ namespace ChessFight.RagdollLab
             physicsRate = physicsSteps;
             swordStateRate = swordStateBytes;
             sentBytes = receivedBytes = snapshotsIn = skillBytes = skillPackets = skillPacketMax = snapshotsOut = physicsSteps = swordStateBytes = 0;
+            if (matchActive && RealMatch)   // R1225
+                NetLineSecond(new LineSecond
+                {
+                    Host = NetIsHost, TripMs = roundTripMs, DelayMs = delay.Milliseconds, Snapshots = NetIsHost ? snapshotOutRate : snapshotRate,
+                    Target = NetIsHost ? SnapshotRateTarget : NetHealth.TargetFromInterval(delay.IntervalMs),
+                    SentBytes = sentRate, ReceivedBytes = receivedRate,
+                });
             // R306 [0]: how the packets go, for the metrics box and the test panel (a development build's).
             if (matchActive && Debug.isDebugBuild) routeLine = ReadRoute(out routes);
             else

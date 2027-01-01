@@ -82,7 +82,9 @@ Shader "ChessFight/Skill Glow"
                 k *= lerp(1, n * 2, _NoiseAmount);
                 k *= saturate((n - _Dissolve) * 5 + 1 - _Dissolve);
 
-                float facing = abs(dot(normalize(i.normal), normalize(i.view)));
+                // (Never over 1: normalize() rounds up by a hair where a face looks straight at the camera, and pow() of the
+                // negative rest is NaN, even at _Rim 0 - the night's dome round the camera had such pixels: PITFALLS 247.)
+                float facing = saturate(abs(dot(normalize(i.normal), normalize(i.view))));
                 k *= lerp(1, pow(1 - facing, _RimPower) * 2, saturate(_Rim));
                 k *= lerp(1, pow(facing, _RimPower), saturate(-_Rim));
 

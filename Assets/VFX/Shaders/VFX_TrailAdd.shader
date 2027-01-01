@@ -6,7 +6,8 @@
 // Streaks under about two pixels wide melt into a smooth glow instead of shimmering. _Intensity and _Fade are set per
 // renderer by VfxSwordFlight.
 // _Wisp (R1114 3, 12-28; 0 = as it was): the ribbon does not only dim as it dies, it is torn into wisps drawn out along it,
-// by a noise that stays where it was laid: uv.z is metres along the ribbon (SwordChargeLook.Sweep gives it).
+// by a noise that stays where it was laid: uv.z is metres along the ribbon (SwordChargeLook.Sweep gives it); a LineRenderer has
+// no uv.z, there it is _Laid + u * _Length (VfxSwordFlight, 2026-12-31).
 Shader "ChessFight/VFX/Trail Additive"
 {
     Properties
@@ -25,6 +26,8 @@ Shader "ChessFight/VFX/Trail Additive"
         _StreakMix ("Streak contrast", Range(0, 1)) = 0.75
         _StreakSpread ("How unevenly far back the streaks reach", Range(0, 1)) = 0.55
         _Wisp ("Torn into wisps as it dies (needs metres along in uv.z)", Range(0, 1)) = 0
+        _Laid ("Metres along at the far end (LineRenderer; set by script)", Float) = 0
+        _Length ("Metres long (LineRenderer; set by script)", Float) = 0
     }
     SubShader
     {
@@ -57,6 +60,8 @@ Shader "ChessFight/VFX/Trail Additive"
                 half _StreakMix;
                 half _StreakSpread;
                 half _Wisp;
+                float _Laid;
+                float _Length;
             CBUFFER_END
 
             struct Attributes
@@ -124,7 +129,7 @@ Shader "ChessFight/VFX/Trail Additive"
                 half3 col = _Color.rgb * glow * streak + _CoreColor.rgb * core * _CoreBoost * body;
                 if (_Wisp > 0.001)
                 {
-                    float2 q = float2(input.uv.z * 1.7, input.uv.y * 5.0);
+                    float2 q = float2((input.uv.z + _Laid + u * _Length) * 1.7, input.uv.y * 5.0);
                     half torn = Noise(q) * 0.65 + Noise(q * 2.3 + 7.7) * 0.35;
                     col *= lerp(1.0, smoothstep(0.0, 0.4, u * 1.4 - torn), _Wisp);
                 }

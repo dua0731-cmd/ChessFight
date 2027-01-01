@@ -22,10 +22,15 @@ public static partial class SessionFlowTests
     // before the sizes sit in public waiting rooms of up to twelve and start them through the manager.
     static string Presence(SteamSession c,string key)=>FakeSteam.Presence.TryGetValue((c.Self,key),out var v)?v:"";
     static void JoinParty(int follower,int leader){As(clients[follower],()=>clients[follower].JoinParty(clients[leader].Party));Step();}
+    // R1260: "-part=2/4" plays every fourth test, from the second on, and "-only=<words>" those with the words in their name: the suite
+    // in pieces, side by side (Tools/Test-NetworkCore.ps1).
+    static readonly string only=Given("-only=");static readonly string[] part=Given("-part=").Split('/');static int asked;
+    static string Given(string key)=>(Environment.GetCommandLineArgs().FirstOrDefault(a=>a.StartsWith(key))??key).Substring(key.Length);
+    static bool LeftOut(string name){int n=asked++;return only!=""&&!name.Contains(only)||part.Length==2&&n%int.Parse(part[1])!=int.Parse(part[0])-1;}
     // R918: every test - Steam runs one lobby search at a time, and the match's and the yard's searches must never cancel
     // each other (a cancelled search never answers: FakeSteam.RequestLobbyList).
     static void Test(string name,Action test)
-    {test();Check(FakeSteam.SupersededSearches==0,"a lobby search was started while another was on its way ("+FakeSteam.SupersededSearches+")");
+    {if(LeftOut(name))return;test();Check(FakeSteam.SupersededSearches==0,"a lobby search was started while another was on its way ("+FakeSteam.SupersededSearches+")");
      passed++;Console.WriteLine("PASS "+name);foreach(var c in clients.ToArray())As(c,c.Dispose);Lagging.Clear();Paused.Clear();}
     // Host election and migration (Docs/Network/HOST.md): a private room of solo players
     // with the given fitness, the first one its creator. `configure` runs before the room.
@@ -233,6 +238,8 @@ public static partial class SessionFlowTests
         // R1197: "-oldMatching" plays the whole suite without random matching's fixes, as a build without the test switch does.
         // Neither this nor 폰 러쉬 개선판 goes by this build's own switches (TestSwitch): the build to ship runs the same tests.
         MatchFixes.On=!Environment.GetCommandLineArgs().Contains(MatchFixes.OffArgument);GameModes.FunOffered=true;
+        // R1230: nor by how far a room is, which such a build leaves out too (MatchReach.Shipped).
+        MatchReach.On=MatchFixes.On;
         try
         {
             Test("Private two-player party joins together and retains party after cancel",()=>{
@@ -1272,6 +1279,8 @@ public static partial class SessionFlowTests
                     Check(c.Chat.In(ChatChannel.Team).Any(e=>e.Text=="옮겼어요")==(c.Roster[c.Self].Team==1-from),c.Self+" (team "+c.Roster[c.Self].Team+") and the line of the player who came to team "+(1-from));});
             VoiceTests();   // R1168: VoiceFlowTests.cs
             MatchFixTests();   // R1197: MatchFixTests.cs
+            RoomListTests();   // R1223: RoomListTests.cs
+            MatchReachTests();   // R1230: MatchReachTests.cs
             Test("Chosen names travel with the party and the match room, Steam names otherwise",()=>{
                 Setup(2);JoinParty(1,0);var a=clients[0];var b=clients[1];
                 Check(b.Name(a.Self)=="Player "+a.Self,"no chosen name yet: the Steam name");

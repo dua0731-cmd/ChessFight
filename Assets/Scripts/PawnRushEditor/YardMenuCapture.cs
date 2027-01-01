@@ -120,6 +120,9 @@ namespace ChessFight.PawnRush.Editor
             Add("y5_yard_matching_alone", () => { Yard(1, 5, true, rush, ""); Open(); });
             Add("y6_yard_matching_lead", () => { Yard(3, 5, true, rush, ""); Open(); });
             Add("y7_yard_matching_sword", () => { Yard(1, 4, true, sword, ""); Open(); });
+            // R1230: a minute and a half without a match, for a player alone and for a party's leader.
+            Add("y7b_yard_matching_far", () => { Yard(1, 5, true, rush, ""); menu.UseYardFar(() => true, () => { }); Open(); });
+            Add("y7c_yard_matching_far_lead", () => { Yard(3, 5, true, rush, ""); menu.UseYardFar(() => true, () => { }); Open(); });
             Add("y8_yard_card_only", () => Yard(1, 5, true, rush, ""));
             Add("y9_yard_card_found", () => { Yard(1, 5, true, rush, ""); Card(rush, "상대를 찾았습니다", "5 대 5", "0:42", true, "곧 경기로 이동합니다"); }, 1.4f);
             Add("y9_yard_card_found_sword", () => { Yard(1, 4, true, sword, ""); Card(sword, "상대를 찾았습니다", "", "0:42", true, "곧 경기로 이동합니다"); }, 1.4f);

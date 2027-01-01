@@ -174,7 +174,7 @@ namespace ChessFight.RagdollLab
         public Action<RagdollPawn, Transform> Claimed;
         /// <summary>Is this piece on the other side as this screen sees it (the mode's own rule).</summary>
         public Func<RagdollPawn, bool> Foe;
-        bool OwnerIsFoe => Owner != null && Foe != null && Foe(Owner);
+        public bool OwnerIsFoe => Owner != null && Foe != null && Foe(Owner);
 
         /// <summary>Hands what was put under the root from child <paramref name="from"/> on to <see cref="Claimed"/>, as
         /// <see cref="Owner"/>'s. Objects taken out of the root in the meantime are missed, never someone else's.</summary>

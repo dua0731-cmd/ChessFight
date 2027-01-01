@@ -143,6 +143,14 @@ namespace ChessFight.RagdollLab
             // 11-26 (the set 4판): a hindrance put on an enemy is its giver's hit; a hindrance ending, a tied piece's hop
             // and a speech bubble are nobody's cast (they opened a cast on the piece hindered, graded "?"). Nor is an emote (R967).
             if (e.kind == SkillFxKind.Emote) return;
+            // R1030, R1033: Sword Fight's own two ultimates (the queen's 체크메이트 일섬, the bishop's 성검 소환) are judged by
+            // themselves (UltHit, the "!!" over the board). Their hits are no moment counted below, so a cast that cut four
+            // was graded "?" here. Those two pieces have no other skill of this kind.
+            if (e.by != null && (e.by.HasSkill(PawnRushSkillIds.CheckmateCut) || e.by.HasSkill(PawnRushSkillIds.HolyDescent)))
+            {
+                Struck(e.target, e.by);
+                return;
+            }
             if (e.kind == SkillFxKind.S4Cc || e.kind == SkillFxKind.S4Hop || e.kind == SkillFxKind.S4Say || e.kind == SkillFxKind.S4Flat
                 || e.kind == SkillFxKind.JyWallLeg || e.kind == SkillFxKind.JyWallEnd || e.kind == SkillFxKind.S4Return || e.kind == SkillFxKind.S4Teeter)
             {
@@ -252,13 +260,7 @@ namespace ChessFight.RagdollLab
         void OnSword(SfFxEvent e)
         {
             var by = e.by != null ? e.by.Pawn : null;
-            // JY-sword-rework: the charged cut is the sword's, not a skill's cast - only who it threw counts (as a cut's).
-            if (e.kind >= SfFxKind.ChargeStart && e.kind <= SfFxKind.ChargedHit)
-            {
-                if (e.kind == SfFxKind.ChargedHit) Struck(e.target, by);
-                return;
-            }
-            // 2026-12-29 (개편판): 연계 베기 is the sword's too.
+            // 2026-12-29 (개편판): 연계 베기 is the sword's, not a skill's cast - only who it threw counts (as a cut's).
             if (e.kind == SfFxKind.ComboCut) { Struck(e.target, by); return; }
             Struck(e.target, by);
             // The ultimate (JY-sword-rework) is judged as an attack, like F: never as an edge moment.
@@ -275,7 +277,7 @@ namespace ChessFight.RagdollLab
             {
                 case SfFxKind.KingCounterHit: case SfFxKind.QueenHit: case SfFxKind.RookHit: case SfFxKind.BishopPin:
                 case SfFxKind.KnightHit: case SfFxKind.KingLandHit: case SfFxKind.QueenCut: case SfFxKind.KnightKickHit:
-                case SfFxKind.BishopSlideHit:
+                case SfFxKind.BishopHit: case SfFxKind.BishopSlideHit:
                 case SfFxKind.UltHit:
                 case SfFxKind.KingDecreeDown: case SfFxKind.KingDecreeHit:
                 case SfFxKind.RookKeepHit: case SfFxKind.KnightMoonHit: case SfFxKind.BishopShadeHit: case SfFxKind.QueenChainHit:

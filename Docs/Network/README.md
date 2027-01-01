@@ -12,7 +12,7 @@
 | [SKILLS_ONLINE.md](SKILLS_ONLINE.md) | 기물 스킬을 온라인으로: **R111 구현**(패킷·칸 지도, 화면에 그리는 법, F12 지연 시뮬레이터, PC 한 대 로컬 시험, AI 확인 결과, PC 두 대 시험 순서) + **R112 스킬 네트워크 시험 브랜치 `skill-network-test`와 늘 보이는 수치 화면**(§14) + R96 조건·지연 계산·합격 기준·시험 환경·결정 D-S1~D-S9 |
 | [HOST_AUTHORITY.md](HOST_AUTHORITY.md) | **R117** 방장 판정 방식 점검: 좋은 점·우려·다른 방식 비교, 지연·올림 계산, 다듬을 것 P1~P9, **3인 시험 순서와 수치 읽는 법·보고 양식** |
 | [HOST.md](HOST.md) | 방장 선정(PC 성능·핑)과 이전 |
-| [GLOBAL_LATENCY_STUDY.md](GLOBAL_LATENCY_STUDY.md) | (R1198) 해외 이용자끼리 붙여도 되나: 지역 짝마다의 왕복과 등급, 지연이 어디서 오는지, 고칠 방법의 비교, 권하는 설계와 차례, 한 판에 넣을 왕복 상한, 사용자가 정한 것(8.11, 12-28). 게임에는 아직 안 넣음(심사 제출 뒤). 모의기는 [`Tools/NetSim`](../../Tools/NetSim/README.md) |
+| [GLOBAL_LATENCY_STUDY.md](GLOBAL_LATENCY_STUDY.md) | (R1198) 해외 이용자끼리 붙여도 되나: 지역 짝마다의 왕복과 등급, 지연이 어디서 오는지, 고칠 방법의 비교, 권하는 설계와 차례, 한 판에 넣을 왕복 상한, 사용자가 정한 것(8.11, 12-28). 회선 기록(R1225) · 짧게 이어 그리기 1단계(R1228) · 매칭 거리(R1230)는 만들어 `develop`과 `seoungtest`(12-30)에 있고 `main`에는 없음. 연구의 모의기는 [`Tools/NetSimStudy`](../../Tools/NetSimStudy/README.md), 이어 그리기의 전후를 재는 것은 [`Tools/NetSim`](../../Tools/NetSim/README.md) |
 | [VALIDATION.md](VALIDATION.md) | 실제 확인 기록과 Unity 확인 목록 |
 | [BUILD_TEST_2026-11-15.md](BUILD_TEST_2026-11-15.md) | (R677) 11-15 빌드 시험 Player.log 정리: 진행 순서, 문제(사실 / 추정), 다음에 확인할 것. (R678) 같은 판의 두 번째 PC 로그(§10), 두 로그를 맞춰 본 원인. (R683) 다섯 PC로 나눈 확실 · 확인 필요와 고친 것(§11) |
 | [FOUR_PLAYER_TEST.md](FOUR_PLAYER_TEST.md) | (R539) 여러 PC 테스트 체크리스트: 물리 담당 PC와 참가자 PC의 화면이 어긋나는 것을 잡는 방법 네 가지와 항목, 결과 읽는 법 |
@@ -69,6 +69,6 @@ Unity 경로가 다르면 PowerShell 스크립트에 `-UnityEditor '<Editor 폴�
 - 기물 선택, 스킬, 라운드, 승패, 호스트 이전, 재접속, 신뢰 이벤트 채널이 없다.
 - 12인 부하, 강제 종료, 실제 패킷 손실, NAT 환경은 미검증.
 - 파티 명단 위조와 악성 호스트는 막지 않는다(신뢰할 수 있는 팀 테스트 전제).
-- 검색은 Steam 기본 거리 필터다. 먼 국가끼리는 경기 번호로 직접 연결해 시험한다.
+- 검색은 Steam 기본 거리 필터다. 팀 빌드에서는 매칭 거리(R1230, [SESSION §25](SESSION.md))가 호스트까지의 왕복으로 한 번 더 거르고, 혼자 20초를 기다리면 필터를 한 칸 넓힌다. 먼 국가끼리는 경기 번호나 친구 초대로 직접 연결해 시험한다.
 
 참고: [Steam 로비](https://partner.steamgames.com/doc/features/multiplayer/matchmaking), [Steam Networking Messages](https://partner.steamgames.com/doc/api/ISteamNetworkingMessages), [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET/tree/2025.164.1).

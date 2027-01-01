@@ -137,7 +137,7 @@ namespace ChessFight.Game
         void DrawYard()
         {
             bool matching = Ask(yardMatching, false), lead = Ask(yardLead, false);
-            bool starting = !matching && yardStart != null && Ask(yardStart.Shown, false);
+            bool starting = !matching && yardStart != null && Ask(yardStart.Shown, false), far = matching && Ask(yardFar, false);
             if (!matching || Time.frameCount - shadeTakenFrame > 1) Shade(YardDim);
             string mode = starting ? Ask(yardStart.Mode) : "", blocked = starting ? Ask(yardStart.Blocked) : "";
             int[] sizes = starting ? AskSizes(yardStart.Sizes) : null;
@@ -148,7 +148,7 @@ namespace ChessFight.Game
 
             float backTall = starting ? Plain : Main;
             float h = 62f + (starting ? TileTall + 10f + (chips ? 32f + 11f : 0f) + 48f + (why != null ? 7f + why.Length * 16f : 23f) + 11f + 11f : 0f)
-                    + backTall + Gap + 1f + Plain + 10f + 11f + Plain + (lead ? 33f : 0f) + (matching ? (lead ? 6f : Gap + 1f) + Plain : 0f) + 22f;
+                    + backTall + Gap + 1f + Plain + 10f + 11f + Plain + (lead ? 33f : 0f) + (matching ? (lead ? 6f : Gap + 1f) + Plain : 0f) + (far ? Plain + Gap + 1f : 0f) + 22f;
             // (while matching: under the matching card, PracticeYardHud)
             Begin(YardWide, h, matching ? 128f : 0f);
             Panel(YardWide, h);
@@ -189,6 +189,19 @@ namespace ChessFight.Game
             }
             if (!matching) return;
             y += lead ? 6f : Gap + 1f;
+            if (far)
+            {
+                // (the menu shuts on it: 매칭 취소 would come up under the pointer in its place)
+                if (Button("far", Side, y, iw, Plain, Loc.T("먼 방도 찾기"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.Confirm))
+                {
+                    var look = yardLookFar;
+                    SetOpen(false);
+                    try { look?.Invoke(); }
+                    catch (Exception e) { Debug.LogException(e); }
+                    return;
+                }
+                y += Plain + Gap + 1f;
+            }
             bool held = GamePad.HeldToCancel(out float share);   // R1237: B held is this button
             TouchOf("cancel", false, false).Fill = share;
             if (held) MenuSound.Play(MenuSound.Kind.Click);

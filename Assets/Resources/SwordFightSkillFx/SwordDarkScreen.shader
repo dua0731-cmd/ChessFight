@@ -7,6 +7,8 @@
 //  - then the cut: a line of light across the black (_Slash.x 0..1), and the two halves of the dark part along it.
 // The second pass is her sword as she swings it in there (the user, the same day: "칼을 휘두르면 상대 화면에 칼 휘두르는 게 보이게"):
 // light added to that picture, its alpha left as it is, so the black goes on hiding everything else.
+// The third pass is what gives that light, solid ("검 베기 잔상이 3D화"): her sword's own model (DARK_SWORD) and the crescent it
+// leaves (uv: across, how old, how hard, m along), lit from her eyes and from over them, with depth. Its alpha is left too.
 // Out: plain (not premultiplied) colour and alpha, for GUI.DrawTexture.
 Shader "ChessFight/Sword Dark Screen"
 {
@@ -17,6 +19,10 @@ Shader "ChessFight/Sword Dark Screen"
         _Lip ("Hot", Color) = (1, 0.62, 0.26, 1)
         _Deep ("Deep", Color) = (0.20, 0, 0, 1)
         _Blade ("The cut's light", Color) = (1, 0.93, 0.78, 1)
+        _Gold ("The queen's own", Color) = (0.95, 0.66, 0.20, 1)
+        _Lit ("Her sword, how much", Range(0, 1)) = 1
+        _EyeAt ("Seen from (world)", Vector) = (0, 0, 0, 0)
+        _GlowAt ("Lit from (world)", Vector) = (0, 1, 0, 0)
         _Close ("Ink", Range(0, 1)) = 1
         _Open ("Lids", Range(0, 1)) = 1
         _Fierce ("Narrowed", Range(0, 1)) = 0
@@ -124,22 +130,13 @@ Shader "ChessFight/Sword Dark Screen"
             {
                 float along = saturate(i.uv.x), hard = saturate(i.color.a);
                 float3 col;
-                if (i.uv.z < 0.5)
-                {
-                    // Where it has been: streaks that ran with it, hottest by its point, going out from the oldest.
-                    float left = 1.0 - saturate(i.uv.y);
-                    float streak = 0.35 + 0.65 * smoothstep(0.30, 0.72, DkFbm(float2(along * 15.0, i.uv.y * 1.6 + 3.0)));
-                    float body = along * along * left * left * streak;
-                    float fresh = left * left * left * left * along;
-                    col = _Edge.rgb * body * 1.05 + _Blade.rgb * fresh * 0.16 * streak;
-                }
-                else if (i.uv.z > 1.5)
+                if (i.uv.z > 1.5)
                 {
                     // The line its point has drawn.
                     float across = abs(i.uv.y), left = 1.0 - along;
                     float core = 1.0 - smoothstep(0.10, 0.26, across);
                     float glow = exp(-across * 3.6) * (1.0 - smoothstep(0.55, 1.0, across));
-                    col = _Blade.rgb * core * left * left + _Edge.rgb * glow * left * 0.9;
+                    col = (_Blade.rgb * core * left * left * 0.5 + _Edge.rgb * glow * left * 0.9) * smoothstep(0.0, 0.14, along);   // (out of the blade softly)
                 }
                 else
                 {
@@ -152,6 +149,75 @@ Shader "ChessFight/Sword Dark Screen"
                     col = (_Blade.rgb * core + _Edge.rgb * glow * 0.6) * ends;
                 }
                 return float4(saturate(col), hard);
+            }
+            ENDCG
+        }
+
+        Pass
+        {
+            Blend SrcAlpha OneMinusSrcAlpha, Zero One
+            ZWrite On
+            ZTest LEqual
+
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #pragma multi_compile_local _ DARK_SWORD
+            #include "UnityCG.cginc"
+            #include "SwordDarkEyes.cginc"
+
+            float4 _Edge, _Blade, _Gold, _EyeAt, _GlowAt;
+            float _Clock, _Lit;
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 uv : TEXCOORD0; };
+            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; float4 uv : TEXCOORD2; };
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
+                o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
+                o.normal = mul((float3x3)unity_ObjectToWorld, v.normal);
+                o.uv = v.uv;
+                return o;
+            }
+
+            float4 frag(v2f i) : SV_Target
+            {
+                float3 n = i.normal / max(length(i.normal), 1e-4);
+                float3 e = _EyeAt.xyz - i.world;
+                e /= max(length(e), 1e-4);
+                n *= dot(n, e) < 0.0 ? -1.0 : 1.0;
+                float3 g = _GlowAt.xyz - i.world;
+                float far = length(g);
+                g /= max(far, 1e-4);
+                // Gold from over it, red from her eyes; what is turned from both is nearly the black it stands in.
+                float3 above = normalize(float3(0.25, 1.0, 0.1));
+                float top = saturate(dot(n, above));
+                float red = saturate(dot(n, g) * 0.6 + 0.4) / (1.0 + far * far * 0.6);
+                float rim = pow(1.0 - saturate(dot(n, e)), 3.0);
+                float shine = pow(saturate(dot(n, normalize(e + above))), 26.0);
+            #if defined(DARK_SWORD)
+                float3 col = _Gold.rgb * (0.10 + 0.80 * top * top) + _Edge.rgb * red * 0.60 + lerp(_Gold.rgb, _Blade.rgb, 0.6) * rim * 0.95 + _Blade.rgb * shine;
+                return float4(saturate(col), saturate(_Lit));
+            #else
+                float across = saturate(i.uv.x), left = 1.0 - saturate(i.uv.y), hard = saturate(i.uv.z);
+                // Eaten away from its oldest and from its inner side, in shreds that run along it.
+                float shreds = DkFbm(float2(across * 9.0, i.uv.w * 1.7 + 3.0));
+                float eaten = left * 1.25 + across * 0.35 - 0.18 - shreds * 0.62 + (hard - 1.0) * 0.5;
+                clip(eaten);
+                float ember = exp(-max(eaten, 0.0) / 0.07);
+                float edge = smoothstep(0.86, 0.99, across), ridge = exp(-DkSq((across - 0.66) / 0.035));
+                float streak = 0.65 + 0.35 * DkNoise(float2(across * 34.0, i.uv.w * 2.2));
+                top = saturate(top + (DkNoise(float2(across * 27.0, i.uv.w * 1.3)) - 0.5) * 0.42 * (1.0 - edge));   // grooves along it
+                // Gold at its edge, the crimson of her eyes at its back.
+                float3 body = lerp(_Edge.rgb * 0.40, _Gold.rgb, saturate(0.06 + 1.05 * top) * smoothstep(-0.10, 0.72, across));
+                float3 col = body * (0.12 + 0.95 * top + 0.50 * red) * streak * lerp(0.45, 1.0, left);
+                col += _Gold.rgb * (ridge * 0.55 + rim * 0.40 + edge * 0.45) * left + _Blade.rgb * (edge * left * left * 0.75 + shine * 0.7 * left);
+                col += _Edge.rgb * (edge * 0.20 + ember * 0.9);
+                return float4(saturate(col), saturate(_Lit) * smoothstep(0.0, 0.10, hard));
+            #endif
             }
             ENDCG
         }

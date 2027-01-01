@@ -6,7 +6,8 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// 2026-12-06 (JY: "폰러시에서 만들던 궁극기 있잖아. 우선은 그걸로 넣어봐. 맵이 어두워지면서 쓰는 롱 다이애거널같은거 한
     /// 세트 만들어뒀잖아"): with the RushUlt switch (Expansion) Q plays the piece's Pawn Rush driven ultimate on its pawn -
-    /// the knight's 나이트메어, the bishop's 롱 다이애거널, the rook's 룩앤롤, the queen's 여왕 강림, the king's 킹 워크 - with
+    /// the knight's 나이트메어, the bishop's 롱 다이애거널, the rook's 룩앤롤, the queen's 여왕 강림, the king's 킹 워크 (since then
+    /// the bishop's is 성검 소환 and the queen's 체크메이트 일섬, Sword Fight's own: see RushUltOf) - with
     /// Pawn Rush's own cast (the night, the aura, the banner: PawnRushSkillFx) and its own keys while it runs (the clicks and
     /// the jump: SwordFightPawn.SetInput hands them to the pawn, the right click through <see cref="CancelAim"/>). A stand-in
     /// until Sword Fight's own ultimates are designed. The match gives the pawns their Pawn Rush numbers
@@ -33,7 +34,8 @@ namespace ChessFight.RagdollLab
                 // R1033 (사용자 12-08, previz video "비숍 궁극기는 이런식으로 할거야"): 성검 소환 (RagdollPawn.HolyDescent.cs).
                 case PieceKind.Bishop: return PawnRushSkillIds.HolyDescent;
                 case PieceKind.Rook: return PawnRushSkillIds.RookRoll;
-                case PieceKind.Queen: return PawnRushSkillIds.QueenDescent;
+                // R1030 (사용자 2027-01-01 "퀸은 목표 1.8로 잡아서 진행해"): 체크메이트 일섬 (RagdollPawn.CheckmateCut.cs), was 여왕 강림.
+                case PieceKind.Queen: return PawnRushSkillIds.CheckmateCut;
                 case PieceKind.King: return PawnRushSkillIds.KingWalk;
                 default: return 0;
             }
@@ -71,7 +73,7 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Knight: return "좌클릭: 도약 · 공중에서 이동 키로 방향";
                 case PieceKind.Bishop: return "조작 없음 · 사슬이 적을 가운데로 끌고 성검이 내려와요";
                 case PieceKind.Rook: return "이동 키: 굴러가기 · 스페이스: 크게 튀기";
-                case PieceKind.Queen: return "좌클릭: 내리꽂기 (3번) · 우클릭: 퀸 희생";
+                case PieceKind.Queen: return "겨눈 쪽으로 세 번 베기 · 좌클릭: 베기";
                 case PieceKind.King: return "좌클릭: 충격파 (3번) · 이동 키: 행진";
                 default: return "";
             }
@@ -83,7 +85,7 @@ namespace ChessFight.RagdollLab
         static readonly (UltKey key, string text)[] ultKeysKnight = { (UltKey.LeftClick, "도약"), (UltKey.Move, "공중에서 방향") },
             ultKeysBishop = { (UltKey.None, "조작 없음") },
             ultKeysRook = { (UltKey.Move, "굴러가기"), (UltKey.Jump, "크게 튀기") },
-            ultKeysQueen = { (UltKey.LeftClick, "내리꽂기 3번"), (UltKey.RightClick, "퀸 희생") },
+            ultKeysQueen = { (UltKey.LeftClick, "베기 3번") },
             ultKeysKing = { (UltKey.LeftClick, "충격파 3번"), (UltKey.Move, "행진") },
             ultKeysNone = new (UltKey, string)[0];
 
@@ -102,15 +104,42 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>A Pawn Rush ultimate of this piece's is under way (every PC: the host's stage, a client's match-text bit):
+        /// <summary>A Pawn Rush ultimate of this piece's is under way (every PC: the host's stage, a client's <see cref="RushSeen"/>):
         /// the sword is put away meanwhile.</summary>
-        public bool RushUltOn => SwordReworkNow.Has(SwordFeature.RushUlt) && (NetPuppet ? ultViewRunning : UltRush && UltStage != SfUlt.None);
+        public bool RushUltOn => SwordReworkNow.Has(SwordFeature.RushUlt) && (NetPuppet ? RushSeen : UltRush && UltStage != SfUlt.None);
+
+        /// <summary>A client's: the pawn is playing its ultimate. 2027-01-01: read off the pawn's own skill, which comes with every
+        /// snapshot; the match text that used to say it goes ten times a second, so the sword stayed in the hand up to 0.4 s into the
+        /// ultimate and was as late coming back. The text still tells it when the pawn has not shown it yet.</summary>
+        bool RushSeen
+        {
+            get
+            {
+                if (Pawn != null && Pawn.SkillRunning && Pawn.ActiveSkill == RushUltOf(Piece)) { rushWasSeen = true; return true; }
+                return ultViewRunning && !rushWasSeen;
+            }
+        }
+        bool rushWasSeen;   // the pawn has shown the one the match text speaks of (so the pawn tells its end too)
 
         /// <summary>The host's pawn drives it now: the clicks and the jump are the pawn's (SwordFightPawn.SetInput).</summary>
         public bool RushDriving => !NetPuppet && UltRush && UltStage != SfUlt.None;
 
         /// <summary>The right click held down for the pawn (the queen's sacrifice).</summary>
         public bool RushRight => RushDriving && Time.time < rushRightUntil;
+
+        /// <summary>R1028 ⑰: this piece is busy with a skill or an ultimate of its own (the king's procession leaves it be, and
+        /// lets a rider go that starts one: RagdollPawn.KingWalk.cs). Where the fight is judged.</summary>
+        public static bool BusyPawn(RagdollPawn p)
+        {
+            for (int i = 0; i < All.Count; i++)
+            {
+                var s = All[i];
+                if (s != null && s.Pawn == p)
+                    return s.UltActive || s.Stage != SfStage.None && s.Stage != SfStage.Aim || s.EdgeStage != SfEdge.None && s.EdgeStage != SfEdge.Aim
+                           || s.ThirdStage != SfThird.None;
+            }
+            return false;
+        }
 
         /// <summary>Q: the pawn is handed its ultimate's key. False (nothing starts, nothing is spent) when it cannot be.</summary>
         bool StartRushUlt()
@@ -122,7 +151,7 @@ namespace ChessFight.RagdollLab
                 return false;
             }
             if (Pawn.SkillRunning) { Say($"{Pawn.DisplayName}: 다른 스킬을 쓰는 중"); return false; }
-            // A click cut or a charge still going stops, as BeginUlt's.
+            // A click cut still going stops, as BeginUlt's.
             if (Fighter != null) Fighter.CancelSwing();
             Vector3 face = Flat(Pawn.Facing);
             UltDir = face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward;

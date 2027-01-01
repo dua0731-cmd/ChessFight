@@ -33,6 +33,17 @@ namespace ChessFight.RagdollLab
         /// <summary>A cell's middle at height 0 (its floor height is the board code's, from Ground()).</summary>
         Vector3 CellFlat(Vector2Int c) => new Vector3(c.x * CellSize + GridShift.x, 0f, c.y * CellSize + GridShift.y);
 
+        /// <summary>Sword Fight (2027-01-01, the user: "틀린 것 다 고쳐줘"): the name of the board's square under a point, "a1" in
+        /// White's left corner as its SwordBoard has them (a point past the edge: the nearest square). Null where there is no
+        /// board of its own (Pawn Rush: the moves written there stay the skill's story).</summary>
+        string BoardSquare(Vector3 p)
+        {
+            Rect z = SwordLook ? NmBoardZone() : default;
+            if (z.width <= 0f || z.height <= 0f || CellSize <= 0f) return null;
+            int File(float at, float from, float wide) => Mathf.Clamp(Mathf.FloorToInt((at - from) / CellSize), 0, Mathf.Clamp(Mathf.RoundToInt(wide / CellSize), 1, 8) - 1);
+            return "" + (char)('a' + File(p.x, z.xMin, z.width)) + (char)('1' + File(p.z, z.yMin, z.height));
+        }
+
         /// <summary>A dark square ((x + z) odd).</summary>
         static bool IsDark(Vector2Int c) => ((c.x + c.y) & 1) != 0;
 
@@ -91,6 +102,7 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillIds.QueenDescent => "Q×h7+",
                 PawnRushSkillIds.KingWalk => "Kg3–f4–g5–h6",
                 PawnRushSkillIds.HolyDescent => "Bc1",   // R1033 (the previz's banner: "성검 소환 · Bc1!!")
+                PawnRushSkillIds.CheckmateCut => "Q×h7#",   // R1030
                 PawnRushSkillIds.FamilyFork => "Nf7+",
                 PawnRushSkillIds.KnightTour => "Nf5–d6–e8",
                 _ => "!!",
@@ -118,6 +130,7 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillIds.QueenDescent => "d1",
                 PawnRushSkillIds.KingWalk => "e1",
                 PawnRushSkillIds.HolyDescent => "c1",
+                PawnRushSkillIds.CheckmateCut => "d1",
                 PawnRushSkillIds.FamilyFork => "g1",
                 PawnRushSkillIds.KnightTour => "g1",
                 _ => "e1",

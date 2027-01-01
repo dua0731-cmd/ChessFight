@@ -417,7 +417,9 @@ R162 사용자: "vfx 퀸 작업 해주면 되고 … 1번째 사진 퀸이 꼬�
 - **만들기:** 메뉴 **ChessFight/VFX/Hazard/Build W1 chandelier (falling chandelier warning)** (`VFXEditor/ChandelierVfxBuilder.cs`) → 재질 `M_Hazard_ChandelierWarnDecal`(처음 만들 때만 값 채움, 다시 빌드해도 고친 값 남음), `Hazards` 세트의 `Chandelier_Warn`. 메뉴 전에는 `ChandelierRain.MakeWarn`이 같은 값으로 셰이더에서 직접 만든다.
 - **게임 연결:** 드롭마다 데칼 하나(드롭 풀과 같이 재사용), `VfxGroundWarn`은 꺼 두고 드롭 나이로 `Seek` → 모든 PC 같음. 데칼이 있으면 예전 어두운 원판 · 고리는 안 그림(셰이더가 없을 때만).
 
-### 소드 파이트 모아 베기 (R1114, 12-18, `main`)
+### 소드 파이트 모아 베기 (R1114, 12-18, `main`) — 폐기됨
+
+> **2027-01-01, 사용자 "참고로 모아 베기는 완전 폐기야".** `seoungtest`에서 코드와 촬영 도구를 모두 지웠다(R1229, [기획서 §15-29](../GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md)). 아래는 지난 기록이다. "배운 것"은 다른 효과에도 그대로 쓴다.
 
 사용자 "지금 있는 쉐이더는 장난감 만화 형식이야 소드 파이트 vfx 쉐이더에 맞춰줘" → "원형색 햐얀색을 지워주고 지금 보다 훨씬 멋있게". 프리팹 없이 코드가 이 폴더의 셰이더로 그린다: 부품은 `RagdollLab/SwordChargeLook.cs`, 순간별 그림은 `SwordFightPawn.ChargeFx.cs`(`SkillInkKit`은 돌리는 틀로만 씀 — 잉크 그림은 안 씀). 셰이더 여섯(Soft Glow · Glint · Blade Fill · Trail · Crescent · Scorch Premultiplied)과 Crack Decal · Burst Particles, 모두 `Resources/VfxShaderKeep`에 있고 로딩 화면에서 한 번씩 그림(`SwordFightPrewarm` → `PrewarmChargeLook`).
 

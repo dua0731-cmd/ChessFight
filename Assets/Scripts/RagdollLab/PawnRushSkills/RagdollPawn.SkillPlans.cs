@@ -314,6 +314,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenDescent: UpdateQueenDescent(s, press, dt); break;
                 case PawnRushSkillIds.KingWalk: UpdateKingWalk(s, press, dt); break;
                 case PawnRushSkillIds.HolyDescent: UpdateHolyDescent(s, press, dt); break;   // R1033 (RagdollPawn.HolyDescent.cs)
+                case PawnRushSkillIds.CheckmateCut: UpdateCheckmateCut(s, press, dt); break;   // R1030 (RagdollPawn.CheckmateCut.cs)
                 // The set 3판, the user's own skills (RagdollPawn.SetThree.cs).
                 case PawnRushSkillIds.Bolas: UpdateBolas(s, press, dt); break;
                 case PawnRushSkillIds.HighStomp: UpdateHighStomp(s, press, dt); break;

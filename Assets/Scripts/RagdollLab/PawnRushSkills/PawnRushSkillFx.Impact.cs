@@ -475,6 +475,9 @@ namespace ChessFight.RagdollLab
                 for (int i = 0; i < building.Count; i++)
                 {
                     var f = building[i];
+                    // 2027-01-01 (the user's plan for Sword Fight's ultimates: "화면 하얗게 덮지 않기"): the negative of a board at night
+                    // is a white screen, so theirs is a dark frame.
+                    if (f.look == ImpactLook.Neg && Breaks(u)) { f.look = ImpactLook.Sin; f.giantInk = false; f.linesColor = Color.white; f.linesAlpha *= 0.6f; }
                     if (InkLook(f.look))
                     {
                         if (inkOk) inked = true;

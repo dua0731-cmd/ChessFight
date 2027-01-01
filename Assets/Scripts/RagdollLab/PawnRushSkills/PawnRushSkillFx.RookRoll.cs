@@ -42,6 +42,7 @@ namespace ChessFight.RagdollLab
             public Matrix4x4 canon = Matrix4x4.identity;
             public float angle, width = 1f, length = 1f, nextRumble, nextDust, rimFlareAt = -10f;
             public bool rolling, stood, wasAir, pooled;
+            public float airHeld;   // a joining PC: it is in the air here until its slam comes, or this time (RrAir is ahead of the body)
             public AudioSource loop;
             public CellMesh file, fileFill;
             /// <summary>R1028 (Sword Fight): the stretch of burnt line being laid behind the column, where it started and
@@ -55,6 +56,8 @@ namespace ChessFight.RagdollLab
             public float ghostRun, nextGhost;
             /// <summary>R1029 ③ (Sword Fight): the rolling loop's level now (it eases to what the speed asks).</summary>
             public float loopLevel;
+            /// <summary>R1029 ⑧ (2027-01-01, Sword Fight): what he does to the board (PawnRushSkillFx.UltBreak.Rook.cs), or none.</summary>
+            public RrBreakFx broke;
         }
 
         // ---------------------------------------------------------------- R1029 ③: its sounds in Sword Fight
@@ -384,6 +387,7 @@ namespace ChessFight.RagdollLab
             f.length = s.rrLength / Mathf.Max(0.2f, size.y);
             f.mats = skin.sharedMaterials;
             f.rolling = true;
+            if (Breaks(u)) { RrBreakTopple(u, f, e); return; }
             if (SwordLook)
             {
                 // R1029 ②b: the column as drawn, for its charred afterimages.
@@ -425,6 +429,7 @@ namespace ChessFight.RagdollLab
             if (!roll)
             {
                 RrLoopOff(f);
+                if (f.broke != null) RrBreakDown(u, f, false);
                 if (f.baked != null && (f.stood || !u.Playing)) { Destroy(f.baked); f.baked = null; }
                 if (f.stood || !u.Playing) RrColumnOff(f);
                 RrFileOff(f);
@@ -439,12 +444,20 @@ namespace ChessFight.RagdollLab
             }
             float speed = RrSpeedOf(u.by, s);
             bool air = (u.by.PlanNote & RagdollPawn.RrAir) != 0;
+            // 2027-01-01: on a joining PC the note comes at once and the body the playback delay later, so it was down before it was seen
+            // to land: the touchdown was drawn in the air and its slam (RrCrash, which comes with the body) sounded as a crash into a wall.
+            if (u.by.NetworkPuppet)
+            {
+                if (air) f.airHeld = Time.time + 0.3f;
+                else if (f.wasAir && Time.time < f.airHeld) air = true;
+            }
             Vector3 center = u.by.Hips.position, dir = u.by.PlanDir;
             dir = Flat(dir).sqrMagnitude > 1e-4f ? Flat(dir).normalized : Vector3.forward;
             f.angle += speed / Mathf.Max(0.3f, s.rrRadius) * Mathf.Rad2Deg * dt;
             Quaternion turn = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.AngleAxis(f.angle, Vector3.right) * Quaternion.Euler(0f, 0f, -90f);
             Matrix4x4 m = Matrix4x4.TRS(center, turn, Vector3.one) * Matrix4x4.Scale(new Vector3(f.width, f.length, f.width)) * f.canon;
             var bounds = new Bounds(center, Vector3.one * (s.rrLength + 2f));
+            if (f.broke != null) m = RrBreakBody(f, center, dir, turn);   // (he swells as he goes down)
             for (int i = 0; i < f.baked.subMeshCount && f.mats != null && f.mats.Length > 0; i++)
             {
                 var mat = f.mats[Mathf.Min(i, f.mats.Length - 1)];
@@ -462,7 +475,8 @@ namespace ChessFight.RagdollLab
             // Dust and grit off the ground behind it; the ground shaking under whoever it passes; its rumble.
             Vector3 ground = center - Vector3.up * s.rrRadius;
             float fast = Mathf.Clamp01(speed / Mathf.Max(1f, s.rrSpeed1));
-            if (SwordLook)
+            if (f.broke != null) RrBreakRoll(u, f, s, center, dir, speed, fast, air, dt, cam);
+            else if (SwordLook)
             {
                 // R1029 ②b: its charred afterimages, the board's real dust ploughed up (no glowing smoke or sparks).
                 RrGhost(u, f, s, center, dir, speed, fast, dt);
@@ -505,15 +519,22 @@ namespace ChessFight.RagdollLab
             // The rook lift's touchdown: a teal square wave, dust and a tock.
             if (f.wasAir && !air)
             {
-                // R1028 (Sword Fight): a scorched square where it comes down (its F's F_Stamp).
-                if (SwordLook) SwordVfx(u.by, "Rook", "F_Stamp", Ground(ground + Vector3.up * 0.3f), dir);
-                UltSquareWave(ground, FamSquare * 0.5f, 7f, 0.5f, RrOwn(u, Teal), SwordLook ? 2f : 3f);
-                RrDustRing(ground, 12, 1f, 5f, 0.9f, 0.9f);
+                if (f.broke != null) RrBreakLand(u, f, Ground(ground + Vector3.up * 0.3f), 0.75f);
+                else
+                {
+                    // R1028 (Sword Fight): a scorched square where it comes down (its F's F_Stamp).
+                    if (SwordLook) SwordVfx(u.by, "Rook", "F_Stamp", Ground(ground + Vector3.up * 0.3f), dir);
+                    UltSquareWave(ground, FamSquare * 0.5f, 7f, 0.5f, RrOwn(u, Teal), SwordLook ? 2f : 3f);
+                    RrDustRing(ground, 12, 1f, 5f, 0.9f, 0.9f);
+                }
                 UltClip(UltClipId.Tock, 0.6f * UltAudience(u, ground));
             }
             f.wasAir = air;
-            if (SwordLook) RrScorch(u, f, ground, dir, air);   // R1028: its F's burnt line laid behind it
-            RrDrawFile(u, f, s, center, dir, speed, cam);
+            if (f.broke == null)
+            {
+                if (SwordLook) RrScorch(u, f, ground, dir, air);   // R1028: its F's burnt line laid behind it
+                RrDrawFile(u, f, s, center, dir, speed, cam);
+            }
             if (Viewer == u.by) UltEdgeLines(0.10f + 0.25f * Mathf.Clamp01((speed - 15f) / 25f));
         }
 
@@ -646,6 +667,7 @@ namespace ChessFight.RagdollLab
                     if (f.baked != null) Destroy(f.baked);
                     if (f.loop != null) Destroy(f.loop);
                     RrColumnOff(f);
+                    RrBreakClear(f);
                 }
         }
 
@@ -661,31 +683,38 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.RrJump:
                     // The rook lift: its rims flare, a white square wave where it takes off.
                     f.rimFlareAt = Clock;
-                    RrDustRing(floor, 12, 1f, 5f, 0.9f, 0.9f);
-                    // R1028 (Sword Fight): a scorched square where it leaves the ground (F_Stamp), its pale beige wave.
-                    if (SwordLook) SwordVfx(u.by, "Rook", "F_Stamp", floor, e.dir);
-                    UltSquareWave(floor, FamSquare * 0.5f, 7f, 0.5f, RrOwn(u, Color.white, true), 1.2f);
+                    if (f.broke != null) RrBreakLand(u, f, floor, 0.4f);
+                    else
+                    {
+                        RrDustRing(floor, 12, 1f, 5f, 0.9f, 0.9f);
+                        // R1028 (Sword Fight): a scorched square where it leaves the ground (F_Stamp), its pale beige wave.
+                        if (SwordLook) SwordVfx(u.by, "Rook", "F_Stamp", floor, e.dir);
+                        UltSquareWave(floor, FamSquare * 0.5f, 7f, 0.5f, RrOwn(u, Color.white, true), 1.2f);
+                    }
                     UltPopWord(e.at + Vector3.up * 3f, "룩 리프트!", HdrA(RrOwn(u, Teal), 1.3f), 0.7f, 0.9f);
                     if (SwordLook) RrSound(RrSnd.Jump, 0.85f * UltAudience(u, e.at));   // R1029 ③ (not the knight's leap)
                     else UltSound(UltSfx.Leap, e.at, 4);
                     break;
                 case RagdollPawn.RrCrash:
                     // Grey, never red: grit, a grey square wave, the boom; a punch on its own screen.
-                    RrDustRing(floor, 20, 1.4f, 7f, 1f, 1.1f);
-                    if (SwordLook && kit != null && kit.realDust != null && kit.realDust.Ready)
+                    if (f.broke != null) RrBreakCrash(u, f, e, floor);
+                    else RrDustRing(floor, 20, 1.4f, 7f, 1f, 1.1f);
+                    if (f.broke != null) { }
+                    else if (SwordLook && kit != null && kit.realDust != null && kit.realDust.Ready)
                         kit.realDust.Burst(e.at + Vector3.up * 0.6f, kit.dust.light, kit.dust.deep, 7, 0.9f, 0.3f, 0.5f, 0.3f);   // R1029 ②b: dust and grit, not glowing sparks
                     else
                     {
                         SparkBurst(e.at + Vector3.up, 20, Color.white, -e.dir, 70f, 4f, 12f, 0.7f, 0.04f);
                         SparkBurst(e.at + Vector3.up, 20, new Color(0.7f, 0.7f, 0.72f), -e.dir, 70f, 4f, 12f, 0.7f, 0.04f);
                     }
-                    UltSquareWave(floor, FamSquare * 0.5f, 8f, 0.5f, new Color(0.6f, 0.6f, 0.62f), 1f);
+                    if (f.broke == null) UltSquareWave(floor, FamSquare * 0.5f, 8f, 0.5f, new Color(0.6f, 0.6f, 0.62f), 1f);
                     if (SwordLook)
                     {
                         // R1029 ③: its slam coming down where it was in the air (the lift, off an edge), its crash into a
                         // wall otherwise (not the Pawn Rush rook's wall).
                         if (f.wasAir) RrSound(RrSnd.Land, 0.9f * UltAudience(u, e.at));
                         else RrSound(RrSnd.Wall, 0.85f * UltAudience(u, e.at), Random.Range(0.96f, 1.04f));
+                        f.airHeld = 0f;
                     }
                     else
                     {
@@ -706,7 +735,8 @@ namespace ChessFight.RagdollLab
                         var mate = e.target;
                         UltPopWord(HeadOf(mate) + Vector3.up * 1.2f, "O-O!", HdrA(RrOwn(u, Teal), 1.4f), 0.8f, 0.9f);
                         float until = Clock + 0.6f;
-                        anims.Add(new Streak(root, matTrail, HdrA(RrOwn(u, Teal), SwordLook ? 1.6f : 2.2f), 0.45f, 0.6f, () => mate != null && Clock < until ? mate.Hips.position : (Vector3?)null));
+                        if (f.broke != null) RrBreakMate(u, mate, 0.6f);
+                        else anims.Add(new Streak(root, matTrail, HdrA(RrOwn(u, Teal), SwordLook ? 1.6f : 2.2f), 0.45f, 0.6f, () => mate != null && Clock < until ? mate.Hips.position : (Vector3?)null));
                     }
                     UltMove(u, "O-O!", e.at);
                     UltClip(UltClipId.Castle, 0.8f * UltAudience(u, e.at));
@@ -720,6 +750,7 @@ namespace ChessFight.RagdollLab
                     for (int i = 0; i < 6; i++) UltPlay(sfxClack, 0.8f, i * 0.045f, 0.85f + i * 0.07f);
                     RrSound(RrSnd.Strike, 0.95f * UltAudience(u, e.at));   // R1029 ③ (Sword Fight; the clacks are off there)
                     // R1028 (Sword Fight): its F's slam under the strike.
+                    if (f.broke != null) { RrBreakLand(u, f, floor, 1f); break; }
                     if (SwordLook) SwordVfx(u.by, "Rook", "F_Slam", floor, e.dir);
                     UltSquareWave(floor, FamSquare * 0.5f, 16f, 0.9f, RrOwn(u, Teal), SwordLook ? 2f : 3f);
                     break;
@@ -727,6 +758,13 @@ namespace ChessFight.RagdollLab
                     f.stood = true;
                     RrFileOff(f);
                     RrScorchOff(f);
+                    if (f.broke != null)
+                    {
+                        RrBreakDown(u, f, true);
+                        UltClip(UltClipId.Tock, 0.6f * UltAudience(u, floor));
+                        RrSound(RrSnd.Stand, 0.8f * UltAudience(u, floor));
+                        break;
+                    }
                     RrDustRing(floor, 12, 1f, 5f, 0.9f, 0.9f);
                     // R1028 (Sword Fight): a scorched square where it stands up (F_Stamp).
                     if (SwordLook) SwordVfx(u.by, "Rook", "F_Stamp", floor, e.dir);
@@ -750,6 +788,15 @@ namespace ChessFight.RagdollLab
         {
             var t = e.target;
             Vector3 dir = Flat(e.dir).sqrMagnitude > 1e-4f ? Flat(e.dir).normalized : Vector3.forward;
+            if (u.state is RrFx rr && rr.broke != null)
+            {
+                Flare(at, SwordRookPale, 1.6f, 5f, 0.12f);
+                RrBreakHit(u, e, at);
+                var eye = ViewCamera;
+                float close = eye != null ? Mathf.Clamp01(1f - Vector3.Distance(eye.transform.position, at) / 20f) : 0f;
+                if (close > 0f) Shake(0.10f * close, 0.2f);
+                return;
+            }
             var hit = SwordVfx(u.by, "Rook", "F_Hit", at, dir);
             if (hit != null) hit.transform.SetParent(t.bodies[(int)BodyId.Chest].transform, true);
             Flare(at, SwordRookPale, 1.6f, 5f, 0.12f);
@@ -791,7 +838,9 @@ namespace ChessFight.RagdollLab
             if (RrSword(u)) RrSwordImpact(u, e, at);
             else SparkBurst(at, 16, Color.white, e.dir, 70f, 4f, 12f, 0.5f, 0.04f);
             int pin = Mathf.Max(1, e.count);
-            UltMove(u, RrNota(u, $"R×{(char)('a' + (pin - 1) % 8)}7"), at);
+            // (Sword Fight: the square it was bowled over on, "+" for the enemy king; Pawn Rush: the seventh rank.)
+            string real = BoardSquare(e.target.Hips.position);
+            UltMove(u, real != null ? "R×" + real + (e.target.Piece == PieceKind.King ? "+" : "") : RrNota(u, $"R×{(char)('a' + (pin - 1) % 8)}7"), at);
             UltPlay(sfxClack, 0.9f, 0f, Random.Range(0.9f, 1.15f));
             // R1029 ③ (Sword Fight): its own crunch on armour, a little different each time, not the knight's stomp.
             if (SwordLook) RrSound(RrSnd.Hit, 0.85f * UltAudience(u, at), Random.Range(0.94f, 1.06f));

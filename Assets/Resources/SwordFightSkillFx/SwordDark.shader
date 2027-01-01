@@ -129,7 +129,7 @@ Shader "ChessFight/Sword Dark"
                 float point01 = exp(-DkSq((far - spotR) / 0.022)) * exp(-DkSq(behind / 0.018)) * step(0.001, went) * (1.0 - smoothstep(0.97, 1.0, went));
                 float keep = 1.0 - smoothstep(0.0, 0.35, undone);
 
-                float3 col = _Edge.rgb * (threads * 0.050 * ink + rim * 0.16 * ink + mark * 0.75 * keep) + _Lip.rgb * (point01 * 1.1 + mark * exp(-max(behind, 0.0) * 9.0) * 0.5) * keep;
+                float3 col = _Edge.rgb * (threads * 0.070 * ink + rim * 0.24 * ink + mark * 0.75 * keep) + _Lip.rgb * (point01 * 1.1 + mark * exp(-max(behind, 0.0) * 9.0) * 0.5) * keep;
                 float a = saturate(ink * 0.94 + mark * 0.3 * keep);
                 return float4(col, a);
             }
@@ -163,7 +163,10 @@ Shader "ChessFight/Sword Dark"
                 hot *= close;
                 body *= lerp(0.35, 1.0, close);
 
-                float3 col = _Edge.rgb * (0.020 * body * (1.0 - v) + hot * 0.45) + _Lip.rgb * hot * 0.55;
+                // Whose it is: its outline and its foot in her light.
+                float outline = DkSq(1.0 - facing) * soft * up * (0.45 + 0.55 * dens) * (1.0 - undone);
+                float foot = exp(-v / 0.10) * (0.35 + 0.65 * dens) * up * (1.0 - undone);
+                float3 col = _Edge.rgb * (0.020 * body * (1.0 - v) + hot * 0.45 + (outline * 0.10 + foot * 0.08) * close) + _Lip.rgb * hot * 0.55;
                 return float4(col, saturate(body + hot * 0.25));
             }
 

@@ -223,8 +223,6 @@ namespace ChessFight.RagdollLab
                 HdBuild();
                 foreach (bool foe in new[] { false, true })
                 {
-                    KwHoloMat(foe, false);
-                    KwHoloMat(foe, true);
                     for (int kind = 0; kind < 3; kind++) QdHoloMat(foe, kind);
                 }
                 var ghost = RrGhostMaterial();

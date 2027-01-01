@@ -17,6 +17,9 @@ $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Again.cs
 $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Leave.cs'
 $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Rematch.cs'
 $sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Answers.cs'
+$sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Rooms.cs'
+$sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Distance.cs'
+$sources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamRegion.cs'
 $sources += Join-Path $PSScriptRoot 'FakeSteamLoad.cs'
 $sources += Join-Path $PSScriptRoot 'LoadSim.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-optimize+' '-r:System.Web.Extensions.dll' "-out:$output" @sources

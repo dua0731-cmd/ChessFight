@@ -25,7 +25,7 @@ namespace ChessFight.RagdollLab
         public float kingCooldown = 8f;
         public float kingGuard = 0.9f;   // R130: 0.5 → 0.9 (승규 님: "왕의 반격을 할 때 시간을 더 늘려주고")
         public float kingCounterRadius = 2.5f;
-        public float kingCounterPush = 2.8f;
+        public float kingCounterPush = 3f;   // 2027-01-01 balance: was 2.8
         [Tooltip("R130: 막은 뒤 반격(한 바퀴 베기)까지 멈칫하는 박자 (초)")]
         public float kingCounterBeat = 0.16f;
         [Tooltip("반격: 막은 상대 쪽으로 크게 한 번 베는 시간 (초). R130: 0.15 → 0.34 (\"더 연출과 액션을\"). 10-25: 한 바퀴 돌기 → 앞으로 대각선 베기")]
@@ -39,7 +39,7 @@ namespace ChessFight.RagdollLab
         public float kingWhiff = 0.6f;
 
         [Header("퀸 · 꼬치 베기")]
-        public float queenCooldown = 8f;
+        public float queenCooldown = 7.5f;   // 2027-01-01 balance: was 8
         public float queenLength = 6f;
         public float queenWidth = 1.2f;
         public float queenWindup = 0.4f;
@@ -58,13 +58,13 @@ namespace ChessFight.RagdollLab
         public float[] queenPush = { 3.72f, 2.6f, 1.86f };   // R995: was 3 / 2.1 / 1.5 (weight-free now); (2) 7% shorter: 4 / 2.8 / 2 x 0.93
 
         [Header("룩 · 열린 파일 포격")]
-        public float rookCooldown = 5.5f;   // R995: was 7
+        public float rookCooldown = 6f;   // R995: was 7; 2027-01-01 balance: was 5.5
         public float rookLength = 10f;
         public float rookWidth = 1.5f;
         public float rookWindup = 0.5f;
         public float rookWaveSpeed = 18f;
         public float rookRecovery = 0.4f;
-        public float rookNear = 4f;
+        public float rookNear = 4.5f;   // 2027-01-01 balance: was 4
         public float rookPushNear = 3.72f;   // R995: was 2.6; (2) 4 x 0.93 (about 4.2 m)
         public float rookPushFar = 2.5f;   // R995: was 1.6; (3) back to 2.5 (about 2.3 m, the user asked 2.3)
         [Tooltip("솟는 탑이 띄우는 위 속도 (m/s)")]
@@ -73,7 +73,7 @@ namespace ChessFight.RagdollLab
         public float rookLiftCarry = 0.59f;   // R995 (3): was 0.65 - longer airtime, so less carry for the same distance (estimate, re-measure with probe rook)
 
         [Header("비숍 · 관통 핀")]
-        public float bishopCooldown = 6.5f;   // R995: was 8
+        public float bishopCooldown = 9f;   // R995: was 8; 2027-01-01 balance: was 6.5
         public float bishopRange = 8f;
         public float bishopRadius = 1f;
         public float bishopWindup = 0.4f;
@@ -100,7 +100,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("X자가 맞히는 반경 (엇갈리는 곳에서, m)")]
         public float bishopCrossRadius = 1.45f;
         [Tooltip("X자 베기에 밀리는 거리 (m)")]
-        public float bishopPush = 4.05f;   // R995: was 3.2; (3) about 4.2 m
+        public float bishopPush = 3.2f;   // R995: was 3.2; (3) about 4.2 m; 2027-01-01 balance: was 4.05
         [Tooltip("칼이 무작위로 돌아다니며 손으로 돌아오는 시간 (s)")]
         public float bishopBackTime = 0.85f;
         [Tooltip("날아가는 칼이 도는 빠르기 (초당 바퀴)")]
@@ -109,7 +109,7 @@ namespace ChessFight.RagdollLab
         public float bishopCatchAfter = 0.35f;
 
         [Header("나이트 · 포크 강하 (R129 새 동작)")]
-        public float knightCooldown = 8.5f;   // R995: was 7
+        public float knightCooldown = 7.5f;   // R995: was 7; 2027-01-01 balance: was 8.5
         public float knightRange = 6f;
         public float knightMinRange = 1.5f;
         [Tooltip("체스판 한 칸 (m): 착지한 칸에서 나이트가 노리는 여덟 칸 (L자: 두 칸 가고 한 칸 꺾은 자리)")]
@@ -131,7 +131,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("내리찍은 칸 (착지점)의 판정 반지름 (m)")]
         public float knightStomp = 0.85f;
         [Tooltip("L자 칸의 적이 밀리는 거리 (m)")]
-        public float knightPush = 1.77f;   // R995: was 2.4; (2) 1.9 x 0.93
+        public float knightPush = 2.2f;   // R995: was 2.4; (2) 1.9 x 0.93; 2027-01-01 balance: was 1.77
         [Tooltip("착지점의 적이 밀리는 거리 (m)")]
         public float knightStompPush = 1.21f;   // R995: was 1.6; (2) 1.3 x 0.93
         // R671 (승규 님 11-15: "나이트 포크 강하를 좀 더 강하게 상대가 넘어지게"): new fields, so the scenes that keep

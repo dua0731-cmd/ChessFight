@@ -38,6 +38,8 @@ namespace UnityEngine
         public static Action<string> Sink;
         public static void Log(object message) { var sink = Sink; if (sink != null) sink(message?.ToString() ?? ""); }
         public static void LogWarning(object message) => Log(message);
+        public static int Exceptions;   // never quiet: a part that fell back to the old way would look like one that works
+        public static void LogException(Exception e) { if (Exceptions++ < 3) Console.Error.WriteLine(e); Log(e); }
         public static void LogFormat(LogType type, LogOption option, object context, string format, params object[] args) => Log(string.Format(format, args));
     }
     public enum LogType { Error, Assert, Warning, Log, Exception }
@@ -79,7 +81,7 @@ namespace Steamworks
     public enum ESteamAPIInitResult { k_ESteamAPIInitResult_OK, k_ESteamAPIInitResult_FailedGeneric, k_ESteamAPIInitResult_NoSteamClient, k_ESteamAPIInitResult_VersionMismatch }
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
-    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
+    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault = 1, k_ELobbyDistanceFilterFar = 2 }
     public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess = 1, k_EChatRoomEnterResponseDoesntExist = 2, k_EChatRoomEnterResponseNotAllowed = 3, k_EChatRoomEnterResponseFull = 4, k_EChatRoomEnterResponseRatelimitExceeded = 15 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
@@ -440,6 +442,7 @@ namespace Steamworks
         public static bool BLoggedOn() => !FakeSteam.LoggedOff.Contains(FakeSteam.User);
     }
     public struct SteamNetworkPingLocation_t { public string Text; }
+    public struct SteamNetworkingPOPID { public uint m_SteamNetworkingPOPID; public SteamNetworkingPOPID(uint value) { m_SteamNetworkingPOPID = value; } }
     public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString = 1024; }
     public static class SteamNetworkingUtils
     {
@@ -450,6 +453,9 @@ namespace Steamworks
         public static bool ParsePingLocationString(string text, out SteamNetworkPingLocation_t result) { result = new SteamNetworkPingLocation_t { Text = text }; return !string.IsNullOrEmpty(text); }
         public static int EstimatePingTimeBetweenTwoLocations(ref SteamNetworkPingLocation_t a, ref SteamNetworkPingLocation_t b)
             => FakeSteam.Pings.TryGetValue((a.Text, b.Text), out int ping) || FakeSteam.Pings.TryGetValue((b.Text, a.Text), out ping) ? ping : -1;
+        // R1230: distance is Tools/CapacitySim's to show; here nobody's Steam has measured anything, which filters nothing.
+        public static int GetPingToDataCenter(SteamNetworkingPOPID city, out SteamNetworkingPOPID via) { via = city; return -1; }
+        public static int GetDirectPingToPOP(SteamNetworkingPOPID city) => -1;
     }
     public static class SteamUtils
     {
@@ -464,6 +470,7 @@ namespace Steamworks
         public static bool RequestUserInformation(CSteamID id, bool nameOnly) => false;
         public static string GetFriendPersonaName(CSteamID id) => "Player " + id.m_SteamID;
         public static void ActivateGameOverlayInviteDialog(CSteamID id) { }
+        public static bool HasFriend(CSteamID id, EFriendFlags flags) => false;
         public static int GetFriendCount(EFriendFlags flags) => 0;
         public static CSteamID GetFriendByIndex(int index, EFriendFlags flags) => new CSteamID(0);
         public static EPersonaState GetFriendPersonaState(CSteamID id) => EPersonaState.k_EPersonaStateOffline;
@@ -534,6 +541,9 @@ namespace Steamworks
         }
         public static bool InviteUserToLobby(CSteamID lobby, CSteamID invitee)
         { ulong from = FakeSteam.User; FakeSteam.Enqueue(invitee.m_SteamID, () => FakeSteam.Raise(invitee.m_SteamID, new LobbyInvite_t { m_ulSteamIDUser = from, m_ulSteamIDLobby = lobby.m_SteamID }), FakeSteam.ChatDelay); return true; }
+        // (R1223: the public rooms' calls. Nobody in the simulation opens one.)
+        public static bool SetLobbyType(CSteamID id, ELobbyType type) => false;
+        public static bool SetLobbyMemberLimit(CSteamID id, int limit) => false;
         public static bool SetLobbyJoinable(CSteamID id, bool value) { var l = FakeSteam.Get(id); if (l == null || l.Owner != FakeSteam.User) return false; l.Joinable = value; return true; }
         // A room's data for someone who is not in it: the answer comes a moment later (success while the room is there,
         // and GetLobbyData then reads the room as it was when asked).
@@ -595,6 +605,7 @@ namespace Steamworks
         }
         public static void AddRequestLobbyListStringFilter(string key, string value, ELobbyComparison comparison) => FakeSteam.Filters[key] = value;
         public static void AddRequestLobbyListFilterSlotsAvailable(int n) => FakeSteam.RequiredSlots = n;
+        public static void AddRequestLobbyListNearValueFilter(string key, int value) { }
         public static void AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter f) { }
         public static void AddRequestLobbyListResultCountFilter(int n) => FakeSteam.RequestedCount = n;
         public static SteamAPICall_t RequestLobbyList()

@@ -35,10 +35,20 @@ namespace ChessFight.RagdollLab
         /// <summary>This screen's player is on one side and <paramref name="pawn"/> on the other (online only).</summary>
         bool IsFoe(RagdollPawn pawn) => TeamTintOn && OtherSide(pawn);
 
+        /// <summary>The skill test scene, whole screen as the opponent has it (SwordRivalView, O twice): the piece this screen is seen
+        /// as. Then the skills have a foe's colours here as they would there (2027-01-01: alone there was no way to look at
+        /// them). Null: this player's own screen, and offline nothing is red.</summary>
+        public System.Func<RagdollPawn> SeenBy { get; set; }
+
         bool OtherSide(RagdollPawn pawn)
         {
-            if (pawn == null || !Online || ViewOverride != null) return false;
-            var v = Viewer;
+            if (pawn == null) return false;
+            var v = SeenBy != null ? SeenBy() : null;
+            if (v == null)
+            {
+                if (!Online || ViewOverride != null) return false;
+                v = Viewer;
+            }
             if (v == null || pawn == v) return false;
             return v.Team != Teams.None && pawn.Team != Teams.None && pawn.Team != v.Team;
         }

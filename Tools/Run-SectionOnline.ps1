@@ -6,6 +6,7 @@
     [int]$Seconds = 0,
     [switch]$NoTakeover,
     [switch]$Far,
+    [switch]$RunOn,
     [string]$Leave = '',
     [switch]$Trace,
     [string]$Over = '',
@@ -17,7 +18,8 @@
 # -Section workshop (2-8) / menagerie (1-7) / any `static Plan <Section>()` of SectionOnlineCheck.<section>.cs; several: 'stables,yard'
 # (one Unity for all of them). What is heard on each side is compared as well (SectionOnlineCheck.Sounds.cs). -Only <part of a pawn's name>: that pawn alone. -Seconds: how long the host plays.
 # -Far (12-27): over a far line instead of a good one - 30 snapshots a second, late, lost, and nothing for half a second every 8 s;
-# the host leaves without a word (SectionOnlineCheck.Far.cs). -NoTakeover: without the host leaving; -Leave '14.3 23': when it leaves (s). -Trace: the pawns' parts right after. -Out <folder>: the report copied there. Results: <copy>/Logs/SectionOnline.
+# the host leaves without a word (SectionOnlineCheck.Far.cs). -RunOn (12-28, R1228): -Far with the client's picture going on
+# past its newest snapshot when the next is late, as the game's does (RunOnPicture, stage 1). -NoTakeover: without the host leaving; -Leave '14.3 23': when it leaves (s). -Trace: the pawns' parts right after. -Out <folder>: the report copied there. Results: <copy>/Logs/SectionOnline.
 # One process on one PC: not Steam, not two PCs, not a play test with people.
 #   ./Tools/Run-SectionOnline.ps1 -Section menagerie -Out C:/somewhere
 $ErrorActionPreference = 'Stop'
@@ -78,7 +80,8 @@ if ($Seconds -gt 0) { $arguments += @('-onlineSeconds', "$Seconds") }
 if ($Leave) { $arguments += @('-onlineLeave', "`"$Leave`"") }
 if ($Trace) { $arguments += '-onlineTrace' }
 if ($NoTakeover) { $arguments += '-onlineNoTakeover' }
-if ($Far) { $arguments += '-onlineFar' }
+if ($Far -or $RunOn) { $arguments += '-onlineFar' }
+if ($RunOn) { $arguments += '-onlineRunOn' }
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru

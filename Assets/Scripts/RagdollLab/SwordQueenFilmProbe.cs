@@ -137,15 +137,20 @@ namespace ChessFight.RagdollLab
                 Finish();
                 yield break;
             }
+            if (part == "Where") { yield return FilmWhere(); Finish(); yield break; }
             if (part != "Crown")
             {
                 foreach (string view in new[] { "player", "rival", "side" }) { yield return FilmDark(view); if (Done) yield break; }
+                yield return FilmWhere();
+                if (Done) yield break;
                 yield return ShutIn();
                 if (Done) yield break;
                 yield return SentOut();
                 yield return EndsWithE();
                 yield return StruckOutOfIt();
                 yield return OwnScreen();
+                if (Done) yield break;
+                yield return FoesDark();
                 if (Done) yield break;
             }
             if (part == "Dark") { yield return Prewarm(); Finish(); yield break; }
@@ -272,15 +277,12 @@ namespace ChessFight.RagdollLab
                                 if (rival.View.Swung)
                                 {
                                     swung++;
-                                    // Is the blade in the black where her blade is? Three places along it, in the caught piece's own camera
-                                    // (from her eyes, as much larger as she is drawn).
+                                    // Is the blade in the black where her blade is? Three places along it, as the black is looked into.
                                     int hits = 0, places = 0;
-                                    Vector3 eyes = rival.Eye.WorldToViewportPoint(me.Pawn.bodies[(int)BodyId.Head].transform.position);
                                     for (int k = 1; k <= 3; k++)
                                     {
-                                        Vector3 on = Vector3.Lerp(me.BladeRoot, me.DrawnTip, k * .25f), at = rival.Eye.WorldToViewportPoint(on);
-                                        at = new Vector3(eyes.x + (at.x - eyes.x) * SwordDarkView.Larger, eyes.y + (at.y - eyes.y) * SwordDarkView.Larger, at.z);
-                                        if (at.z < .6f || at.x < .02f || at.x > .98f || at.y < .02f || at.y > .98f) continue;
+                                        Vector2 at = rival.View.Shown(Vector3.Lerp(me.BladeRoot, me.DrawnTip, k * .25f), HighW / (float)HighH);
+                                        if (at.x < .02f || at.x > .98f || at.y < .02f || at.y > .98f) continue;
                                         places++;
                                         if (Brightest(over, Mathf.RoundToInt(at.x * HighW), Mathf.RoundToInt(at.y * HighH), 26) > 150) hits++;
                                     }
@@ -301,7 +303,7 @@ namespace ChessFight.RagdollLab
                         if (view == "player") Player();
                         broken += Broken();
                         Shoot();
-                        if (view == "player" && (next == 7 || next == 11) || view == "side" && (next == 7 || next == 12)) Keep($"dark_{view}_{Mathf.RoundToInt(DarkWhen[next] * 1000f):0000}ms");
+                        if (view == "player" && (next == 7 || next == 11) || view == "side" && (next == 2 || next == 7 || next == 12)) Keep($"dark_{view}_{Mathf.RoundToInt(DarkWhen[next] * 1000f):0000}ms");
                     }
                     Tile(next++);
                 }
@@ -325,6 +327,82 @@ namespace ChessFight.RagdollLab
             else Check(broken == 0, $"암전 {view}: {broken} broken (NaN) pixels");
             SwordFightSkillFx.ViewOverride = null;
             yield return Frames(200);   // whoever was thrown is back on its feet
+        }
+
+        /// <summary>Where does the caught piece see the blow come from? She swings at it from eight sides; on its screen
+        /// the sword and what it leaves must lie that way from the middle, where the piece itself is: before it up, behind it down.
+        /// All the light of each swing, less what the eyes alone gave just before; the sheet has four frames of each, a row a side.</summary>
+        IEnumerator FilmWhere()
+        {
+            NewSheet(32);
+            int[] kept = { 2, 6, 10, 15 };
+            bed.RivalView.Choose(SwordRivalView.Size.Small);
+            int read = 0;
+            float worst = 0f, least = 99f;
+            for (int i = 0; i < 8; i++)
+            {
+                // Another way round each time: it looks so that she, who comes at it from the west, is at 45 degrees more of its right.
+                StageDark(new Vector3(.9f, 0f, .3f), false);
+                Vector3 on = Quaternion.AngleAxis(-45f * i, Vector3.up) * new Vector3(-4.3f, 0f, -.3f).normalized;
+                var it = bed.Dummies(1)[0];
+                SwordFightSkillBed.Place(it, new Vector3(.9f, 0f, .3f), on);
+                it.SetInput(new PawnInput { aim = on });
+                yield return Cast($"어디서 {i * 45}");
+                if (Done) yield break;
+                for (int k = 0; k < 90 && !(me.Skills.DarkOn && me.Skills.EdgeTime > .4f); k++) { me.SetInput(new PawnInput { aim = To(me.Pawn, it.Pawn), ability2 = me.ClassicControls }); yield return null; }
+                var rival = bed.RivalView;
+                if (rival.Eye == null || rival.Over == null || rival.Rival != it) { Fail($"어디서 {i * 45}: the dark does not stand", false); yield return Frames(200); continue; }
+                Vector3 looks = rival.Eye.transform.forward, way = To(it.Pawn, me.Pawn);
+                looks.y = 0f;
+                float truly = Vector3.SignedAngle(looks, way, Vector3.up), apart = (it.Pawn.Hips.position - me.Pawn.Hips.position).magnitude;
+                Take(rival.Over, high);
+                var still = high.GetPixels32();
+                Color32[] best = null;
+                Vector2 light = default;
+                float most = 0f, all = 0f;
+                int seenFor = 0;
+                Swing(it.Pawn);
+                for (int k = 0; k < 34; k++)
+                {
+                    yield return null;
+                    if (rival.Over == null || !rival.View.Swung) continue;
+                    Take(rival.Over, high);
+                    var now = high.GetPixels32();
+                    float sum = 0f, x = 0f, y = 0f;
+                    for (int p = 0; p < now.Length; p += 3)
+                    {
+                        int more = now[p].g - still[p].g;   // (its gold and white: the eyes are red)
+                        if (more < 30) continue;
+                        sum += more;
+                        x += more * (p % HighW);
+                        y += more * (p / HighW);
+                    }
+                    int slot = Array.IndexOf(kept, seenFor++);
+                    for (int p = 0; p < now.Length; p++) now[p].a = 255;
+                    if (slot >= 0) { high.SetPixels32(now); high.Apply(false); Tile(i * 4 + slot); }
+                    all += sum;
+                    light += new Vector2(x, y);
+                    if (sum <= most) continue;
+                    most = sum;
+                    best = now;
+                }
+                if (best == null) { Fail($"어디서 {i * 45}: no swing of hers was seen", false); continue; }
+                light = (light / all - new Vector2(HighW, HighH) * .5f) / (HighH * .5f);
+                high.SetPixels32(best);
+                high.Apply(false);
+                Keep($"where_{i * 45:000}");
+                float seen = Mathf.Atan2(light.x, light.y) * Mathf.Rad2Deg, off = Mathf.Abs(Mathf.DeltaAngle(seen, truly));
+                read++;
+                worst = Mathf.Max(worst, off);
+                least = Mathf.Min(least, light.magnitude);
+                Line($"  she is {apart:0.0} m off at {Mathf.Repeat(truly, 360f):0} degrees from where it looks: the light of her sword is at {Mathf.Repeat(seen, 360f):0} degrees, {light.magnitude * 50f:0} % of the picture's height from its middle ({off:0} off)");
+                yield return Frames(20);
+                me.Skills.PressEdge();
+                yield return Frames(200);
+            }
+            SaveSheet("dark_where");
+            Check(read == 8 && worst < 35f && least > .16f, $"어디서: from eight sides the sword is seen where she strikes from (at worst {worst:0} degrees off, never nearer the middle than {least * 50f:0} % of the height)");
+            foreach (var f in bed.Game.Fighters.Values) if (f != null && f != me) { f.SetInput(default); f.Scripted = false; }
         }
 
         /// <summary>The brightest of the pixels round one.</summary>
@@ -506,6 +584,41 @@ namespace ChessFight.RagdollLab
             yield return Frames(90);
         }
 
+        /// <summary>An enemy queen shuts my ally in, and I look on from outside: her dark is red on my screen, where my own
+        /// queen's has her gold in it (dark_foe_*; dark_side_* is the other).</summary>
+        IEnumerator FoesDark()
+        {
+            bed.SetPieceNow(me, PieceKind.Rook);
+            var foes = bed.Dummies(1);
+            var friends = bed.Dummies(0);
+            if (foes.Count == 0 || friends.Count == 0) { Line("적의 암전: nobody to try it on"); yield break; }
+            var foe = foes[0];
+            bed.SetPieceNow(foe, PieceKind.Queen);
+            SwordFightSkillBed.Place(foe, new Vector3(-3.4f, 0f, 0f), Vector3.right);
+            for (int i = 1; i < foes.Count; i++) SwordFightSkillBed.Place(foes[i], new Vector3(-5.8f, 0f, -5f + i), Vector3.right);
+            SwordFightSkillBed.Place(friends[0], new Vector3(.9f, 0f, .3f), Vector3.left);
+            for (int i = 1; i < friends.Count; i++) SwordFightSkillBed.Place(friends[i], new Vector3(-5.5f, 0f, 5.5f), Vector3.right);
+            SwordFightSkillBed.Place(me, new Vector3(5.6f, 0f, -5.6f), Vector3.left);
+            yield return Frames(75);
+            foe.Skills.PressEdge();
+            float[] when = { .3f, .75f, 1.4f, 2.4f };
+            int next = 0, broken = 0;
+            for (int i = 0; i < 240 && next < when.Length; i++)
+            {
+                yield return null;
+                if (!foe.Skills.DarkUp) continue;
+                if (foe.Skills.EdgeTime + (foe.Skills.DarkOn ? T.darkWarn : 0f) < when[next]) continue;
+                Vector3 at = foe.Skills.EdgeAt;
+                Look(at + new Vector3(-2.6f, 3.4f, 7.2f), at + new Vector3(-1.1f, .6f, 0f), 50f);
+                broken += Broken();
+                Shoot();
+                Keep($"dark_foe_{Mathf.RoundToInt(when[next++] * 1000f):0000}ms");
+            }
+            Check(next == when.Length && broken == 0, $"적의 암전: seen from outside {next} times, {broken} broken (NaN) pixels");
+            bed.SetPieceNow(foe, PieceKind.Pawn);
+            yield return Frames(200);
+        }
+
         // ---------------------------------------------------------------- 왕관 검진
 
         /// <summary>She stands facing east. One enemy walks at her from in front, one stands in the lane behind
@@ -541,12 +654,10 @@ namespace ChessFight.RagdollLab
             float t = me.Skills.StageTime, near = 99f, shoved = 0f;
             bool feet = true, right = true;
             var nearest = -1;
-            // Each point as it goes round, and how much of the board it has cut (the round, the whole way, its strike).
+            // How near the floor each comes before they fly, and how much of the board is cut (till then; down the lanes; the circle).
             var fx = FindFirstObjectByType<SwordFightSkillFx>();
-            float highest = -1f, deepest = 0f;
-            var roundCut = new float[8];
-            var allCut = new float[8];
-            float strikeCut = 0f;
+            float lowest = 99f, before = 0f;
+            var allCut = new float[16];
             while (next < shots || t < 3.4f)
             {
                 if (view != "player") Beside(strike);
@@ -558,15 +669,13 @@ namespace ChessFight.RagdollLab
                     left = Count(me.Skills.CrownSwords);
                     lastWay = me.Skills.CrownAlong;
                 }
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 16; i++)
                 {
                     if (!fx.CrownPoint(me.Skills, i, out float over, out float cut, out bool on)) continue;
                     allCut[i] = cut;
-                    if (fx.CrownPoint(me.Skills, i + 8, out _, out float torn, out _)) strikeCut = Mathf.Max(strikeCut, torn);
-                    if (!up || !on || t < .5f || (me.Skills.CrownSwords & (1 << i)) == 0) continue;
-                    roundCut[i] = cut;
-                    highest = Mathf.Max(highest, over);
-                    deepest = Mathf.Min(deepest, over);
+                    if (!up) continue;
+                    before = Mathf.Max(before, cut);
+                    if (on && (me.Skills.CrownSwords & (1 << (i & 7))) != 0) lowest = Mathf.Min(lowest, over);
                 }
                 var blows = moments.FindAll(m => m.kind == SfFxKind.QueenCrownParry);
                 if (blows.Count > strikes)
@@ -626,11 +735,11 @@ namespace ChessFight.RagdollLab
             Check(hits.Exists(h => h.target == foes[1].Pawn) == (lane >= 0), $"왕관 검진 {view}: who stands in a lane is hit (its sword left: {lane >= 0}; it stood {stood.magnitude:0.0} m off, protected {guarded:0.0} s)");
             Check(!hits.Exists(h => h.target == foes[2].Pawn), $"왕관 검진 {view}: who stands between two lanes is not");
             Check(broken == 0, $"왕관 검진 {view}: {broken} broken (NaN) pixels");
-            Check(highest < .005f && deepest > -.06f, $"왕관 검진 {view}: every point stays in the floor as it goes round ({highest * 100f:0.0} to {deepest * 100f:0.0} cm over it)");
-            float roundLeast = 99f, laneLeast = 99f;
+            Check(lowest > .02f && before == 0f, $"왕관 검진 {view}: till they fly no sword is nearer the floor than {lowest * 100f:0.0} cm, and nothing of the board is cut ({before:0.00} m)");
+            float laneLeast = 99f, circle = 0f;
             for (int i = 0; i < 8; i++)
-                if ((burst.order & (1 << i)) != 0) { roundLeast = Mathf.Min(roundLeast, roundCut[i]); laneLeast = Mathf.Min(laneLeast, allCut[i] - roundCut[i]); }
-            Check(roundLeast > 1.4f && laneLeast > 1.5f && strikeCut > .25f, $"왕관 검진 {view}: the board is cut {roundLeast:0.0} m and more by each going round, {laneLeast:0.0} m and more down its lane (as far as the board goes), {strikeCut:0.0} m by a strike");
+                if ((burst.order & (1 << i)) != 0) { laneLeast = Mathf.Min(laneLeast, allCut[i]); circle += allCut[i + 8]; }
+            Check(laneLeast > 1.5f && circle > 2f * Mathf.PI * T.crownRing * .95f, $"왕관 검진 {view}: as they fly the board is cut {laneLeast:0.0} m and more down each lane (as far as the board goes) and {circle:0.0} m round (the circle is {2f * Mathf.PI * T.crownRing:0.0} m)");
             SwordFightSkillFx.ViewOverride = null;
             yield return Frames(260);   // whoever was thrown off the board is back
         }

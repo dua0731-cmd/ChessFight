@@ -11,7 +11,7 @@ namespace ChessFight.Game
     //    the codex's cards take the same drawings without their frame, Art/<White|Black>/) and its clips the skill tree's
     //    GIF-like sheets, Resources/PawnRushSkillClips/<name>.bytes with clips.txt ("# width height columns", then
     //    "<name> <frames> <fps>"; Tools/Film-SkillFx.ps1 → Tools/Make-SkillGifSheets.ps1).
-    //  - Sword Fight's logos (R1163: drawn by Tools/SkillIcons/sword-icons.html) are Resources/SwordFightSkillIcons/<White|Black>/SF_<piece>_<F|E|Q>_<name>.png
+    //  - Sword Fight's logos (R1163: drawn by Tools/SkillIcons/sword-icons.html) are Resources/SwordFightSkillIcons/<White|Black>/SF_<piece>_<F|E|T|Q>_<name>.png
     //    (as SwordFightMatch.Glass.SkillIcon). Its clips are read from Resources/SwordFightSkillClips the same way once
     //    they are baked; until then the codex shows the logo only.
     public static class CodexSkillMedia
@@ -71,20 +71,21 @@ namespace ChessFight.Game
             return null;
         }
 
-        // Sword Fight's file name for a piece's F (edge false) or E (edge true); null for the pawn.
-        public static string SwordFile(PieceKind kind, bool edge) => kind switch
+        // Sword Fight's file name for one of a piece's three skills; null for the pawn. The letter is the skill's (F, the edge skill E,
+        // the third T), not always its key: the king's edge skill is on the right click and his third on E.
+        public static string SwordFile(PieceKind kind, SwordSlot slot) => kind switch
         {
-            PieceKind.King => edge ? "SF_King_E_Return" : "SF_King_F_Counter",
-            PieceKind.Queen => edge ? "SF_Queen_E_CheckmateFlash" : "SF_Queen_F_Skewer",
-            PieceKind.Rook => edge ? "SF_Rook_E_WallCollapse" : "SF_Rook_F_FileBarrage",
-            PieceKind.Bishop => edge ? "SF_Bishop_E_DiagonalSlide" : "SF_Bishop_F_TwinBladeX",
-            PieceKind.Knight => edge ? "SF_Knight_E_CliffReversal" : "SF_Knight_F_ForkDive",
+            PieceKind.King => slot == SwordSlot.Third ? "SF_King_T_Decree" : slot == SwordSlot.Edge ? "SF_King_E_Return" : "SF_King_F_Counter",
+            PieceKind.Queen => slot == SwordSlot.Third ? "SF_Queen_T_RoseChain" : slot == SwordSlot.Edge ? "SF_Queen_E_Blackout" : "SF_Queen_F_SwordCrown",
+            PieceKind.Rook => slot == SwordSlot.Third ? "SF_Rook_T_KeepSword" : slot == SwordSlot.Edge ? "SF_Rook_E_WallCollapse" : "SF_Rook_F_FileBarrage",
+            PieceKind.Bishop => slot == SwordSlot.Third ? "SF_Bishop_T_Shade" : slot == SwordSlot.Edge ? "SF_Bishop_E_DiagonalSlide" : "SF_Bishop_F_TwinBladeX",
+            PieceKind.Knight => slot == SwordSlot.Third ? "SF_Knight_T_MoonMoves" : slot == SwordSlot.Edge ? "SF_Knight_E_CliffReversal" : "SF_Knight_F_ForkDive",
             _ => null,
         };
 
-        public static Texture2D SwordIcon(PieceKind kind, bool edge, int team)
+        public static Texture2D SwordIcon(PieceKind kind, SwordSlot slot, int team)
         {
-            string file = SwordFile(kind, edge);
+            string file = SwordFile(kind, slot);
             return file == null ? null : FirstIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/"), file);
         }
 
@@ -92,7 +93,7 @@ namespace ChessFight.Game
         public static string SwordUltFile(PieceKind kind) => kind switch
         {
             PieceKind.King => "SF_King_Q_KingWalk",
-            PieceKind.Queen => "SF_Queen_Q_QueenDescent",
+            PieceKind.Queen => "SF_Queen_E_CheckmateFlash",   // (체크메이트 일섬, R1030: drawn for her former edge skill of the same name)
             PieceKind.Rook => "SF_Rook_Q_RookRoll",
             PieceKind.Bishop => "SF_Bishop_Q_HolySword",
             PieceKind.Knight => "SF_Knight_Q_Nightmare",
@@ -105,9 +106,9 @@ namespace ChessFight.Game
             return file == null ? null : FirstIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/"), file);
         }
 
-        public static Clip SwordClip(PieceKind kind, bool edge)
+        public static Clip SwordClip(PieceKind kind, SwordSlot slot)
         {
-            string file = SwordFile(kind, edge);
+            string file = SwordFile(kind, slot);
             return file == null ? null : Load(SwordClips, file);
         }
 

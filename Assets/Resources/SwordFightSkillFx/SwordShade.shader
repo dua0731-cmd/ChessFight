@@ -12,7 +12,7 @@
 //                 dark is cut open along the bishop's two diagonals (_Front: the cuts drawn, _Back: the pieces of it drawn
 //                 apart), four swords stay across the corners (_Close: drawn in for the strike); _Ink: the shadow that shuts
 //                 over the view. Drawn on a quad before the eye, over everything.
-// SHADE_SEEN    - the others seen through the board from below, silver (_Kind 0 a foe, 1 one of his own; _Fill: inside the
+// SHADE_SEEN    - the others seen through the board from below, silver (_Kind 0 a foe, 1 one of his own, 2 himself; _Fill: inside the
 //                 burst's reach).
 // SHADE_UNDER   - what is drawn on the board's underside for him (_Kind 0: his reach, the part of it still bright the time he
 //                 has left, _Left; _Fill: the spot fixed, his two cuts opening. 1: the square under a foe's feet, filled inside the reach).
@@ -382,6 +382,14 @@ Shader "ChessFight/Sword Shade"
                 float3 n = i.normal / max(length(i.normal), 1e-4), e = _WorldSpaceCameraPos - i.world;
                 float f = saturate(abs(dot(n, e / max(length(e), 1e-4))));
                 float rim = pow(1.0 - f, 2.2);
+                if (_Kind > 1.5)
+                {
+                    // Himself: blued steel with a bright edge, only what is not behind the rest of him (nothing writes depth here).
+                    float2 uv = i.screen.xy / i.screen.w;
+                    clip(LinearEyeDepth(tex2Dlod(_CameraDepthTexture, float4(uv, 0, 0)).r) + 0.05 - i.screen.w);
+                    float key = saturate(dot(n, normalize(float3(0.45, -0.70, -0.40))) * 0.5 + 0.5);
+                    return Out(_Edge.rgb * (0.05 + 0.30 * key * key * key) + _Lip.rgb * rim * 0.60, 0.92);
+                }
                 if (_Kind > 0.5) return Out(_Edge.rgb * (rim * 0.34 + 0.03), rim * 0.20 + 0.10);
                 float beat = _Fill * (0.55 + 0.45 * sin(_Clock * 20.0));
                 float slide = i.world.y * 0.5 + (i.world.x + i.world.z) * 0.35;

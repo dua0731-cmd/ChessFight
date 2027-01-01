@@ -22,7 +22,9 @@ namespace ChessFight.RagdollLab
     /// <item>the beat before the cut: the shield breaks and its pieces are drawn into his raised blade, which lights up;</item>
     /// <item>the cut: a thin, low crescent of gold as wide and as far as it strikes, from his right to his left; the border it
     /// passes over glows and cools;</item>
-    /// <item>nobody struck: the shield crumbles and the square goes out.</item>
+    /// <item>nobody struck: the shield crumbles and the square goes out;</item>
+    /// <item>a skill's blow (the user, the same day: "반격은 하지 말고 방패로 막게끔"): it rings over the shield and out through his
+    /// square to its border, the shield gives a little and holds, and the guard goes on.</item>
     /// </list>
     /// The blow's own flash, the lens, the air and the shakes are as they were (SwordFightSkillFx.Real.cs), and so are the rules:
     /// the crescent's reach and arc are the ones that count (kingCounterRadius, kingCounterArc). Drawn from the skill's state and
@@ -50,6 +52,10 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Where the blow he took met his shield (its uv), told by the moment of the block.</summary>
         readonly Dictionary<SwordFightSkills, Vector3> counterHits = new Dictionary<SwordFightSkills, Vector3>();
+        /// <summary>The last skill his shield stopped: where on it (its uv), and when (z, the effects' clock).</summary>
+        readonly Dictionary<SwordFightSkills, Vector3> shieldStops = new Dictionary<SwordFightSkills, Vector3>();
+        /// <summary>How long the shield rings after a skill it has stopped (s).</summary>
+        const float ShieldRings = 0.6f;
 
         /// <summary>The reworked version's king: drawn here.</summary>
         bool KingNew => Real(PieceKind.King) && SwordReworkNow.Has(SwordFeature.Third) && CounterReady();
@@ -204,6 +210,7 @@ namespace ChessFight.RagdollLab
             Vector3 dir = Kit.FlatDir(owner.Dir, owner.Pawn.Facing), hips = owner.Pawn.Hips.position, floorAt = Kit.FloorUnder(hips, 1.5f), cutFrom = floorAt;
             Vector3 hitAt = new Vector3(0f, 0.55f, 0f);
             counterHits.Remove(owner);
+            shieldStops.Remove(owner);
             // His square: the board's own (its middle, its side, its axes); where there is no board, the one the grid measured.
             var arena = FindFirstObjectByType<SwordFightArena>();
             float side = (owner.S ?? S)?.knightCell ?? 1.25f, stepped = 1f;
@@ -253,6 +260,14 @@ namespace ChessFight.RagdollLab
 
                 grew = Mathf.MoveTowards(grew, 1f, d / 0.15f);
                 float formed = Kit.EaseOut(grew), answer = phase == CounterPhase.Answer ? 1f : 0f;
+                // A skill it has stopped while it is up: the same ring as a cut's, but it holds.
+                float took = ShieldRings;
+                if (phase == CounterPhase.Guard && shieldStops.TryGetValue(owner, out var stop))
+                {
+                    took = kit.Clock - stop.z;
+                    hitAt = stop;
+                }
+                float rang = took < ShieldRings ? 1f : 0f, blow = answer > 0f ? act : took, struck = Mathf.Max(answer, rang);
                 float leftOfIt = Mathf.Clamp01(1f - guard / Mathf.Max(0.1f, guardFor));
                 float late = phase == CounterPhase.Guard && leftOfIt < 0.28f ? 0.84f + 0.16f * Mathf.Cos(guard * 48f) : 1f;   // running out: it flickers
                 var ahead = Quaternion.LookRotation(dir, Vector3.up);
@@ -270,12 +285,12 @@ namespace ChessFight.RagdollLab
                     square.y = floorAt.y;
                 }
                 stepped = Mathf.MoveTowards(stepped, 1f, d / SquareStep);
-                float lit = (1f - off) * (1f - Mathf.Clamp01((scar - 0.25f) / 0.75f)), wave = answer * Mathf.Exp(-act / 0.10f) * (act < 0.4f ? 1f : 0f);
+                float lit = (1f - off) * (1f - Mathf.Clamp01((scar - 0.25f) / 0.75f)), wave = struck * Mathf.Exp(-blow / 0.10f) * (blow < 0.4f ? 1f : 0f);
                 if (since < 0f) cutFrom = floorAt;
                 Vector3 right = Vector3.Cross(Vector3.up, squareWay);
                 ground.Block.SetVector(CrownSizeId, new Vector4(side * 0.5f, side * 0.5f, 0f, 0f));
                 ground.Block.SetVector(CounterPartsId, new Vector4(lit * late * Mathf.Clamp01(grew * 3f), formed, front, 0f));
-                ground.Block.SetVector(CounterBlowId, new Vector4(scar, 0.2f + 7f * act, wave, 0f));
+                ground.Block.SetVector(CounterBlowId, new Vector4(scar, 0.2f + 7f * blow, wave, 0f));
                 ground.Block.SetVector(CounterHitId, new Vector4(-Vector3.Dot(dir, right), Vector3.Dot(dir, squareWay), half, 0f));
                 ground.Level(Vector3.Lerp(squareWas, square, Kit.EaseOut(stepped)) + Vector3.up * ThirdLift, squareWay, side * 0.5f);
                 ground.Paint(1f, answer > 0f ? 1f : leftOfIt, 0f, answer * Mathf.Exp(-act / 0.12f), x.age);
@@ -284,10 +299,11 @@ namespace ChessFight.RagdollLab
                 if (counterHits.TryGetValue(owner, out var told)) hitAt = told;
                 float undone = phase == CounterPhase.Answer ? DarkEase(0.07f, 0.145f, act) : phase == CounterPhase.Idle ? off * 0.98f : 0f;
                 shield.Block.SetVector(CrownSizeId, new Vector4(ShieldHalf, ShieldHigh, 0f, 0f));
-                shield.Block.SetVector(CounterHitId, new Vector4(hitAt.x, hitAt.y, act, answer));
-                float knocked = answer * Mathf.Exp(-act / 0.035f);
+                shield.Block.SetVector(CounterHitId, new Vector4(hitAt.x, hitAt.y, blow, struck));
+                shield.Block.SetVector(CounterBlowId, new Vector4(0f, 0f, 0f, answer > 0f ? 0f : 1f));   // it splits at a cut's blow only
+                float knocked = answer * Mathf.Exp(-act / 0.035f) + rang * Mathf.Exp(-took / 0.05f);
                 shield.Set(floorAt - dir * (0.10f * knocked), ahead, Vector3.one * (1f - 0.03f * knocked));
-                shield.Paint((undone < 1f ? 1f : 0f) * (phase == CounterPhase.Lost ? 1f - off : 1f) * late, grew >= 1f ? 1f : Mathf.Max(0.02f, formed), undone, answer * Mathf.Exp(-act / 0.10f), x.age);
+                shield.Paint((undone < 1f ? 1f : 0f) * (phase == CounterPhase.Lost ? 1f - off : 1f) * late, grew >= 1f ? 1f : Mathf.Max(0.02f, formed), undone, struck * Mathf.Exp(-blow / 0.10f), x.age);
                 if (answer > 0f && !broken && act >= 0.06f)
                 {
                     broken = true;
@@ -340,7 +356,7 @@ namespace ChessFight.RagdollLab
                 {
                     lamp.color = pal.main;
                     lampGo.transform.position = hips + dir * 0.55f + Vector3.up * 0.25f;
-                    lamp.intensity = (0.15f * formed * (1f - answer) * (1f - off) + 0.4f * answer * Mathf.Exp(-act / 0.10f) + 0.25f * heat) * GameSettings.FlashScale;
+                    lamp.intensity = (0.15f * formed * (1f - answer) * (1f - off) + 0.4f * struck * Mathf.Exp(-blow / 0.10f) + 0.25f * heat) * GameSettings.FlashScale;
                 }
                 return true;
             };
@@ -358,6 +374,28 @@ namespace ChessFight.RagdollLab
             Vector3 local = Quaternion.Inverse(Quaternion.LookRotation(dir, Vector3.up)) * (OnBlade(s.Fighter, e.at) - floorAt);
             float across = Mathf.Atan2(local.x, Mathf.Max(0.05f, local.z)) * ShieldOut / ShieldHalf;
             counterHits[s] = new Vector3(Mathf.Clamp(across, -0.55f, 0.55f), Mathf.Clamp((local.y - ShieldFoot) / ShieldHigh, 0.35f, 0.8f), 0f);
+        }
+
+        /// <summary>2026-12-31 (the user: "반격은 하지 말고 방패로 막게끔"): a skill's blow stopped on his raised shield. The shield and his
+        /// square ring with it (NewCounter); here the flash where it landed, the air thrown back and a short, light beat: half
+        /// a cut's, for the guard goes on and nothing is answered.</summary>
+        void KingShieldStops(SfFxEvent e)
+        {
+            var s = e.by;
+            var king = s.Pawn;
+            Vector3 toward = Kit.FlatDir(e.dir, king.Facing), floorAt = Kit.FloorUnder(king.Hips.position, 1.5f);
+            var ahead = Quaternion.LookRotation(toward, Vector3.up);
+            Vector3 local = Quaternion.Inverse(ahead) * (e.at - floorAt);
+            float across = Mathf.Clamp(Mathf.Atan2(local.x, Mathf.Max(0.05f, local.z)) * ShieldOut / ShieldHalf, -0.55f, 0.55f);
+            float up = Mathf.Clamp((local.y - ShieldFoot) / ShieldHigh, 0.35f, 0.8f);
+            shieldStops[s] = new Vector3(across, up, kit.Clock);
+            Vector3 at = floorAt + ahead * OnShield(across, up);
+            if (KingNew) CrownFlash(at + toward * 0.03f, Vector3.up, 0.42f, 0.16f, CounterColors);
+            Air.Kick(at, toward, 1.2f, null, 0.05f, 1.8f, 1.2f);
+            SparkLight(at, 1.1f, 0.18f, 1.5f, KingGold);
+            LensShock(king, e.target, 0.4f, 0.14f);
+            HitStop(3, king, e.target);
+            Shake(king, e.target, 0.06f, 6);
         }
 
         /// <summary>The shield's pieces: knocked off it, then drawn into his raised blade by the time he cuts.</summary>

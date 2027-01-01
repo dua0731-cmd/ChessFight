@@ -121,7 +121,8 @@ namespace ChessFight.RagdollLab
                 Vector3 facing = Flat(other.Pawn.Facing);
                 Vector3 head = facing.sqrMagnitude > 1e-4f ? Vector3.RotateTowards(facing.normalized, toKing, 100f * Mathf.Deg2Rad, 0f) : toKing;
                 int order = pressed.Count;
-                pressed.Add((other, Flat(head).normalized));
+                // (2026-12-31: not a king whose shield stops it: he is not brought down, so he is not his to hold.)
+                if (!other.ShieldTakes(this, SfFxKind.KingDecreeDown)) pressed.Add((other, Flat(head).normalized));
                 Hit(other, toKing, 0f, "왕명 · 엎드림", SfFxKind.KingDecreeDown, order, 0f, 1f, SwordThird.Knockdown);
             }
         }

@@ -14,18 +14,20 @@ namespace ChessFight.RagdollLab
     /// 천천히 돌아가는 칼과 상대가 다가오면 그 특정 칼이 상대를 때리는 연출", then "실제 칼로 해서 금색 입혀주고 바닥 이펙트가 소드파이트
     /// 같은 느낌이아니야", "칼이 바닥에 긁히면서 지나가야 해 그에따른 체스 바닥에 잔 금").
     /// <list type="bullet">
-    /// <item>F: eight of her own sword, in gold, come down round her one after another and stand with their points in the
-    /// board;</item>
-    /// <item>they are dragged slowly round, hilt first: each point grinds a groove into the board, sparks off it, and the
-    /// board cracks finely either side of it;</item>
-    /// <item>an enemy that comes on wakes the sword nearest it: its edge turns to them, its hilt draws back, its stroke of the
+    /// <item>F: eight of her own sword, in gold, come together in the air round her one after another, blade up, as a crown's
+    /// points (the user, later the same day: "칼날이 위로 가게");</item>
+    /// <item>they go slowly round over the floor and leave nothing on it ("칼 자루가 바닥에 끌려 다니면 안돼 바닥에 잔기스는 생기면
+    /// 안되고");</item>
+    /// <item>an enemy that comes on wakes the sword nearest it: it leans back from them, its edge to them, its stroke of the
     /// circle lights up;</item>
-    /// <item>one that comes too near, or cuts at her, is struck by that sword: its point tears along the floor to them and
-    /// comes up through them, and it goes to splinters;</item>
-    /// <item>the star: those that are left open outward like petals, the lanes running out before them; then they plough down
-    /// the lanes, tearing the board open to where their reach ends, and stand there a moment.</item>
+    /// <item>one that comes too near, or cuts at her, is struck by that sword: it comes down on them from above and goes to
+    /// splinters;</item>
+    /// <item>the star: the blades that are left tip over outward, their points to the floor, the lanes running out before them;
+    /// then, and only then, the board is cut: a circle where they stood, and a groove down each lane under the blade that goes
+    /// along it ("발사 할 때 원형과 그쪽으로 가는 칼만 잔기스", "칼 날이 바닥을 향하게 해서 긁어야 해"), to where its reach ends, and it
+    /// stands there in the board by its point a moment.</item>
     /// </list>
-    /// The grooves and cracks stay until the swords are gone, then close (<see cref="CrownMarks"/>). Drawn from the skill's
+    /// The grooves and cracks stay a little, then close (<see cref="CrownMarks"/>). Drawn from the skill's
     /// state and its clock, which every screen has (SwordWire); which sword strikes whom comes with its moment
     /// (QueenCrownParry, order = the sword). What is drawn on the floor is what counts: how near is too near (crownNear), a
     /// lane's width and length (crownHalf, crownReach). Shader: ChessFight/Sword Crown. No sounds yet. Not seen in Unity by the
@@ -36,24 +38,26 @@ namespace ChessFight.RagdollLab
         static readonly int CrownHeatId = Shader.PropertyToID("_Heat"), CrownSizeId = Shader.PropertyToID("_Size"), CrownHalfId = Shader.PropertyToID("_Half"),
             CrownShow0Id = Shader.PropertyToID("_Show0"), CrownShow1Id = Shader.PropertyToID("_Show1"),
             CrownWake0Id = Shader.PropertyToID("_Wake0"), CrownWake1Id = Shader.PropertyToID("_Wake1"),
-            CrownWoodId = Shader.PropertyToID("_Wood"), CrownRoomId = Shader.PropertyToID("_Room"), CrownCloseId = Shader.PropertyToID("_Close");
+            CrownWoodId = Shader.PropertyToID("_Wood"), CrownRoomId = Shader.PropertyToID("_Room"), CrownCloseId = Shader.PropertyToID("_Close"), CrownFoeId = Shader.PropertyToID("_Foe");
 
         /// <summary>A sword of light: its blade over the guard (m), and how much broader than a real one it is drawn.</summary>
         const float CrownBlade = 1f, CrownBroad = 1.7f;
         /// <summary>How much further out than the strike an enemy wakes a sword (m).</summary>
         const float CrownNotice = 1.7f;
-        /// <summary>A strike: from its place to them, across them, and until it breaks (s).</summary>
-        const float CrownReachThem = 0.06f, CrownAcross = 0.15f, CrownStrikeLife = 0.38f;
+        /// <summary>A strike: from its place to them, till it bites, till it is through them, and until it breaks (s).</summary>
+        const float CrownReachThem = 0.06f, CrownBites = 0.085f, CrownAcross = 0.12f, CrownStrikeLife = 0.38f;
         /// <summary>The way to the end of a lane, and how long a sword then stands in the floor (s).</summary>
         const float CrownFlight = 0.18f, CrownStand = 0.34f;
-        /// <summary>How long one takes to come down at the start, and how long after the one before (s).</summary>
-        const float CrownFall = 0.15f, CrownNext = 0.028f;
-        /// <summary>Her sword's size here (0.9 in her hand), how deep its point goes in (m), and how flat it lies as it ploughs
-        /// (degrees under level).</summary>
-        const float CrownSize = 1f, CrownDeep = 0.028f, CrownPlough = 27f;
+        /// <summary>How long one takes to come together at the start, and how long after the one before (s).</summary>
+        const float CrownFall = 0.2f, CrownNext = 0.028f;
+        /// <summary>Her sword's size here (0.9 in her hand), how far its hilt's end hangs over the floor as it goes round (m), how
+        /// far its point is dipped to the floor as it goes down its lane (degrees under level), and how deep it cuts there (m).</summary>
+        const float CrownSize = 1f, CrownHover = 0.24f, CrownDip = 20f, CrownDeep = 0.045f;
+        /// <summary>The circle at the start of the lanes is cut round in (s).</summary>
+        const float CrownScored = 0.10f;
         /// <summary>How much of a hologram the gold is ("칼에 약간 홀로그램 처리 했으면 좋겠어": a little).</summary>
         const float CrownHolo = 0.75f;
-        /// <summary>How far the cracks run from a groove (m): as they go round, and down a lane.</summary>
+        /// <summary>How far the cracks run from a groove (m): from the circle, and down a lane.</summary>
         const float CrownCrack = 0.21f, CrownLaneCrack = 0.40f;
 
         Material matCrownBlade, matCrownHalo, matCrownStar, matCrownFloor, matCrownTrail, matCrownGold, matCrownGoldFirst, matCrownScrape, matCrownStab, matCrownGrind, matCrownShade;
@@ -65,7 +69,7 @@ namespace ChessFight.RagdollLab
         sealed class CrownSet
         {
             public Mesh sword;
-            public float tip;        // from its origin to its point, m
+            public float tip, foot;  // from its origin to its point, and to its hilt's end, m
             public CrownMarks marks;
             public readonly Vector3[] pos = new Vector3[8];
             public readonly Quaternion[] rot = new Quaternion[8];
@@ -180,14 +184,15 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>The sword this queen holds - her own, or the skin she wears - and how far its point is from its origin. Its
-        /// model stands along +y, its flat to +z (SwordFightPawn.UpdateSwordModel).</summary>
+        /// <summary>The sword this queen holds - her own, or the skin she wears - and how far its point and its hilt's end are
+        /// from its origin. Its model stands along +y, its flat to +z (SwordFightPawn.UpdateSwordModel).</summary>
         void CrownModel(SwordFightSkills s, CrownSet set)
         {
             var held = s != null && s.Fighter != null ? s.Fighter.SwordModel : null;
             var shape = held != null ? held.GetComponentInChildren<MeshFilter>(true) : null;
             set.sword = shape != null && shape.sharedMesh != null && s.Piece == PieceKind.Queen ? shape.sharedMesh : meshQueenSword;
             set.tip = Mathf.Max(0.3f, set.sword.bounds.max.y) * CrownSize;
+            set.foot = Mathf.Max(0.02f, -set.sword.bounds.min.y) * CrownSize;
         }
 
         /// <summary>A slender sword, its point up (+y), its guard at the origin, its flat to +z and -z: a diamond blade that
@@ -337,6 +342,7 @@ namespace ChessFight.RagdollLab
                 block.SetFloat(ThirdAlphaId, Mathf.Clamp01(alpha));
                 block.SetFloat(ThirdFillId, fill);
                 block.SetFloat(ThirdTurnId, undone);
+                block.SetFloat(CrownFoeId, kit.OwnerIsFoe ? 1f : 0f);   // (the swords' gold is no colour of light: SkillTeamTint leaves it)
                 block.SetFloat(CrownHeatId, heat);
                 block.SetFloat(ThirdClockId, clock + seed);
                 block.SetFloat(ThirdSeedId, seed);
@@ -431,8 +437,8 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>
-        /// What the swords' points have done to the board: a groove for each (0..7 as they go round and down the lanes, 8..15 as
-        /// one strikes), the fine cracks along it, and the cracks out from where one went in. All of it lies where it was made,
+        /// What the swords do to the board as they fly: a groove for each down its lane (0..7), the circle they flew from in as
+        /// many pieces (8..15), the fine cracks along them, and the cracks out from where a point stopped. All of it lies where it was made,
         /// stays while the swords are there and closes some time after (<see cref="CloseAfter"/>). One mesh, laid anew as the
         /// points go on.
         /// </summary>
@@ -652,16 +658,16 @@ namespace ChessFight.RagdollLab
             grind.Paint(hard > 0.02f ? 1f : 0f, 1f, 0f, 0f, clock);
         }
 
-        /// <summary>For the films: how far a sword's point is over the floor (m; below 0 in it), how much of the board it has cut
-        /// (m) - 8..15: as it struck - and whether it is on the board at all.</summary>
+        /// <summary>For the films: how far a sword's lower end is over the floor (m), how much of the board it has cut (m) - 8..15:
+        /// its piece of the circle - and whether it is over the board at all.</summary>
         internal bool CrownPoint(SwordFightSkills s, int i, out float over, out float cut, out bool on)
         {
             over = cut = 0f; on = false;
             if (s == null || !crowns.TryGetValue(s, out var set) || !set.placed[i & 7]) return false;
-            Vector3 tip = set.pos[i & 7] + set.rot[i & 7] * Vector3.up * set.tip;
-            over = tip.y - Kit.FloorUnder(tip, 1.5f).y;
+            Vector3 up = set.rot[i & 7] * Vector3.up, foot = set.pos[i & 7] - up * set.foot, tip = set.pos[i & 7] + up * set.tip, low = foot.y < tip.y ? foot : tip;
+            over = low.y - Kit.FloorUnder(low, 1.5f).y;
             cut = set.marks != null ? set.marks.Cut(i) : 0f;
-            on = OnBoard(tip);
+            on = OnBoard(low);
             return true;
         }
 
@@ -673,12 +679,10 @@ namespace ChessFight.RagdollLab
             CrownModel(owner, set);
             var swords = new CrownPart[8];
             var halos = new CrownPart[8];
-            var grinds = new CrownPart[8];
             for (int i = 0; i < 8; i++)
             {
                 swords[i] = NewCrownSword(set, "Queen crown (sword)");
                 halos[i] = new CrownPart(kit, matCrownHalo, kit.meshQuad, "Queen crown (its light)");
-                grinds[i] = new CrownPart(kit, matCrownGrind, kit.meshQuad, "Queen crown (its sparks)");
             }
             var circle = new CrownPart(kit, matCrownFloor, kit.meshQuad, "Queen crown (circle)");
             circle.Block.SetVector(CrownRoomId, CrownRoom());
@@ -693,16 +697,13 @@ namespace ChessFight.RagdollLab
             var wake = new float[8];
             var wakeTo = new float[8];
             var prey = new Vector3[8];
-            var was = new Vector3[8];     // each point, a frame ago
+            var was = new Vector3[8];     // each hilt's end, a frame ago
             var going = new Vector3[8];   // and how it goes (m/s, smoothed)
-            var down = new bool[8];
             float t = owner.StageTime, released = -1f;
             float Lands(int i) => 0.02f + i * CrownNext + CrownFall;
-            // (Those already down when this screen first hears of it came down unseen.)
-            for (int i = 0; i < 8; i++) down[i] = t > Lands(i) + 0.05f;
             f.end = () =>
             {
-                for (int i = 0; i < 8; i++) { swords[i].Destroy(); halos[i].Destroy(); grinds[i].Destroy(); }
+                for (int i = 0; i < 8; i++) { swords[i].Destroy(); halos[i].Destroy(); }
                 circle.Destroy();
                 if (lampGo != null) Destroy(lampGo);
             };
@@ -767,59 +768,41 @@ namespace ChessFight.RagdollLab
                     wake[i] = Mathf.MoveTowards(wake[i], wakeTo[i], d * (wakeTo[i] > wake[i] ? 7f : 3.5f));
                     most = Mathf.Max(most, wake[i]);
                     Vector3 way = SwordFightSkills.CrownWay(along, i);
-                    // Its point is on the floor all the while: on the ring; in the star out along its ray, and a little back to
-                    // fly.
-                    Vector3 tip = new Vector3(hips.x, floorAt.y, hips.z) + way * (T.crownRing + 0.72f * open - 0.2f * back);
-                    bool on = OnBoard(tip);
-                    if (on) tip.y -= CrownDeep;
+                    // Its hilt's end hangs over the ring, clear of the floor; in the star it comes up as the blade tips over, till
+                    // its point is just off the floor, a little out, and is drawn back to fly.
+                    float hangs = CrownHover + 0.022f * Mathf.Sin(x.age * 2.3f + i * 1.9f), dip = CrownDip * Mathf.Deg2Rad;
+                    Vector3 tip = new Vector3(hips.x, floorAt.y + Mathf.Lerp(hangs, (set.tip + set.foot) * Mathf.Sin(dip) + 0.08f, open), hips.z)
+                        + way * (T.crownRing + 0.12f * open - 0.26f * back);
                     Vector3 went = d > 1e-5f && was[i] != Vector3.zero ? (tip - was[i]) / d : Vector3.zero;
                     went.y = 0f;
                     was[i] = tip;
                     going[i] = Vector3.Lerp(going[i], Vector3.ClampMagnitude(went, 6f), 1f - Mathf.Exp(-12f * d));
-                    float speed = going[i].magnitude, grinds_ = fall >= 1f ? Mathf.Clamp01(speed / 0.5f) : 0f;
-                    // Dragged by its hilt, which goes before it and leans out: a crown opening upward.
-                    Vector3 hilt = Vector3.up + way * 0.20f + going[i] * (0.52f / Mathf.Max(0.85f, speed));
-                    // At whoever comes: its hilt drawn back from them, its edge to them.
+                    float speed = going[i].magnitude;
+                    // Blade up, leaning out and a little into its way: a crown opening upward.
+                    Vector3 blade = Vector3.up + way * 0.24f + going[i] * (0.26f / Mathf.Max(0.85f, speed));
+                    // At whoever comes: drawn back from them to strike, its edge to them.
                     float k = DarkEase(0f, 1f, wake[i]);
                     Vector3 at = Kit.FlatDir(prey[i] - tip, way);
-                    if (k > 0f) hilt = Vector3.Slerp(hilt.normalized, (Vector3.up * 0.9f - at * 0.75f).normalized, k);
-                    // The star: laid down along its ray, its point still in the floor.
-                    float lie = CrownPlough * Mathf.Deg2Rad;
-                    if (open > 0f) hilt = Vector3.Slerp(hilt.normalized, Vector3.up * Mathf.Sin(lie) - way * Mathf.Cos(lie), open);
-                    // It shudders as it bites.
-                    float shiver = 0.020f * grinds_ + 0.030f * Mathf.Max(0f, k - 0.4f) + 0.035f * back, beat = x.age * 31f + i * 7.3f;
-                    hilt = hilt.normalized + new Vector3(Mathf.PerlinNoise(beat, 0.3f) - 0.5f, 0f, Mathf.PerlinNoise(0.7f, beat) - 0.5f) * (2f * shiver);
-                    Vector3 blade = -hilt.normalized;
-                    // Come down along itself, turning once.
-                    Vector3 pos = tip - blade * (set.tip + 1.7f * (1f - fall * fall));
+                    if (k > 0f) blade = Vector3.Slerp(blade.normalized, (Vector3.up - at * 0.42f).normalized, k);
+                    // The star: tipped over outward along its ray, its point to the floor.
+                    if (open > 0f) blade = Vector3.Slerp(blade.normalized, way * Mathf.Cos(dip) - Vector3.up * Mathf.Sin(dip), open);
+                    // It shudders as it wakes, and before it flies.
+                    float shiver = 0.030f * Mathf.Max(0f, k - 0.4f) + 0.035f * back, beat = x.age * 31f + i * 7.3f;
+                    blade = blade.normalized + new Vector3(Mathf.PerlinNoise(beat, 0.3f) - 0.5f, 0f, Mathf.PerlinNoise(0.7f, beat) - 0.5f) * (2f * shiver);
+                    blade.Normalize();
+                    // It rises a hand's breadth as it comes together, turning once: a little too far, and back.
+                    float rise = 1f - (1f - fall) * (1f - fall);
+                    Vector3 pos = tip + blade * set.foot + Vector3.up * ((rise - 1f) * 0.18f + 0.05f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((fall - 0.55f) / 0.45f)));
                     Vector3 flat = Vector3.Slerp(way, Vector3.Cross(Vector3.up, at), k);
                     if (open > 0f) flat = Vector3.Slerp(flat, Vector3.Cross(Vector3.up, way), open);
-                    var rot = CrownHeld(blade, Quaternion.AngleAxis(200f * (1f - fall), blade) * flat);
+                    var rot = CrownHeld(blade, Quaternion.AngleAxis(150f * (1f - fall), blade) * flat);
                     if (!set.spent[i]) { set.pos[i] = pos; set.rot[i] = rot; set.placed[i] = true; }
-                    bool lives = there && held;
 
-                    if (fall >= 1f && !down[i])
-                    {
-                        down[i] = true;
-                        if (lives && on)
-                        {
-                            Vector3 floor = tip + Vector3.up * CrownDeep;
-                            set.marks.Stab(floor, 0.42f);
-                            HotSparks(floor + Vector3.up * 0.03f, Vector3.up, 3, 2.2f);
-                            CrownBits(floor, Vector3.up + way * 0.3f, 2, 1.9f);
-                        }
-                    }
-                    if (lives && down[i]) set.marks.Drag(i, tip + Vector3.up * CrownDeep, set.marks.Clock, Mathf.Lerp(CrownCrack, 0.3f, open), on);
-
-                    float hot = Mathf.Max(0.55f * grinds_, Mathf.Max(wake[i], back)) + 0.9f * Mathf.Clamp01(1f - (t - Lands(i)) / 0.25f) * (fall >= 1f ? 1f : 0f);
+                    float hot = Mathf.Max(wake[i], back) + 0.9f * Mathf.Clamp01(1f - (t - Lands(i)) / 0.25f) * (fall >= 1f ? 1f : 0f);
                     swords[i].Set(pos, rot, Vector3.one * CrownSize);
-                    swords[i].Paint(shown[i] * left > 0.5f ? 1f : 0f, 1f, Mathf.Clamp01(1f - fall * 1.7f), hot, x.age);
-                    halos[i].Face(tip + hilt.normalized * 0.10f, hilt, cam, 0.15f, 0.26f);
-                    halos[i].Paint(on ? shown[i] * left * Mathf.Clamp01(hot) * (fall >= 1f ? 0.8f : 0f) : 0f, 1f, 0f, hot, x.age);
-                    float hard = on && lives ? Mathf.Clamp01(Mathf.Max(0.62f * grinds_, 0.9f * k)) * (fall >= 1f ? 1f : 0f) : 0f;
-                    CrownGrind(grinds[i], tip + Vector3.up * CrownDeep, k > 0.5f ? at : going[i], 0.34f, hard * left, x.age);
-                    // Now and then a crumb of the board.
-                    if (lives && on && grinds_ > 0.4f && Random.value < d * 1.1f) CrownBits(tip + Vector3.up * CrownDeep, Vector3.up * 0.7f - going[i].normalized, 1, 1.3f);
+                    swords[i].Paint(shown[i] * left > 0.5f ? 1f : 0f, 1f, Mathf.Clamp01(1f - fall * 1.08f), hot, x.age);
+                    halos[i].Face(pos + blade * (set.tip * 0.42f), blade, cam, 0.20f, 0.50f);
+                    halos[i].Paint(shown[i] * left * Mathf.Clamp01(hot) * (fall >= 1f ? 0.5f : 0f), 1f, 0f, hot, x.age);
                 }
 
                 float formed = DarkEase(0f, 0.16f, t), half = T.crownReach * 1.06f;
@@ -861,8 +844,8 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- a sword strikes
 
-        /// <summary>One sword leaves its place: its point tears along the floor to the one it was turned on, comes up through them
-        /// and the sword goes to splinters. Whoever came too near, or cut at her (the same blow either way:
+        /// <summary>One sword leaves its place in the air: it is at the one it was turned on, comes down on them from above and goes
+        /// to splinters; the floor it leaves alone. Whoever came too near, or cut at her (the same blow either way:
         /// SwordFightSkills.CrownBlow).</summary>
         void QueenCrownStrikeFx(SfFxEvent e)
         {
@@ -879,7 +862,7 @@ namespace ChessFight.RagdollLab
             if (e.by != null) crowns.TryGetValue(e.by, out set);
             if (set == null || set.sword == null) CrownModel(e.by, set = new CrownSet());
             Vector3 startPos = e.at;
-            Quaternion startRot = CrownHeld(Vector3.down, Vector3.Cross(Vector3.up, toward));
+            Quaternion startRot = CrownHeld(Vector3.up, Vector3.Cross(Vector3.up, toward));
             if (set.placed[n])
             {
                 startPos = set.pos[n];
@@ -887,14 +870,12 @@ namespace ChessFight.RagdollLab
                 set.spent[n] = true;
             }
             float ground = Kit.FloorUnder(e.at, 1f).y;
-            var marks = set.marks != null && !set.marks.Gone ? set.marks : null;
             float hand = n % 2 == 0 ? 1f : -1f;
-            // Up through them, leaning to one side.
+            // Down through them, leaning to one side.
             Vector3 axis = Quaternion.AngleAxis(17f * hand, toward) * Vector3.Cross(Vector3.up, toward);
             Vector3 chest = target.bodies[(int)BodyId.Chest].transform.position;
             var sword = NewCrownSword(set, "Queen crown (striking)");
             var halo = new CrownPart(kit, matCrownHalo, kit.meshQuad, "Queen crown (striking, its light)");
-            var grind = new CrownPart(kit, matCrownGrind, kit.meshQuad, "Queen crown (striking, its sparks)");
             var trail = new CrownRibbon(kit, matCrownTrail, 0.2f, "Queen crown (its cut)");
             bool landed = false, broke = false;
             float sampled = 0f;
@@ -904,14 +885,14 @@ namespace ChessFight.RagdollLab
                 float go = Mathf.Clamp01(age / CrownReachThem);
                 go = 1f - (1f - go) * (1f - go);
                 float swing = Mathf.Clamp01(age / CrownAcross);
-                swing = swing * swing * (3f - 2f * swing);
+                swing = Mathf.Pow(swing, 1.7f);   // drawn back at first, and down
                 float late = Mathf.Max(0f, age - CrownAcross);
-                blade = Quaternion.AngleAxis(-(Mathf.Lerp(-122f, 68f, swing) + 70f * late), axis) * toward;
+                blade = Quaternion.AngleAxis(-(Mathf.Lerp(118f, -14f, swing) - 60f * late), axis) * toward;
                 Vector3 to = chest - toward * 0.78f;
                 pos = Vector3.Lerp(startPos, to, go) + toward * (0.35f * late);
-                // As high as its point on the floor asks, and no lower than their middle.
-                pos.y = ground + Mathf.Max(-blade.y * set.tip - CrownDeep, Mathf.Lerp(0f, chest.y - ground - 0.08f, swing * 1.6f));
-                pos.y += 1.1f * late;
+                // As high as it hung till it comes down, then as it cuts them through the middle; neither end near the floor.
+                float over = Mathf.Lerp(startPos.y - ground, chest.y - ground + 0.10f, Mathf.Clamp01((swing - 0.12f) / 0.45f));
+                pos.y = ground + Mathf.Max(over, 0.06f + Mathf.Max(blade.y * set.foot, -blade.y * set.tip));
                 rot = Quaternion.Slerp(startRot, CrownHeld(blade, axis), Mathf.Clamp01(age / 0.025f));
                 blade = rot * Vector3.up;
             }
@@ -925,42 +906,36 @@ namespace ChessFight.RagdollLab
                 {
                     sampled = Mathf.Min(until, sampled + 0.006f);
                     At(sampled, out var p, out var b, out _);
-                    if (sampled < 0.02f + CrownAcross) trail.Add(p + b * (0.45f * set.tip), p + b * (set.tip + 0.03f), sampled);
-                    Vector3 point = p + b * set.tip;
-                    bool on = sampled > 0.012f && point.y < ground + 0.03f && OnBoard(point);
-                    point.y = ground;
-                    if (marks != null) marks.Drag(8 + n, point, marks.Clock - (x.age - sampled), 0.32f, on);
+                    if (sampled < 0.02f + CrownAcross) trail.Add(p + b * (Mathf.Lerp(1f, 0.45f, sampled / 0.05f) * set.tip), p + b * (set.tip + 0.03f), sampled);
                 }
                 At(until, out Vector3 pos, out Vector3 blade, out Quaternion rot);
-                float undone = Mathf.Clamp01((x.age - CrownAcross - 0.05f) / 0.14f);
+                float undone = Mathf.Clamp01((x.age - CrownAcross - 0.08f) / 0.14f);
                 sword.Set(pos, rot, Vector3.one * CrownSize);
                 sword.Paint(undone < 1f ? 1f : 0f, 1f, undone, 1.2f * (1f - undone), x.age);
-                halo.Face(pos + blade * (set.tip * 0.6f), blade, ViewCamera, 0.32f, 0.75f);
+                halo.Face(pos + blade * (set.tip * 0.42f), blade, ViewCamera, 0.30f, 0.55f);
                 halo.Paint(0.8f * (1f - undone), 1f, 0f, 1.4f, x.age);
-                Vector3 bite = pos + blade * set.tip;
-                CrownGrind(grind, new Vector3(bite.x, ground, bite.z), toward, 0.5f, bite.y < ground + 0.12f && OnBoard(bite) ? 1f : 0f, x.age);
                 trail.Draw(x.age, 1f);
 
-                if (!landed && x.age >= CrownReachThem)
+                if (!landed && x.age >= CrownBites)
                 {
                     landed = true;
-                    Vector3 hit = chest - toward * 0.24f + Vector3.up * 0.04f, way = Quaternion.AngleAxis(-90f, axis) * toward;
+                    Vector3 hit = chest - toward * 0.24f + Vector3.up * 0.04f, way = Quaternion.AngleAxis(90f, axis) * toward;
                     CrownFlash(hit, way, 0.8f, 0.18f);
                     SparkLight(hit - toward * 0.2f, 2.6f, 0.12f, 0.8f, PieceColors(PieceKind.Queen).main);
-                    HotSparks(hit, way + toward * 0.5f, 12, 4.6f);
+                    HotSparks(hit, toward * 0.8f + Vector3.up * 0.5f, 12, 4.6f);
                     if (target != null)
                     {
                         CutMark(target, hit, -toward, way);
-                        CrownChips(target, hit, toward + way * 0.6f + Vector3.up * 0.4f, 8);
+                        CrownChips(target, hit, toward + way * 0.25f + Vector3.up * 0.6f, 8);
                         HitStop(3, by, target);
                         Shake(by, target, 0.11f, 7);
                         Punch(by, target, 2.8f, 10);
                     }
                 }
-                if (!broke && x.age >= CrownAcross + 0.06f)
+                if (!broke && x.age >= CrownAcross + 0.09f)
                 {
                     broke = true;
-                    CrownBreak(pos, rot, Vector3.up * 2.6f + toward * 0.6f, 6);
+                    CrownBreak(pos, rot, Vector3.up * 1.2f + toward * 1.4f, 6);
                 }
                 return true;
             });
@@ -968,7 +943,6 @@ namespace ChessFight.RagdollLab
             {
                 sword.Destroy();
                 halo.Destroy();
-                grind.Destroy();
                 trail.Destroy();
             };
         }
@@ -1033,8 +1007,9 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- they fly
 
-        /// <summary>The swords that are left go down their lanes, ploughing the board open to where their reach ends (or on into
-        /// the air past the board's edge); the lanes burn off behind them.</summary>
+        /// <summary>The swords that are left go: a circle is cut into the board where they stood, and each goes down its lane with its
+        /// blade to the floor, cutting it open, to where its reach ends (or on into the air past the board's edge); the lanes burn
+        /// off behind them.</summary>
         void QueenCrownBurstFx(SfFxEvent e)
         {
             var T = SwordFightSkills.Third;
@@ -1073,23 +1048,67 @@ namespace ChessFight.RagdollLab
             if (set == null || set.sword == null) CrownModel(e.by, set = new CrownSet());
             if (set.marks == null || set.marks.Gone) set.marks = new CrownMarks(this, e.at);
             set.marks.CloseAfter(1.9f);
+            CrownScore(set.marks, e.at, along, mask, T.crownRing);
+            float level = Mathf.Cos(CrownDip * Mathf.Deg2Rad);
             for (int i = 0; i < 8; i++)
             {
                 if ((mask & (1 << i)) == 0) continue;
                 Vector3 way = SwordFightSkills.CrownWay(along, i), end = e.at + way * e.size;
-                Vector3 from = e.at + way * (T.crownRing + 0.52f), blade = way;
+                Vector3 from = e.at + way * (T.crownRing - 0.14f + (set.tip + set.foot) * level), blade = way;
                 if (set.placed[i] && !set.spent[i])
                 {
                     Vector3 drawn = set.pos[i] + set.rot[i] * Vector3.up * set.tip;
                     if ((drawn - from).magnitude < 1.2f) { from = drawn; blade = set.rot[i] * Vector3.up; }
                 }
                 set.spent[i] = true;   // (here before the state is: not drawn twice)
-                CrownFly(set, i, from, blade, way, new Vector3(end.x, e.at.y, end.z));
+                CrownFly(set, i, e.at + way * T.crownRing, from, blade, way, new Vector3(end.x, e.at.y, end.z));
             }
         }
 
-        /// <summary>One down its lane: its point from <paramref name="from"/> to <paramref name="end"/>, in the floor all the way.</summary>
-        void CrownFly(CrownSet set, int index, Vector3 from, Vector3 held, Vector3 way, Vector3 end)
+        /// <summary>The circle they flew from, cut into the board as they go: from each of them round to where the next stood, so it
+        /// is whole however many are left.</summary>
+        void CrownScore(CrownMarks marks, Vector3 at, Vector3 along, int mask, float ring)
+        {
+            var first = new List<int>();
+            for (int i = 0; i < 8; i++) if ((mask & (1 << i)) != 0) first.Add(i);
+            float done = 0f;
+            Vector3 On(int i, float arc) => at + Quaternion.AngleAxis(arc, Vector3.up) * SwordFightSkills.CrownWay(along, i) * ring;
+            void Cut(float to, float ago)
+            {
+                for (int k = 0; k < first.Count; k++)
+                {
+                    int i = first[k], gap = (first[(k + 1) % first.Count] - i + 8) % 8;
+                    float whole = 45f * (gap == 0 ? 8 : gap);
+                    int steps = Mathf.Max(1, Mathf.CeilToInt((to - done) * whole / 2f));
+                    for (int n = done > 0f ? 1 : 0; n <= steps; n++)
+                    {
+                        float part = Mathf.Lerp(done, to, n / (float)steps);
+                        Vector3 p = On(i, whole * part);
+                        marks.Drag(8 + i, p, marks.Clock - ago * (1f - n / (float)steps), CrownCrack, OnBoard(p));
+                    }
+                }
+                done = to;
+            }
+            foreach (int i in first)
+            {
+                Vector3 p = On(i, 0f), way = SwordFightSkills.CrownWay(along, i);
+                if (!OnBoard(p)) continue;
+                CrownBits(p, Vector3.up - way * 0.3f, 2, 2.4f);
+                DustSpread(p, 1, 0.24f, 0.10f, FloorWood(p));
+            }
+            var fx = kit.Run(CrownScored, (x, d) =>
+            {
+                float to = Mathf.Clamp01(x.age / CrownScored);
+                if (to > done) Cut(to, d);
+                return true;
+            });
+            fx.end = () => { if (done < 1f && !marks.Gone) Cut(1f, 0f); };
+        }
+
+        /// <summary>One down its lane: its blade dipped, its point in the floor from <paramref name="from"/> on, till it is at
+        /// <paramref name="end"/>; there it stops dead and stands up on it. Its groove begins at the circle
+        /// (<paramref name="ring"/>).</summary>
+        void CrownFly(CrownSet set, int index, Vector3 ring, Vector3 from, Vector3 held, Vector3 way, Vector3 end)
         {
             var sword = NewCrownSword(set, "Queen crown (flying)");
             var halo = new CrownPart(kit, matCrownHalo, kit.meshQuad, "Queen crown (flying, its light)");
@@ -1100,17 +1119,20 @@ namespace ChessFight.RagdollLab
             float ground = end.y;
             bool sticks = OnBoard(end), down = false, broke = false;
             float sampled = 0f, thrown = 0f;
-            from.y = ground;
+            float high = Mathf.Max(0f, from.y - ground);
+            from.y = ring.y = ground;
+            for (float far = 0f, all = Vector3.Dot(from - ring, way); far < all; far += 0.1f)
+                marks.Drag(index, ring + way * far, marks.Clock, CrownLaneCrack, OnBoard(ring + way * far));
 
-            // Its point on the floor's top, and its blade, <age> s after they went.
+            // Its point (on the floor's top while it cuts), and its blade, <age> s after they went.
             void At(float age, out Vector3 tip, out Vector3 blade)
             {
                 float u = Mathf.Clamp01(age / CrownFlight), late = Mathf.Max(0f, age - CrownFlight);
-                tip = Vector3.Lerp(from, end, u);
-                float lie = CrownPlough;
-                if (sticks) lie += 27f * (1f - Mathf.Exp(-late * 20f) * Mathf.Cos(late * 58f));   // stopped dead: its hilt swings up and shakes
+                tip = Vector3.Lerp(from, end, u) + Vector3.up * (high * (1f - Mathf.Clamp01(age / 0.03f)));
+                float dips = CrownDip;
+                if (sticks) dips += 40f * (1f - Mathf.Exp(-late * 15f) * Mathf.Cos(late * 44f));   // stopped dead: its hilt swings up over its point and shakes
                 else tip += way * (9f * late) + Vector3.down * (4.9f * late * late);
-                Vector3 laid = Quaternion.AngleAxis(lie, side) * way;
+                Vector3 laid = Quaternion.AngleAxis(dips, side) * way;
                 blade = Vector3.Slerp(held, laid, Mathf.Clamp01(age / 0.05f));
             }
 
@@ -1121,6 +1143,7 @@ namespace ChessFight.RagdollLab
                 {
                     sampled = Mathf.Min(x.age, Mathf.Min(CrownFlight, sampled + 0.008f));
                     At(sampled, out var p, out _);
+                    p.y = ground;
                     bool cuts = OnBoard(p);
                     marks.Drag(index, p, marks.Clock - (x.age - sampled), CrownLaneCrack, cuts);
                     // The light it throws up along the cut, brightest on the board.
@@ -1135,15 +1158,16 @@ namespace ChessFight.RagdollLab
                 At(x.age, out Vector3 tip, out Vector3 blade);
                 float since = x.age - CrownFlight;
                 bool on = OnBoard(tip) && (sticks || since < 0f);
+                Vector3 floor = new Vector3(tip.x, ground, tip.z);
                 if (on) tip.y -= CrownDeep;
                 var rot = CrownHeld(blade, side);
                 Vector3 pos = tip - blade * set.tip;
                 float undone = Mathf.Clamp01((since - standing) / 0.24f), hot = since < 0f ? 1.3f : 1.3f * Mathf.Exp(-since * 5f);
                 sword.Set(pos, rot, Vector3.one * CrownSize);
                 sword.Paint(undone < 1f ? 1f : 0f, 1f, undone, hot, x.age);
-                halo.Face(tip - blade * 0.2f, blade, ViewCamera, 0.22f, 0.42f);
+                halo.Face(pos + blade * (set.tip * 0.42f), blade, ViewCamera, 0.22f, 0.52f);
                 halo.Paint(Mathf.Clamp01(hot) * (1f - undone), 1f, 0f, 1.2f, x.age);
-                CrownGrind(grind, tip + Vector3.up * CrownDeep, way, 0.62f, !on ? 0f : since < 0f ? 1f : Mathf.Clamp01(1f - since / 0.12f), x.age);
+                CrownGrind(grind, floor, way, 0.62f, !on ? 0f : since < 0f ? 1f : Mathf.Clamp01(1f - since / 0.12f), x.age);
                 streak.Draw(x.age, 0.7f);
                 if (!down && since >= 0f)
                 {
@@ -1151,7 +1175,7 @@ namespace ChessFight.RagdollLab
                     marks.Drag(index, end, marks.Clock, CrownLaneCrack, false);
                     if (sticks)
                     {
-                        marks.Stab(end, 0.58f);
+                        marks.Stab(end, 0.45f);
                         CrownFlash(end + Vector3.up * 0.06f, side, 0.34f, 0.15f);
                         HotSparks(end + Vector3.up * 0.04f, Vector3.up - way * 0.4f, 4, 2.8f);
                         CrownBits(end, Vector3.up + way * 0.5f, 3, 2.6f);

@@ -15,8 +15,8 @@ namespace ChessFight.RagdollLab
     /// <item>F10: every cooldown over.</item>
     /// <item>F11: a still dummy on the other side, each press the next piece (seen only on the host's screen online).</item>
     /// <item>F12: the hit volumes shown: the sword's cone, the ring-out line, when a falling piece "starts to fall".</item>
-    /// <item>JY-sword-rework, offline and a lab room's host only: F5 the switch panel (R1025: F6's version cycling is gone,
-    /// every match plays the user's fixed version; the panel only tries a switch for a test, never kept) (a toggle per SwordFeature, sliders for a few SwordTune numbers - the board's only
+    /// <item>JY-sword-rework, offline and a lab room's host only: F5 the switch panel (every match plays the user's
+    /// version and no key changes it, R1229; the panel only tries a switch for a test, never kept) (a toggle per SwordFeature, sliders for a few SwordTune numbers - the board's only
     /// offline; they act at once on the host). In a lab room F5 is the link's team draw (LabNetLink.Sword.cs), so there
     /// Shift+F6 (anywhere) opens the panel.</item>
     /// </list>
@@ -49,10 +49,10 @@ namespace ChessFight.RagdollLab
             if (Input.GetKeyDown(KeyCode.F10))
                 foreach (var f in game.Fighters.Values) f?.Skills?.ClearCooldowns();
             if (Input.GetKeyDown(KeyCode.F11) && me != null) AddDummy(1 - me.Pawn.Team);
-            ReworkDevKeys();   // JY-sword-rework: F5 the switch panel (R1025: F6 no longer changes the version)
+            ReworkDevKeys();   // JY-sword-rework: F5 the switch panel
         }
 
-        // ---------------------------------------------------------------- JY-sword-rework: F6, F5
+        // ---------------------------------------------------------------- JY-sword-rework: F5
 
         bool reworkPanel;
         GUIStyle reworkToggle;
@@ -64,20 +64,7 @@ namespace ChessFight.RagdollLab
         {
             if (PicksBefore) { reworkPanel = false; return; }
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            // 2026-12-29 (the user's skill rework; SwordTrial in Core/SwordVariants.cs): F6 alone, offline, flips this run
-            // between the user's fixed version and 개편판 (SwordVariant.Trio) and starts the round again. It is the way to
-            // look at 개편판 in the Editor; the fixed version itself is not changed (R1025 stays LOCKED), nothing is saved,
-            // and a room never reads this key.
-            if (!shift && Input.GetKeyDown(KeyCode.F6) && TestSwitch.InEveryBuild && game != null && !game.Networked)
-            {
-                SwordTrial.On = !SwordTrial.On;
-                reworkPanel = false;
-                UseLocalVariant();
-                game.ResetRound();
-                Debug.Log($"[SwordFight] F6: {SwordRework.Name(settings.Variant)} ({settings.Variant}), switches {settings.Features}");
-                return;
-            }
-            // R1025 (LOCKED, HANDOFF §4 rule 16): F6 no longer changes the version - every match plays the user's fixed one.
+            // LOCKED (HANDOFF §4 rule 16): no key changes the version - every match plays the user's (SwordVariant.Trio).
             // Classic (the hit-feel check) has no panel, so F5 and Shift+F6 stay main's there (review #8).
             if (!settings.Rework) { reworkPanel = false; return; }
             if ((Input.GetKeyDown(KeyCode.F5) && !LabNetLink.SwordOnline) || (shift && Input.GetKeyDown(KeyCode.F6))) reworkPanel = !reworkPanel;
@@ -98,12 +85,12 @@ namespace ChessFight.RagdollLab
             (SwordFeature.GoalText, "목표 문구 · 2배 표시"), (SwordFeature.BoardMoves, "판이 체스를 둠"),
             (SwordFeature.Hurt, "피해 게이지 (머리 위 칸)"), (SwordFeature.Sway, "맞을수록 멀리"),
             (SwordFeature.SlowRise, "맞을수록 늦게 일어남"), (SwordFeature.DownDelay, "누운 상대 추가타"),
-            (SwordFeature.HurtFade, "게이지 서서히 비움"), (SwordFeature.Charge, "모아 베기"),
+            (SwordFeature.HurtFade, "게이지 서서히 비움"),
             (SwordFeature.Ultimate, "궁극기 (Q)"), (SwordFeature.UltGauge, "궁극기 게이지 충전"),
             (SwordFeature.DeepUlt, "깊은 궁극기"), (SwordFeature.Unlocks, "시간 해금 (E 1:00, Q 2:00)"),
             (SwordFeature.Awakening, "각성 (3:00)"), (SwordFeature.Bots, "더미가 싸움"),
             (SwordFeature.UltBox, "궁극기 상자 (5번 떨어질 때마다)"), (SwordFeature.RushUlt, "폰러시 궁극기 (임시)"),
-            (SwordFeature.Third, "셋째 스킬 (우클릭)"), (SwordFeature.Combo, "연계 베기 (스킬 뒤 베기 1.35배)"),
+            (SwordFeature.Third, "셋째 스킬"), (SwordFeature.Combo, "연계 베기 (스킬 뒤 베기 1.35배)"),
         };
 
         /// <summary>F5's panel (OnGUI, last): the version, a toggle per switch, sliders for the numbers tried most.</summary>

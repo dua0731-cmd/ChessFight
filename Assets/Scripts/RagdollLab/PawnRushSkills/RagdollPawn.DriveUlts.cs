@@ -90,6 +90,7 @@ namespace ChessFight.RagdollLab
             ultTaken.Clear();
             driveHit.Clear();
             driveHitBefore.Clear();
+            driveOut.Clear();
             driveSeconds = Mathf.Clamp(fixedSeconds + ByComeback(ultF, seconds, seconds * 2f), 2f, 25f);
             driveUses = uses > 0 ? Mathf.Clamp(Mathf.RoundToInt(ByComeback(ultF, uses, uses * 2f)), 1, 15) : 0;
             driveClick = driveRight = driveJump = false;
@@ -120,7 +121,12 @@ namespace ChessFight.RagdollLab
         public void DriveHitAgainAfterFall()
         {
             foreach (var p in All)
-                if (p != null && p != this && p.driveHit.Remove(this)) p.driveHitBefore.Add(this);
+                if (p != null && p != this && p.driveHit.Remove(this))
+                {
+                    p.CmForget(this);   // (R1030: the queen's cuts in it are gone with the fall)
+                    p.driveHitBefore.Add(this);
+                    if (!p.driveOut.Contains(this)) p.driveOut.Add(this);   // (RagdollPawn.UltLimit.cs: that fall was one of its)
+                }
         }
 
         /// <summary>The enemies this ultimate hit, each once (those hit again after a fall too).</summary>
@@ -183,6 +189,7 @@ namespace ChessFight.RagdollLab
             ClearQueenDescent();
             ClearKingWalk();
             ClearHolyDescent();   // R1033: the bishop and whoever his chains hold let go
+            ClearCheckmateCut();
         }
 
         // ---------------------------------------------------------------- where the camera looks

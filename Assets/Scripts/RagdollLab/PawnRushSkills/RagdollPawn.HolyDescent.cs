@@ -10,6 +10,9 @@ namespace ChessFight.RagdollLab
     /// (SwordFightSkills.RushUltOf; Pawn Rush keeps 롱 다이애거널). Nothing to steer: the key plays it out.
     ///
     ///   the rise     he floats slowly up hdLift m over where he stood (hdRise s) and hangs there, facing the board's middle
+    ///   the holes    (2027-01-01, R1033 ⑧, hdHole - Sword Fight; the user: "비숍은 너무 사기야 다 죽이잖아") hdHole s before the chains
+    ///                a hole of ink opens under each enemy, where its run would bring it by then, and stays; the chains take only
+    ///                those within hdHoleR m of one. Nobody: no sword, he comes down at once
     ///   the chains   every enemy on the board that a skill may touch (not under its respawn protection) is bound: floored and
     ///                held where it is, lifted a little as the chain catches it (hdChain s)
     ///   the drag     the chains reel them in to the board's four middle squares (d4 · e4 · d5 · e5), each to the nearest
@@ -20,6 +23,8 @@ namespace ChessFight.RagdollLab
     ///   the blow     it goes into the board between the four: everyone it holds is thrown out along the diagonal it stands
     ///                on, over the board's edge, hdPast m past it, and falls (UltStrike each: Sword Fight credits the bishop
     ///                with the falls, SwordFightMatch.OnRushFx)
+    ///                (ultOutShare, RagdollPawn.UltLimit.cs: only half of the other team goes over the edge - those who were
+    ///                caught nearest the middle - the others come down hdShort m from the middle, floored)
     ///   the end      hdAfter s on, he comes down where he rose (hdDown s); the judgement by how many it threw
     ///
     /// With no board (Pawn Rush's test scene: a zone of width 0) the middle is hdAhead m ahead of him and the enemies within
@@ -34,6 +39,8 @@ namespace ChessFight.RagdollLab
     {
         public const int HdStageMask = 7, HdBoundShift = 3;
         public const int HdRise = 0, HdBind = 1, HdDrag = 2, HdSword = 3, HdBlow = 4, HdDown = 5;
+        /// <summary>No stage: DriveState's count for a hole opening (target: whose, at: its middle, size: until the chains).</summary>
+        public const int HdHole = 6;
 
         sealed class HdHeld
         {
@@ -52,6 +59,8 @@ namespace ChessFight.RagdollLab
         Vector3 hdFrom, hdHover, hdLand, hdSelfLast;
         readonly List<HdHeld> hdHeld = new List<HdHeld>();
         static readonly List<RagdollPawn> hdFound = new List<RagdollPawn>();
+        readonly List<Vector3> hdHoles = new List<Vector3>();
+        bool hdHoled;
 
         /// <summary>Its whole time (s; the comeback does not scale it).</summary>
         static float HdTotal(PawnRushSkillParams s) => s.hdRise + s.hdChain + s.hdDrag + s.hdDescend + s.hdAfter + s.hdDown;
@@ -125,6 +134,8 @@ namespace ChessFight.RagdollLab
                     EndClimbPose();
                     LetGo(0.3f);
                     hdHeld.Clear();
+                    hdHoles.Clear();
+                    hdHoled = false;
                     hdStage = HdRise;
                     hdT = hdBlowT = 0f;
                     hdFlying = true;
@@ -182,11 +193,14 @@ namespace ChessFight.RagdollLab
             switch (hdStage)
             {
                 case HdRise:
+                    if (s.hdHole > 0f && !hdHoled && hdT >= s.hdRise - s.hdHole) HdOpenHoles(s);
                     if (hdT >= s.hdRise) HdBindAll(s);
                     break;
                 case HdBind:
                     HdHoldAll(s, dt);
-                    if (hdT >= s.hdChain) HdTo(s, HdDrag, s.hdDrag);
+                    if (hdT < s.hdChain) break;
+                    if (s.hdHole > 0f && hdHeld.Count == 0) HdGoDown(s);   // (nobody in a hole: no sword)
+                    else HdTo(s, HdDrag, s.hdDrag);
                     break;
                 case HdDrag:
                     HdHoldAll(s, dt);
@@ -198,12 +212,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case HdBlow:
                     HdThrowStep(s, dt);
-                    if (hdT >= s.hdAfter)
-                    {
-                        hdFrom = bodies[0].position;
-                        hdLand = (DriveFloor(hdFrom, 1f, 40f) ?? hdFrom - Vector3.up * standHeight) + Vector3.up * standHeight;
-                        HdTo(s, HdDown, s.hdDown);
-                    }
+                    if (hdT >= s.hdAfter) HdGoDown(s);
                     break;
                 case HdDown:
                     HdThrowStep(s, dt);
@@ -216,6 +225,42 @@ namespace ChessFight.RagdollLab
                     }
                     break;
             }
+        }
+
+        void HdGoDown(PawnRushSkillParams s)
+        {
+            hdFrom = bodies[0].position;
+            hdLand = (DriveFloor(hdFrom, 1f, 40f) ?? hdFrom - Vector3.up * standHeight) + Vector3.up * standHeight;
+            HdTo(s, HdDown, s.hdDown);
+        }
+
+        /// <summary>R1033 ⑧: a hole under each enemy the chains could take, where its run would have it when they go out, on the
+        /// board; every PC is told each one's middle.</summary>
+        void HdOpenHoles(PawnRushSkillParams s)
+        {
+            hdHoled = true;
+            hdHoles.Clear();
+            foreach (var e in All)
+            {
+                if (!HdFoe(s, e)) continue;
+                Vector3 run = Flat(e.bodies[0].linearVelocity) * (s.hdHole * s.hdHoleLead);
+                Vector3 at = e.FeetPoint + Vector3.ClampMagnitude(run, s.hdHoleFar);
+                if (QdZoned(s))
+                {
+                    Rect z = s.qdZone;
+                    at = new Vector3(Mathf.Clamp(at.x, z.xMin, z.xMax), s.qdZoneY, Mathf.Clamp(at.z, z.yMin, z.yMax));
+                }
+                hdHoles.Add(at);
+                Fx(SkillFxKind.DriveState, e, at, planDir, HdHole, s.hdHole);
+            }
+        }
+
+        bool HdInHole(PawnRushSkillParams s, RagdollPawn e)
+        {
+            Vector3 feet = e.FeetPoint;
+            foreach (var h in hdHoles)
+                if (Flat(feet - h).sqrMagnitude <= s.hdHoleR * s.hdHoleR) return true;
+            return false;
         }
 
         /// <summary>The bishop: up over the rise, hanging there (a slow breath) facing the middle, down at the end.</summary>
@@ -237,7 +282,7 @@ namespace ChessFight.RagdollLab
             hdHeld.Clear();
             hdFound.Clear();
             foreach (var e in All)
-                if (HdFoe(s, e)) hdFound.Add(e);
+                if (HdFoe(s, e) && (s.hdHole <= 0f || HdInHole(s, e))) hdFound.Add(e);
             Vector3 mid = planPoint;
             hdFound.Sort((a, b) => Flat(a.bodies[0].position - mid).sqrMagnitude.CompareTo(Flat(b.bodies[0].position - mid).sqrMagnitude));
             var taken = new int[4];
@@ -324,7 +369,10 @@ namespace ChessFight.RagdollLab
                 if (e == null || e.NetworkPuppet) continue;
                 Vector3 hips = e.bodies[0].position;
                 Vector3 away = FlatDir(hips - mid, HdSquareWay(h.square));
-                Vector3 to = HdOut(s, mid, away) + Vector3.up * (e.standHeight + 0.2f);
+                // (Sword Fight's limit, RagdollPawn.UltLimit.cs: half of them over the edge, the others down on the board.)
+                bool off = UltSendOff(s, e);
+                if (!off) e.UltKeepOn(s);
+                Vector3 to = (off ? HdOut(s, mid, away) : UltOnBoard(s, mid + away * s.hdShort)) + Vector3.up * (e.standHeight + 0.2f);
                 h.outFrom = hips;
                 h.outTo = to;
                 // The Bezier's middle point set so the arc's top (halfway) is hdThrowTop over the higher end.

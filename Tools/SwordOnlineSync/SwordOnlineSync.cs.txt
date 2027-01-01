@@ -1,0 +1,916 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// 2027-01-01 (R1229; the user: "물리담당pc 와 참가자pc 온라인 동기화가 제대로 이루어 지는 지 확인"): the Sword Fight match as its host runs it
+    /// and then as a joining PC draws it, in one Unity (Tools/Run-SwordOnlineSync.ps1 lays this over the test copy only; it is
+    /// no part of the project). The match scene is played with the match's own link (LabNetLink) as the host of eight seats:
+    /// seven of them are driven by real input packets over a simulated line, and every byte the host sends is taken down with
+    /// the time it arrives. Then the scene is loaded again and the same link plays a joining PC, fed those bytes and nothing
+    /// else. What both showed is written down every frame (rows), with every moment and sound; compare.py sets them side by side.
+    /// </summary>
+    public sealed class SwordOnlineSync : MonoBehaviour
+    {
+        public const string Folder = "Logs/SwordOnlineSync";
+        public static bool Done { get; private set; }
+        public static int Failures { get; private set; }
+
+        const ulong Match = 0x53594E43;
+        const int Seats = 8;
+        static readonly PieceKind[] Pieces =
+        {
+            PieceKind.Rook, PieceKind.Knight, PieceKind.King, PieceKind.Rook, PieceKind.Queen, PieceKind.Queen, PieceKind.Bishop, PieceKind.Bishop,
+        };
+
+        internal sealed class Packet { public double At; public byte[] Bytes; }
+
+        /// <summary>A line both ways for one seat: what the host sends it, what it sends the host.</summary>
+        sealed class Seat
+        {
+            public ulong Id;
+            public LinkSimulator<byte[]> Down, Up;
+            public readonly List<Packet> Got = new List<Packet>();
+            public readonly SkillEventInbox Inbox = new SkillEventInbox();
+            public RagdollLabInput Input;
+            public uint Sequence;
+            public Vector3? AimAt;
+            public Func<Vector3> Follow, Walk;
+        }
+
+        /// <summary>The match's own link with the wire in this program's hands.</summary>
+        internal sealed class Link : LabNetLink
+        {
+            internal static SwordOnlineSync Owner;
+            internal bool Hosting, On;
+            internal ulong Self, Boss = 1;
+            readonly Dictionary<ulong, LabSeat> seats = new Dictionary<ulong, LabSeat>();
+
+            protected override void Awake()
+            {
+                for (int i = 0; i < Seats; i++) seats[(ulong)(i + 1)] = new LabSeat { Team = i % 2, Slot = i / 2 };
+                base.Awake();
+            }
+
+            protected override bool RealMatch => true;
+            protected override bool NetOnline => true;
+            protected override bool NetActive => On;
+            protected override bool NetIsHost => Hosting;
+            protected override ulong NetSelf => Self;
+            protected override ulong NetHost => Boss;
+            protected override ulong NetMatch => Match;
+            protected override Dictionary<ulong, LabSeat> NetRoster => seats;
+            protected override string NetName(ulong id) => "P" + id;
+            protected override string NetKind => "sync";
+            protected override double NetServerSeconds() => (DateTime.UtcNow - new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            protected override string NetModeKey() => GameModes.SwordFight.Key;
+            protected override Dictionary<ulong, PieceKind> NetSwordPicks()
+            {
+                var d = new Dictionary<ulong, PieceKind>();
+                for (int i = 0; i < Seats; i++) d[(ulong)(i + 1)] = Pieces[i];
+                return d;
+            }
+            protected override void NetLeave(string why) => Owner.Note("left: " + why);
+            protected override void DrawLobby() { }
+            protected override void NetSend(ulong id, byte[] bytes) => Owner.Sent(id, bytes);
+            protected override void NetReceive(Action<ulong, byte[]> deliver) => Owner.Receive(deliver);
+
+            static readonly FieldInfo Body = typeof(LabNetLink).GetField("playbackMs", BindingFlags.Instance | BindingFlags.NonPublic),
+                State = typeof(LabNetLink).GetField("lastSwordTime", BindingFlags.Instance | BindingFlags.NonPublic);
+            internal static uint Clock => NowMs();
+            /// <summary>The host's role moves, as the session tells it (HOST.md).</summary>
+            internal void Move(bool mine, ulong to) { ulong was = Boss; Hosting = mine; Boss = to; HostChanged(was, to); }
+            internal double BodyMs => (double)Body.GetValue(this);
+            internal double StateMs => Convert.ToDouble(State.GetValue(this));
+        }
+
+        // ---------------------------------------------------------------- the run
+
+        readonly List<Seat> seatsOf = new List<Seat>();
+        readonly StringBuilder rows = new StringBuilder(), moments = new StringBuilder(), notes = new StringBuilder();
+        string folder, round = "", now = "";
+        LinkProfile line = new LinkProfile { RoundTripMs = 90, JitterMs = 15, LossPercent = 2 };
+        ulong viewer = 2;
+        string[] rounds = { "skills", "old", "ults" };
+        string only = "";
+        bool shots = true;
+        Link link;
+        SwordFightGame game;
+        bool hosting, running;
+        double offset;   // client: this clock minus the host's
+        int nextPacket;
+        readonly List<(double at, string name, Vector3 eye, Vector3 look)> plan = new List<(double, string, Vector3, Vector3)>();
+        int nextShot;
+        Camera shooter;
+        Vector3 eye, look;
+
+        void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+            Link.Owner = this;
+            Done = false;
+            Failures = 0;
+            folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", Folder));
+            if (Directory.Exists(folder)) foreach (var f in Directory.GetFiles(folder)) File.Delete(f);
+            Directory.CreateDirectory(folder);
+            var given = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < given.Length; i++)
+            {
+                if (given[i] == "-syncrounds") rounds = given[i + 1].Split(',');
+                if (given[i] == "-synconly") only = given[i + 1];
+                if (given[i] == "-syncviewer") viewer = ulong.Parse(given[i + 1], CultureInfo.InvariantCulture);
+                if (given[i] == "-syncline")
+                {
+                    var p = given[i + 1].Split('/');
+                    line = new LinkProfile { RoundTripMs = int.Parse(p[0]), JitterMs = int.Parse(p[1]), LossPercent = int.Parse(p[2]) };
+                }
+                if (given[i] == "-syncshots") shots = given[i + 1] != "0";
+            }
+            Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            SwordFightSkills.Fx += OnFx;
+            RagdollPawn.SkillFx += OnRush;
+            SwordFightSkillSfx.Played += OnSound;
+            PawnRushSkillSfx.Played += OnRushSound;
+            PawnRushSkillFx.UltSoundPlayed += OnUltSound;
+            SwordFightPawn.Cut += OnCut;
+            Application.logMessageReceived += OnLog;
+            rows.AppendLine(Header);
+        }
+
+        void OnDestroy()
+        {
+            SwordFightSkills.Fx -= OnFx;
+            RagdollPawn.SkillFx -= OnRush;
+            SwordFightSkillSfx.Played -= OnSound;
+            PawnRushSkillSfx.Played -= OnRushSound;
+            PawnRushSkillFx.UltSoundPlayed -= OnUltSound;
+            SwordFightPawn.Cut -= OnCut;
+            Application.logMessageReceived -= OnLog;
+        }
+
+        IEnumerator Start()
+        {
+            foreach (string r in rounds)
+            {
+                round = r;
+                yield return Phase(true);
+                yield return Phase(false);
+                Flush();
+            }
+            Flush();
+            Done = true;
+        }
+
+        void Flush()
+        {
+            File.AppendAllText(Path.Combine(folder, "rows.csv"), rows.ToString());
+            File.AppendAllText(Path.Combine(folder, "moments.csv"), moments.ToString());
+            File.AppendAllText(Path.Combine(folder, "notes.txt"), notes.ToString());
+            rows.Clear(); moments.Clear(); notes.Clear();
+        }
+
+        internal void Note(string what)
+        {
+            notes.AppendLine($"{round} {(hosting ? "H" : "C")} {HostMs:0} {what}");
+            Debug.Log("[SwordOnlineSync] " + round + (hosting ? " H " : " C ") + what);
+        }
+
+        void OnLog(string text, string trace, LogType type)
+        {
+            if (!running || type != LogType.Exception && type != LogType.Error) return;
+            Failures++;
+            if (type == LogType.Exception && trace.Contains("SwordOnlineSync")) { Flush(); Done = true; }   // (its own mistake: nothing more will come)
+            notes.AppendLine($"{round} {(hosting ? "H" : "C")} {HostMs:0} ERROR {text.Replace('\n', ' ')} | {trace.Split('\n')[0]}");
+        }
+
+        /// <summary>The host's clock (ms) at this moment; on the joining PC, the moment of the host's match it is at on a perfect line.</summary>
+        double HostMs => Link.Clock - offset;
+
+        IEnumerator Phase(bool host)
+        {
+            hosting = host;
+            running = false;
+            Time.timeScale = 1f;
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/SwordFight.unity",
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            for (int i = 0; i < 5; i++) yield return null;
+            game = FindFirstObjectByType<SwordFightGame>();
+            if (game == null || game.Match == null) { Note("no match in the scene"); Failures++; yield break; }
+            MakeShooter();
+            link = new GameObject("SwordOnlineSync link").AddComponent<Link>();
+            link.Hosting = host;
+            link.Self = host ? 1UL : viewer;
+            if (host)
+            {
+                seatsOf.Clear();
+                offset = 0;
+                plan.Clear();
+                for (int i = 1; i < Seats; i++)
+                    seatsOf.Add(new Seat { Id = (ulong)(i + 1), Down = new LinkSimulator<byte[]>(100 + i) { Profile = line }, Up = new LinkSimulator<byte[]>(300 + i) { Profile = line } });
+            }
+            else
+            {
+                nextPacket = nextShot = 0;
+                offset = Link.Clock - began;
+            }
+            running = true;
+            if (host) began = Link.Clock;
+            link.On = true;
+            if (host) yield return Script();
+            else
+            {
+                double end = Of(viewer).Got.Count > 0 ? Of(viewer).Got[Of(viewer).Got.Count - 1].At * 1000d : 0d;
+                bool takes = round.StartsWith("change") && changeAt > 0d;
+                while (HostMs < (takes ? changeAt + 60d : end + 200d)) yield return null;
+                if (takes)
+                {
+                    // The old host is gone at this moment: this PC judges the match from here.
+                    States("before taking over");
+                    link.Move(true, viewer);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                    States("after taking over");
+                    yield return Wait(2.6f);
+                    States("2.6 s on");
+                    Settled("the joining PC that took over");
+                }
+            }
+            running = false;
+            link.Shutdown();
+            Destroy(link.gameObject);
+            yield return null;
+        }
+
+        double began, changeAt;
+
+        Seat Of(ulong id) { foreach (var s in seatsOf) if (s.Id == id) return s; return null; }
+        SwordFightPawn F(ulong id) => game != null && game.Fighters.TryGetValue(id, out var f) ? f : null;
+
+        // ---------------------------------------------------------------- the wire
+
+        void Sent(ulong id, byte[] bytes)
+        {
+            if (!hosting || !running) return;   // (what the joining PC says back has nobody to hear it)
+            Of(id)?.Down.Push((byte[])bytes.Clone(), Time.realtimeSinceStartupAsDouble);
+        }
+
+        void Receive(Action<ulong, byte[]> deliver)
+        {
+            if (!running) return;
+            if (!hosting)
+            {
+                var got = Of(viewer).Got;
+                while (nextPacket < got.Count && got[nextPacket].At * 1000d <= HostMs) deliver(1, got[nextPacket++].Bytes);
+                return;
+            }
+            double at = Time.realtimeSinceStartupAsDouble;
+            foreach (var s in seatsOf) s.Up.Release(at, b => deliver(s.Id, b));
+        }
+
+        readonly SkillWirePacket heard = new SkillWirePacket();
+
+        /// <summary>Every seat's own PC, as far as the host can tell: it hears what came, confirms the moments, sends its input.</summary>
+        void StepSeats()
+        {
+            double at = Time.realtimeSinceStartupAsDouble;
+            foreach (var s in seatsOf)
+            {
+                s.Down.Release(at, b =>
+                {
+                    s.Got.Add(new Packet { At = at, Bytes = b });
+                    if (b.Length < 5 || RagdollNetProtocol.TypeOf(b) != RagdollNetProtocol.TypeSkills || !RagdollNetProtocol.ReadSkills(b, Match, heard)) return;
+                    s.Inbox.Window(heard.FirstSeq);
+                    foreach (var e in heard.Events) s.Inbox.Accept(e.Seq);
+                });
+                var f = F(s.Id);
+                if (f == null || f.Pawn == null) continue;
+                Vector3 hips = f.Pawn.Hips.position;
+                if (s.Follow != null) s.AimAt = s.Follow();
+                if (s.Walk != null) { var w = s.Walk(); w.y = 0f; w = Vector3.ClampMagnitude(w, 1f); s.Input.move = new Vector2(w.x, w.z); }
+                Vector3 to = s.AimAt ?? hips + f.Pawn.Facing * 4f;
+                Vector3 aim = to - (hips + Vector3.up * 0.6f);
+                s.Input.aim = aim.sqrMagnitude > 1e-3f ? aim.normalized : f.Pawn.Facing;
+                s.Input.aimPoint = new Vector3(to.x, Top, to.z);
+                s.Input.aimPointSet = true;
+                s.Input.eventAck = s.Inbox.Started ? s.Inbox.Acked : (ushort)0;
+                s.Input.roundTripMs = (ushort)line.RoundTripMs;
+                s.Input.delayMs = 70;
+                s.Up.Push((byte[])RagdollNetProtocol.SwordInput(Match, ++s.Sequence, Link.Clock, s.Input).Clone(), at);
+            }
+        }
+
+        float Top => SwordFightEdgeFloor.Current != null && SwordFightEdgeFloor.Current.Find() ? SwordFightEdgeFloor.Current.Top : 0f;
+
+        // ---------------------------------------------------------------- the script (the host's half)
+
+        enum Key { F, E, Right, Q, Click, Jump }
+
+        void Press(ulong id, Key key)
+        {
+            var s = Of(id);
+            switch (key)
+            {
+                case Key.F: s.Input.skills = PressCount.Add(s.Input.skills); break;
+                case Key.E: s.Input.abilities = PressCount.Add(s.Input.abilities); break;
+                case Key.Right: s.Input.abilities2 = PressCount.Add(s.Input.abilities2); break;
+                case Key.Q: s.Input.abilities3 = PressCount.Add(s.Input.abilities3); break;
+                case Key.Click: s.Input.shoves = PressCount.Add(s.Input.shoves); break;
+                case Key.Jump: s.Input.jumps = PressCount.Add(s.Input.jumps); break;
+            }
+            Note($"{now}: {id} {F(id).Pawn.Piece} presses {key}");
+        }
+
+        void Put(ulong id, float x, float z, float dx, float dz)
+        {
+            var p = F(id).Pawn;
+            p.Teleport(new Vector3(x, Top + p.standHeight + 0.02f, z), new Vector3(dx, 0f, dz).normalized);
+        }
+
+        static IEnumerator Wait(float seconds)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until) yield return null;
+        }
+
+        IEnumerator Rest()
+        {
+            foreach (var s in seatsOf) { s.Follow = s.Walk = null; s.AimAt = null; s.Input.move = Vector2.zero; s.Input.edgeHeld = s.Input.grab = false; }
+            float until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                bool all = true;
+                foreach (var f in game.Fighters.Values) all &= f.Alive && f.Pawn.State == PawnState.Active;
+                if (all) break;
+                yield return null;
+            }
+            // Everyone to the side of the board, rested.
+            for (int i = 0; i < Seats; i++)
+            {
+                var f = F((ulong)(i + 1));
+                f.Skills.ResetSkill();
+                f.EndProtection();
+                if (f.Pawn.Piece != Pieces[i]) Note($"P{i + 1} is {f.Pawn.Piece}, not {Pieces[i]}");
+                Put(f.Id, i % 2 == 0 ? -8.4f : 8.4f, -3.6f + i / 2 * 2.4f, i % 2 == 0 ? 1f : -1f, 0f);
+            }
+            yield return Wait(0.35f);
+        }
+
+        void Shots(params float[] at)
+        {
+            if (!shots) return;
+            for (int i = 0; i < at.Length; i++) plan.Add((HostMs + at[i] * 1000d, $"{now}_{i + 1}", eye, look));
+        }
+
+        IEnumerator Case(string name, Func<IEnumerator> body)
+        {
+            if (only.Length > 0 && Array.IndexOf(only.Split(','), name) < 0) yield break;
+            now = name;
+            yield return Rest();
+            eye = new Vector3(0f, Top + 6.5f, -8.5f);
+            look = new Vector3(0f, Top + 0.4f, 0.2f);
+            Note("CASE " + name);
+            yield return body();
+            Note("END " + name);
+        }
+
+        Func<Vector3> At(ulong id) => () => F(id).Pawn.Hips.position;
+        Func<Vector3> Point(float x, float z) => () => new Vector3(x, Top, z);
+        Func<Vector3> Go(ulong id, float x, float z, float near = 0.25f) => () =>
+        {
+            Vector3 d = new Vector3(x, 0f, z) - F(id).Pawn.Hips.position;
+            d.y = 0f;
+            return d.magnitude < near ? Vector3.zero : d.normalized;
+        };
+
+        IEnumerator Script()
+        {
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && (game.Match.Phase != SwordPhase.Playing || game.Fighters.Count < Seats || F(8).Skills == null)) yield return null;
+            if (game.Match.Phase != SwordPhase.Playing) { Note("the match never began: " + game.Match.Phase); Failures++; yield break; }
+            var settings = game.Match.settings;
+            if (settings.Target > 0) settings.Target = 900;   // (no end in the middle of it; the match text takes 999 at most)
+            settings.Duration = 900;
+            settings.RespawnDelay = 0.8;     // (the script waits for the fallen; the joining PC is told the seconds left)
+            Note($"playing {settings.Variant} [{settings.Features}] cell {game.Match.Cell}");
+            if (round == "skills") yield return NewSkills();
+            else if (round == "old") yield return OldSkills();
+            else if (round == "ults") yield return Ultimates();
+            else if (round == "change") yield return Case("change_skills", ChangeSkills);
+            else if (round == "changeult") yield return Case("change_ult", ChangeUlt);
+            now = "";
+            yield return Wait(0.8f);
+        }
+
+        // ---------------------------------------------------------------- the host's role moving in the middle of skills
+
+        static object Hidden(SwordFightSkills s, string name) =>
+            typeof(SwordFightSkills).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s);
+        static int Ghosted(SwordFightSkills s) => ((System.Collections.ICollection)Hidden(s, "ghosted")).Count;
+
+        void States(string when)
+        {
+            foreach (var f in game.Fighters.Values)
+            {
+                var s = f.Skills;
+                Note($"{when}: P{f.Id} {f.Pawn.Piece} alive {f.Alive} {f.Pawn.State} at {f.Pawn.Hips.position - Vector3.up * Top:0.00} F {s.Stage} E {s.EdgeStage} dark {s.DarkOn} third {s.ThirdStage} '{s.ThirdDetail}' "
+                     + $"sub {s.Submerged} ghosted {Ghosted(s)} seized {(float)Hidden(s, "seizedLeft"):0.00} caged {s.Caged} holds {(Hidden(s, "thirdPulled") != null)} flying {f.Pawn.OuterFlying} ult {s.UltActive} plan {f.Pawn.PlanPhaseNow} away {f.SwordAway}");
+            }
+        }
+
+        /// <summary>Some seconds after the role moved: nothing of what ran may be left on anyone.</summary>
+        void Settled(string who)
+        {
+            int bad = 0;
+            void Bad(SwordFightPawn f, string what) { bad++; Failures++; Note($"LEFT OVER on {who}: P{f.Id} {f.Pawn.Piece} {what}"); }
+            foreach (var f in game.Fighters.Values)
+            {
+                var s = f.Skills;
+                if (!f.Alive) { Note($"{who}: P{f.Id} {f.Pawn.Piece} is out"); continue; }
+                if (s.Stage != SfStage.None || s.EdgeStage != SfEdge.None || s.DarkOn || s.ThirdStage != SfThird.None) Bad(f, "is still in a skill");
+                if (s.Submerged || Ghosted(s) > 0) Bad(f, "is still under the board");
+                if ((float)Hidden(s, "seizedLeft") > 0f || s.Caged || Hidden(s, "thirdPulled") != null) Bad(f, "is still held");
+                if (f.Pawn.OuterFlying || f.Pawn.NetworkPuppet) Bad(f, "is still carried");
+                if (s.UltActive || f.SwordAway) Bad(f, "is still in its ultimate");
+                if (f.Pawn.Hips.position.y < Top || !f.Pawn.IsFinite()) Bad(f, "is not on the board");
+            }
+            Note($"SETTLED {who}: {bad} left over");
+        }
+
+        /// <summary>This PC hands the role on, draws nothing for a moment, and has it back.</summary>
+        IEnumerator HandOver()
+        {
+            changeAt = HostMs;
+            States("before handing over");
+            link.Move(false, 2);
+            yield return null;
+            States("after handing over");
+            yield return Wait(0.15f);
+            link.Move(true, 1);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            States("with the role back");
+            yield return Wait(2.6f);
+            Settled("the host that had it back");
+            foreach (ulong id in new ulong[] { 3, 4, 7 }) Press(id, Key.F);
+            yield return Wait(0.35f);
+            foreach (ulong id in new ulong[] { 3, 4, 7 })
+            {
+                bool starts = F(id).Skills.Stage != SfStage.None || F(id).Skills.Cooldown > 0f;
+                if (!starts) Failures++;
+                Note($"P{id} {F(id).Pawn.Piece} {(starts ? "can use its F again" : "CANNOT use its F")}: {F(id).Skills.Stage} cooldown {F(id).Skills.Cooldown:0.0}");
+            }
+            yield return Wait(1.5f);
+        }
+
+        /// <summary>At one moment: a bishop under the board, a rook on a queen's chain, a king in the other queen's dark.</summary>
+        IEnumerator ChangeSkills()
+        {
+            Put(7, -5f, 3f, 1f, 0f); Put(5, 5f, -3f, 0f, 1f); Put(4, 5f, 1.5f, 0f, -1f); Put(6, 0f, 4f, 0f, -1f); Put(3, 0f, 0f, 0f, 1f); Put(2, -5f, -5f, 1f, 0f);
+            Of(7).Follow = Point(-2f, 3f); Of(5).Follow = At(4); Of(6).Follow = At(3);
+            yield return Wait(0.3f);
+            Press(7, Key.Right); Press(6, Key.E);
+            yield return Wait(0.75f);
+            Press(5, Key.Right);
+            float until = Time.realtimeSinceStartup + 2.5f;
+            while (Time.realtimeSinceStartup < until && !(F(7).Skills.Submerged && F(5).Skills.ThirdDetail == SwordFightSkills.ThirdPullText && F(6).Skills.DarkOn)) yield return null;
+            yield return Wait(0.1f);
+            yield return HandOver();
+        }
+
+        /// <summary>A bishop's 성검 소환 with everyone on his chains.</summary>
+        IEnumerator ChangeUlt()
+        {
+            yield return Ready(8);
+            Put(8, 0f, -4f, 0f, 1f); Put(3, 2f, 1f, 0f, -1f); Put(5, -2f, 1f, 0f, -1f); Put(7, 0f, 3f, 0f, -1f);
+            yield return Wait(0.3f);
+            Press(8, Key.Q);
+            float until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until && !((F(8).Pawn.PlanNote & RagdollPawn.HdStageMask) == RagdollPawn.HdDrag && F(8).Pawn.PlanPhaseNow == PlanPhase.Active)) yield return null;
+            yield return Wait(0.5f);
+            yield return HandOver();
+        }
+
+        IEnumerator NewSkills()
+        {
+            yield return Case("king_decree", KingDecree);
+            yield return Case("rook_keep", RookKeep);
+            yield return Case("knight_moon", KnightMoon);
+            yield return Case("bishop_shade", BishopShade);
+            yield return Case("queen_crown", QueenCrown);
+            yield return Case("queen_dark", QueenDark);
+            yield return Case("queen_chain", QueenChain);
+        }
+
+        IEnumerator KingDecree()
+        {
+            Put(3, 0f, -1f, 0f, 1f); Put(4, 0.5f, 1.6f, 0f, -1f); Put(2, -0.8f, 1.4f, 0f, -1f);
+            Of(3).Follow = Point(0f, 3f);
+            yield return Wait(0.3f);
+            Press(3, Key.E);
+            Shots(0.35f, 0.75f, 1.2f, 1.9f);
+            yield return Wait(3.4f);
+        }
+
+        IEnumerator RookKeep()
+        {
+            Put(4, 0f, 2f, 0f, -1f); Put(3, 0f, -1.5f, 0f, 1f); Put(5, 2f, -0.8f, 0f, 1f);
+            Of(4).Follow = At(3);
+            Of(4).Walk = () => new Vector3(-0.5f, 0f, -0.9f);
+            yield return Wait(0.3f);
+            Press(4, Key.Right);
+            Shots(0.6f, 1.4f, 1.8f, 2.1f);
+            yield return Wait(3.2f);
+        }
+
+        IEnumerator KnightMoon()
+        {
+            Put(2, 0f, 6f, 0f, -1f); Put(3, 0.3f, 2.5f, 0f, 1f); Put(5, -1f, -0.4f, 0f, 1f);
+            Of(2).Follow = Point(0f, -8f);
+            Of(5).Walk = () => Vector3.right * Mathf.Sin(Time.time * 3f);
+            yield return Wait(0.3f);
+            Press(2, Key.Right);
+            Shots(0.25f, 0.6f, 1.1f, 1.5f);
+            yield return Wait(3f);
+        }
+
+        IEnumerator BishopShade()
+        {
+            Put(7, 0f, -5f, 0f, 1f); Put(4, 0f, 1f, 0f, -1f); Put(6, 1.4f, 1.6f, 0f, -1f);
+            Of(7).Follow = Point(0f, 1f);
+            yield return Wait(0.3f);
+            Press(7, Key.Right);
+            Shots(0.35f, 1.1f, 1.9f, 2.25f);
+            yield return Wait(0.6f);
+            Of(7).Walk = Go(7, 0f, 1f);
+            yield return Wait(1f);
+            Press(7, Key.Click);
+            yield return Wait(2.6f);
+        }
+
+        IEnumerator QueenCrown()
+        {
+            Put(5, 0f, 0f, 0f, 1f); Put(2, 0f, 4.5f, 0f, -1f); Put(8, 5f, 0f, -1f, 0f);
+            Of(5).Follow = Point(0f, 6f);
+            Of(8).Follow = Point(0f, 0f);
+            yield return Wait(0.3f);
+            Press(8, Key.Right);
+            yield return Wait(0.35f);
+            Press(5, Key.F);
+            Shots(0.5f, 1.3f, 2.2f, 2.9f, 3.1f);
+            yield return Wait(0.3f);
+            Of(8).Walk = Go(8, 0.7f, 0.4f);   // (under her: no sword of hers may wake for him)
+            Of(2).Walk = Go(2, 0f, 0.8f);
+            yield return Wait(4.2f);
+        }
+
+        IEnumerator QueenDark()
+        {
+            Put(6, 0f, 4f, 0f, -1f); Put(3, 0f, 0f, 0f, 1f); Put(7, 2.6f, 0.4f, -1f, 0f); Put(5, -2.2f, -0.6f, 0f, 1f);
+            Of(6).Follow = At(3);
+            Of(7).Follow = Point(0f, 0f);
+            yield return Wait(0.3f);
+            Press(7, Key.Right);
+            yield return Wait(0.75f);
+            Press(6, Key.E);
+            Shots(0.3f, 0.9f, 1.8f, 2.3f);
+            Of(7).Walk = Go(7, 1f, 0.4f);   // (under the board inside her dark: it does not have him)
+            Of(5).Walk = () => new Vector3(Mathf.Sin(Time.time * 2.3f), 0f, Mathf.Cos(Time.time * 2.3f));
+            yield return Wait(0.8f);
+            Of(6).Walk = Go(6, 0.4f, 0.8f);
+            yield return Wait(1.1f);
+            Press(6, Key.E);
+            yield return Wait(2.6f);
+        }
+
+        IEnumerator QueenChain()
+        {
+            Put(5, 0f, -2.5f, 0f, 1f); Put(4, 0f, 2f, 0f, -1f); Put(2, 2.5f, 2f, 0f, -1f);
+            Of(5).Follow = At(4);
+            yield return Wait(0.3f);
+            Press(5, Key.Right);
+            Shots(0.4f, 0.6f, 0.9f, 1.25f);
+            yield return Wait(3f);
+        }
+
+        // ---------------------------------------------------------------- the eight they had before
+
+        IEnumerator OldSkills()
+        {
+            yield return Case("king_guard", () => Simple(3, 4, Key.F, 1.5f, 0.35f, Key.Click, false));
+            yield return Case("king_return", KingReturn);
+            yield return Case("rook_wave", () => Simple(4, 3, Key.F, 3.5f, 0.5f, Key.F, true));
+            yield return Case("rook_edge", () => Edge(4, 3));
+            yield return Case("knight_fork", () => Simple(2, 5, Key.F, 3.5f, 0.5f, Key.F, true));
+            yield return Case("knight_kick", () => Edge(2, 5));
+            yield return Case("bishop_pin", () => Simple(7, 4, Key.F, 4f, 0.5f, Key.F, true));
+            yield return Case("bishop_slide", BishopSlide);
+        }
+
+        IEnumerator Simple(ulong who, ulong foe, Key first, float apart, float after, Key then, bool own)
+        {
+            Put(who, 0f, -apart * 0.5f, 0f, 1f); Put(foe, 0f, apart * 0.5f, 0f, -1f);
+            Of(who).Follow = At(foe);
+            Of(foe).Follow = At(who);
+            yield return Wait(0.3f);
+            Press(who, first);
+            Shots(after * 0.8f, after + 0.35f, after + 0.7f, after + 1.1f);
+            yield return Wait(after);
+            Press(own ? who : foe, then);
+            yield return Wait(3f);
+        }
+
+        IEnumerator Edge(ulong who, ulong foe)
+        {
+            float x = EdgeX;
+            Put(who, x - 1.1f, 0f, 1f, 0f); Put(foe, x - 2.3f, 0.3f, 1f, 0f);
+            Of(who).Follow = Point(x + 3f, 0f);
+            eye = new Vector3(x - 4f, Top + 5f, -7f); look = new Vector3(x - 1.5f, Top + 0.3f, 0f);
+            Of(who).Walk = Go(who, x - 0.5f, 0f);
+            yield return Wait(0.5f);
+            Press(who, Key.E);
+            Shots(0.3f, 0.7f, 1.2f, 2f);
+            yield return Wait(0.6f);
+            Of(who).Walk = null;
+            Of(who).Input.move = Vector2.zero;
+            yield return Wait(3.4f);
+        }
+
+        float EdgeX => SwordFightEdgeFloor.Current != null ? SwordFightEdgeFloor.Current.Area.xMax : 10f;
+
+        IEnumerator KingReturn()
+        {
+            float x = EdgeX;
+            Put(3, x - 0.5f, 0f, 1f, 0f); Put(4, x - 2.2f, 0.4f, 1f, 0f);
+            eye = new Vector3(x - 4f, Top + 4f, -7f); look = new Vector3(x - 0.8f, Top - 0.3f, 0f);
+            Of(3).Follow = Point(x + 3f, 0f);
+            Of(3).Walk = () => Vector3.right;
+            float until = Time.realtimeSinceStartup + 2f;
+            yield return Wait(0.1f);
+            while (Time.realtimeSinceStartup < until && F(3).Skills.FallTime < 0.06f) yield return null;   // (his return is a fall's own)
+            Press(3, Key.Right);
+            Of(3).Walk = null;
+            Of(3).Input.move = Vector2.zero;
+            Shots(0.15f, 0.5f, 0.9f, 1.3f);
+            yield return Wait(3.2f);
+        }
+
+        IEnumerator BishopSlide()
+        {
+            Put(7, -3f, -3f, 1f, 1f); Put(4, 0f, 0f, -1f, -1f);
+            Of(7).Follow = At(4);
+            yield return Wait(0.3f);
+            Of(7).Input.edgeHeld = true;
+            Press(7, Key.E);
+            Shots(0.35f, 0.8f, 1.1f, 1.5f);
+            yield return Wait(0.45f);
+            Of(7).Input.edgeHeld = false;
+            if (F(7).Skills.EdgeStage == SfEdge.Aim) Press(7, Key.E);   // (the first E shows the ways, the second sends him)
+            yield return Wait(3f);
+        }
+
+        // ---------------------------------------------------------------- the ultimates
+
+        IEnumerator Ultimates()
+        {
+            yield return Case("ult_king", UltKing);
+            yield return Case("ult_queen", UltQueen);
+            yield return Case("ult_rook", UltRook);
+            yield return Case("ult_bishop", UltBishop);
+            yield return Case("ult_knight", UltKnight);
+        }
+
+        IEnumerator Ready(ulong id)
+        {
+            F(id).Skills.GiveUlt();
+            F(id).Skills.AddUlt(100f);
+            yield return Wait(0.5f);
+            if (!F(id).Skills.UltReady) Note($"{now}: {id} has no ultimate to use ({F(id).Skills.UltGauge:0})");
+        }
+
+        IEnumerator UltKing()
+        {
+            Put(3, 0f, -4f, 0f, 1f); Put(5, 0.4f, -6.4f, 0f, 1f); Put(4, 0.5f, 1f, 0f, -1f); Put(2, -1.5f, 2.5f, 0f, -1f);
+            Of(3).Follow = Point(0f, 9f);
+            yield return Ready(3);
+            Press(3, Key.Q);
+            Shots(0.8f, 2f, 3.2f, 4.6f, 6f);
+            yield return Wait(1f);
+            Of(3).Walk = Go(3, 0f, 3.5f);
+            Of(5).Walk = () => { var d = F(3).Pawn.Hips.position - F(5).Pawn.Hips.position; d.y = 0f; return d.magnitude < 1.8f ? Vector3.zero : d.normalized; };
+            for (int i = 0; i < 3; i++) { yield return Wait(1.3f); Press(3, Key.Click); }
+            yield return Wait(6f);
+        }
+
+        IEnumerator UltQueen()
+        {
+            Put(5, 0f, -3.5f, 0f, 1f); Put(4, 0f, 0.5f, 0f, -1f); Put(2, 1.8f, 2f, 0f, -1f); Put(6, -2f, 1.8f, 0f, -1f);
+            Of(5).Follow = At(4);
+            yield return Ready(5);
+            Press(5, Key.Q);
+            Shots(0.6f, 1.5f, 2.1f, 3.1f, 4.1f);
+            yield return Wait(1.6f);
+            Press(5, Key.Click);
+            yield return Wait(0.6f);
+            Of(5).Follow = At(2);
+            yield return Wait(0.5f);
+            Press(5, Key.Click);
+            yield return Wait(0.6f);
+            Of(5).Follow = At(6);
+            yield return Wait(0.5f);
+            Press(5, Key.Click);
+            yield return Wait(4f);
+        }
+
+        IEnumerator UltRook()
+        {
+            Put(4, 0f, 5f, 0f, -1f); Put(3, 0f, 0f, 0f, 1f); Put(5, 2f, -2f, 0f, 1f); Put(7, -2f, -2f, 0f, 1f);
+            Of(4).Follow = At(3);
+            yield return Ready(4);
+            Press(4, Key.Q);
+            Shots(0.8f, 1.8f, 2.8f, 4f, 5.5f);
+            yield return Wait(1f);
+            Of(4).Walk = () => { var d = F(3).Alive ? F(3).Pawn.Hips.position - F(4).Pawn.Hips.position : -F(4).Pawn.Hips.position; d.y = 0f; return d.normalized; };
+            yield return Wait(1.5f);
+            Press(4, Key.Jump);
+            yield return Wait(1f);
+            Of(4).Walk = () => { var d = new Vector3(Mathf.Sin(Time.time * 1.2f) * 4f, 0f, Mathf.Cos(Time.time * 1.2f) * 4f) - F(4).Pawn.Hips.position; d.y = 0f; return d.normalized; };
+            yield return Wait(6.5f);
+        }
+
+        IEnumerator UltBishop()
+        {
+            Put(8, 0f, 5f, 0f, -1f); Put(3, 2f, 0f, 0f, 1f); Put(5, -3f, 1f, 0f, 1f); Put(7, 1f, -4f, 0f, 1f);
+            Of(8).Follow = Point(0f, 0f);
+            yield return Ready(8);
+            Press(8, Key.Q);
+            Shots(0.9f, 2f, 3.4f, 5.4f, 8f, 9f);
+            Of(5).Walk = () => new Vector3(Mathf.Sin(Time.time * 2f), 0f, 0.2f);
+            yield return Wait(13f);
+        }
+
+        IEnumerator UltKnight()
+        {
+            Put(2, 0f, 5f, 0f, -1f); Put(3, 0f, 0.5f, 0f, 1f); Put(5, 2.5f, -2f, 0f, 1f); Put(7, -2.5f, -2f, 0f, 1f);
+            Of(2).Follow = At(3);
+            yield return Ready(2);
+            Press(2, Key.Q);
+            Shots(0.8f, 2f, 3.2f, 4.4f, 6f);
+            yield return Wait(1.2f);
+            foreach (ulong foe in new ulong[] { 3, 5, 7, 3 })
+            {
+                Of(2).Follow = At(foe);
+                yield return Wait(0.35f);
+                Press(2, Key.Click);
+                yield return Wait(1.5f);
+            }
+            yield return Wait(3f);
+        }
+
+        // ---------------------------------------------------------------- what both show
+
+        const string Header = "round;side;case;t;body;state;id;piece;alive;prot;pawn;hx;hy;hz;cx;cy;cz;back;below;stage;stageT;detail;dx;dz;px;pz;reach;wave;dash;crown;slow;pin;edge;edgeT;edgeD;eax;eay;eaz;elx;ely;elz;cond;darkOn;darkUp;third;thirdT;thirdD;tax;tay;taz;tdx;tdz;ttarget;tcool;sub;shade;taken;caged;ultOn;rushOn;gauge;plan;phase;planT;ppx;ppy;ppz;pdx;pdz;note;ptarget;vis;away;sx;sy;sz;cut;scale;own;running";
+
+        static string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        static string N(Vector3 v) => N(v.x) + ";" + N(v.y) + ";" + N(v.z);
+        static string N2(Vector3 v) => N(v.x) + ";" + N(v.z);
+        static int B(bool v) => v ? 1 : 0;
+        ulong IdOf(RagdollPawn p) { if (p != null) foreach (var f in game.Fighters.Values) if (f != null && f.Pawn == p) return f.Id; return 0; }
+
+        void Rows()
+        {
+            double t = HostMs, body = hosting ? t : link.BodyMs, state = hosting ? t : link.StateMs;
+            foreach (var f in game.Fighters.Values)
+            {
+                if (f == null || f.Pawn == null || f.Skills == null) continue;
+                var p = f.Pawn;
+                var s = f.Skills;
+                Vector3 follow = p.CameraFollowOverride ?? p.CameraPoint;
+                var by = SwordDarkView.Catching(p);
+                var sword = f.SwordBody;
+                bool aim = s.Stage == SfStage.Aim;
+                rows.Append(round).Append(';').Append(hosting ? 'H' : 'C').Append(';').Append(now).Append(';').Append(t.ToString("0", CultureInfo.InvariantCulture)).Append(';')
+                    .Append(body.ToString("0.0", CultureInfo.InvariantCulture)).Append(';').Append(state.ToString("0", CultureInfo.InvariantCulture)).Append(';').Append(f.Id).Append(';').Append(p.Piece).Append(';')
+                    .Append(B(f.Alive)).Append(';').Append(N(f.Protection)).Append(';').Append(p.State).Append(';').Append(N(p.Hips.position)).Append(';').Append(N(follow)).Append(';')
+                    .Append(N(p.PictureBehind.magnitude)).Append(';').Append(B(p.SkillCameraBelow)).Append(';')
+                    .Append(s.Stage).Append(';').Append(N(s.StageTime)).Append(';').Append(s.Detail).Append(';').Append(N2(aim ? s.AimDir : s.Dir)).Append(';').Append(N2(aim ? s.AimPoint : s.Point)).Append(';')
+                    .Append(N(aim ? s.AimReach : s.Reach)).Append(';').Append(N(s.WaveFront)).Append(';').Append(N(s.DashProgress)).Append(';').Append(s.Piece == PieceKind.Queen && s.Stage != SfStage.None ? s.CrownSwords : 0).Append(';')
+                    .Append(N(s.SlowLeft)).Append(';').Append(N(s.PinLeft)).Append(';')
+                    .Append(s.EdgeStage).Append(';').Append(N(s.EdgeTime)).Append(';').Append(s.EdgeDetail).Append(';').Append(N(s.EdgeAt)).Append(';').Append(N(s.EdgeLand)).Append(';').Append(B(s.EdgeCondition)).Append(';')
+                    .Append(B(s.DarkOn)).Append(';').Append(B(s.DarkUp)).Append(';')
+                    .Append(s.ThirdStage).Append(';').Append(N(s.ThirdTime)).Append(';').Append(s.ThirdDetail).Append(';').Append(N(s.ThirdAt)).Append(';').Append(N2(s.ThirdDir)).Append(';').Append(IdOf(s.ThirdTarget)).Append(';').Append(N(s.ThirdCooldown)).Append(';')
+                    .Append(B(s.Submerged)).Append(';').Append(B(s.ShadeBelow)).Append(';').Append(by != null ? by.Fighter.Id : 0).Append(';').Append(B(s.Caged)).Append(';')
+                    .Append(B(s.UltActive)).Append(';').Append(B(s.RushUltOn)).Append(';').Append(N(s.UltGauge)).Append(';')
+                    .Append(p.PlanSkill).Append(';').Append(p.PlanPhaseNow).Append(';').Append(N(p.PlanTime)).Append(';').Append(N(p.PlanPoint)).Append(';').Append(N2(p.PlanDir)).Append(';').Append(p.PlanNote).Append(';').Append(IdOf(p.PlanTarget)).Append(';')
+                    .Append(B(f.WeaponVisible)).Append(';').Append(B(f.SwordAway)).Append(';').Append(N(sword != null ? sword.transform.position : Vector3.zero)).Append(';').Append(B(f.Cutting)).Append(';')
+                    .Append(N(p.Hips.transform.lossyScale.y)).Append(';').Append(B(f.Id == game.LocalId)).Append(';').Append(B(p.PawnRushSkills != null)).Append('\n');
+            }
+        }
+
+        void Moment(string kind, double by, double target, Vector3 at, Vector3 dir, float size, int order)
+        {
+            if (!running || game == null) return;
+            moments.Append(round).Append(';').Append(hosting ? 'H' : 'C').Append(';').Append(now).Append(';').Append(HostMs.ToString("0", CultureInfo.InvariantCulture)).Append(';')
+                .Append((hosting ? HostMs : link.BodyMs).ToString("0", CultureInfo.InvariantCulture)).Append(';').Append(kind).Append(';').Append(by).Append(';').Append(target).Append(';').Append(N(at)).Append(';').Append(N2(dir)).Append(';')
+                .Append(N(size)).Append(';').Append(order).Append('\n');
+        }
+
+        void OnFx(SfFxEvent e) => Moment("sf:" + e.kind, e.by != null && e.by.Fighter != null ? e.by.Fighter.Id : 0, game != null ? IdOf(e.target) : 0, e.at, e.dir, e.size, e.order);
+        void OnRush(SkillFxEvent e) => Moment("rush:" + e.kind, game != null ? IdOf(e.by) : 0, game != null ? IdOf(e.target) : 0, e.at, e.dir, e.size, e.count);
+        void OnCut(SwordFightPawn by, SwordFightPawn on) => Moment("cut", by != null ? by.Id : 0, on != null ? on.Id : 0, Vector3.zero, Vector3.zero, 0f, 0);
+        void OnSound(SwordFightSkillSfx.Sound s, float level, float pan) => Moment("snd:" + s.name, 0, 0, Vector3.zero, Vector3.zero, level, 0);
+        void OnRushSound(string clip, float level, float pan) => Moment("rsnd:" + clip, 0, 0, Vector3.zero, Vector3.zero, level, 0);
+        void OnUltSound(AudioClip clip, float level, float pitch, float late) => Moment("usnd:" + (clip != null ? clip.name : "-"), 0, 0, Vector3.zero, Vector3.zero, level, 0);
+
+        // ---------------------------------------------------------------- the pictures
+
+        void MakeShooter()
+        {
+            var main = game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
+            shooter = new GameObject("SwordOnlineSync camera").AddComponent<Camera>();
+            shooter.CopyFrom(main);
+            shooter.enabled = false;
+            shooter.targetTexture = null;
+            shooter.fieldOfView = 55f;
+        }
+
+        void Shoot()
+        {
+            int i = hosting ? shotAt : nextShot;
+            if (i >= plan.Count || (hosting ? HostMs : link.BodyMs) < plan[i].at) return;
+            if (hosting) shotAt++; else nextShot++;
+            shooter.transform.SetPositionAndRotation(plan[i].eye, Quaternion.LookRotation(plan[i].look - plan[i].eye));
+            var rt = RenderTexture.GetTemporary(640, 360, 24, RenderTextureFormat.ARGB32);
+            shooter.targetTexture = rt;
+            shooter.Render();
+            var was = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            t.ReadPixels(new Rect(0, 0, 640, 360), 0, 0, false);
+            t.Apply(false);
+            RenderTexture.active = was;
+            shooter.targetTexture = null;
+            RenderTexture.ReleaseTemporary(rt);
+            string name = $"{round}_{plan[i].name}";
+            if (hosting) hostShots[name] = t;
+            else if (hostShots.TryGetValue(name, out var left))
+            {
+                var both = new Texture2D(1284, 360, TextureFormat.RGB24, false);
+                both.SetPixels32(new Color32[1284 * 360]);
+                both.SetPixels32(0, 0, 640, 360, left.GetPixels32());
+                both.SetPixels32(644, 0, 640, 360, t.GetPixels32());
+                File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), both.EncodeToJPG(85));
+                hostShots.Remove(name);
+                Destroy(both); Destroy(left); Destroy(t);
+            }
+        }
+
+        int shotAt;
+        readonly Dictionary<string, Texture2D> hostShots = new Dictionary<string, Texture2D>();
+
+        // ---------------------------------------------------------------- every frame
+
+        [DefaultExecutionOrder(-300)]
+        sealed class First : MonoBehaviour { internal SwordOnlineSync Owner; void Update() { if (Owner.running && Owner.hosting && Owner.link != null && Owner.link.On) Owner.StepSeats(); } }
+
+        [DefaultExecutionOrder(400)]
+        sealed class Last : MonoBehaviour
+        {
+            internal SwordOnlineSync Owner;
+            void LateUpdate()
+            {
+                var o = Owner;
+                if (!o.running || o.link == null || o.game == null) return;
+                if (!o.hosting) o.now = o.CaseAt(o.HostMs);
+                else if (o.cases.Count == 0 || o.cases[o.cases.Count - 1].name != o.now) o.cases.Add((o.HostMs, o.now));
+                o.Rows();
+                if (o.shots) o.Shoot();
+            }
+        }
+
+        readonly List<(double at, string name)> cases = new List<(double, string)>();
+        string CaseAt(double ms)
+        {
+            string name = "";
+            foreach (var c in cases) { if (c.at > ms) break; name = c.name; }
+            return name;
+        }
+
+        void OnEnable()
+        {
+            if (GetComponent<First>() == null) { gameObject.AddComponent<First>().Owner = this; gameObject.AddComponent<Last>().Owner = this; }
+        }
+    }
+}
+#endif

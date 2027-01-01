@@ -13,7 +13,7 @@ namespace ChessFight.Game
     {
         // From Play until the skill is over and the piece is back on the stand (or Stop).
         bool Playing { get; }
-        // key: "F", "E" or "Q". A skill still going on makes room for it.
+        // key: "F", "E" or "Q"; in Sword Fight the skill's letter, not the key it is on: "E" the edge skill, "T" the third. A skill still going on makes room for it.
         void Play(PieceKind piece, int team, bool sword, string key);
         // The player looks at it from another side (degrees: round it, over it), nearer or further off (1: as it was).
         void Turn(float round, float over);

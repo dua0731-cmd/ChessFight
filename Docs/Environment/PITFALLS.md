@@ -827,7 +827,7 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 카메라 컷오프를 실루엣으로 바꿔 main에 합친 뒤 사용자 "아예 컷오프 기능이 사라졌는데? 메인 브런치 다시 확인해줘". 코드 · 셰이더는 main에 있었고 콘솔도 조용했는데, 실루엣이 폰의 1/100(약 1 cm)로 그려지고 있었다.
 - **까닭:** 기물 모델은 센티미터 리그라 스킨 렌더러의 배율이 100이다. `SkinnedMeshRenderer.BakeMesh(mesh, true)`는 정점을 **렌더러 자신의 공간**(배율을 나눈 값)으로 내놓는데, `CameraSilhouette`가 그것을 `TRS(자리, 방향, 1)`로 그렸다. `true`를 '배율을 넣어 준다'로 거꾸로 읽었다.
 - **이렇게 한다:** `BakeMesh(mesh, true)`로 구웠으면 렌더러의 `transform.localToWorldMatrix`로(오브젝트로 세우면 `localScale = lossyScale`) 그린다. 배율 1로 세울 것이면 `BakeMesh(mesh, false)`로 굽는다. 11-24에도 같은 일이 있었다(`PawnRushSkillFx.BakeSkin`의 주석 — 구운 룩이 1/100).
-- **또 있었다(12-31, R1229):** 소드 파이트의 잔상 `RealGhost`(고침)와 퀸의 `VfxPhantom`(퀸을 모두 교체할 것이라 그대로 둠). `VfxPhantom`은 `localScale`만 키우면 사라지기 직전에 몸 전체가 하얗게 번쩍인다: 타들어 가는 무늬를 오브젝트 공간에서 1 m당 칸 수로 세기 때문이다. 정점에 배율을 곱하면(`PawnRushSkillFx.BakeSkin`처럼) 조각조각 탄다. 잔상의 크기는 구운 메시의 가장 긴 길이를 몸과 견주어 잰다.
+- **또 있었다(12-31, R1229):** 소드 파이트의 잔상 `RealGhost`(고침)와 퀸의 `VfxPhantom`(**2027-01-01에 고침, R1030 이어서:** 구운 정점에 `lossyScale`을 곱함. 이미 세워 둔 자세는 `Take(mesh, at, …)`로 넘김). `VfxPhantom`은 `localScale`만 키우면 사라지기 직전에 몸 전체가 하얗게 번쩍인다: 타들어 가는 무늬를 오브젝트 공간에서 1 m당 칸 수로 세기 때문이다. 정점에 배율을 곱하면(`PawnRushSkillFx.BakeSkin`처럼) 조각조각 탄다. 잔상의 크기는 구운 메시의 가장 긴 길이를 몸과 견주어 잰다.
 - **순간이동한 바로 그 순간에 구우면 그림은 아직 옛 자리에 있다(R1229, 12-31, 암전):** 몸(물리)은 옮겨졌어도 스킨의 뼈는 그 프레임 뒤에 따라온다. "옮긴 만큼 되돌려" 놓으면 두 배로 밀린 자리에 그려진다. 구운 메시의 가운데가 어디 있는지 보고 옮길지 정한다(`SwordFightSkillFx.DarkLeft`).
 - **더 큰 배움:** 그리기 코드는 컴파일과 계산 시험이 다 통과해도 화면에 아무것도 없을 수 있다. main에 올리기 전에 Unity에서 그려진 그림을 본다. 실루엣은 `Tools/Run-CameraSilhouette.ps1`이 폰의 가려진 화소와 실루엣 화소를 견준다. `Graphics.DrawMesh`로 그린 것은 그 프레임에 한 번 그려지면 사라진다: `EditorApplication.update`에서 찍으면 이미 없으니 플레이어 루프의 `PostLateUpdate.FinishFrameRendering` **앞**에서 찍고(뒤인 `ClearImmediateRenderers` 앞에서도 이미 없었다), 렌더 요청 한 번이 그 프레임 것을 다 쓰므로 두 장째부터는 다시 그려 달라고 해야 한다(12-22 PC에서 확인). 실루엣은 그래서 `LateUpdate`가 아니라 그 카메라가 그려지기 시작할 때(`RenderPipelineManager.beginCameraRendering`)마다 부탁한다. 스텐실로 뺄 곳을 표시하고 나머지를 칠할 때는 두 그리기의 깊이 당김을 똑같이 둔다 — 다르면 앞뒤로 겹친 부분이 따로 시험을 통과해 칠해진다(실루엣이 폰에 감긴 밧줄 위에 반대쪽 팔을 칠하던 것).
 
@@ -1336,6 +1336,7 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **원인:** `normalize(cross(ddy(p), ddx(p)))`에서 외적이 0인 픽셀이 NaN이 된다. 블룸은 NaN을 65472배 밝기로 읽는다. 실시간 반사 프로브에 찍힌 NaN은 프로브를 다시 놓을 때까지 남아, 씬을 둔 채 맵을 바꾸면 다음 맵의 매끈한 면에 비친다.
 - **이렇게 한다:** 길이가 0에 가까우면 보는 방향을 쓴다(`IP_SlideCover.shader`의 `FaceOf`).
 - **깨진 픽셀 없이도 같은 일이 난다(R1229, 12-31, 킹 왕명):** 점 조명을 칼끝 같은 면 위에 두면 거리의 제곱에 반비례하는 밝기에 끝이 없어, 그 면의 한 점이 약 6만 배가 되고 블룸이 화면을 하얗게 덮는다. 스킬의 점 조명은 어느 면에서도 0.5 m 넘게 떨어뜨린다. `Tools/Run-SwordThirdFilm.ps1`의 `report.txt`가 장면마다 깨진 픽셀 수와 가장 밝은 값을 적는다.
+- **보는 방향과 마주 보는 면도 그렇다(R1028, 2027-01-01, 궁극기의 밤하늘 돔):** `abs(dot(normalize(n), normalize(v)))`는 반올림으로 1을 아주 조금 넘을 수 있고, 그러면 `pow(1 - facing, k)`가 음수의 거듭제곱이라 NaN이다. 카메라를 한가운데에 둔 공에서는 어디서나 그럴 수 있다. `lerp(1, NaN, 0)`도 NaN이라 그 기능을 꺼 둔 재질도 깨진다. `saturate()`로 감싼다(`SkillGlow.shader`). 어느 물체인지는 그 자리를 지나는 렌더러를 하나씩 끄고 다시 세면 바로 나온다.
 - **빨리 가리는 법:** 8비트 사진에는 NaN과 1 넘는 밝기가 안 찍힌다. `Tools/Run-PawnRushGlare.ps1`로 블룸 앞 화면을 읽고, 앞 맵에서 넘어온 것은 `-Walk -KeepProbes`로 본다.
 
 ## 248. 클립이 움직이지 않는 뼈에 코드가 회전을 더하면 프레임마다 쌓인다 (R1121, 2026-12-25, 사본 Unity에서 확인)
@@ -1816,3 +1817,10 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **까닭:** 쿨은 스킬이 제 발로 끝나는 자리에서만 시작했다. 되살아나기(`Teleport`)는 쓰던 스킬을 그냥 지웠다.
 - **이렇게 한다:** 몸을 통째로 되돌리는 코드는 스킬을 지우기 전에 `SpendCutSkill()`을 부른다. 조준만 한 것과 손에 쥔 앙파상 밧줄은 쿨이 없다(`PlanSpent`).
 - **빨리 가리는 법:** `Tools/Run-PlayCheck.ps1 -Method ChessFight.RagdollLab.Editor.SkillRespawnCheck.RunBatch -Report SkillRespawn/respawn.txt`가 스킬마다 쓰는 중에 되살려 쿨을 읽는다. 새 스킬을 넣으면 여기에 한 줄 더한다.
+
+## 420. `Graphics.DrawMesh`로 그린 것은 한 프레임에 손으로 부른 첫 `Camera.Render()`에만 나온다 (R1028 ⑯, 2027-01-01, 촬영 도구에서 찾음)
+
+- **증상:** 게임에서는 보이는 그림(찢어지는 밤)이 촬영 도구의 사진에만 없었다. 오류도 없었다.
+- **까닭:** 도구가 한 프레임에 카메라를 두 번 그렸다. 먼저 깨진 픽셀을 세려고 그리고, 그다음 사진을 찍었다. `DrawMesh`는 첫 번째에서 써 버려 두 번째 사진에는 없다.
+- **이렇게 한다:** 사진을 먼저 찍고 나머지 검사를 뒤에 한다. 여러 번 그려야 하면 프레임을 나누거나 `MeshRenderer`로 그린다.
+- **빨리 가리는 법:** 같은 프레임에 두 번 찍어 견준다. 둘째에만 없으면 이것이다. 그림 쪽을 고치기 전에 먼저 본다.

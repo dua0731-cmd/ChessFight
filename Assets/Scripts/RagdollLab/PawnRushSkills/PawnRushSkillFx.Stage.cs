@@ -775,7 +775,8 @@ namespace ChessFight.RagdollLab
                 light.innerSpotAngle = square ? 38f : sword ? 24f : 22f;
                 light.range = h + 3f;
                 light.transform.SetPositionAndRotation(new Vector3(hips.x, y, hips.z), sword ? StgDown * Quaternion.Euler(0f, 0f, fx.SwordShaftSpin) : StgDown);
-                StgSetColor(light, sword ? SwordKeyLight : StgKeyColor, level * (h / 6f) * (h / 6f) * (sword ? (cookie != null ? 1.9f : 1.5f) : 1f));
+                StgSetColor(light, sword ? SwordKeyLight : StgKeyColor, level * (h / 6f) * (h / 6f) * (sword ? (cookie != null ? 1.9f : 1.5f) : 1f)
+                                          * (u.skill == PawnRushSkillIds.RookRoll && u.Playing && fx.Breaks(u) ? 0.42f : fx.NmSword(u) && fx.Breaks(u) ? 0.5f : 1f));   // (the great rook is an arm's length under it: his stone went white)
                 lamp.on = light.intensity > 1e-4f;
                 light.enabled = lamp.on;
                 if (sword) fx.SwordShaftStep(ref shaft, by, new Vector3(hips.x, fx.StgFloorOf(u, s), hips.z), level / 40f, giant, dt);
@@ -1269,7 +1270,7 @@ namespace ChessFight.RagdollLab
                 float a = fx.RealClock - t0;
                 if (a >= 1.65f) return false;
                 float k = a < 0.05f ? a / 0.05f : 1f - Smooth01((a - 0.65f) / 1f);
-                Color c = StgJudgeColor;
+                Color c = fx.Breaks(u) ? fx.BreakInkOf(u).key : StgJudgeColor;   // (R1028 2027-01-01: warm on the king's, not the previz's teal)
                 float level = 110f;
                 if (grade == RagdollPawn.GradeBlunder) c = StgJudgeBlunder;
                 else if (grade == RagdollPawn.GradeInaccuracy)

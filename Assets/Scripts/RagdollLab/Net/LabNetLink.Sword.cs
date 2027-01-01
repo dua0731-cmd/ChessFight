@@ -67,6 +67,7 @@ namespace ChessFight.RagdollLab
         readonly List<WeaponFrame> weaponFrames = new List<WeaponFrame>();
         readonly Stack<WeaponFrame> spareWeapons = new Stack<WeaponFrame>();
         uint playFrom, playTo;
+        RagdollSnapshot playToShot;   // the newer of the two (this frame's only: snapshots are used again)
         float playT;
 
         // The floor: the host's numbers for its collapses; a client's copies, and the ones waiting for their moment.
@@ -195,11 +196,10 @@ namespace ChessFight.RagdollLab
                 if (RealMatch)
                 {
                     string key = NetModeKey();
-                    // R1025 (LOCKED, HANDOFF §4 rule 16): every lobby Sword Fight plays the user's fixed version, even
-                    // while the room's data still reads empty (never Classic for that moment).
-                    // (2026-12-29: 개편판 instead while this run's development switch is on, SwordTrial - the host's is the
-                    // one that counts, a client follows the host's match text.)
-                    sword.Match.SetVariant(SwordTrial.Played);
+                    // LOCKED (HANDOFF §4 rule 16): every lobby Sword Fight plays the user's version (SwordVariant.Trio, R1229), even
+                    // while the room's data still reads empty (never Classic for that moment). A client follows the host's
+                    // match text.
+                    sword.Match.SetVariant(SwordVariant.Trio);
                     // Review #6: the room's data can read empty for a moment: read again while the pick lasts (SwordModeLate).
                     swordModeLate = !GameModes.Sword(key);
                 }
@@ -316,11 +316,11 @@ namespace ChessFight.RagdollLab
             if (match != null && match.Phase == SwordPhase.Pick)
             {
                 if (!known) return;
-                var variant = SwordTrial.Of(GameModes.SwordVariantOf(key));
+                var variant = GameModes.SwordVariantOf(key);
                 if (match.Variant != variant) match.SetVariant(variant);
                 if (Trace) Log($"sword match: the room's mode read late ({key}): {variant}");
             }
-            else if (match != null && NetIsHost && (!known || SwordTrial.Of(GameModes.SwordVariantOf(key)) != match.Variant))
+            else if (match != null && NetIsHost && (!known || GameModes.SwordVariantOf(key) != match.Variant))
                 Debug.LogWarning($"[LabNetLink] Sword Fight: the room's mode ({(known ? key : "unread")}) was not readable before the pick ended; this match plays {match.Variant} as it began.");
             swordModeLate = false;
         }
@@ -334,6 +334,7 @@ namespace ChessFight.RagdollLab
             swordApplied = false;
             lastSwordTime = 0;
             playFrom = playTo = 0;
+            playToShot = null;
             playT = 0f;
             collapseIds.Clear();
             remoteCollapses.Clear();
@@ -521,7 +522,7 @@ namespace ChessFight.RagdollLab
                 input.ability2 = sword.ClassicControls;
                 if (devClick) input.shove = true;
                 if (devJump) input.jump = true;
-                if (now < devHoldUntil) input.grab = true;   // R1114: "hold" holds the charged cut's right click
+                if (now < devHoldUntil) input.grab = true;   // R1114: "hold" holds the right click
                 if (now < devMoveUntil) input.move = devMove;
             }
             devSkill = devEdge = devCancel = devClick = devJump = false;
@@ -592,7 +593,7 @@ namespace ChessFight.RagdollLab
                     if (held.aimPointSet) s.OverrideAim(null, held.aimPoint);
                     s.HoldEdge(held.edgeHeld);
                     if (Take(ref r.skill)) { s.PressKey(); key = true; }
-                    else if (Take(ref r.ability)) { s.PressEdge(); key = true; }
+                    else if (Take(ref r.ability)) { s.PressE(); key = true; }
                     else if (Take(ref r.ability2)) { s.CancelAim(); key = true; }
                     // JY-sword-rework: the ultimate (Q), one key a step like the others; never taken in Classic.
                     else if (SwordReworkNow.Has(SwordFeature.Ultimate) && Take(ref r.ability3)) { s.PressUlt(); key = true; }
@@ -603,7 +604,7 @@ namespace ChessFight.RagdollLab
                     aim = held.aim,
                     sprint = held.sprint,
                     shoveHeld = held.shoveHeld,
-                    grab = held.grab,           // R1114: the right click held, the charged cut
+                    grab = held.grab,           // R1114: the right click held
                     ability2 = held.interact,   // the control style, absolute in every packet
                     jump = Take(ref r.jump),
                     shove = !key && Take(ref r.shove),
@@ -625,7 +626,7 @@ namespace ChessFight.RagdollLab
                 if (me.Skills != null)
                 {
                     if (skill) me.Skills.PressKey();
-                    if (edge) me.Skills.PressEdge();
+                    if (edge) me.Skills.PressE();
                     if (cancel) me.Skills.CancelAim();
                     // JY-sword-rework: the ultimate as a development press (the host's own Q key is read by the match,
                     // SwordFightMatch.Update, as its F and E are: not here, or it would be pressed twice).
@@ -732,7 +733,7 @@ namespace ChessFight.RagdollLab
             if (ult) myAbilities3 = PressCount.Add(myAbilities3);   // JY-sword-rework: Q, only in a version with an ultimate
             // R306 [0]: a press timed until the host's answer comes back and until this PC draws it.
             if (local.jump || local.shove || skill || edge || cancel || ult) presses.Pressed(NowMs());
-            pending.Hold(local);   // R1114: its grab is the right click held (the charged cut), bit 32 of a sword packet
+            pending.Hold(local);   // R1114: its grab is the right click held, bit 32 of a sword packet
             pending.edgeHeld = edgeHeld;
             pending.interact = local.ability2;   // the control style (F6), absolute: never a toggle that a lost packet flips
 
@@ -831,7 +832,7 @@ namespace ChessFight.RagdollLab
             // so it is no lost reaction (never in Classic).
             bool starts = skill && stage == SfStage.None && s.Cooldown <= 0.05f && s.HasSkill && s.EdgeStage == SfEdge.None
                           && s.Pawn != null && s.Pawn.State == PawnState.Active && !s.UltActive && s.ThirdStage == SfThird.None;
-            bool timed = starts || (aiming && (skill || click || cancel)) || (edge && s.EdgeReady);
+            bool timed = starts || (aiming && (skill || click || cancel)) || ((s.KeysSwapped ? cancel : edge) && s.EdgeReady);
             float now = Time.realtimeSinceStartup;
             if (timed && swordPressAt < 0f)
             {
@@ -960,6 +961,8 @@ namespace ChessFight.RagdollLab
                     // R808: with the frame's host time and the time drawn here, so a cut in it plays when the bodies get
                     // there and finds its cutter by the time of its strike (SwordFightPawn.RemoteFlash).
                     f.ApplyRemote(b.Alive, b.Drawn, b.Protection, grip, turn, b.Respawn, b.Flash, b.Classic, to.Time, playbackMs);
+                    var pose = playToShot != null ? Find(playToShot, f.Id) : null;
+                    f.RemoteFloored = pose != null && pose.state != 0;
                 }
             // Frames older than the two drawn go.
             while (weaponFrames.Count > 2 && unchecked((int)(weaponFrames[1].Time - playFrom)) <= 0)

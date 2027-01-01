@@ -24,6 +24,8 @@ namespace ChessFight.RagdollLab
     /// feet as he starts the walk and again at the majority (E_Land), the block's star at his crown for each shock wave
     /// (F_Block), the counter's gold cut on whoever it throws (F_Hit); the warning fan calmer. R1028: no carpet drawn
     /// (the host still lays it for the train). The sounds and the words are Pawn Rush's still.
+    /// 2027-01-01: those prefabs, the fan, the walls of light and the hologram are gone - the board breaks under him instead,
+    /// and a crescent and 왕명's crown are his wave (PawnRushSkillFx.UltBreak.King.cs), and the shove breaks the board too (KwBreakShove).
     /// </summary>
     public partial class PawnRushSkillFx
     {
@@ -37,8 +39,18 @@ namespace ChessFight.RagdollLab
             /// clocks of the road's dust, the train's embers and the march's beat.</summary>
             public readonly HashSet<RagdollPawn> train = new HashSet<RagdollPawn>();
             public float road, embers, beat;
-            /// <summary>R1028 ② 다듬기 6: when his hologram began (Clock; below 0: none).</summary>
-            public float holoAt = -1f;
+            /// <summary>R1028 (2027-01-01, PawnRushSkillFx.UltBreak.King.cs): when he began to grow and from what size, how hot his
+            /// seams are over their usual, his steps, his sword arm, the wave being gathered, the last crown, the sword's scratch
+            /// (x, z, m along, when; m below 0: lifted).</summary>
+            public float grewAt, grewFrom = 1f, heat, stride, warnAt = -1f, scratchLong;
+            public int step, heardSteps;
+            public float heardAt = -9f;   // (when a step of his was last heard: KwFootSound)
+            public bool thud, armLooked;
+            public KwArm arm;
+            public KwCrown crown;
+            public BreakPart groove;
+            public Mesh grooveMesh;
+            public readonly List<Vector4> scratch = new List<Vector4>();
         }
 
         Material matCarpet, matCarpetEdge, matFan;
@@ -50,7 +62,7 @@ namespace ChessFight.RagdollLab
 
         void KwCast(UltShow u)
         {
-            var f = new KwFx { laidAt = Clock };
+            var f = new KwFx { laidAt = Clock, grewAt = Clock };
             u.state = f;
             var s = Params;
             RagdollPawn.KwLayCarpet(u.castAt, u.castDir, s != null ? s.kwCarpet : 100f, f.carpet);
@@ -69,9 +81,6 @@ namespace ChessFight.RagdollLab
                 mr.sharedMaterials = new[] { matCarpet, matCarpetEdge };
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            // R1028 (Sword Fight): the king's landing seal under him as he starts the walk (his E's E_Land).
-            if (SwordLook && u.by != null) SwordVfx(u.by, "King", "E_Land", Ground(u.castAt), u.castDir);
-            if (SwordLook) KwHoloStart(u, f);   // R1028 ② 다듬기 6: he grows as a hologram giant
             // The fanfare: a brass chord climbing (G, C, E, G).
             UltAudioBuild();
             UltPlay(sfxFanfare, 0.9f);
@@ -88,10 +97,20 @@ namespace ChessFight.RagdollLab
                 RagdollPawn.KwExtendCarpet(f.carpet, FloorUnder(u.by), s.kwCarpet);
                 bool grown = (u.by.PlanNote & RagdollPawn.KwGrown) != 0;
                 float want = grown ? s.kwGrowBig : s.kwGrow;
-                if (!(SwordLook && f.holoAt >= 0f && KwHolo(u, f, want))) WantGiant(u.by, want, 1f / 0.35f);
-                if (SwordLook) KwSwordTrain(u, f, s, dt);
+                if (SwordLook)
+                {
+                    KwBreakWalk(u, f, s, want, dt);   // (PawnRushSkillFx.UltBreak.King.cs)
+                    KwSwordTrain(u, f, s, dt);
+                }
+                else WantGiant(u.by, want, 1f / 0.35f);
             }
-            else if (f.endAt < 0f) f.endAt = Clock;
+            else if (f.endAt < 0f)
+            {
+                f.endAt = Clock;
+                f.arm?.Free();   // (his own sword is back in his hand)
+                if (SwordLook && u.by != null && giants.TryGetValue(u.by, out var giant)) giant.rate = 1f / 0.35f;   // (back to his size as ever)
+                f.arm = null;
+            }
             // The carpet: unrolled in 0.7 s; rolled up again (from its far end) in 0.8 s once it is over.
             float shown = (s != null ? s.kwCarpet : 100f) * Smooth01((Clock - f.laidAt) / 0.7f);
             if (f.endAt >= 0f) shown *= 1f - Smooth01((Clock - f.endAt) / 0.8f);
@@ -161,37 +180,21 @@ namespace ChessFight.RagdollLab
                 {
                     if (f.carpetObject != null) Destroy(f.carpetObject);
                     if (f.carpetMesh != null) Destroy(f.carpetMesh);
+                    KwBreakFree(f);
                 }
             if (meshFan != null) Destroy(meshFan);
-            if (meshArc != null) Destroy(meshArc);
         }
 
         /// <summary>
         /// R1028 (Sword Fight; 사용자 "행렬 효과를 더 멋있게 표현 해"), every frame of his walk: with no carpet drawn there,
-        /// the road where a teammate joins him is gold dust hanging low over the floor along his path behind him (one gap
-        /// back to where a full train would reach, thicker near him); everyone in his train gives off a little of his aura
-        /// (embers off the body); and the train marches in step - every 0.5 s a puff of dust and a few sparks under each
+        /// the road where a teammate joins him is the golden road his steps split (KwBreakStep); everyone in his train gives off a little of his aura
+        /// (embers off the body); and the train marches in step - with his heard steps a puff of dust and a few sparks under each
         /// of them and the king at once.
         /// </summary>
         void KwSwordTrain(UltShow u, KwFx f, PawnRushSkillParams s, float dt)
         {
             if (dt <= 0f || f.carpet.Count == 0) return;
-            Color hot = SwordSide(u.by, SwordKingPale), gold = SwordSide(u.by, SwordKingGold), deep = SwordSide(u.by, SwordEmber);
-            float half = s.kwHalfWidth, gap = s.kwGap, reach = gap * 7f;
-            // The road: 30 motes a second.
-            f.road += dt * 30f;
-            while (f.road >= 1f)
-            {
-                f.road -= 1f;
-                float along = gap * 0.5f + Mathf.Pow(Random.value, 1.6f) * reach;
-                Vector3 p = RagdollPawn.KwCarpetPoint(f.carpet, along), next = RagdollPawn.KwCarpetPoint(f.carpet, along + 0.5f);
-                Vector3 way = Flat(next - p);
-                way = way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward;
-                Vector3 side = new Vector3(way.z, 0f, -way.x);
-                p += side * Random.Range(-half, half) + Vector3.up * Random.Range(0.05f, 0.6f);
-                motes.Emit(p, new Vector3(Random.Range(-0.1f, 0.1f), -Random.Range(0.05f, 0.25f), Random.Range(-0.1f, 0.1f)),
-                    Random.Range(0.03f, 0.06f), Random.Range(0.9f, 1.6f), Tint(Random.value < 0.4f ? hot : gold, Random.value * 0.3f));
-            }
+            Color hot = SwordSide(u.by, SwordKingPale), deep = SwordSide(u.by, SwordEmber);
             f.train.RemoveWhere(p => p == null || p.State != PawnState.Active);
             if (f.train.Count == 0)
             {
@@ -211,13 +214,11 @@ namespace ChessFight.RagdollLab
                 motes.Emit(at, new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0.8f, 2f), Random.Range(-0.25f, 0.25f)),
                     Random.Range(0.03f, 0.06f), Random.Range(0.7f, 1.3f), Tint(Random.value < 0.35f ? hot : deep, Random.value * 0.3f));
             }
-            // The march.
-            f.beat -= dt;
+            // The march: with every step of his that is heard (KwFootSound, 2027-01-01; it had a clock of its own, and stamped while he stood).
             if (f.beat > 0f) return;
-            f.beat = 0.5f;
+            f.beat = 1f;
             KwStamp(u.by, Mathf.Max(1f, GiantScaleOf(u.by)), hot);
             foreach (var p in f.train) KwStamp(p, 1f, hot);
-            KwSound(KwSnd.March, 0.35f * UltAudience(u, FloorUnder(u.by)), Random.Range(0.96f, 1.04f));   // R1028 ③: quiet under it all
         }
 
         /// <summary>One step of the march under <paramref name="p"/>: a puff of dust and a few sparks off the floor.</summary>
@@ -225,7 +226,7 @@ namespace ChessFight.RagdollLab
         {
             if (p == null) return;
             Vector3 feet = FloorUnder(p);
-            DustRing(feet, 6, 0.2f * g, 1.6f * g, SwordDust, 0.45f * g, 0.6f);
+            BreakDust(feet, 5, 0.25f * g, 1.4f * g, Vector3.zero, 0.42f * g);
             SparkBurst(feet + Vector3.up * 0.05f, 3, hot, Vector3.up, 50f, 1f, 3f, 0.4f, 0.03f);
         }
 
@@ -251,8 +252,9 @@ namespace ChessFight.RagdollLab
                             return true;
                         }) { tick = UltTick.Show });
                         Flare(ChestOf(mate), SwordKeyLight, 1.6f, 5f, 0.5f, () => mate != null ? ChestOf(mate) : Vector3.zero);
+                        KwBreakPull(u, kf, mate);   // a split of the road runs out to his feet
                     }
-                    anims.Add(new Streak(root, matTrail, HdrA(KwOwn(u, Teal), SwordLook ? 1.6f : 2.4f), 0.45f, 0.4f, () => mate != null && Clock < until ? ChestOf(mate) : (Vector3?)null));
+                    if (!SwordLook) anims.Add(new Streak(root, matTrail, HdrA(KwOwn(u, Teal), 2.4f), 0.45f, 0.4f, () => mate != null && Clock < until ? ChestOf(mate) : (Vector3?)null));
                     if (!SwordLook)   // (Sword Fight: no drawn ring - the embers and the light above instead)
                         UltRing(() => mate != null && Clock < until ? FloorUnder(mate) + Vector3.up * 0.1f : (Vector3?)null, KwOwn(u, Teal), 1.2f, () => Clock < until);
                     UltPlay(sfxChime[2], 0.6f);
@@ -262,35 +264,39 @@ namespace ChessFight.RagdollLab
                     if (e.target == null) break;
                     if (SwordLook)
                     {
-                        // R1028: taken into the train - the king's block star on their chest, a warm flash, dust and
-                        // embers round their feet; from now on they carry his embers and march in step (KwSwordTrain).
+                        // R1028: taken into the train - the board splits under their feet, a warm flash, dust and embers;
+                        // from now on they carry his embers and march in step (KwSwordTrain).
                         kf?.train.Add(e.target);
                         Vector3 chest = ChestOf(e.target), feet = FloorUnder(e.target);
-                        SwordVfx(u.by, "King", "F_Block", chest, u.by != null ? ChestOf(u.by) - chest : Vector3.forward);
                         Flare(chest, SwordKeyLight, 2.6f, 6f, 0.35f);
-                        DustRing(feet, 10, 0.3f, 3f, SwordDust, 0.6f, 0.8f);
+                        BreakStrike(BreakOf(u), feet, 0.9f, 1f, 1f, 1.2f, 1f);
+                        BreakDust(feet, 9, 0.3f, 2.4f, Vector3.zero, 0.55f);
                         MoteBurst(feet + Vector3.up * 0.3f, 12, KwOwn(u, Teal, true), 0.6f, 1.6f, 1.2f, 1f, 0.06f);
                     }
                     UltPopWord(HeadOf(e.target) + Vector3.up * 1.1f, "합류!", HdrA(KwOwn(u, Teal), 1.4f), 0.55f, 1f);
                     UltPlay(sfxChime[Mathf.Clamp(Mathf.RoundToInt(e.size) + 2, 0, sfxChime.Length - 1)], 0.8f);
-                    KwSound(KwSnd.Join, 0.8f * UltAudience(u, ChestOf(e.target)), 1f + 0.04f * Mathf.Clamp(Mathf.RoundToInt(e.size) - 1, 0, 6));   // R1028 ③: a step higher each
+                    KwSound(KwSnd.Join, UltAudience(u, ChestOf(e.target)), 1f + 0.05f * Mathf.Clamp(Mathf.RoundToInt(e.size) - 1, 0, 6));   // R1028 ③: a step higher each
                     break;
                 case 3:   // the majority
                 {
                     Vector3 at = u.by != null ? HeadOf(u.by) : e.at;
                     Flare(at + Vector3.up, SwordLook ? KwOwn(u, Teal, true) : Color.white, SwordLook ? 3.5f : 5f, 14f, 0.45f);
-                    UltSquareWave(Ground(e.at), FamSquare * 0.5f, 14f, 0.8f, KwOwn(u, Teal), SwordLook ? 2f : 3f);
-                    // R1028 (Sword Fight): his landing seal again under him as he grows.
-                    if (SwordLook && u.by != null) SwordVfx(u.by, "King", "E_Land", FloorUnder(u.by), u.by.Facing);
-                    if (SwordLook) KwHoloStart(u, kf);   // (② 다듬기 6: the hologram again as he grows more)
+                    if (!SwordLook) UltSquareWave(Ground(e.at), FamSquare * 0.5f, 14f, 0.8f, KwOwn(u, Teal), 3f);
+                    // R1028 (Sword Fight): he grows again, and the board splits wide under him.
+                    if (SwordLook && kf != null && u.by != null)
+                    {
+                        kf.grewAt = Clock;
+                        kf.grewFrom = GiantScaleOf(u.by);
+                        kf.thud = false;
+                        BreakStrike(BreakOf(u), FloorUnder(u.by), 3.4f, 0.9f, 1f, 2f, 2f);
+                    }
                     if (SwordLook && kf != null)
                     {
-                        // R1028 (행렬): the whole train answers at once - a star and a flash on every one of them, and
-                        // the march stamps on this very frame.
+                        // R1028 (행렬): the whole train answers at once - a flash on every one of them, and the march stamps on
+                        // this very frame.
                         foreach (var p in kf.train)
                         {
                             if (p == null) continue;
-                            SwordVfx(u.by, "King", "F_Block", ChestOf(p), u.by != null ? u.by.Facing : Vector3.forward);
                             Flare(ChestOf(p), SwordKeyLight, 2f, 5f, 0.4f);
                         }
                         kf.beat = 0f;
@@ -309,7 +315,8 @@ namespace ChessFight.RagdollLab
                         kf?.train.Remove(e.target);
                         SparkBurst(ChestOf(e.target), 14, SwordSide(u.by, SwordEmber), Vector3.down, 70f, 1f, 3f, 0.6f, 0.03f);
                     }
-                    DustRing(FloorUnder(e.target), 8, 0.4f, 2.5f, new Color(0.6f, 0.6f, 0.62f), 0.6f, 0.6f);
+                    if (SwordLook) BreakDust(FloorUnder(e.target), 7, 0.4f, 2f, Vector3.zero, 0.55f);
+                    else DustRing(FloorUnder(e.target), 8, 0.4f, 2.5f, new Color(0.6f, 0.6f, 0.62f), 0.6f, 0.6f);
                     UltPopWord(HeadOf(e.target) + Vector3.up * 1f, "떨어짐", new Color(0.75f, 0.75f, 0.78f), 0.45f, 0.9f);
                     UltPlay(sfxOff, 0.6f);
                     KwSound(KwSnd.Fall, 0.6f * UltAudience(u, ChestOf(e.target)));   // R1028 ③
@@ -322,7 +329,7 @@ namespace ChessFight.RagdollLab
         {
             if (SwordLook)
             {
-                KwSwordWarn(u, e);
+                KwBreakWarn(u, e);
                 KwSound(KwSnd.Gather, 0.8f * UltAudience(u, Ground(e.at)));   // R1028 ③: its peak (0.38 s in, take 2) just before the blast at 0.4 s
                 UltPlay(sfxPerfect, 0.6f, 0f, 0.8f);
                 return;
@@ -349,7 +356,7 @@ namespace ChessFight.RagdollLab
         {
             if (SwordLook)
             {
-                KwSwordWave(u, e);
+                KwBreakWave(u, e);
                 if (!KwSound(KwSnd.Wave, UltAudience(u, Ground(e.at))))   // R1028 ③: his own blast in place of the common boom
                     UltSound(UltSfx.Boom, Ground(e.at) + Vector3.up * 0.09f);
                 UltPlay(sfxGrade[1], 0.7f, 0.05f);
@@ -384,7 +391,7 @@ namespace ChessFight.RagdollLab
         {
             if (e.target == null) return;
             Vector3 at = ChestOf(e.target);
-            if (SwordLook) KwSwordImpact(u, e);   // R1028: a real blow (his cut, air, sparks, dust, a smoking flight)
+            if (SwordLook) KwBreakImpact(u, e);   // R1028: a real blow (his crown breaking on them, sparks, dust, a smoking flight)
             else
             {
                 Flare(at, Blood, 3f, 7f, 0.3f);
@@ -398,221 +405,15 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- R1028 ② 다듬기 5: the wave and its blow, real
 
         // 사용자 12-08: "충격파 부채꼴을 지금보다 더 멋있고 훨씬 강력해 보이게 해주고 충격파로 맞출 때 상대 날아가는데 그때 빨간
-        // 원기둥 빼주고 다른 이펙트 효과를 만들어줘 실사 느낌이 났으면 좋겠어". Sword Fight only: the warning gathers (air and
-        // dust drawn back to the king, light to his crown, the floor trembling), the blow is a shock front - two walls of light
-        // over the fan's arc, a wall of dust rolling out with it, sparks skimming the floor ahead, a light running with it, his
-        // E landing slam under him - and whoever it throws takes a real blow: a white flash, a shell of shoved air, sparks and
-        // dust blown off them on the wave's way, then smoke, embers and a gold streak behind them while they fly. No red
-        // light from the sky on them (UltBrilliantStrike, UltBrilliantJudge).
-
-        Mesh meshArc;
-        Material matArc, matShell;
+        // 원기둥 빼주고 다른 이펙트 효과를 만들어줘 실사 느낌이 났으면 좋겠어". 2027-01-01: "부채꼴을 칠하지 말고" - the splits of the
+        // board, the sword's crescent and the crown in relief instead of the filled fan and the two walls of light
+        // (KwBreakWarn, KwBreakWave, KwBreakImpact: PawnRushSkillFx.UltBreak.King.cs). No red light from the sky on whoever it
+        // throws (UltBrilliantStrike, UltBrilliantJudge).
 
         /// <summary>The king's own ultimate drawn in Sword Fight's real look.</summary>
         bool KwSword(UltShow u) => SwordLook && u != null && u.skill == PawnRushSkillIds.KingWalk;
 
         float KwHalf => (Params != null ? Params.kwWaveHalf : 35f) * Mathf.Deg2Rad;
-
-        /// <summary>The wave's warning (kwWarn, 0.4 s): the fan filling with his gold and flickering faster as the blow
-        /// gathers; dust off the fan's floor drawn back to him and a ring of dust sucked in round his feet; motes of light
-        /// pulled into his crown, a light there growing; the floor trembling.</summary>
-        void KwSwordWarn(UltShow u, SkillFxEvent e)
-        {
-            BuildFan();
-            float reach = Mathf.Max(5f, e.size), warn = Params != null ? Params.kwWarn : 0.4f, half = KwHalf;
-            Vector3 dir = Flat(e.dir).sqrMagnitude > 1e-4f ? Flat(e.dir).normalized : Vector3.forward, at = Ground(e.at);
-            var rot = Quaternion.LookRotation(dir, Vector3.up);
-            var by = u.by;
-            float g = by != null ? Mathf.Max(1f, GiantScaleOf(by)) : 1f;
-            Color gold = KwOwn(u, Teal), pale = KwOwn(u, TealPale, true);
-            Add(new Shape(root, "Kw wave fan", meshFan, matFan)
-            {
-                life = warn + 0.05f, at = at + Vector3.up * 0.07f, rotation = rot, scale = new Vector3(reach, 1f, reach),
-                animate = (s, t) =>
-                {
-                    float c = Mathf.Clamp01(s.Age / warn);
-                    s.color = HdrA(Color.Lerp(gold, pale, c * c), 1.2f + 1.4f * c);
-                    s.bright = Pop(s.Age, 0.05f) * (0.25f + 0.7f * c * c) * (0.82f + 0.18f * Mathf.Sin(Clock * (20f + 50f * c)));
-                },
-            });
-            float dust = 0f, glints = 0f;
-            anims.Add(new Ongoing((age, dt) =>
-            {
-                if (age >= warn) return false;
-                float c = age / warn;
-                Vector3 feet = by != null ? FloorUnder(by) : at;
-                Vector3 crown = by != null ? HeadOf(by) + Vector3.up * 0.8f * g : at + Vector3.up * 3f;
-                dust += dt * 45f * g;
-                while (dust >= 1f)
-                {
-                    dust -= 1f;
-                    float a = Random.Range(-half, half);
-                    Vector3 p = feet + rot * new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (Random.Range(0.3f, 1f) * reach);
-                    Vector3 back = Flat(feet - p).normalized;
-                    smoke.Emit(p + Vector3.up * 0.1f, back * Random.Range(3f, 6f) * (0.6f + c) + Vector3.up * 0.3f, Random.Range(0.35f, 0.7f) * g,
-                        Random.Range(0.35f, 0.55f), (Color32)Color.Lerp(SwordDust, Color.white, Random.value * 0.2f), Random.Range(-60f, 60f));
-                }
-                glints += dt * 80f;
-                while (glints >= 1f)
-                {
-                    glints -= 1f;
-                    Vector3 off = Random.onUnitSphere * Random.Range(0.8f, 1.8f) * g;
-                    motes.Emit(crown + off, -off * Random.Range(3.5f, 5f), Random.Range(0.04f, 0.08f) * g, Random.Range(0.18f, 0.26f),
-                        Tint(Random.value < 0.5f ? pale : gold, Random.value * 0.4f));
-                }
-                return true;
-            }) { tick = UltTick.Show });
-            DustRing(at, 20, 2.8f * g, -4f, SwordDust, 0.6f * g, warn + 0.1f);
-            if (by != null) Flare(HeadOf(by) + Vector3.up * 0.6f, pale, 2.6f, 6f, warn, () => by != null ? HeadOf(by) + Vector3.up * 0.6f : at);
-            Shake(Viewer == by ? 0.06f : 0.04f, warn);
-        }
-
-        /// <summary>The blow (DriveLine): the floor's fan flashing out white to gold; two walls of light standing on the arc
-        /// (2.4 m and 1.4 m tall, the second 0.06 s behind) running out to the reach in 0.32 s and sinking as they go; a wall
-        /// of dust rolling out with them and sparks skimming off the floor ahead; a light running with the front; at the
-        /// king his block's star at the crown, his E landing's slam at his feet, a ring of dust all round, a spray of sparks;
-        /// a hard shake.</summary>
-        void KwSwordWave(UltShow u, SkillFxEvent e)
-        {
-            BuildFan();
-            BuildArc();
-            float reach = Mathf.Max(5f, e.size), half = KwHalf;
-            Vector3 dir = Flat(e.dir).sqrMagnitude > 1e-4f ? Flat(e.dir).normalized : Vector3.forward, at = Ground(e.at);
-            var rot = Quaternion.LookRotation(dir, Vector3.up);
-            var by = u.by;
-            float g = by != null ? Mathf.Max(1f, GiantScaleOf(by)) : 1f;
-            Color gold = KwOwn(u, Teal), pale = KwOwn(u, TealPale, true);
-            const float Run = 0.32f;
-            float Front(float age) => reach * (1f - Mathf.Pow(1f - Mathf.Clamp01(age / Run), 2.2f));
-            Add(new Shape(root, "Kw wave", meshFan, matFan)
-            {
-                life = 0.5f, at = at + Vector3.up * 0.09f, rotation = rot,
-                animate = (s, t) =>
-                {
-                    float r = Mathf.Max(0.3f, Front(s.Age));
-                    s.scale = new Vector3(r, 1f, r);
-                    s.color = HdrA(Color.Lerp(Color.white, gold, Mathf.Clamp01(s.Age / Run)), 2.6f);
-                    s.bright = 1f - Mathf.Clamp01((s.Age - 0.16f) / 0.3f);
-                },
-            });
-            for (int i = 0; i < 2; i++)
-            {
-                float lag = i * 0.06f, tall = (i == 0 ? 2.4f : 1.4f) * g, k0 = i == 0 ? 1f : 0.6f;
-                Add(new Shape(root, "Kw shock front", meshArc, matArc)
-                {
-                    life = Run + 0.32f + lag, at = at + Vector3.up * 0.02f, rotation = rot,
-                    animate = (s, t) =>
-                    {
-                        float a = s.Age - lag;
-                        if (a <= 0f) { s.bright = 0f; return; }
-                        float r = Mathf.Max(0.4f, Front(a)), p = Mathf.Clamp01(a / Run);
-                        s.scale = new Vector3(r, tall * Mathf.Lerp(1f, 0.35f, p), r);
-                        s.color = HdrA(Color.Lerp(Color.white, pale, p), 2.8f * k0);
-                        s.bright = Pop(a, 0.03f) * (1f - Mathf.Clamp01((a - Run * 0.6f) / 0.3f));
-                    },
-                });
-            }
-            float puffs = 0f, skim = 0f, front = 0f;
-            anims.Add(new Ongoing((age, dt) =>
-            {
-                if (age >= Run + 0.05f) return false;
-                front = Front(age);
-                float width = 2f * half * front;
-                puffs += dt * (40f + 12f * width);
-                while (puffs >= 1f)
-                {
-                    puffs -= 1f;
-                    float a = Random.Range(-half, half) * 0.95f;
-                    Vector3 d = rot * new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                    smoke.Emit(at + d * front + Vector3.up * Random.Range(0.1f, 0.5f), d * Random.Range(4f, 9f) + Vector3.up * Random.Range(0.4f, 1.8f),
-                        Random.Range(0.7f, 1.4f) * g * Mathf.Lerp(0.7f, 1.2f, front / reach), Random.Range(0.9f, 1.7f),
-                        (Color32)Color.Lerp(SwordDust, Color.white, Random.value * 0.25f), Random.Range(-90f, 90f));
-                }
-                skim += dt * (30f + 6f * width);
-                while (skim >= 1f)
-                {
-                    skim -= 1f;
-                    float a = Random.Range(-half, half) * 0.95f;
-                    Vector3 d = rot * new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                    sparks.Emit(at + d * front + Vector3.up * 0.1f, d * Random.Range(8f, 16f) + Vector3.up * Random.Range(1f, 4f),
-                        Random.Range(0.04f, 0.07f) * g, Random.Range(0.3f, 0.6f), Tint(Random.value < 0.5f ? pale : gold, Random.value * 0.5f));
-                }
-                return true;
-            }) { tick = UltTick.Show });
-            Flare(at + dir + Vector3.up * 1.2f, pale, 5f, Mathf.Max(10f, reach * 0.8f), Run + 0.15f, () => at + dir * Mathf.Max(1f, front) + Vector3.up * 1.2f);
-            Vector3 crown = by != null ? HeadOf(by) + Vector3.up * 0.8f * g : at + Vector3.up * 3f;
-            if (by != null)
-            {
-                SwordVfx(by, "King", "F_Block", crown, dir);
-                SwordVfx(by, "King", "E_Land", FloorUnder(by), dir);
-            }
-            Flare(crown, pale, 6f, 14f, 0.35f);
-            SparkBurst(crown, 60, pale, dir + Vector3.up * 0.3f, 55f, 8f, 20f, 0.6f, 0.05f);
-            DustRing(at, 26, 0.8f * g, 11f, SwordDust, 1.1f * g, 1.3f);
-            var cam = ViewCamera;
-            float near = cam != null ? Mathf.Clamp01(1f - Vector3.Distance(cam.transform.position, at) / 35f) : 0.5f;
-            Shake(Viewer == by ? 0.32f : 0.24f * near, 0.55f);
-        }
-
-        /// <summary>Whoever the wave throws: his counter's cut on the chest (F_Hit, going with them); a white flash; a shell
-        /// of shoved air bursting off them (0.22 s); sparks and a puff of dust blown off them the wave's way; the floor where
-        /// they stood kicked up; then while they fly (fast, up to 1.1 s) smoke, embers and a gold streak behind them.</summary>
-        void KwSwordImpact(UltShow u, SkillFxEvent e)
-        {
-            var t = e.target;
-            Vector3 at = ChestOf(t);
-            Vector3 dir = Flat(e.dir).sqrMagnitude > 1e-4f ? Flat(e.dir).normalized : Vector3.forward;
-            Color gold = KwOwn(u, Teal), pale = KwOwn(u, TealPale, true);
-            float g = Mathf.Max(1f, GiantScaleOf(t));
-            var cut = SwordVfx(u.by, "King", "F_Hit", at, dir);
-            if (cut != null) cut.transform.SetParent(t.bodies[(int)BodyId.Chest].transform, true);
-            Flare(at, pale, 4.5f, 9f, 0.22f);
-            BuildArc();
-            Add(new Shape(root, "Kw impact shell", meshSphere, matShell)
-            {
-                life = 0.22f, at = at,
-                animate = (s, k) =>
-                {
-                    float r = Mathf.Lerp(0.3f, 1.9f, 1f - (1f - k) * (1f - k)) * g;
-                    s.scale = Vector3.one * r;
-                    s.at = at + dir * 0.4f * k;
-                    s.color = HdrA(pale, 1.6f);
-                    s.bright = 1f - k;
-                },
-            });
-            SparkBurst(at, 45, pale, dir + Vector3.up * 0.25f, 45f, 8f, 20f, 0.5f, 0.05f);
-            for (int i = 0; i < 14; i++)
-                smoke.Emit(at + Random.insideUnitSphere * 0.3f * g, dir * Random.Range(3f, 8f) + Random.insideUnitSphere * 2.5f + Vector3.up * 0.8f,
-                    Random.Range(0.5f, 1f) * g, Random.Range(0.6f, 1.2f), (Color32)Color.Lerp(SwordDust, Color.white, Random.value * 0.3f), Random.Range(-90f, 90f));
-            DustRing(FloorUnder(t), 12, 0.3f * g, 5f, SwordDust, 0.7f * g, 0.9f);
-            float until = Clock + 0.7f, puffs = 0f, embers = 0f;
-            anims.Add(new Streak(root, matTrail, HdrA(gold, 1.4f), 0.35f * g, 0.3f, () => t != null && Clock < until ? ChestOf(t) : (Vector3?)null));
-            anims.Add(new Ongoing((age, dt) =>
-            {
-                if (t == null || age >= 1.1f) return false;
-                var body = t.bodies[0];
-                Vector3 v = body != null ? body.linearVelocity : Vector3.zero;
-                float speed = v.magnitude;
-                if (age > 0.25f && speed < 2.5f) return false;
-                Vector3 c = ChestOf(t);
-                float k = Mathf.Clamp01(speed / 10f) * (1f - age / 1.1f);
-                puffs += dt * 40f * k;
-                while (puffs >= 1f)
-                {
-                    puffs -= 1f;
-                    smoke.Emit(c + Random.insideUnitSphere * 0.25f * g, -v * 0.05f + Vector3.up * 0.3f, Random.Range(0.3f, 0.6f) * g, Random.Range(0.5f, 0.9f),
-                        (Color32)Color.Lerp(SwordDust, Color.white, Random.value * 0.2f), Random.Range(-60f, 60f));
-                }
-                embers += dt * 45f * k;
-                while (embers >= 1f)
-                {
-                    embers -= 1f;
-                    motes.Emit(c + Random.insideUnitSphere * 0.35f * g, Random.insideUnitSphere * 0.8f + Vector3.up * 0.6f, Random.Range(0.03f, 0.06f) * g,
-                        Random.Range(0.4f, 0.8f), Tint(Random.value < 0.4f ? pale : SwordSide(u.by, SwordEmber), Random.value * 0.3f));
-                }
-                return true;
-            }) { tick = UltTick.Show });
-        }
 
         // ---------------------------------------------------------------- R1028 ② 다듬기 9: the walk's shove
 
@@ -628,6 +429,10 @@ namespace ChessFight.RagdollLab
         readonly List<RagdollPawn> kwShovedOld = new List<RagdollPawn>();
         /// <summary>A shove this soon after the last one on the same piece is the same push going on (s).</summary>
         const float KwShoveAgain = 0.45f;
+        /// <summary>2027-01-01: the shove no longer in ink. The user's rule for every ultimate now ("빛으로 그린 고리 · 부채꼴 · 곧은 띠 대신
+        /// 갈라진 판 · 칼자국 · 나무 조각 · 연기") came after their own 12-08 word for ink ripples: the board splits the way the piece is driven,
+        /// with chips and low dust (KwBreakShove: PawnRushSkillFx.UltBreak.King.cs). True: the ink again, as it was.</summary>
+        static readonly bool KwShoveInk = false;
 
         /// <summary>R1028 (사용자 12-09 "아직도 뿅뿅 소리가 나 킹 궁극기 중 그냥 다가갈 때"): a PawnHit that is the king's walk
         /// shoving one aside in Sword Fight - PawnRushSkillSfx leaves out the pawn's bump for it (one every 0.2 s while he
@@ -683,20 +488,10 @@ namespace ChessFight.RagdollLab
             if (first) HitStop(KwShoveStop);   // the king and him: PawnHit's stopBy / stopTarget
             if (first) KwSound(KwSnd.Shove, 0.8f * UltAudience(u, contact));   // R1028 ③
             else KwSound(KwSnd.Shove, 0.6f * UltAudience(u, contact), Random.Range(0.9f, 1.08f));
-            kit.FlashBody(t, ink.main);
+            if (first || KwShoveInk) kit.FlashBody(t, ink.main);   // (the pushes after it: his cracks heat again, KwHurtBlow - the flat flash hid them)
             Flare(contact, ink.light, 5f, 8f, 0.2f);
-            // Standing ripples: rings of ink bursting off the meeting and running on after him.
-            KwInkWave(contact, push, ink, 1.1f * g, 1.3f * g, 0f, 0.26f);
-            KwInkWave(contact, push, ink, 1.7f * g, 2.2f * g, 3f * Frame, 0.32f);
-            // Ripples on the floor, a wake opening from under him one after another.
-            Vector3 floor = Ground(feet - push * 0.3f * g) + Vector3.up * 0.03f;
-            for (int i = 0; i < 3; i++)
-                KwInkRipple(floor, push, ink, (1.5f + 0.95f * i) * g, i * 3f * Frame, 0.4f + 0.06f * i, (0.26f - 0.05f * i) * g, i == 2 ? 0.6f : 1f);
-            kit.HalfRing(contact, push, ink, 1.2f * g, 0.22f * g, 0f, ink.light);
-            kit.Drops(contact, push + Vector3.up * 0.35f, ink, 5, 9f);
-            KwInkSplats(Ground(feet), push, ink, g);
-            float until = Clock + 0.4f;
-            InkTrail(() => t != null && Clock < until ? ChestOf(t) : (Vector3?)null, ink, 0.22f, 0.3f * g, ink.light);
+            if (KwShoveInk) KwShoveInkDraw(t, push, ink, contact, feet, g);
+            else KwBreakShove(u, t, push, contact, g, first);
             KwShoveSkid(t, push, g, 0.5f, gold);
             var me = Viewer;
             if (me != null)
@@ -709,6 +504,23 @@ namespace ChessFight.RagdollLab
                     if (d < 14f) Shake(0.06f * knock * (1f - d / 14f), 0.18f);
                 }
             }
+        }
+
+        /// <summary>The shove in ink (12-08), kept behind <see cref="KwShoveInk"/>.</summary>
+        void KwShoveInkDraw(RagdollPawn t, Vector3 push, Kit.Palette ink, Vector3 contact, Vector3 feet, float g)
+        {
+            // Standing ripples: rings of ink bursting off the meeting and running on after him.
+            KwInkWave(contact, push, ink, 1.1f * g, 1.3f * g, 0f, 0.26f);
+            KwInkWave(contact, push, ink, 1.7f * g, 2.2f * g, 3f * Frame, 0.32f);
+            // Ripples on the floor, a wake opening from under him one after another.
+            Vector3 floor = Ground(feet - push * 0.3f * g) + Vector3.up * 0.03f;
+            for (int i = 0; i < 3; i++)
+                KwInkRipple(floor, push, ink, (1.5f + 0.95f * i) * g, i * 3f * Frame, 0.4f + 0.06f * i, (0.26f - 0.05f * i) * g, i == 2 ? 0.6f : 1f);
+            kit.HalfRing(contact, push, ink, 1.2f * g, 0.22f * g, 0f, ink.light);
+            kit.Drops(contact, push + Vector3.up * 0.35f, ink, 5, 9f);
+            KwInkSplats(Ground(feet), push, ink, g);
+            float until = Clock + 0.4f;
+            InkTrail(() => t != null && Clock < until ? ChestOf(t) : (Vector3?)null, ink, 0.22f, 0.3f * g, ink.light);
         }
 
         /// <summary>How long the meeting holds (s): five frames.</summary>
@@ -914,180 +726,11 @@ namespace ChessFight.RagdollLab
             }) { tick = UltTick.Show });
         }
 
-        /// <summary>The shock front's wall: an open arc over ±kwWaveHalf of radius 1, 1 tall (its top a hair further out),
-        /// fading at both ends; drawn with texBeam (brightest at the floor) and noise flowing up. The impact's air shell.</summary>
-        void BuildArc()
-        {
-            if (meshArc != null) return;
-            float half = KwHalf;
-            const int Segs = 32;
-            var v = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var c = new List<Color>();
-            var tri = new List<int>();
-            for (int i = 0; i <= Segs; i++)
-            {
-                float f = i / (float)Segs, a = Mathf.Lerp(-half, half, f);
-                var d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                v.Add(d);
-                v.Add(d * 1.04f + Vector3.up);
-                uv.Add(new Vector2(f, 0f));
-                uv.Add(new Vector2(f, 1f));
-                float end = Mathf.SmoothStep(0f, 1f, Mathf.Min(f, 1f - f) / 0.15f);
-                c.Add(new Color(1f, 1f, 1f, end));
-                c.Add(new Color(1f, 1f, 1f, end));
-                if (i < Segs)
-                {
-                    int b = i * 2;
-                    tri.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
-                }
-            }
-            meshArc = new Mesh { name = "Kw shock front", hideFlags = HideFlags.HideAndDontSave };
-            meshArc.SetVertices(v);
-            meshArc.SetUVs(0, uv);
-            meshArc.SetColors(c);
-            meshArc.SetTriangles(tri, 0);
-            meshArc.RecalculateNormals();
-            meshArc.RecalculateBounds();
-            matArc = Glow(texBeam, noise: 0.6f, noiseST: new Vector4(4f, 1f, 0f, -2.2f), soft: 0.15f);
-            matArc.SetFloat("_Cull", 0f);
-            matShell = Glow(Texture2D.whiteTexture, rim: 0.95f, rimPower: 3f);
-        }
+        // R1028 ② 다듬기 6's hologram ("홀로그램 거인") is gone (2027-01-01, 사용자 "홀로그램을 없애고 상아 몸 그대로 커지게"): his own
+        // body grows and the light is only in its seams (KwBreakWalk, BreakSeams: PawnRushSkillFx.UltBreak.King.cs).
 
-        // ---------------------------------------------------------------- R1028 ② 다듬기 6: the hologram giant
-
-        // 사용자 12-08: "커질 때 뭔가 홀로그램 처럼 보이는 자이언트 처럼 되게 연출을 넣어줘", "홀로그램 거인 연출 한 후에 다시
-        // 되돌아가기". Sword Fight only, each time he grows (the key; the majority): for 0.15 s he flicks between himself and
-        // a hologram, then for the rest of 0.9 s he is all hologram (ChessFight/Skill Holo: light only, bright edges, bands
-        // climbing him, a flicker, slices jumping) and swells a third past his new size, motes rising round him from the
-        // floor as from a projector; then over 0.55 s he shrinks back to it and turns solid again from the feet up under a
-        // bright band, the hologram still over what it has not reached; at the top his weight comes down (a thud of dust).
-
-        Material matHoloBody, matHoloBodyFoe, matHoloShell, matHoloShellFoe;
-        /// <summary>How long he is a hologram, how long he takes to turn solid again (s), how far past his size he swells.</summary>
-        const float HoloSeconds = 0.9f, HoloSettle = 0.55f, HoloSwell = 0.1f;   // (사용자 "홀로 그램 크기를 살짝만 크게": 0.33 → 0.1)
-
-        Material KwHoloMat(bool foe, bool shell)
-        {
-            if (matHoloBody == null)
-            {
-                var sh = Shader.Find("ChessFight/Skill Holo");
-                if (sh == null) sh = Resources.Load<Shader>("PawnRushSkillFx/SkillHolo");
-                if (sh == null) return null;
-                Material Make(Color c, float fill)
-                {
-                    var m = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
-                    m.SetColor("_Color", HdrA(c, 1.6f));
-                    m.SetFloat("_Fill", fill);
-                    materials.Add(m);
-                    return m;
-                }
-                matHoloBody = Make(SwordKingGold, 0.22f);
-                matHoloBodyFoe = Make(SkillTeamTint.Red(SwordKingGold), 0.22f);
-                matHoloShell = Make(SwordKingPale, 0.06f);
-                matHoloShellFoe = Make(SkillTeamTint.Red(SwordKingPale), 0.06f);
-            }
-            return shell ? (foe ? matHoloShellFoe : matHoloShell) : (foe ? matHoloBodyFoe : matHoloBody);
-        }
-
-        /// <summary>He grows: the hologram starts (KwStep draws it, KwHolo) with its flash, its projector motes and, once he
-        /// is solid again, the thud of his weight.</summary>
-        void KwHoloStart(UltShow u, KwFx f)
-        {
-            var by = u.by;
-            if (f == null || by == null) return;
-            f.holoAt = Clock;
-            float start = Clock, rise = 0f, band = 0f;
-            Color gold = KwOwn(u, Teal), pale = KwOwn(u, TealPale, true);
-            Flare(HeadOf(by) + Vector3.up * 0.5f, pale, 3f, 9f, 0.3f);
-            anims.Add(new Ongoing((age, dt) =>
-            {
-                if (by == null || u.gone || !u.Playing) return false;
-                float t = Clock - start, g = Mathf.Max(1f, GiantScaleOf(by));
-                Vector3 feet = FloorUnder(by);
-                if (t >= HoloSeconds + HoloSettle)
-                {
-                    DustRing(feet, 18, 0.6f * g, 6f, SwordDust, 0.8f * g, 1f);
-                    Flare(feet + Vector3.up, pale, 3f, 8f, 0.3f);
-                    Shake(Viewer == by ? 0.1f : 0.05f, 0.25f);
-                    return false;
-                }
-                if (t < HoloSeconds)
-                {
-                    // Projector motes: rising off a ring at his feet, 45 a second.
-                    rise += dt * 45f;
-                    while (rise >= 1f)
-                    {
-                        rise -= 1f;
-                        float a = Random.value * Mathf.PI * 2f;
-                        var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                        motes.Emit(feet + d * Random.Range(0.3f, 0.7f) * g + Vector3.up * 0.05f, Vector3.up * Random.Range(1.5f, 3.5f) * g + d * 0.2f,
-                            Random.Range(0.025f, 0.05f) * g, Random.Range(0.5f, 0.9f), Tint(Random.value < 0.5f ? pale : gold, Random.value * 0.4f));
-                    }
-                }
-                else
-                {
-                    // Turning solid: motes thrown off the band as it climbs him, 50 a second.
-                    float k = (t - HoloSeconds) / HoloSettle;
-                    Vector3 hips = by.Hips.position;
-                    float y = feet.y + KwHoloTall(by) * k;
-                    band += dt * 50f;
-                    while (band >= 1f)
-                    {
-                        band -= 1f;
-                        float a = Random.value * Mathf.PI * 2f;
-                        var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                        motes.Emit(new Vector3(hips.x, y, hips.z) + d * 0.45f * g, d * Random.Range(0.6f, 1.4f), Random.Range(0.025f, 0.05f) * g,
-                            Random.Range(0.4f, 0.7f), Tint(pale, Random.value * 0.4f));
-                    }
-                }
-                return true;
-            }) { tick = UltTick.Show });
-        }
-
-        /// <summary>His drawn height now (with the outline's 6 %, a hair over): where the band ends.</summary>
+        /// <summary>A giant's drawn height now (with the outline's 6 %, a hair over).</summary>
         float KwHoloTall(RagdollPawn by) => Mathf.Max(1f, GiantBaseHeight(by)) * GiantScaleOf(by) * 1.08f;
-
-        /// <summary>Each frame of his hologram (KwStep, in place of its plain WantGiant): false once it is over.</summary>
-        bool KwHolo(UltShow u, KwFx f, float want)
-        {
-            float t = Clock - f.holoAt;
-            if (t >= HoloSeconds + HoloSettle)
-            {
-                f.holoAt = -1f;
-                return false;
-            }
-            var by = u.by;
-            bool foe = SwordFoe(by);
-            float swell = t < 0.3f ? Smooth01(t / 0.3f) : 1f - Smooth01((t - (HoloSeconds - 0.25f)) / 0.45f);
-            float scale = want * (1f + HoloSwell * swell);
-            if (t < HoloSeconds)
-            {
-                bool holo = t >= 0.15f || (Mathf.FloorToInt(t * 40f) & 1) == 0;
-                var body = KwHoloMat(foe, false);
-                if (body != null)
-                {
-                    body.SetFloat("_Cut", -10000f);
-                    body.SetFloat("_Band", 0f);
-                    body.SetFloat("_Glitch", t < 0.3f ? 0.14f : 0.06f);
-                }
-                WantGiant(by, scale, 1f / 0.12f, holo ? body : null);
-            }
-            else
-            {
-                WantGiant(by, scale, 1f / 0.12f);
-                var shell = KwHoloMat(foe, true);
-                if (shell != null)
-                {
-                    float k = Mathf.Clamp01((t - HoloSeconds) / HoloSettle);
-                    shell.SetFloat("_Cut", FloorUnder(by).y + KwHoloTall(by) * k);
-                    shell.SetFloat("_Band", 3f * (1f - 0.5f * k));
-                    shell.SetFloat("_Glitch", 0.03f);
-                    WantOutline(by, shell);
-                }
-            }
-            return true;
-        }
 
         /// <summary>A flat fan of radius 1 over ±kwWaveHalf about +Z, brighter towards its rim (the wave and its warning).</summary>
         void BuildFan()
@@ -1155,17 +798,36 @@ namespace ChessFight.RagdollLab
         // 사용자 12-08: "이제 킹 개인 사운드 적용 시키자" (the order's ③, after the common sounds). Sword Fight only: the walk's
         // beats, quiet since Pawn Rush's code-made sounds went off there (⑦), get ElevenLabs ones (ArtSource/SwordFight/
         // UltCommonSfx/prompts.md round 9, process_board.py; take 1 of each until the user picks): his rise as a hologram
-        // giant at the key, a teammate pulled in, one taken into the train (a step higher for each), the march's step, the
+        // giant at the key, a teammate pulled in, one taken into the train (a step higher for each), his steps and the train's, the
         // majority, one knocked out, the wave's gathering and its blast, the blow on whoever it throws, and the walk's shove.
-        // At the levels Pawn Rush's had, by the viewer's side and the distance (UltAudience); the march quiet under it all.
+        // At the levels Pawn Rush's had, by the viewer's side and the distance (UltAudience).
 
-        enum KwSnd { Rise, Pull, Join, March, Majority, Fall, Gather, Wave, Hit, Shove }
+        enum KwSnd { Rise, Pull, Join, Step, Majority, Fall, Gather, Wave, Hit, Shove, Step2, Troop, Land }
 
         static readonly string[] KwSndFiles =
         {
-            "KingUltRise", "KingUltPull", "KingUltJoin", "KingUltMarch", "KingUltMajority",
+            "KingUltRise", "KingUltPull", "KingUltJoin", "KingUltStep", "KingUltMajority",
             "KingUltFall", "KingUltGather", "KingUltWave", "KingUltHit", "KingUltShove",
+            "KingUltStep2", "KingUltTroop", "KingUltLand",
         };
+
+        // 2027-01-01 (사용자: 발소리는 3번 왕의 전쟁북, 합류는 2번 황금 왕의 걸음; ArtSource/SwordFight/KingStepSfx): his steps were silent when he
+        // walked alone. He takes about four a second: every other one is heard, left and right by turns; whoever walks with him
+        // stamps on that same step, louder for each. They stop when he stops. KingUltMarch is not played any more.
+        const float KwStepGap = 0.30f;
+
+        /// <summary>A step of his that splits the board, heard: the war drum, and his train's stamp on it.</summary>
+        void KwFootSound(UltShow u, KwFx f, Vector3 foot)
+        {
+            if (Clock - f.heardAt < KwStepGap) return;
+            f.heardAt = Clock;
+            f.beat = 0f;   // (the train's dust on the same step, KwSwordTrain)
+            int n = f.heardSteps++, with = f.train.Count;
+            bool grown = u.by != null && (u.by.PlanNote & RagdollPawn.KwGrown) != 0;
+            float heard = UltAudience(u, foot), pitch = (n & 3) == 0 ? 1f : (n & 3) == 1 ? 0.97f : (n & 3) == 2 ? 1.03f : 0.99f;
+            KwSound((n & 1) == 0 ? KwSnd.Step : KwSnd.Step2, (grown ? 1f : 0.91f) * heard, grown ? pitch / 1.06f : pitch);
+            if (with > 0) KwSound(KwSnd.Troop, Mathf.Min(1f, 0.71f + 0.145f * (with - 1)) * heard, n % 3 == 0 ? 1f : n % 3 == 1 ? 1.04f : 0.97f, 0.01f);
+        }
 
         AudioClip[] kwSnd;
 

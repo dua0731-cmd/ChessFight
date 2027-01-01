@@ -426,7 +426,8 @@ namespace ChessFight.RagdollLab
         // is no hit; what her dive does to them is the dive's own rule (QdDiveStep). A skill that floors her still cuts it.
         // R1038 (사용자 "상대한테 내려 찍을 때 캔슬이 돼"): the knight in its 나이트메어 the same - carried onto a head in the
         // air and standing on it (NmCarried), then a moment after it comes down (skillGrace, NmLandGrace); RagdollPawn.Nightmare.cs.
-        bool SkillShielded => dashing || skillGrace > 0f || qdFlying || NmCarried;
+        // R1030 (2027-01-01): and the queen through her 체크메이트 일섬 - placed at every step, her cuts go through the pieces.
+        bool SkillShielded => dashing || skillGrace > 0f || qdFlying || NmCarried || CmPlaced;
 
         /// <summary>R1049 (ultNoBump, Sword Fight only: its RushParams alone set it; skill priority §3-1 U4 "궁극기 중에는
         /// 부딪혀서 넘어지지 않는다"): this piece is driving its ultimate (DriveUltRunning: from its key to the end of the moment

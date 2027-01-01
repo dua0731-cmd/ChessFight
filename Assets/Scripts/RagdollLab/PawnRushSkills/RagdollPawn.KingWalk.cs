@@ -128,6 +128,7 @@ namespace ChessFight.RagdollLab
                     kwBrought = 0;
                     kwTrain.Clear();
                     kwPulling.Clear();
+                    kwLeft.Clear();
                     KwLayCarpet(FeetPoint, planDir, s.kwCarpet, kwCarpet);
                     KwNote();
                     break;
@@ -189,6 +190,7 @@ namespace ChessFight.RagdollLab
                 // (Not one carried by something else already, or in a skill of its own.)
                 if (p == null || p == this || !IsAllyOf(p) || p.State != PawnState.Active || p.Floating || p.OuterFlying || p.SkillRunning) continue;
                 if (kwTrain.Contains(p) || kwPulling.ContainsKey(p)) continue;
+                if (s.kwFreeRide && (kwLeft.TryGetValue(p, out float back) && planTime < back || KwOwnWay(s, p))) continue;
                 if (!KwOnCarpet(kwCarpet, p.FeetPoint, s.kwHalfWidth, out float along) || along < s.kwGap * 0.5f) continue;
                 kwPulling[p] = along;
                 Fx(SkillFxKind.DriveState, p, p.FeetPoint, planDir, 1, along);
@@ -204,10 +206,17 @@ namespace ChessFight.RagdollLab
                     kwPulling.Remove(p);
                     continue;
                 }
+                if (s.kwFreeRide && KwStepsOff(s, p, KwCarpetPoint(kwCarpet, kwPulling[p])))
+                {
+                    kwPulling.Remove(p);
+                    continue;
+                }
                 float slot = s.kwGap * (kwTrain.Count + 1), along = Mathf.MoveTowards(kwPulling[p], slot, s.kwPullSpeed * dt);
                 kwPulling[p] = along;
                 KwCarry(p, along, dt);
-                if (along > slot + 0.01f) continue;
+                // (Sword Fight: one who stepped on ahead of its place goes back to it first - taken in at once, it was over kwFallOff from
+                // the third place and fell out of the train on the very step it joined; 2027-01-01.)
+                if (along > slot + 0.01f || s.kwFreeRide && along < slot - 0.01f) continue;
                 kwPulling.Remove(p);
                 kwTrain.Add(p);
                 kwBrought = Mathf.Max(kwBrought, kwTrain.Count);
@@ -230,10 +239,20 @@ namespace ChessFight.RagdollLab
                 {
                     if (p != null)
                     {
-                        p.EndFlight();
+                        // (Sword Fight: let go at the king's pace, not at the speed it was hauled along at; one floored by a blow
+                        // left the ride already, KwFallOff - what carries it now is not this king's to end.)
+                        if (!s.kwFreeRide) p.EndFlight();
+                        else if (p.KwRiding) p.KwFallOff();
                         Fx(SkillFxKind.DriveState, p, p.FeetPoint, planDir, 4, 0f);
                         Log($"킹 워크: {p.DisplayName} 행렬에서 떨어짐");
                     }
+                    kwTrain.RemoveAt(i);
+                    if (s.kwFreeRide && p != null) kwLeft[p] = planTime + KwAway;
+                    continue;
+                }
+                if (s.kwFreeRide && KwStepsOff(s, p, place))
+                {
+                    Fx(SkillFxKind.DriveState, p, p.FeetPoint, planDir, 4, 0f);
                     kwTrain.RemoveAt(i);
                     continue;
                 }
@@ -241,11 +260,55 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // R1028 ⑰ (2027-01-01, kwFreeRide - Sword Fight's alone; the user: the procession on): a rider rides as long as it likes.
+
+        /// <summary>Those who left the train, and until when (planTime) the carpet leaves them be.</summary>
+        readonly Dictionary<RagdollPawn, float> kwLeft = new Dictionary<RagdollPawn, float>();
+        const float KwAway = 1.5f;
+
+        /// <summary>Busy with something of its own: a skill of Sword Fight's, a dash.</summary>
+        static bool KwOwnWay(PawnRushSkillParams s, RagdollPawn p) => p.OuterDashing || SwordFightSkills.BusyPawn(p);
+
+        /// <summary>A rider let go this step: its jump key (it hops off with the king's speed), a skill of its own, or its place
+        /// about to leave the board (it is set down where it is).</summary>
+        bool KwStepsOff(PawnRushSkillParams s, RagdollPawn p, Vector3 place)
+        {
+            bool hop = p.sinceJumpPress < 0.05f, own = KwOwnWay(s, p);
+            bool over = QdZoned(s) && (UltRoom(s, place) < 0.35f || place.y < s.qdZoneY - 0.5f);
+            if (!hop && !own && !over) return false;
+            p.EndFlight(over && !hop ? Vector3.zero : Flat(bodies[0].linearVelocity) + Vector3.up * (hop ? 5.5f : 0f));
+            kwLeft[p] = planTime + KwAway;
+            Log($"킹 워크: {p.DisplayName} 행렬에서 내림 ({(hop ? "점프" : own ? "스킬" : "판 끝")})");
+            return true;
+        }
+
+        // 2027-01-01 (Sword Fight): a rider is hauled along at up to 12 m/s and more (kwPullSpeed, and its place to catch up with).
+        // Floored on the way by a bump against another body it kept that speed and slid off the board - a teammate of the
+        // king's lost to his own procession. So a rider is placed, not thrown, as the knight in its leap (OnPartCollision: no
+        // bump floors it), and a blow that does floor it first puts it at the king's walking pace, then throws it.
+        int kwRideStep = -10;     // the step a king's procession last carried this piece
+        Vector3 kwRidePace;
+        bool KwRiding => flight && StepCount - kwRideStep <= 1;
+
+        /// <summary>Out of the ride, at the king's pace (Knockdown, before the blow's own push).</summary>
+        void KwFallOff()
+        {
+            if (!KwRiding) return;
+            kwRideStep = -10;
+            EndFlight(kwRidePace);
+        }
+
         void KwCarry(RagdollPawn p, float along, float dt)
         {
+            if (PawnRushSkills != null && PawnRushSkills.kwFreeRide)
+            {
+                p.kwRideStep = StepCount;
+                p.kwRidePace = Flat(bodies[0].linearVelocity);
+            }
             Vector3 at = p.bodies[0].position, to = KwCarpetPoint(kwCarpet, along) + Vector3.up * p.standHeight;
             p.Fly(to, (to - at) / Mathf.Max(1e-4f, dt) * 0.5f + Flat(bodies[0].linearVelocity), 0f, default, 16f);
-            p.getUpGuardLeft = Mathf.Max(p.getUpGuardLeft, 0.25f);
+            // (kwFreeRide, Sword Fight: no guard - a blow that floors a rider breaks it out of the train.)
+            if (PawnRushSkills == null || !PawnRushSkills.kwFreeRide) p.getUpGuardLeft = Mathf.Max(p.getUpGuardLeft, 0.25f);
             p.grabImmune = Mathf.Max(p.grabImmune, 0.25f);
         }
 
@@ -272,7 +335,7 @@ namespace ChessFight.RagdollLab
             driveUses--;
             Vector3 me = FeetPoint;
             int n = 0;
-            foreach (var e in All)
+            foreach (var e in UltTargets(s))
             {
                 if (!DriveFoe(e)) continue;
                 Vector3 d = Flat(e.FeetPoint - me);
@@ -282,6 +345,7 @@ namespace ChessFight.RagdollLab
                 Vector3 away = d.normalized;
                 // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                 var to = DriveFloor(e.FeetPoint + away * s.kwThrow, 4f, 12f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.kwThrow : e.FeetPoint);
+                to = UltThrowTo(s, e, to, s.kwLimpTop > 0f ? 1.07f : 0f);   // (Sword Fight's limit, RagdollPawn.UltLimit.cs; KwFlightAt's pace at its end)
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, 0f);
                 if (s.kwLimpTop > 0f) KwHurl(e, to, 0.7f, s.kwKnock, s.kwLimpTop, away);   // R1028 ② 다듬기 7 (Sword Fight)
                 else e.UltThrow(to, 0.7f, 4f, s.kwKnock, this);
@@ -406,7 +470,13 @@ namespace ChessFight.RagdollLab
         void KwRelease()
         {
             foreach (var p in kwTrain) if (p != null) p.EndFlight(Flat(bodies[0].linearVelocity));
-            foreach (var p in kwPulling.Keys) if (p != null) p.EndFlight();
+            bool free = PawnRushSkills != null && PawnRushSkills.kwFreeRide;
+            foreach (var p in kwPulling.Keys)
+                if (p != null)
+                {
+                    if (free) p.KwFallOff();   // (Sword Fight: still being hauled to its place as he ends - at his pace too)
+                    else p.EndFlight();
+                }
             kwTrain.Clear();
             kwPulling.Clear();
             kwOn = false;

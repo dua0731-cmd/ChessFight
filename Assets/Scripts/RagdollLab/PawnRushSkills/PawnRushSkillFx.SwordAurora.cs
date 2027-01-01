@@ -68,7 +68,11 @@ namespace ChessFight.RagdollLab
             float want = auroraAt >= 0f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.95f, night)) : 0f;
             // (it follows the night down at once, and comes up with it no faster than its reveal)
             auroraLevel = want < auroraLevel ? want : Mathf.MoveTowards(auroraLevel, want, dt * 2f);
-            SwordAuroraDraw(now);
+            // R1028 (2027-01-01): the king's night has gold dust and smoke instead (BreakHaze); its sound stays.
+            bool seen = false;
+            foreach (var u in ults) if (!Breaks(u) && UltEnvelope(u) > 0.02f) seen = true;
+            if (seen || !SwordLook || ults.Count == 0) SwordAuroraDraw(now);
+            else if (auroraRenderer != null) auroraRenderer.enabled = false;
             SwordAuroraBedStep();
         }
 

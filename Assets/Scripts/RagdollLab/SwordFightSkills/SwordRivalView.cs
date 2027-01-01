@@ -10,7 +10,8 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The skill test scene's second screen (2026-12-31, the user, of 암전: "상대 화면 시점도 보여줘"): what the enemy being tried
     /// on would see on their own PC - the match camera's view from behind that piece, and over it what a skill puts on their
-    /// screen (암전: black and the eyes, <see cref="SwordDarkView"/>, the same picture a real opponent gets).
+    /// screen (암전: black and the eyes, <see cref="SwordDarkView"/>, the same picture a real opponent gets; every skill that lands
+    /// on them: <see cref="SwordHitView"/>, 2027-01-01). Whole screen it is their screen in full: my skills in a foe's red too (R534).
     /// O goes round: a small window at the right, the whole screen, off. Without a choice made it is the small window while the
     /// reworked queen is tried, and off for the others (a second camera costs a frame's drawing again). Test scene only, alone
     /// only: online there are people there, on their own PCs.
@@ -25,6 +26,7 @@ namespace ChessFight.RagdollLab
         Camera cam;
         RenderTexture seen, dark;
         readonly SwordDarkView view = new SwordDarkView();
+        readonly SwordHitView hit = new SwordHitView();
         SwordFightPawn rival;
         Vector3 focus, focusVelocity;
         float yaw, otherFor;
@@ -37,12 +39,23 @@ namespace ChessFight.RagdollLab
         public RenderTexture Seen => seen;
         public RenderTexture Over => drawn && view.On ? dark : null;
         public SwordDarkView View => view;
+        public SwordHitView Hit => hit;
 
         /// <summary>The film's: the picture this many pixels high instead of what the window needs (0: that).</summary>
         public int PixelsHigh { get; set; }
         public Camera Eye => cam;
 
-        public void Init(SwordFightSkillBed owner) => bed = owner;
+        public void Init(SwordFightSkillBed owner)
+        {
+            bed = owner;
+            SwordFightSkills.Fx += OnFx;
+        }
+
+        void OnFx(SfFxEvent e)
+        {
+            if (cam == null || !cam.enabled || rival == null || !SwordFightSkillFx.StrikesViewer(e, rival.Pawn)) return;
+            hit.Strike(e, cam, Now == Size.Full);
+        }
 
         public Size Now
         {
@@ -77,7 +90,13 @@ namespace ChessFight.RagdollLab
             Follow(main, dt);
             view.Step(rival.Pawn, cam, dt * (Time.timeScale > 0f ? Time.timeScale : 1f));
             drawn = view.On && view.Render(dark);
+            // (Last: it knocks this camera, which is put back in its place every frame.)
+            hit.Step(rival.Pawn, cam, dt * (Time.timeScale > 0f ? Time.timeScale : 1f));
+            var fx = bed.FxLayer;
+            if (fx != null) fx.SeenBy = size == Size.Full ? Seer : null;
         }
+
+        RagdollPawn Seer() => rival != null ? rival.Pawn : null;
 
         /// <summary>Whom: the enemy the edge skill is on or would take, else the nearest; not changed while a skill runs, nor
         /// for one only passing nearer.</summary>
@@ -109,7 +128,7 @@ namespace ChessFight.RagdollLab
                 Drop(ref seen);
                 Drop(ref dark);
                 seen = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "Rival's screen", hideFlags = HideFlags.HideAndDontSave };
-                dark = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { name = "Rival's screen (dark)", hideFlags = HideFlags.HideAndDontSave };
+                dark = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "Rival's screen (dark)", hideFlags = HideFlags.HideAndDontSave };
             }
             if (cam == null)
             {
@@ -216,6 +235,8 @@ namespace ChessFight.RagdollLab
         {
             if (cam != null && cam.enabled) cam.enabled = false;
             view.Reset();
+            hit.Reset();
+            if (bed != null && bed.FxLayer != null) bed.FxLayer.SeenBy = null;
             drawn = false;
             rival = null;
         }
@@ -230,6 +251,8 @@ namespace ChessFight.RagdollLab
 
         void OnDestroy()
         {
+            SwordFightSkills.Fx -= OnFx;
+            hit.Destroy();
             if (cam != null) { cam.targetTexture = null; Destroy(cam.gameObject); }
             Drop(ref seen);
             Drop(ref dark);

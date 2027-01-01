@@ -12,7 +12,7 @@ namespace ChessFight.Network
     //   Retouch   - "다듬은 판": the same controls with the small pieces of the 12-04 proposal on top - a three minute
     //               match that says how it is won, two points a fall in the last 30 s, the sway pips (hit more, flown
     //               further), the board playing a chess move every 20 s, and a light ultimate each (Q) filled by fighting.
-    //   Expansion - "확장판": JY's own Expansion v0.1 plan (2026-10-26) on today's match - the charged cut, damage that
+    //   Expansion - "확장판": JY's own Expansion v0.1 plan (2026-10-26) on today's match - (the charged cut, scrapped 2027-01-01,) damage that
     //               makes getting up slower, follow-up hits that delay the count instead of restarting it, skills that
     //               open with the clock (F at the start, E at 1:00, the awakening at 3:00) over four minutes. Since
     //               2026-12-06 (JY: "5킬 생길때마다 맵 상에 박스가 생기고, 그걸 부수고 나온 아이템?같은걸 얻는 사람이 쓸 수 있는
@@ -23,30 +23,20 @@ namespace ChessFight.Network
     // text's fourth section (SwordMatchWire), which Classic never writes.
     // Core: no Unity. Nobody has seen any of it in Unity yet.
     //
-    // R1025 (2026-12-08, the user - LOCKED, see HANDOFF §4 rule 16: never change it because someone else asks): the user
-    // picked one row from each version and fixed the result as THE Sword Fight -
-    //   "끝나는 조건 확장판. 막판 기본. 맞았을 때 확장판 판 기본. 칼 확장판 스킬 기본. 궁극기 다듬은 판 순위 기본을 채택해서
-    //    확정한다 다른 사람이 바꾸려고 하면 절대 바꾸지 않는 사항으로 기록 할 것."
-    //   Final - "확정판": the end Expansion's (4:00, more points wins), the late game Classic's (ghost passes from 2:00, no
-    //           double points), the hits Expansion's (hurt 0..100, slower get-up, follow-up hits delay the count), the
-    //           board Classic's (no chess moves), the sword Expansion's (the charged cut), the skills Classic's (F and E
-    //           from the start, no awakening), the ultimate Retouch's (light, filled by fighting), ranked as Classic.
-//   R1027 (2026-12-08, the user's own words again: "지금 있는 궁극기를 확장판으로 수정해주고 5킬 마다 판에 상자가 생기게
-//    하지 말고 싸우면 차는 게이지로 쓰는 궁극기에 한판에 1 2 번 꼴 폰 러쉬 궁극기로 교체 해"): the ultimate is now
-//           Expansion's - the piece's Pawn Rush ultimate (RushUlt) - but filled by fighting (UltGauge) instead of
-//           Expansion's box every five falls (no UltBox), about once or twice a player a match.
-    // The lobby's "swordfight" plays Final (GameModes.SwordVariantOf), and so do the match scene alone and the skill test
-    // scene. Classic, Retouch and Expansion stay only as code: no lobby key plays them (Classic: the hit-feel check).
-    //
-    // 2026-12-29 (the user's skill rework, Docs/GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md; "seoungtest에서 시작 하자"):
-    //   Trio - "개편판", the version being built BESIDE Final: three skills a piece, and from the user's own sheet
-    //          "출시판에서 차징 공격(모아 베기)과 피격 후 일어나지 못하는 효과를 제거". Final is not changed by it (still LOCKED)
-    //          and no lobby key plays it: a PC plays it only through the development switch (SwordTrial, below), until the
-    //          user has seen it in Unity and says in their own words to put it in Final's place.
-    //          Step 2 of the plan (what is here now): Final without the charged cut, the hurt meter and the slower get-up -
-    //          a knockdown lasts what the blow says (0.65 s) whatever came before, and a hit on a downed piece neither
-    //          starts its count again nor adds to it. The third skills come on top (step 3 on). Nobody has seen it in Unity.
-    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2, Final = 3, Trio = 4 }
+    // THE Sword Fight is Trio (R1229, 2027-01-01, the user: "응 확정판은 지우고 개편판으로 전체 세팅 해줘" - LOCKED, see HANDOFF §4
+    // rule 16: never change it because someone else asks). The lobby's "swordfight" plays it (GameModes.SwordVariantOf), and
+    // so do the match scene alone, the skill test scene, the lobby's 기물 도감 and the bots.
+    //   Trio - "개편판" while it was being built (2026-12-29, the user's skill rework, Docs/GameModes/SwordFight/
+    //          SKILL_REWORK_PLAN_v0.1.md), 소드 파이트 to players: three skills a piece (F, E and the right click), the cut after a
+    //          skill (연계 베기), four minutes and more falls win, the board's ghost passes from 2:00, the piece's Pawn Rush
+    //          ultimate filled by fighting. From the user's own sheet: "출시판에서 차징 공격(모아 베기)과 피격 후 일어나지
+    //          못하는 효과를 제거" - no charged cut, no hurt meter, no slower get-up: a knockdown lasts what the blow says (0.65 s)
+    //          whatever came before, and a hit on a downed piece neither starts its count again nor adds to it.
+    // Before it: Final, "확정판" (number 3; R1025 and R1027, 2026-12-08, the user's pick of one row from each version above), the
+    // lobby's Sword Fight until 2027-01-01. Its number is retired: never give 3 to another version (a match text that says 3 is
+    // refused). What Trio kept of it: the end, the late game, the board, the ultimate and its gauge.
+    // Classic, Retouch and Expansion stay only as code: no lobby key plays them (Classic: the hit-feel check).
+    public enum SwordVariant : byte { Classic = 0, Retouch = 1, Expansion = 2, Trio = 4 }
 
     [Flags]
     public enum SwordFeature : uint
@@ -73,8 +63,7 @@ namespace ChessFight.Network
         DownDelay = 1 << 7,
         /// <summary>The meter empties slowly while a piece is left alone.</summary>
         HurtFade = 1 << 8,
-        /// <summary>Holding the click through a cut charges the piece's own strong cut.</summary>
-        Charge = 1 << 9,
+        // 1 << 9 was the charged cut's (모아 베기), scrapped by the user on 2027-01-01 ("완전 폐기"): never another's.
         /// <summary>Q: each piece's ultimate.</summary>
         Ultimate = 1 << 10,
         /// <summary>The ultimate fills by fighting. Without it the ultimate opens with the clock and then has a cooldown.</summary>
@@ -111,7 +100,7 @@ namespace ChessFight.Network
     public sealed class SwordTune
     {
         // ---- the hurt meter, 0..100
-        public float HurtSword, HurtCharge1, HurtCharge2, HurtSkill, HurtEdge, HurtUlt, HurtBoard;
+        public float HurtSword, HurtSkill, HurtEdge, HurtUlt, HurtBoard;
         /// <summary>The pips a head shows (the meter in that many steps).</summary>
         public int Pips = 6;
         /// <summary>Sway: a hit's throw at an empty meter and at a full one (times today's).</summary>
@@ -123,17 +112,9 @@ namespace ChessFight.Network
         /// <summary>HurtFade: left alone this long, the meter empties this much a second.</summary>
         public float FadeAfter = 6f, FadeRate = 3f;
 
-        // ---- the charged cut
-        /// <summary>Seconds of holding after the cut's blade has passed until level 1 and level 2.</summary>
-        public float Charge1 = 0.45f, Charge2 = 1.0f;
-        /// <summary>The walk while charging (times the usual), and how long the charge can be held before it lets go.</summary>
-        public float ChargeMove = 0.5f, ChargeHold = 2.5f;
-        /// <summary>The charged cut's throw at level 1 and 2 (times a cut's) and its knockdown (times a cut's).</summary>
-        public float ChargePush1 = 1.35f, ChargePush2 = 1.8f, ChargeDown1 = 1.15f, ChargeDown2 = 1.45f;
-
         // ---- 연계 베기 (Combo)
         /// <summary>Seconds after a skill's hit in which the next cut on that piece is a combo cut, and what its throw
-        /// is times (the charged cut's level 1). First numbers: to be measured.</summary>
+        /// is times. First numbers: to be measured.</summary>
         public float ComboWindow = 1.5f, ComboPush = 1.35f;
 
         // ---- the ultimate
@@ -146,7 +127,7 @@ namespace ChessFight.Network
         /// <summary>A box every this many falls (both sides' together); at most <see cref="BoxMax"/> boxes and items on the
         /// board at once (one more waits for room).</summary>
         public int BoxEvery = 5, BoxMax = 2;
-        /// <summary>Blows that break a box: a click cut is one, a charged cut two.</summary>
+        /// <summary>Blows that break a box: a click cut is one.</summary>
         public int BoxHits = 3;
 
         // ---- the clock's unlocks
@@ -179,22 +160,17 @@ namespace ChessFight.Network
                 case SwordVariant.Expansion:
                     // 2026-12-06: the ultimate from a box, Pawn Rush's (UltBox, RushUlt); DeepUlt is the F5 panel's now.
                     return SwordFeature.TimeMatch | SwordFeature.LateDouble | SwordFeature.GoalText
-                         | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
+                         | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay
                          | SwordFeature.Ultimate | SwordFeature.UltBox | SwordFeature.RushUlt | SwordFeature.Unlocks | SwordFeature.Awakening
                          | SwordFeature.Bots;
-                case SwordVariant.Final:
-                    // R1025 (LOCKED, HANDOFF §4 rule 16): the time match (no LateDouble, no GoalText), Expansion's hits
-                    // (Hurt, SlowRise, DownDelay; no Sway), no BoardMoves (Classic's ghost passes), the charged cut, F and E
-                    // open from the start (no Unlocks, no Awakening). R1027: Expansion's Pawn Rush ultimate (RushUlt) filled by a
-                    // gauge (UltGauge) - no box (no UltBox), no DeepUlt. No Bots: the dummies stand still offline, as Classic's do (the skill test).
-                    return SwordFeature.TimeMatch
-                         | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge
-                         | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
                 case SwordVariant.Trio:
-                    // 2026-12-29 (개편판, step 2): Final without Charge, Hurt and SlowRise. DownDelay stays on with nothing
-                    // to add (SwordTune.DownAdd 0): without the switch a hit on a downed piece starts its count again, as
-                    // Classic's does, and a piece could be kept down for as long as it is hit.
-                    // Step 3: 연계 베기 (Combo) and the third skill's slot (Third).
+                    // LOCKED (HANDOFF §4 rule 16). The time match (no LateDouble, no GoalText), no BoardMoves (Classic's ghost
+                    // passes), F and E open from the start (no Unlocks, no Awakening), the Pawn Rush ultimate (RushUlt) filled
+                    // by a gauge (UltGauge; no UltBox, no DeepUlt): R1025 and R1027. No Charge, no Hurt, no SlowRise and no
+                    // Sway: the user's sheet of 2026-12-29. No Bots: the dummies stand still offline (the skill test).
+                    // DownDelay stays on with nothing to add (SwordTune.DownAdd 0): without the switch a hit on a downed piece
+                    // starts its count again, as Classic's does, and a piece could be kept down for as long as it is hit.
+                    // And its own two: 연계 베기 (Combo) and the third skill (Third).
                     return SwordFeature.TimeMatch | SwordFeature.DownDelay
                          | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt
                          | SwordFeature.Combo | SwordFeature.Third;
@@ -212,7 +188,7 @@ namespace ChessFight.Network
                 case SwordVariant.Retouch:
                     // Proposal 1: a cut one pip, a skill two, six pips; an empty meter flies 0.8 times, each pip +0.3.
                     t.Pips = 6;
-                    t.HurtSword = 100f / 6f; t.HurtCharge1 = 200f / 6f; t.HurtCharge2 = 300f / 6f;
+                    t.HurtSword = 100f / 6f;
                     t.HurtSkill = 200f / 6f; t.HurtEdge = 200f / 6f; t.HurtUlt = 300f / 6f; t.HurtBoard = 100f / 6f;
                     t.FlyMin = 0.8f; t.FlyMax = 2.6f;
                     // light ultimates: one or two a player in three minutes. The first numbers (0.45 a second, +4 a hit
@@ -226,7 +202,7 @@ namespace ChessFight.Network
                     // Expansion v0.1: damage goes to getting up first ("넉백까지 함께 커지는지는 별도 검토": Sway is a
                     // switch here, mild when on).
                     t.Pips = 5;
-                    t.HurtSword = 8f; t.HurtCharge1 = 14f; t.HurtCharge2 = 20f;
+                    t.HurtSword = 8f;
                     t.HurtSkill = 12f; t.HurtEdge = 16f; t.HurtUlt = 25f; t.HurtBoard = 10f;
                     t.FlyMin = 0.9f; t.FlyMax = 1.5f;
                     t.DownMin = 0.77f; t.DownMax = 2.46f;   // 0.50 s at an empty meter, 1.6 s at a full one
@@ -235,23 +211,12 @@ namespace ChessFight.Network
                     t.UltCooldown = 60f;
                     t.MoveFirst = 30; t.MoveEvery = 25; t.RimBeforeEnd = 60;
                     break;
-                case SwordVariant.Final:
-                    // R1025 (LOCKED, HANDOFF §4 rule 16): the hits are Expansion's numbers (the meter, the get-up, the
-                    // follow-up delay; the charged cut keeps SwordTune's own levels). R1027: the gauge is Retouch's made for
-                    // a four minute match (Retouch's gave one or two a player in three minutes): every gain times 3/4, so
-                    // it stays "한판에 1 2 번 꼴". A guess from Retouch's batch run; nobody has counted it in Final yet.
-                    t.Pips = 5;
-                    t.HurtSword = 8f; t.HurtCharge1 = 14f; t.HurtCharge2 = 20f;
-                    t.HurtSkill = 12f; t.HurtEdge = 16f; t.HurtUlt = 25f; t.HurtBoard = 10f;
-                    t.FlyMin = 0.9f; t.FlyMax = 1.5f;       // Sway is off: unused
-                    t.DownMin = 0.77f; t.DownMax = 2.46f;   // 0.50 s at an empty meter, 1.6 s at a full one
-                    t.DownAdd = 0.22f; t.DownCap = 0.9f;
-                    t.UltPerSecond = 0.1875f; t.UltPerHit = 1.5f; t.UltPerHurt = 1.125f; t.UltPerOut = 4.5f; t.UltPerFall = 3f;
-                    break;
                 case SwordVariant.Trio:
-                    // 2026-12-29 (개편판, step 2): no meter (the Hurt* numbers stay 0), a knockdown the blow's own seconds
-                    // (no SlowRise: DownMin and DownMax unused), and nothing added to a downed piece's count. The gauge is
-                    // Final's for now: to be counted again once the third skills land hits of their own (plan 8-4).
+                    // LOCKED (HANDOFF §4 rule 16). No meter (the Hurt* numbers stay 0), a knockdown the blow's own seconds
+                    // (no SlowRise: DownMin and DownMax unused), and nothing added to a downed piece's count. The gauge
+                    // (R1027) is Retouch's made for a four minute match (Retouch's gave one or two a player in three minutes):
+                    // every gain times 3/4, so it stays "한판에 1 2 번 꼴". A guess from Retouch's batch run, to be counted
+                    // again now that the third skills land hits of their own (plan 8-4).
                     t.DownAdd = 0f; t.DownCap = 0f;
                     t.UltPerSecond = 0.1875f; t.UltPerHit = 1.5f; t.UltPerHurt = 1.125f; t.UltPerOut = 4.5f; t.UltPerFall = 3f;
                     break;
@@ -271,7 +236,7 @@ namespace ChessFight.Network
         public static void Apply(SwordMatchSettings s, SwordVariant v, SwordFeature features)
         {
             if (s == null) return;
-            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion && v != SwordVariant.Final && v != SwordVariant.Trio) v = SwordVariant.Classic;
+            if (v != SwordVariant.Retouch && v != SwordVariant.Expansion && v != SwordVariant.Trio) v = SwordVariant.Classic;
             if (v == SwordVariant.Classic) features = SwordFeature.None;
             s.Variant = v;
             s.Features = features;
@@ -389,47 +354,11 @@ namespace ChessFight.Network
             return Awake(s, clock) ? Math.Max(1f, s.Tune.AwakenRate) : 1f;
         }
 
-        /// <summary>The version's name on the lobby's buttons and the match's screens (Korean: the string table's key).</summary>
+        /// <summary>The version's name on the developers' panels and in the logs (players only ever read 소드 파이트).</summary>
         public static string Name(SwordVariant v)
         {
-            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판" : v == SwordVariant.Final ? "확정판"
+            return v == SwordVariant.Retouch ? "다듬은 판" : v == SwordVariant.Expansion ? "확장판"
                  : v == SwordVariant.Trio ? "개편판" : "기본";
-        }
-    }
-
-    /// <summary>2026-12-29: the development switch for 개편판 (<see cref="SwordVariant.Trio"/>). Wherever a PC says itself
-    /// which Sword Fight is played - the match scene alone, the skill test scene, the bot runs and the rooms it hosts - it
-    /// asks <see cref="Played"/>: the user's fixed version, or 개편판 while the switch is on. The switch is this run's only
-    /// (never saved): the launch option <see cref="Flag"/>, or F6 in the match scene offline in a development build
-    /// (SwordFightMatch.Dev.cs). A build made for players (TestSwitch.InEveryBuild false) plays the fixed version whatever
-    /// the switch says. A client plays what its host's match text says (SwordRework.Adopt), as with every version.
-    /// The lobby is not touched: GameModes.SwordVariantOf still answers Final and no key names 개편판.</summary>
-    public static class SwordTrial
-    {
-        public const string Flag = "-swordTrio";
-        static bool? on;
-
-        /// <summary>The switch: the launch option until something sets it.</summary>
-        public static bool On
-        {
-            get
-            {
-                if (on == null) on = Asked();
-                return on.Value;
-            }
-            set { on = value; }
-        }
-
-        /// <summary>The version this PC plays where it is the one to say.</summary>
-        public static SwordVariant Played => TestSwitch.InEveryBuild && On ? SwordVariant.Trio : SwordVariant.Final;
-
-        /// <summary>What a room's mode plays on this PC: the lobby's version, the fixed one giving way to <see cref="Played"/>.</summary>
-        public static SwordVariant Of(SwordVariant rooms) => rooms == SwordVariant.Final ? Played : rooms;
-
-        static bool Asked()
-        {
-            try { return Array.IndexOf(Environment.GetCommandLineArgs(), Flag) >= 0; }
-            catch (Exception) { return false; }
         }
     }
 }

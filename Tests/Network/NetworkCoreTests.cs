@@ -15,7 +15,14 @@ public static class NetworkCoreTests
 {
     static int passed;
     static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
-    static void Test(string name, Action test) { test(); passed++; Console.WriteLine("PASS " + name); }
+    static void Test(string name, Action test) { if (LeftOut(name)) return; test(); passed++; Console.WriteLine("PASS " + name); }
+    // R1260: "-part=2/4" plays every fourth test, from the second on, and "-only=<words>" those with the words in their name: the suite
+    // in pieces, side by side (Tools/Test-NetworkCore.ps1).
+    static readonly string only = Given("-only=");
+    static readonly string[] part = Given("-part=").Split('/');
+    static int asked;
+    static string Given(string key) => (Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith(key)) ?? key).Substring(key.Length);
+    static bool LeftOut(string name) { int n = asked++; return only != "" && !name.Contains(only) || part.Length == 2 && n % int.Parse(part[1]) != int.Parse(part[0]) - 1; }
     static ulong[] Ids(int start, int count) => Enumerable.Range(start, count).Select(x => (ulong)x).ToArray();
     // R1193: a made-up voice for two seconds (a note of `hz` with its overtones, five syllables a second), then nothing; 16-bit PCM.
     static byte[] Spoken(double seconds, double hz)
@@ -5746,6 +5753,8 @@ public static class NetworkCoreTests
                 // The meeting's list (2026-11-30), each piece's in the skill tree's order; the pawn's diagonal hit its own skill.
                 Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
                       &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
+                // R1030 (2027-01-01): Sword Fight's queen has 체크메이트 일섬 (183), an ultimate like the bishop's 182; Pawn Rush keeps 123.
+                Check(PawnRushSkillIds.CheckmateCut==183&&PawnRushSkillIds.Driven(183)&&PawnRushSkillIds.Driven(182)&&!PawnRushSkillIds.SetFour(183)&&!PawnRushSkillIds.FinalCandidate(183)&&!PawnRushSkillIds.FirstConfirmed(183)&&PawnRushSkillIds.QueenDescent==123,"the queen's 체크메이트 일섬: Sword Fight's own ultimate, in none of Pawn Rush's sets");
                 int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
                       bishop={PawnRushSkillIds.CrossRope,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.PinBeam}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
                       queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.RingShove,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
@@ -9375,10 +9384,10 @@ public static class NetworkCoreTests
                 for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; if (f.Id == 2) f.SpawnCell = 50; if (f.Id == 1) f.EReady = true; s.Fighters[i] = f; }
                 string text = SwordMatchWire.Encode(s, id => (byte)id);
                 Check(text == "2,202.5,202.5,5,1,1,-1,1,1,0,0,2,2.5|1:4:5:-1:0.5;2:5:1:50:0.5|1:2:1:1:1:1:255;2:1:255:0:0:0:255", "the play's text " + text);
-                for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = 50; f.Ult = 70; f.UltOn = true; f.Charge = 2; s.Fighters[i] = f; }
+                for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = 50; f.Ult = 70; f.UltOn = true; s.Fighters[i] = f; }
                 Check(SwordMatchWire.Encode(s, id => (byte)id) == text, "Classic writes none of the new numbers");
                 SwordMatchState back;
-                Check(SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Classic && !back.Rework && back.Fighters[0].Hurt == 0 && !back.Fighters[0].UltOn && back.Fighters[0].Charge == 0, "read back as Classic");
+                Check(SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Classic && !back.Rework && back.Fighters[0].Hurt == 0 && !back.Fighters[0].UltOn, "read back as Classic");
                 string rim = "0.1.2.3.4.5.6.7.15.23.31.39.47.55.63.62.61.60.59.58.57.56.48.40.32.24.16.8";
                 var golden = new[] { "120:1:1.2.3.4.5.6/150:2:16.25.34.43/180:3:46.55/210:5:" + rim,
                                      "120:1:22.30.38.46/150:2:21.28.35.42/180:3:26.27.19/210:5:" + rim,
@@ -9395,19 +9404,19 @@ public static class NetworkCoreTests
                 Check(d.Features == SwordFeature.None && d.DoubleSeconds == 0 && !d.Rework, "Classic takes no switches"); });
             Test("Sword rework: a Retouch or Expansion text adds a fourth part - version, switches, length, goal, double window, each fighter's hurt and gauge; junk there is refused", () => {
                 SwordMatchState back = null;
-                foreach (var v in new[] { SwordVariant.Retouch, SwordVariant.Expansion, SwordVariant.Final })
+                foreach (var v in new[] { SwordVariant.Retouch, SwordVariant.Expansion, SwordVariant.Trio })
                 {
                     var st = new SwordMatchSettings(); SwordRework.Apply(st, v);
                     var r = new SwordMatchRules(9, st); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1);
                     r.Advance(15.1); r.Advance(3.1); r.Advance(30);
                     var s = r.State();
                     Check(s.Variant == v && s.Rework && s.Features == st.Features, "the state says the version");
-                    for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = (byte)(10 * (i + 1)); f.Ult = (byte)(45 * i); f.UltOn = i == 1; f.Charge = (byte)i; s.Fighters[i] = f; }
+                    for (int i = 0; i < s.Fighters.Count; i++) { var f = s.Fighters[i]; f.Hurt = (byte)(10 * (i + 1)); f.Ult = (byte)(45 * i); f.UltOn = i == 1; s.Fighters[i] = f; }
                     string text = SwordMatchWire.Encode(s, id => (byte)id);
                     Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back), "four parts: " + text);
                     Check(back.Variant == v && back.Features == st.Features && back.Duration == (int)st.Duration && back.Target == st.Target && back.DoubleSeconds == (int)st.DoubleSeconds, "the version's numbers: " + text);
                     for (int i = 0; i < 3; i++)
-                        Check(back.Fighters[i].Hurt == s.Fighters[i].Hurt && back.Fighters[i].Ult == s.Fighters[i].Ult && back.Fighters[i].UltOn == s.Fighters[i].UltOn && back.Fighters[i].Charge == s.Fighters[i].Charge, "fighter " + i + ": " + text);
+                        Check(back.Fighters[i].Hurt == s.Fighters[i].Hurt && back.Fighters[i].Ult == s.Fighters[i].Ult && back.Fighters[i].UltOn == s.Fighters[i].UltOn, "fighter " + i + ": " + text);
                     var client = new SwordMatchSettings(); SwordRework.Adopt(client, back);
                     Check(client.Variant == v && client.Features == st.Features && client.Duration == st.Duration && client.Target == st.Target && client.DoubleSeconds == st.DoubleSeconds && client.Tune.Pips == st.Tune.Pips, "a client plays the host's version");
                     SwordRework.Adopt(client, new SwordMatchState());
@@ -9426,7 +9435,7 @@ public static class NetworkCoreTests
                 full.Advance(15.1); full.Advance(3.1); full.Advance(200);
                 for (int i = 0; i < 8; i++) { full.Advance(0.37); full.Hit((ulong)(1 + i % 12), (ulong)(2 + i % 11), SwordCause.Ultimate, 4); full.RingOut((ulong)(2 + i % 11)); }
                 var fs = full.State();
-                for (int i = 0; i < fs.Fighters.Count; i++) { var f = fs.Fighters[i]; f.Hurt = 100; f.Ult = 100; f.UltOn = true; f.Charge = 2; f.Respawn = 2.5f; f.SpawnCell = 63; fs.Fighters[i] = f; }
+                for (int i = 0; i < fs.Fighters.Count; i++) { var f = fs.Fighters[i]; f.Hurt = 100; f.Ult = 100; f.UltOn = true; f.Respawn = 2.5f; f.SpawnCell = 63; fs.Fighters[i] = f; }
                 string longest = SwordMatchWire.Encode(fs, id => (byte)id);
                 Check(System.Text.Encoding.UTF8.GetByteCount(longest) <= 600 && SwordMatchWire.Decode(longest, b => (ulong)b, out back) && back.Fighters.Count == 12 && back.Feed.Count == 6, "twelve fighters, six feed lines: " + longest.Length + " " + longest); });
             // JY-sword-rework (round5 network-2, protocol sfrework2): a held board square has no end the clock knows (the host
@@ -9470,7 +9479,7 @@ public static class NetworkCoreTests
                 for (int i = 0; i < SwordBoxes.WireMax; i++) w.Boxes.Add(new SwordBox { Cell = 60 + i, Hits = 9, Item = i % 2 == 0 });
                 for (int i = 0; i < 12; i++)
                     w.Fighters.Add(new SwordMatchFighter { Id = (ulong)(100 + i), Piece = PieceKind.Knight, Picked = true, Alive = true, EReady = true,
-                        UltOn = true, Charge = 2, SpawnCell = 63, Respawn = 2.5f, Hurt = 100, Ult = 100 });
+                        UltOn = true, SpawnCell = 63, Respawn = 2.5f, Hurt = 100, Ult = 100 });
                 for (int i = 0; i < SwordMatchRules.FeedKeep; i++)
                     w.Feed.Add(new SwordFeed { Seq = 994 + i, Victim = 111, Credit = 110, VictimTeam = 1, Cause = SwordCause.Board, CausePiece = 5, Stolen = 255 });
                 Func<ulong, byte> place = id => SkillWire.Ref(id >= 106 ? 1 : 0, (int)((id - 100) % 6));
@@ -9489,7 +9498,7 @@ public static class NetworkCoreTests
                 var box = new SwordBox { Cell = 27 };
                 Check(!SwordBoxes.Blow(ref box, 1, t) && !SwordBoxes.Blow(ref box, 1, t) && SwordBoxes.Blow(ref box, 1, t) && box.Item && !SwordBoxes.Blow(ref box, 2, t), "three blows, then the item");
                 var two = new SwordBox { Cell = 28 }; SwordBoxes.Blow(ref two, 2, t);
-                Check(!two.Item && two.Hits == 2 && SwordBoxes.Blow(ref two, 2, t) && two.Item, "a charged cut is two");
+                Check(!two.Item && two.Hits == 2 && SwordBoxes.Blow(ref two, 2, t) && two.Item, "a blow of two counts two");
                 // The square: never closed, a pedestal or taken; inside the rim and away from the pieces when it can be.
                 var closed = new bool[SwordBoard.Count];
                 var draw = new Random(3);
@@ -9527,7 +9536,7 @@ public static class NetworkCoreTests
                 Check(!SwordMatchWire.Decode(head + boxed + "0,0", b => (ulong)b, out back), "an eighth field refused"); });
             Test("Sword rework: Retouch is a 3:00 time match - no goal, a fall in the last 30 s scores two (still one fall), time up decides; Expansion 4:00 the same way", () => {
                 var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Retouch);
-                Check(st.Target == 0 && st.Duration == 180 && st.DoubleSeconds == 30 && st.Has(SwordFeature.TimeMatch) && st.Has(SwordFeature.LateDouble) && st.Has(SwordFeature.BoardMoves) && !st.Has(SwordFeature.Charge), "Retouch's numbers");
+                Check(st.Target == 0 && st.Duration == 180 && st.DoubleSeconds == 30 && st.Has(SwordFeature.TimeMatch) && st.Has(SwordFeature.LateDouble) && st.Has(SwordFeature.BoardMoves) && ((uint)st.Features & (1u << 9)) == 0, "Retouch's numbers");
                 var r = new SwordMatchRules(4, st); r.Add(1, 0); r.Add(2, 1); r.Advance(15.1); r.Advance(3.1);
                 for (int i = 0; i < 12; i++) { Check(r.RingOut(2).Valid, "fall " + i); r.Advance(3.01); r.TryRespawn(2); }
                 Check(r.White == 12 && r.Phase == SwordPhase.Playing, "no goal: twelve and on");
@@ -9543,7 +9552,7 @@ public static class NetworkCoreTests
                 tie.Advance(3.1); tie.TryRespawn(1); tie.TryRespawn(2); tie.RingOut(1);
                 Check(tie.Phase == SwordPhase.Result && tie.Winner == 1 && tie.Black == 1, "the next fall wins, one point");
                 var ex = new SwordMatchSettings(); SwordRework.Apply(ex, SwordVariant.Expansion);
-                Check(ex.Target == 0 && ex.Duration == 240 && ex.DoubleSeconds == 30 && ex.Has(SwordFeature.Charge) && ex.Has(SwordFeature.UltBox) && ex.Has(SwordFeature.RushUlt) && !ex.Has(SwordFeature.DeepUlt) && !ex.Has(SwordFeature.BoardMoves) && !ex.Has(SwordFeature.Sway), "Expansion's numbers");
+                Check(ex.Target == 0 && ex.Duration == 240 && ex.DoubleSeconds == 30 && ((uint)ex.Features & (1u << 9)) == 0 && ex.Has(SwordFeature.UltBox) && ex.Has(SwordFeature.RushUlt) && !ex.Has(SwordFeature.DeepUlt) && !ex.Has(SwordFeature.BoardMoves) && !ex.Has(SwordFeature.Sway), "Expansion's numbers");
                 var e = new SwordMatchRules(4, ex); e.Add(1, 0); e.Add(2, 1); e.Advance(15.1); e.Advance(3.1); e.Advance(205); e.RingOut(2); Check(e.White == 1, "3:25: one");
                 e.Advance(10.1); e.Advance(3.01); e.TryRespawn(2); e.RingOut(2); Check(e.White == 3 && e.Outs[0] == 2, "the last 30 s: two");
                 var classic = new SwordMatchRules(4); classic.Add(1, 0); classic.Add(2, 1); classic.Advance(15.1); classic.Advance(3.1); classic.Advance(235); classic.RingOut(2);
@@ -9574,51 +9583,53 @@ public static class NetworkCoreTests
                 Check(!SwordRework.UltOpen(e2, 119.9) && SwordRework.UltOpen(e2, 120), "Expansion without boxes: Q at 2:00, as before");
                 Check(SwordRework.CooldownRate(e, 179.9) == 1f && Math.Abs(SwordRework.CooldownRate(e, 180) - 1.35f) < 1e-4 && SwordRework.Awake(e, 200) && !SwordRework.Awake(r, 200), "awakening at 3:00");
                 Check(SwordRework.EdgeOpen(r, 0) && SwordRework.UltOpen(r, 0) && SwordRework.EdgeOpen(c, 0) && !SwordRework.UltOpen(c, 1000) && SwordRework.CooldownRate(c, 1000) == 1f, "Retouch opens everything at once, Classic has no Q"); });
-            Test("R1025 (LOCKED, HANDOFF §4 rule 16): the lobby's versions are gone - only 소드 파이트, which plays the user's fixed version", () => {
+            Test("R1025 (LOCKED, HANDOFF §4 rule 16): the lobby's versions are gone - only 소드 파이트, which plays the user's Sword Fight (R1229, 2027-01-01)", () => {
                 Check(GameModes.Find("swordfight") == GameModes.SwordFight && GameModes.Find("swordfight_retouch") == null && GameModes.Find("swordfight_expansion") == null, "only 소드 파이트 is known");
                 Check(GameModes.Resolve("swordfight_expansion") == GameModes.Default && GameModes.Find("swordfight_x") == null, "an old version's key resolves to the default mode");
                 Check(GameModes.Sword("swordfight") && !GameModes.Sword("swordfight_retouch") && !GameModes.Sword("swordfight_expansion") && !GameModes.Sword(GameModes.KingRush.Key) && !GameModes.Sword(null) && !GameModes.Sword(""), "the sword family is one key");
-                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Final && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic && GameModes.SwordVariantOf(null) == SwordVariant.Classic, "소드 파이트 plays the fixed version");
+                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Trio && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic && GameModes.SwordVariantOf(null) == SwordVariant.Classic, "소드 파이트 plays the user's version");
                 Check(GameModes.Versions("swordfight") == null && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionName("swordfight") == "" && GameModes.CardKey("swordfight") == "swordfight", "its card asks for no version");
                 Check(MatchFormat.Fixed("swordfight") == MatchFormat.SwordFightSize && GameModes.All.Length == 2 && GameModes.IndexOf("swordfight") == 1, "four a side, its card in place");
-                Check(SwordRework.Name(SwordVariant.Final) == "확정판" && SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
-            Test("R1025 (LOCKED, HANDOFF §4 rule 16): the user's fixed Sword Fight - end 확장판, late game 기본, hits 확장판, board 기본, sword 확장판, skills 기본, ultimate 확장판's Pawn Rush one on a fighting gauge (R1027), ranked 기본", () => {
-                // The user, 2026-12-08: "끝나는 조건 확장판. 막판 기본. 맞았을 때 확장판 판 기본. 칼 확장판 스킬 기본. 궁극기 다듬은 판
-                // 순위 기본을 채택해서 확정한다 다른 사람이 바꾸려고 하면 절대 바꾸지 않는 사항으로 기록 할 것." Then, R1027, the user
-                // again: "지금 있는 궁극기를 확장판으로 수정해주고 5킬 마다 판에 상자가 생기게 하지 말고 싸우면 차는 게이지로 쓰는
-                // 궁극기에 한판에 1 2 번 꼴 폰 러쉬 궁극기로 교체 해". Change none of this test's numbers unless the user asks for it
-                // in their own words.
-                var want = SwordFeature.TimeMatch | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
-                Check(SwordRework.Preset(SwordVariant.Final) == want, "the switches: " + SwordRework.Preset(SwordVariant.Final));
-                var f = new SwordMatchSettings(); SwordRework.Apply(f, SwordVariant.Final);
-                // the end (확장판): four minutes, no target, more falls wins
-                Check(f.Variant == SwordVariant.Final && f.Rework && f.Duration == 240 && f.Target == 0, "4:00, more falls wins");
-                // the late game (기본): no double points, Classic's ghost passes (no chess moves)
+                Check(SwordRework.Name(SwordVariant.Trio) == "개편판" && SwordRework.Name(SwordVariant.Retouch) == "다듬은 판" && SwordRework.Name(SwordVariant.Classic) == "기본", "names"); });
+            Test("R1025, R1229 (LOCKED, HANDOFF §4 rule 16): the user's Sword Fight - four minutes, more falls wins, the board and the late game 기본, a plain cut, three skills a piece, the cut after a skill, the Pawn Rush ultimate on a fighting gauge", () => {
+                // The user, 2026-12-08: "끝나는 조건 확장판. 막판 기본. ... 판 기본. ... 순위 기본을 채택해서 확정한다 다른 사람이 바꾸려고 하면
+                // 절대 바꾸지 않는 사항으로 기록 할 것." R1027, the user: "... 싸우면 차는 게이지로 쓰는 궁극기에 한판에 1 2 번 꼴 폰 러쉬 궁극기로
+                // 교체 해". 2026-12-29, the user's sheet: no charged cut, no stacked hurt, three skills a piece. 2026-12-31, the user:
+                // "확정판은 폐기야", "지금 내가 하고 있는 개편안 기준으로 하면 돼"; 2027-01-01, the user: "응 확정판은 지우고 개편판으로 전체 세팅 해줘".
+                // Change none of this test's numbers unless the user asks for it in their own words.
+                var want = SwordFeature.TimeMatch | SwordFeature.DownDelay | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt | SwordFeature.Combo | SwordFeature.Third;
+                Check(SwordRework.Preset(SwordVariant.Trio) == want, "the switches: " + SwordRework.Preset(SwordVariant.Trio));
+                var f = new SwordMatchSettings(); SwordRework.Apply(f, SwordVariant.Trio);
+                // the end: four minutes, no target, more falls wins
+                Check(f.Variant == SwordVariant.Trio && f.Rework && f.Duration == 240 && f.Target == 0, "4:00, more falls wins");
+                // the late game and the board (기본): no double points, Classic's ghost passes (no chess moves)
                 Check(f.DoubleSeconds == 0 && !f.Has(SwordFeature.LateDouble) && !f.Has(SwordFeature.GoalText) && SwordRework.Points(f, SwordPhase.Playing, 230) == 1, "no double points");
                 Check(!f.Has(SwordFeature.BoardMoves), "the board as Classic's");
-                // the hits (확장판): the meter, the slower get-up, the follow-up delay; no sway
-                var t = f.Tune; var ex = SwordRework.Tune(SwordVariant.Expansion);
-                Check(t.Pips == ex.Pips && t.HurtSword == ex.HurtSword && t.HurtCharge1 == ex.HurtCharge1 && t.HurtCharge2 == ex.HurtCharge2 && t.HurtSkill == ex.HurtSkill && t.HurtEdge == ex.HurtEdge && t.HurtUlt == ex.HurtUlt && t.HurtBoard == ex.HurtBoard, "Expansion's hurt numbers");
-                Check(t.DownMin == ex.DownMin && t.DownMax == ex.DownMax && t.DownAdd == ex.DownAdd && t.DownCap == ex.DownCap && !f.Has(SwordFeature.Sway) && SwordRework.Fly(f, 100) == 1f, "Expansion's get-up, no sway");
-                Check(Math.Abs(SwordRework.Down(f, 0, 0.65f) - 0.5f) < 0.01f && Math.Abs(SwordRework.Down(f, 100, 0.65f) - 1.6f) < 0.01f, "0.5 s .. 1.6 s");
-                // the sword (확장판): the charged cut
-                Check(f.Has(SwordFeature.Charge) && t.Charge1 == ex.Charge1 && t.Charge2 == ex.Charge2 && t.ChargeMove == ex.ChargeMove, "the charged cut");
-                // the skills (기본): F and E from the start, no awakening
-                Check(!f.Has(SwordFeature.Unlocks) && !f.Has(SwordFeature.Awakening) && SwordRework.EdgeOpen(f, 0) && SwordRework.CooldownRate(f, 230) == 1f, "F and E from the start");
-                // the ultimate (R1027: 확장판's Pawn Rush ultimate, no box every five falls): filled by fighting from the start,
+                // the hits and the sword: no meter, no slower get-up, no sway, no charged cut; the cut after a skill
+                Check(!f.Has(SwordFeature.Hurt) && !f.Has(SwordFeature.SlowRise) && !f.Has(SwordFeature.Sway) && ((uint)f.Features & (1u << 9)) == 0, "no meter, no charged cut");
+                Check(SwordRework.Fly(f, 100) == 1f && SwordRework.Down(f, 0, 0.65f) == 0.65f && SwordRework.Down(f, 100, 0.65f) == 0.65f, "a blow does what it says, whatever came before");
+                Check(SwordRework.Combo(f, 1.5f) == 1.35f && SwordRework.Combo(f, 1.51f) == 1f, "the cut after a skill, 1.35 times as far within 1.5 s");
+                // the skills: all three from the start, no awakening
+                Check(!f.Has(SwordFeature.Unlocks) && !f.Has(SwordFeature.Awakening) && SwordRework.EdgeOpen(f, 0) && SwordRework.CooldownRate(f, 230) == 1f, "the skills from the start");
+                // the ultimate (R1027: Pawn Rush's, no box every five falls): filled by fighting from the start,
                 // Retouch's gauge (one or two in three minutes) times 3/4 for the four minute match - one or two a match
-                var rt = SwordRework.Tune(SwordVariant.Retouch);
+                var t = f.Tune; var rt = SwordRework.Tune(SwordVariant.Retouch);
                 Check(f.Has(SwordFeature.Ultimate) && f.Has(SwordFeature.UltGauge) && f.Has(SwordFeature.RushUlt) && !f.Has(SwordFeature.UltBox) && !f.Has(SwordFeature.DeepUlt) && SwordRework.UltOpen(f, 0), "the Pawn Rush ultimate on a gauge, no box");
                 Check(t.UltPerSecond == rt.UltPerSecond * 0.75f && t.UltPerHit == rt.UltPerHit * 0.75f && t.UltPerHurt == rt.UltPerHurt * 0.75f && t.UltPerOut == rt.UltPerOut * 0.75f && t.UltPerFall == rt.UltPerFall * 0.75f, "Retouch's gauge times 3/4");
                 Check(!f.Has(SwordFeature.Bots) && !f.Has(SwordFeature.HurtFade), "no fighting dummies, no fade");
-                // the wire: a client plays the host's fixed version
+                // the wire: a client plays the host's version; the retired one's number (3) is refused
                 var r = new SwordMatchRules(9, f); r.Add(1, 0); r.Add(2, 1);
                 r.Advance(15.1); r.Advance(3.1); r.Advance(30);
                 string text = SwordMatchWire.Encode(r.State(), id => (byte)id);
                 SwordMatchState back = null;
-                Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Final, "the fourth part says it: " + text);
+                Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Trio, "the fourth part says it: " + text);
                 var client = new SwordMatchSettings(); SwordRework.Adopt(client, back);
-                Check(client.Variant == SwordVariant.Final && client.Features == want && client.Duration == 240 && client.Target == 0 && client.Tune.Pips == 5, "a client plays it"); });
+                Check(client.Variant == SwordVariant.Trio && client.Features == want && client.Duration == 240 && client.Target == 0 && client.Tune.ComboPush == 1.35f, "a client plays it");
+                string[] cut = text.Split('|');
+                Check(cut[3].StartsWith("4,"), "its number: " + cut[3]);
+                cut[3] = "3" + cut[3].Substring(1);
+                SwordMatchState none;
+                Check(!SwordMatchWire.Decode(string.Join("|", cut), b => (ulong)b, out none), "version 3 is refused"); });
             // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
             // versions are, and the switch is off unless a match of that mode turns it on.
             Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
@@ -10276,7 +10287,7 @@ public static class NetworkCoreTests
                 Check(rules.Assign(1, PieceKind.Queen) && rules.Assign(2, PieceKind.Queen) && !rules.Assign(3, PieceKind.King) && !rules.Assign(1, PieceKind.Pawn), "assign within the pick");
                 Check(rules.AllPicked && rules.Advance(.02) && rules.Phase == SwordPhase.Countdown, "all assigned: straight to 3, 2, 1");
                 Check(!rules.Assign(1, PieceKind.King), "no assigning after the pick");
-                Check(SwordSkillNames.Skill(PieceKind.Queen) == "꼬치 베기" && SwordSkillNames.Edge(PieceKind.Knight) == "벼랑 끝 역전", "skill names"); });
+                Check(SwordSkillNames.Skill(PieceKind.Queen) == "왕관 검진" && SwordSkillNames.Edge(PieceKind.Knight) == "벼랑 끝 역전", "skill names"); });
             Test("R689 giant chess: the seed's series never repeats a game in a row, the replay is a function of time, the start rides in tenths", () => {
                 const int count = 40;
                 for (int seed = 1; seed < 300; seed++)
@@ -10429,7 +10440,7 @@ public static class NetworkCoreTests
                 Check(d.Players.Count == 4 && d.Players[0].Name == "체크메이트" && d.Players[1].Self && d.Players[1].Place == 2 &&
                       !d.Players[2].Ours && d.Players[2].Place == 3 && d.Players[3].Place == 0 && d.Players[3].Seconds < 0, "ours first, by crossing; a non-finisher");
                 // Sword Fight: the falls of the match.
-                var s = new MatchDetail { SwordF = 6, SwordE = 1 };
+                var s = new MatchDetail { SwordF = 6, SwordE = 1, SwordT = 4 };
                 s.Score(new DetailFall { At = 38, Ours = true, ByMe = true, Victim = "룩마스터", Credit = "나", Cause = "칼" });
                 s.Score(new DetailFall { At = 107, Ours = false, OfMe = true, Victim = "나", Credit = "비숍\t킹", Cause = "포크 강하" });
                 var sw = RecordBuild.SwordFight(0, 10, 6, 0, 192, 240, PieceKind.Knight, 4, 4, 4, 1, s);
@@ -10437,6 +10448,12 @@ public static class NetworkCoreTests
                 // Both ways, alone and inside the book.
                 var back = MatchDetail.Decode(d.Encode());
                 Check(back != null && back.Encode() == d.Encode(), "the detail's text both ways");
+                // R1229: the third skill's uses; a record from before them reads with none.
+                var third = MatchDetail.Decode(s.Encode());
+                string cells = System.Linq.Enumerable.First(s.Encode().Split('\n'), l => l.StartsWith("C\t"));
+                Check(third.SwordF == 6 && third.SwordE == 1 && third.SwordT == 4 && cells.EndsWith("\t6\t1\t4"), "the three skills' uses: " + cells);
+                var older = MatchDetail.Decode(s.Encode().Replace(cells, cells.Substring(0, cells.LastIndexOf('\t'))));
+                Check(older.SwordF == 6 && older.SwordE == 1 && older.SwordT == 0 && older.Feed.Count == 2, "a record without the third skill's");
                 Check(MatchDetail.Unpack(s.Pack()).Encode() == s.Encode() && MatchDetail.Unpack("not base64!") == null && MatchDetail.Decode("D0\nT\t1\t") == null, "packed, and what does not read");
                 var book = new RecordBook();
                 r.Match = 5; sw.Match = 6;
@@ -10852,7 +10869,7 @@ public static class NetworkCoreTests
                 string scripts = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts"), lab = System.IO.Path.Combine(scripts, "RagdollLab"), course = System.IO.Path.Combine(scripts, "PawnRush"), skills = System.IO.Path.Combine(lab, "PawnRushSkills");
                 foreach (var name in new[] { "BanquetWaltzCoach.cs", "CrownFinish.cs", "MiniGameSection.Guidance.cs", "MiniGameSection.Rules.cs", "PawnRushFallNotice.cs", "PawnRushPromoCountText.cs", "PawnRushStandingsHud.cs", "PawnRushTeaseHud.cs", "PromotionChooser.cs", "PromotionChooser.Cards.cs", "PawnRushWatchBar.cs", "StationPromotion.cs" }) files.Add(System.IO.Path.Combine(course, name));
                 foreach (var name in new[] { "SwordFightMatch.Glass.cs", "SwordFightMatch.Hud.cs", "SwordFightMatch.Result.cs", "SwordFightMatch.ReworkHud.cs", "Tutorial/TutorialCourse.cs", "Tutorial/TutorialCourse.Look.cs", "PracticeYard/YardChess.cs", "PracticeYard/YardChess.Duel.cs", "PracticeYard/YardClones.cs", "PracticeYard/YardPiano.cs", "PracticeYard/YardRide.cs" }) files.Add(System.IO.Path.Combine(lab, name));
-                foreach (var name in new[] { "PawnRushChainPrompt.cs", "PawnRushKingCallUi.cs", "PawnRushPlanMarks.cs", "PawnRushPlanMarks.KitTwo.cs", "PawnRushPlanMarks.SetFourJY.cs", "PawnRushSkillFx.GreatDiagonal.cs", "PawnRushSkillFx.HolyDescent.cs", "PawnRushSkillFx.Hud.cs", "PawnRushSkillFx.KingWalk.cs", "PawnRushSkillFx.Nightmare.cs", "PawnRushSkillFx.PromotionRun.cs", "PawnRushSkillFx.QueenDescent.cs", "PawnRushSkillFx.RookRoll.cs", "PawnRushSkillFx.Support.cs", "PawnRushSkillFx.UltScreen.cs" }) files.Add(System.IO.Path.Combine(skills, name));
+                foreach (var name in new[] { "PawnRushChainPrompt.cs", "PawnRushKingCallUi.cs", "PawnRushPlanMarks.cs", "PawnRushPlanMarks.KitTwo.cs", "PawnRushPlanMarks.SetFourJY.cs", "PawnRushSkillFx.GreatDiagonal.cs", "PawnRushSkillFx.HolyDescent.cs", "PawnRushSkillFx.Hud.cs", "PawnRushSkillFx.KingWalk.cs", "PawnRushSkillFx.Nightmare.cs", "PawnRushSkillFx.PromotionRun.cs", "PawnRushSkillFx.QueenDescent.cs", "PawnRushSkillFx.RookRoll.cs", "PawnRushSkillFx.Support.cs", "PawnRushSkillFx.UltScreen.cs", "PawnRushSkillFx.UltBreak.Queen.cs" }) files.Add(System.IO.Path.Combine(skills, name));
                 var slash = new System.Text.RegularExpressions.Regex("[가-힣] ?/ ?[가-힣]");
                 var found = new List<string>();
                 foreach (var file in files)
@@ -12385,6 +12402,423 @@ public static class NetworkCoreTests
                 Check(!CourseViewRules.ThroughMouth(0f, 2f, 3f, 0f, 2f, 10f, 0f, 6f, 8f), "past the mouth already");
                 Check(CourseViewRules.Reach(20f, 12f, 0f) == 12f && CourseViewRules.Reach(20f, 12f, 1f) == 20f && CourseViewRules.Reach(8f, 12f, 0f) == 8f && CourseViewRules.Reach(8f, -3f, 0f) > 0f, "a lamp's reach");
             });
+
+            // R1223 (dy 2026-12-26/28: "그냥 다른 온라인 게임들처럼 온라인 방들이 있고, 현재 진행 중인 것과 사람 모으고 있는 방들이 있고"): the public room list.
+            Test("R1223: a room's name is one plain line of twenty letters, whoever wrote it, and an emoji is never cut in half", () => {
+                Check(PublicRooms.CleanTitle(null) == "" && PublicRooms.CleanTitle("  \n\t ") == "" && PublicRooms.CleanTitle("  같이  하실 분\n빨리 ") == "같이 하실 분 빨리", "plain: " + PublicRooms.CleanTitle("  같이  하실 분\n빨리 "));
+                Check(PublicRooms.CleanTitle(new string('가', 30)) == new string('가', 20) && PublicRooms.CleanTitle(new string('가', 19) + "\U0001F600" + "나") == new string('가', 19), "the cut");
+                Check(PublicRooms.CleanTitle("시발 방") == ChatFilter.Mask("시발 방") && PublicRooms.CleanTitle("시발 방") != "시발 방" && !PublicRooms.CleanTitle("<b>굵게</b>").Contains("<"), "swear words or formatting"); });
+            Test("R1223: the seats a room tells of are read back as they were written, and nonsense is no room", () => {
+                var room = new PublicRoom();
+                Check(PublicRooms.ReadSeats(PublicRooms.SeatText(3, 1, 0, 5, 4), 5, room) && room.People0 == 3 && room.Bots0 == 1 && room.People1 == 0 && room.Bots1 == 5 && room.Watching == 4, "read back");
+                Check(room.People == 3 && room.Bots == 6 && room.Seats == 10 && room.Free == 7 && room.Fits(7) && !room.Fits(8) && room.FitsTogether(5) && !room.FitsTogether(6), "counted");
+                foreach (var bad in new[] { null, "", "1", "1,2,3,4", "1,2,3,4,5,6", "6,0,0,0,0", "3,3,0,0,0", "0,0,2,4,0", "-1,0,0,0,0", " 1,0,0,0,0", "1.0,0,0,0,0", "0,0,0,0,5", "99999999999,0,0,0,0", "2147483647,2147483647,0,0,0", "a,0,0,0,0" })
+                    Check(!PublicRooms.ReadSeats(bad, 5, room) && room.People0 == 3, "taken for a room: " + bad); });
+            Test("R1223: what a room offers: in while it gathers and has seats, its next match while it runs or is full, nothing when one was put out", () => {
+                Func<int, int, bool, PublicRoom> room = (a, b, playing) => new PublicRoom { Id = 7, Size = 5, People0 = a, People1 = b, Bots1 = 5 - b, Playing = playing };
+                Check(PublicRooms.Door(room(5, 4, false), 1, 0) == RoomDoor.Enter && PublicRooms.Door(room(5, 4, false), 2, 0) == RoomDoor.Book && PublicRooms.Door(room(5, 5, false), 1, 0) == RoomDoor.Book, "gathering");
+                Check(PublicRooms.Door(room(1, 0, true), 1, 0) == RoomDoor.Book && PublicRooms.Door(room(1, 0, true), 1, 7) == RoomDoor.Booked && PublicRooms.Door(room(1, 0, false), 1, 8) == RoomDoor.Enter, "running, booked");
+                var r = room(1, 0, false); r.PutOut = true; Check(PublicRooms.Door(r, 1, 7) == RoomDoor.PutOut, "put out"); r.Gone = true; Check(PublicRooms.Door(r, 1, 7) == RoomDoor.Gone, "gone"); });
+            Test("R1223: the list's order: gathering rooms by people, full ones, running ones by their time; equal ones by the connection, then the older", () => {
+                Func<ulong, int, int, bool, double, int, PublicRoom> room = (id, people, size, playing, seconds, ping) => new PublicRoom { Id = id, Size = size, People0 = Math.Min(size, people), People1 = Math.Max(0, people - size), Playing = playing, Seconds = seconds, Ping = ping };
+                var rows = new List<PublicRoom> { room(1, 8, 5, true, 60, 10), room(2, 3, 5, false, 0, 200), room(3, 6, 3, false, 0, 10), room(4, 7, 5, false, 0, 100), room(5, 2, 5, true, 300, 10), room(6, 3, 5, false, 0, 30), room(7, 3, 5, false, 0, 35), room(8, 3, 5, false, 0, -1) };
+                rows.Reverse(); rows.Sort(PublicRooms.Compare);
+                Check(string.Join(" ", rows.Select(r => r.Id)) == "4 6 7 2 8 3 5 1", "order: " + string.Join(" ", rows.Select(r => r.Id)));
+                foreach (var a in rows) foreach (var b in rows) { Check(Math.Sign(PublicRooms.Compare(a, b)) == -Math.Sign(PublicRooms.Compare(b, a)), "not one order"); foreach (var c in rows) Check(!(PublicRooms.Compare(a, b) < 0 && PublicRooms.Compare(b, c) < 0) || PublicRooms.Compare(a, c) < 0, "a circle"); } });
+            Test("R1223: 빠른 입장 knocks at the fullest room where the whole party sits on one side, never at a running, full or shut one", () => {
+                Func<ulong, int, int, PublicRoom> room = (id, a, b) => new PublicRoom { Id = id, Size = 5, People0 = a, People1 = b };
+                var running = room(9, 4, 4); running.Playing = true; var shut = room(8, 4, 4); shut.PutOut = true; var gone = room(7, 4, 4); gone.Gone = true;
+                var rooms = new[] { room(1, 1, 0), running, room(2, 5, 4), shut, gone, room(3, 4, 4), room(4, 4, 2), room(5, 5, 5) };
+                Check(string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)) == "2 3 4 1", "alone: " + string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)));
+                Check(string.Join(" ", PublicRooms.Quick(rooms, 3).Select(r => r.Id)) == "4 1" && string.Join(" ", PublicRooms.Quick(rooms, 5).Select(r => r.Id)) == "1", "a party");
+                Check(PublicRooms.Quick(new PublicRoom[0], 1).Count == 0, "an empty list"); });
+            Test("R1260: how far a room of the list is: where it is marked, how far 빠른 입장 goes, and what a party's own distance makes of it", () => {
+                string pawns = GameModes.KingRush.Key, swords = GameModes.SwordFight.Key;
+                Func<string, int, int, bool, PublicRoom> room = (mode, ping, apart, beyond) => { var r = new PublicRoom { Id = 1, Size = 5, Mode = mode, People0 = 1, Ping = ping, Beyond = beyond }; PublicRooms.Weigh(r, apart); return r; };
+                Func<PublicRoom, bool> goes = r => PublicRooms.Quick(new[] { r }, 1).Count == 1;
+                foreach (var t in new (string mode, int ping, int far, bool goes)[] { (pawns, 0, 0, true), (pawns, 100, 0, true), (pawns, 101, 1, true), (pawns, 120, 1, true), (pawns, 121, 1, false), (pawns, 150, 1, false), (pawns, 151, 2, false), (pawns, 999, 2, false),
+                                          (swords, 80, 0, true), (swords, 81, 1, true), (swords, 110, 1, true), (swords, 111, 1, false), (swords, 130, 1, false), (swords, 131, 2, false) })
+                { var r = room(t.mode, t.ping, 0, false); Check(r.Far == t.far && goes(r) == t.goes, t.mode + " at " + t.ping + ": " + r.Far + ", stage " + r.Stage); }
+                Check(room(pawns, -1, 0, false).Far == 0 && goes(room(pawns, -1, 0, false)) && room(pawns, -1, 0, true).Far == 1 && !goes(room(pawns, -1, 0, true)) && room(pawns, 60, 0, true).Far == 0 && goes(room(pawns, 60, 0, true)), "nobody knows how far");
+                Check(room(pawns, 190, 180, false).Far == 0 && goes(room(pawns, 190, 180, false)) && room(pawns, 191, 180, false).Far == 2 && !goes(room(pawns, 191, 180, false)), "friends 180 ms apart");
+                // The nearest stage first, then the fullest; the list: near, far, very far, each kind by people.
+                Func<ulong, int, int, PublicRoom> at = (id, people, ping) => { var r = new PublicRoom { Id = id, Size = 5, Mode = pawns, People0 = Math.Min(5, people), People1 = Math.Max(0, people - 5), Ping = ping }; PublicRooms.Weigh(r, 0); return r; };
+                var rooms = new List<PublicRoom> { at(1, 9, 200), at(2, 1, 90), at(3, 8, 118), at(4, 2, 20), at(5, 9, 91), at(6, 6, 140), at(7, 10, 10), at(8, 2, 85), at(9, 1, -1) };
+                Check(string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)) == "4 8 2 9 5 3", "빠른 입장: " + string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)));
+                var running = at(10, 3, 10); running.Playing = true; running.Seconds = 20; var away = at(11, 3, 160); away.Playing = true; away.Seconds = 400; rooms.Add(away); rooms.Add(running);
+                rooms.Sort(PublicRooms.Compare); Check(string.Join(" ", rooms.Select(r => r.Id)) == "5 4 8 2 9 3 6 1 7 10 11", "the list: " + string.Join(" ", rooms.Select(r => r.Id)));
+                foreach (var a in rooms) foreach (var b in rooms) { Check(Math.Sign(PublicRooms.Compare(a, b)) == -Math.Sign(PublicRooms.Compare(b, a)), "not one order"); foreach (var c in rooms) Check(!(PublicRooms.Compare(a, b) < 0 && PublicRooms.Compare(b, c) < 0) || PublicRooms.Compare(a, c) < 0, "a circle"); } });
+            Test("R1260: an answer of the near regions alone says nothing of the rooms beyond them: they stand as they were, in a new order too", () => {
+                Func<ulong, bool, PublicRoom> room = (id, beyond) => new PublicRoom { Id = id, Size = 5, People0 = 1, Far = beyond ? 1 : 0, Beyond = beyond }; var board = new RoomBoard();
+                Func<string> rows = () => string.Join(" ", board.Rows.Select(r => r.Id + (r.Gone ? "x" : "")));
+                board.Take(new[] { room(1, false), room(2, false), room(3, true), room(4, true) }, true); Check(rows() == "1 2 3 4", "all of them: " + rows());
+                board.Take(new[] { room(2, false), room(5, false) }, false, false); Check(rows() == "1x 2 3 4 5", "held: " + rows());
+                board.Take(new[] { room(2, false), room(5, false), room(4, false) }, true, false); Check(rows() == "2 4 5 3" && !board.Rows[1].Beyond, "in order, one of them near now: " + rows());
+                board.Take(new[] { room(2, false) }, false); Check(rows() == "2 4x 5x 3x", "an answer of all: " + rows());
+                board.Take(new[] { room(2, false) }, true, false); Check(rows() == "2", "one that was gone comes back: " + rows()); });
+            Test("R1223: the rows stay in their places while they are read; what is gone is marked, what is new comes last; a new order from the top on asking", () => {
+                Func<ulong, int, string, PublicRoom> room = (id, people, mode) => new PublicRoom { Id = id, Size = 5, People0 = people, Mode = mode };
+                string pawns = GameModes.KingRush.Key, swords = GameModes.SwordFight.Key; var board = new RoomBoard();
+                board.Take(new[] { room(1, 1, pawns), room(2, 3, swords), room(3, 2, pawns), room(3, 5, pawns) }, true);
+                Check(string.Join(" ", board.Rows.Select(r => r.Id)) == "2 3 1" && board.Rows[1].People == 2, "sorted, each once");
+                board.Take(new[] { room(4, 5, pawns), room(1, 4, pawns), room(2, 3, swords) }, false);
+                Check(string.Join(" ", board.Rows.Select(r => r.Id + (r.Gone ? "x" : ""))) == "2 3x 1 4" && board.Rows[2].People == 4, "held: " + string.Join(" ", board.Rows.Select(r => r.Id + (r.Gone ? "x" : ""))));
+                Check(board.Count(null, false) == 3 && board.Count(GameModes.CardKey(pawns), false) == 2 && board.Count(null, true) == 0, "counts");
+                board.Take(new[] { room(3, 2, pawns) }, false); Check(board.Rows.Count == 4 && !board.Rows[1].Gone && board.Rows[0].Gone, "one came back");
+                board.Take(new[] { room(3, 2, pawns), room(1, 4, pawns) }, true); Check(string.Join(" ", board.Rows.Select(r => r.Id)) == "1 3", "a new order");
+                board.Take(Enumerable.Range(1, 19).Select(i => room((ulong)i, 1, i % 2 == 0 ? pawns : swords)), true); int page = 9;
+                Check(board.Page(null, ref page, out int pages).Count == 3 && pages == 3 && page == 2, "the last page"); page = 1;
+                Check(board.Page(GameModes.CardKey(pawns), ref page, out pages).Count == 1 && pages == 2 && page == 1, "a page under a filter"); page = -4; board.Clear();
+                Check(board.Page(null, ref page, out pages).Count == 0 && pages == 1 && page == 0, "an empty board"); });
+            Test("R1223: a bot gives its seat to a person: the side with fewer people first, no more go than must, and nobody is moved for a party that does not fit", () => {
+                TeamReservations.Group g;
+                // The manager alone with nine bots: nine people come, each to the side with fewer of them.
+                var r = new TeamReservations(); Reserve(r, 1, 1); r.ReserveBots(1, BotIdentity.Fill(1, 4), 0, 0, out _); r.ReserveBots(1, BotIdentity.Fill(1, 5, 5), 0, 1, out _);
+                int full = r.Size;
+                for (ulong id = 11; r.People(0) + r.People(1) < 2 * full; id++)
+                {
+                    int before = r.Bots, used = r.Used(0) + r.Used(1);
+                    Check(r.ReserveOverBots(id, 100 + id, "t" + id, new[] { id }, 0, out g) && r.Find(id) == g, "person " + id + " found no seat");
+                    Check(Math.Abs(r.People(0) - r.People(1)) <= 1 && r.Used(0) <= full && r.Used(1) <= full && r.Bots == (used == 2 * full ? before - 1 : before), "person " + id + ": " + r.People(0) + " to " + r.People(1) + ", bots " + before + " to " + r.Bots);
+                }
+                Check(r.Bots == 0 && !r.ReserveOverBots(99, 199, "t99", new[] { 99UL }, 0, out g) && g == null, "one too many");
+                // A party of three where two people and three bots stand on either side: three bots of one side go, no others.
+                r = new TeamReservations(); Reserve(r, 1, 2); Reserve(r, 21, 2);
+                Check(r.People(0) == 2 && r.People(1) == 2, "setup"); int size = r.Size; r.ReserveBots(1, BotIdentity.Fill(1, size - 2), 0, 0, out _); r.ReserveBots(1, BotIdentity.Fill(1, size - 2, size - 1), 0, 1, out _);
+                Check(r.Bots == 2 * (size - 2) && r.ReserveOverBots(31, 131, "t31", Ids(31, 3), 0, out g) && r.Bots == 2 * (size - 2) - 3 && r.Used(g.Team) == size && r.Used(1 - g.Team) == size && r.People(g.Team) == 5, "a party: bots " + r.Bots);
+                // A party no side has room for: refused, and no bot has gone for it. Apart they fit: exactly as many go as it takes.
+                int bots = r.Bots, more = size - 1;
+                Check(!r.ReserveOverBots(41, 141, "t41", Ids(41, more), 0, out g) && r.Bots == bots && r.Count == 2 * size, "bots went for a party that did not fit");
+                int free = 2 * size - r.People(0) - r.People(1); Check(!r.GiveWay(free + 1) && r.Bots == bots, "more than there are"); Check(r.GiveWay(1) && r.Bots == bots - 1 && r.GiveWay(1) && r.Bots == bots - 1, "one seat"); Check(r.GiveWay(free) && r.Bots == 0, "all of them");
+                // The same party asking again keeps its seats; one of it in the room already gets none anew.
+                r = new TeamReservations(); Reserve(r, 1, 1); Check(r.ReserveOverBots(31, 131, "t31", Ids(31, 2), 0, out g) && r.ReserveOverBots(31, 131, "t31", Ids(31, 2), 0, out var again) && again == g && r.Count == 3, "asked twice");
+                Check(!r.ReserveOverBots(32, 132, "t32", new[] { 32UL }, 0, out _) && !r.ReserveOverBots(50, 150, "t50", new[] { 50UL, 1UL }, 0, out _) && r.Count == 3, "a seat twice"); });
+            Test("R1225 the match's line: loss, runs, late and doubled snapshots, stops and hand-overs are counted, and the line holds nothing else", () => {
+                var c = new SnapshotCount();
+                foreach (uint tick in new uint[] { 10, 11, 13, 12, 12, 13, 16, 20, 27 }) c.Add(tick, tick * 33, tick * 33 + 40);
+                // 12 came after 13 (late, not missing), 12 and 13 twice (LineTrial's copies); missing: 14 15, 17-19, 21-26.
+                Check(c.Came == 7 && c.Late == 1 && c.Missing == 11, $"came {c.Came} late {c.Late} missing {c.Missing}");
+                Check(c.Runs[0] == 1 && c.Runs[1] == 1 && c.Runs[2] == 1 && c.Runs[3] == 1, "runs " + string.Join(",", c.Runs));
+                Check(c.Jitter.At(1) == 0, "an even stream has no jitter");
+                c.Restart(); c.Add(4000000000, 5, 900); c.Add(9, 38, 943);
+                var wrap = new SnapshotCount(); wrap.Add(uint.MaxValue, uint.MaxValue, 0); wrap.Add(1, 32, 33 + 7);
+                Check(wrap.Missing == 1 && wrap.Jitter.At(1) == 7, "over the end of the numbers");
+                var s = new Spread(); Check(s.At(.5) == -1, "nothing yet");
+                for (int i = 1; i <= 100; i++) s.Add(i); s.Add(double.NaN); s.Add(-1);
+                Check(s.Count == 100 && s.At(.5) == 50 && s.At(.95) == 95 && s.At(1) == 100, "the middle and the 95th");
+
+                var log = new MatchLineLog();
+                Check(log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1) == "", "a match that had not begun leaves none");
+                const ulong first = 76561198000000001, second = 76561198000000002;
+                log.Host(first);
+                for (uint t = 1; t <= 60; t++) { log.Host(first); log.Snapshot(t, t * 33, t * 33 + 60); }
+                for (int i = 0; i < 100; i++) log.Frame(10);
+                log.Picture(16, 16); log.Picture(16, 2); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 16);
+                Check(log.Stalls == 1, "one stop of over 50 ms");
+                log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 16); Check(log.Stalls == 1, "32 ms is none");
+                log.Second(new LineSecond { PingMs = 100, Relayed = 1, TripMs = 130, DelayMs = 70, Snapshots = 30, Target = 30, SentBytes = 2048, ReceivedBytes = 20480 });
+                log.Second(new LineSecond { PingMs = 100, Relayed = 1, TripMs = 130, DelayMs = 70, Snapshots = 60, Target = 60, SentBytes = 2048, ReceivedBytes = 20480 });
+                string line = log.Line("폰 러쉬", "결과까지", 4, 8, false, "fra 프랑크푸르트 12 ms", 98);
+                Check(line.Contains("지역 fra 프랑크푸르트 12 ms") && line.Contains("핑 100/100 ms") && line.Contains("어림 98 ms") && line.Contains("손실 0.00%")
+                      && line.Contains("초당 45번 (60번 1초, 30번 1초)") && line.Contains("받기 20 보내기 2 KB/s") && line.Contains("전송률 바뀜 1번 · 호스트 바뀜 0번 · 내 프레임 100 fps"), line);
+                Check(!line.Contains("| 호스트 ") && !line.Contains("흉내"), "nothing of what was not");
+                log.Host(second); log.Snapshot(5000, 1, 1);
+                Check(log.Snapshots.Missing == 0, "a new host's numbers begin anew");
+                log.Stamp(-3); log.Stamp(1); log.Trial(false, 4.5); log.Trial(true, -2);
+                log.Second(new LineSecond { Host = true, PingMs = 140, Relayed = 3, Snapshots = 60, Target = 60, SentBytes = 307200, Fake = "왕복 +130 ms" });
+                line = log.Line("폰 러쉬", "결과 전에 끝남", 4, 8, false, "", -1);
+                Check(line.Contains("호스트 1초: 가장 먼 핑 140/140 ms") && line.Contains("업로드 300 최대 300 KB/s") && line.Contains("회선 시험 통과(출발 2초 뒤)")
+                      && line.Contains("도장 흔들림 0/4 ms") && line.Contains("호스트 바뀜 1번") && line.Contains("흉내 낸 회선: 왕복 +130 ms") && line.Contains("지역 모름"), line);
+                Check(!line.Contains("7656") && !line.Contains("\n"), "one line, and no Steam number");
+                Check(MatchLineSwitch.On(new[] { "game.exe" }) && !MatchLineSwitch.On(new[] { "game.exe", "-noLineLog" }), "its switch");
+            });
+
+            Test("R1225 the fake line: off by default, its delay, lateness and loss as the profile says, in order, reliable ones never lost", () => {
+                Check(!FakeLineProfile.Parse(null).Active && !FakeLineProfile.Parse(new[] { "game.exe", "-fakeLine=far", "-fakeLine=-5" }).Active, "off");
+                var asked = FakeLineProfile.Parse(new[] { "game.exe", "-fakeLine=130,g3" });
+                Check(asked.RoundTripMs == 130 && asked.Grade == 3 && FakeLineProfile.Parse(new[] { "-fakeLine=900" }).RoundTripMs == 300, "asked for");
+                var p = FakeLineProfile.Parse(null); int steps = 0;
+                do { p = p.Farther(); steps++; } while (p.Active);
+                Check(steps == FakeLineProfile.RoundTrips.Length && p.Grade == 2 && new FakeLineProfile { Grade = 4 }.Worse().Grade == 1, "the keys go round");
+                for (int grade = 1; grade <= 4; grade++)
+                {
+                    var way = new FakeWay<int>(77 + grade) { Profile = new FakeLineProfile { RoundTripMs = 130, Grade = grade } };
+                    var late = new List<double>(); int lost = 0, last = -1; const int n = 360000;   // an hour and forty minutes at 60 a second
+                    for (int i = 0; i < n; i++)
+                    {
+                        double now = i / 60.0;
+                        if (!way.Push(i, now, false)) lost++;
+                        while (way.Take(now, out int item, out double due))
+                        {
+                            Check(item > last && due <= now, "in order, never early"); last = item;
+                            late.Add((due - item / 60.0) * 1000 - 65);
+                        }
+                    }
+                    late.Sort(); double p99 = late[(int)(late.Count * .99)], share = (double)lost / n;
+                    Check(late[0] > -1e-6 && p99 > way.Profile.LateMs * .8 && p99 < way.Profile.LateMs * 1.3, $"g{grade}: p99 {p99:0.0} ms");
+                    Check(share > way.Profile.Loss * .5 && share < way.Profile.Loss * 1.7, $"g{grade}: lost {share:P3}");
+                }
+                var sure = new FakeWay<int>(5) { Profile = new FakeLineProfile { RoundTripMs = 100, Grade = 4 } };
+                int got = 0; bool resent = false;
+                for (int i = 0; i < 20000; i++) Check(sure.Push(i, i * .1, true), "never lost");
+                while (sure.Take(double.PositiveInfinity, out int item, out double due)) { Check(item == got++, "in order"); resent |= due - item * .1 > .15; }
+                Check(got == 20000 && resent && sure.Count == 0, "all there, some sent again");
+                sure.Push(1, 0, false); sure.Push(2, 0, true); sure.Profile = default;
+                Check(sure.Take(double.PositiveInfinity, out _, out _) && sure.Take(double.PositiveInfinity, out _, out _) && !sure.Take(double.PositiveInfinity, out _, out _), "off: all of it at once");
+            });
+
+            // R1228 (the user 2026-12-28: "끄면 지금이랑 똑같아야 돼"). DrawnLink, at the end of this file, is SteamPawnRushLink's picture on numbers.
+            Test("R1228 running on, off or on a line where nothing is late: the clock, the obstacles and every pawn as before, to the bit", () => {
+                for (int seed = 1; seed <= 8; seed++)
+                {
+                    bool bad = seed > 3;
+                    var before = new DrawnLink(null); var off = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 0)); var on = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    var waiting = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)) { Racing = false };
+                    var links = bad ? new[] { before, off, waiting } : new[] { before, off, waiting, on };
+                    foreach (double now in DrawnLink.Match(links, seed, 40000, bad ? 4 : 0, bad ? 40 : 4, bad))
+                        for (int k = 1; k < links.Length; k++)
+                            Check(!links[k].Ran && links[k].Playback.Equals(before.Playback) && links[k].Obstacles.Equals(before.Obstacles) && links[k].Rate.Equals(before.Rate) && links[k].Same(before),
+                                  $"seed {seed}, link {k}, at {now:0} ms: {links[k].Playback:R} for {before.Playback:R}");
+                    Check(off.RunOn.Idle && off.RunOn.Count.Ms + waiting.RunOn.Count.Ms == 0 && (bad || on.RunOn.Count.Ms > 39000 && on.RunOn.Count.Over10Ms == 0), "its counts");
+                }
+            });
+            Test("R1228 running on, on a bad line: the clock never goes back nor 80 ms past, an even run stays even, nobody is drawn on the way of a teleport", () => {
+                double ranOn = 0; int stood = 0, stoodBefore = 0;
+                for (int seed = 1; seed <= 24; seed++)
+                {
+                    var before = new DrawnLink(null); var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    var dice = new Random(seed); double shown = 0, shownBefore = 0, offset = 0, changed = 0, newest = 0, came = 0, then = 0; var turned = DrawnLink.Pose(0, 0, 0);
+                    foreach (double now in DrawnLink.Match(new[] { before, link }, seed, 60000, 3, 30, true))
+                    {
+                        if (link.Offset != offset) { offset = link.Offset; shown = shownBefore = 0; changed = now; }
+                        if (link.Buffer.Count == 0) continue;
+                        if (link.Newest != newest) { newest = link.Newest; came = now; }
+                        if (now - came > 250) changed = now;   // (the host seems gone: the test after this one)
+                        double at = (link.Playback - offset) / 1000, over = link.Playback - link.Newest;
+                        string where = $"seed {seed} at {now:0} ms, {over:0.0} past the newest";
+                        Check(link.Playback >= shown, "back: " + where);
+                        Check(over <= RunOnPicture.ReachMs + 1e-9 && link.Buffer.Count <= 14, "too far: " + where + ", kept " + link.Buffer.Count);
+                        Check(link.Playback < link.Buffer[0].Ms || Math.Abs(link.Obstacles - 100 - at) < 1e-6, $"the obstacles' time: {link.Obstacles - 100 - at:R} off, ran {link.Ran}, {link.Playback:R}, " + string.Join(" ", link.Buffer.Select(b => b.Ms + "/" + b.Obstacles.ToString("R"))) + where);
+                        if (shown > 0 && link.Playback - shown < 1) stood++;
+                        if (shownBefore > 0 && before.Playback - shownBefore < 1) stoodBefore++;
+                        shown = link.Playback; shownBefore = before.Playback;
+                        var one = link.Drawn[1]; var two = link.Drawn[2]; var three = link.Drawn[3];
+                        if (now - changed > 400)
+                        {
+                            Check(Math.Abs(one[0] - 6 * at) < .003, $"the even run: {one[0] - 6 * at:0.000} m off, " + where);
+                            double behind = Math.IEEERemainder(180 * at - DrawnLink.Turned(one), 360), round = Math.IEEERemainder(DrawnLink.Turned(one) - DrawnLink.Turned(turned), 360);
+                            Check(behind > -.2 && behind < 15 && round > -.05 && round < .5 * (now - then) + 1 && Math.Abs(DrawnLink.Between(one, turned) - Math.Abs(round)) < .1, $"its turn: {behind:0.0} degrees behind, {round:0.0} and {DrawnLink.Between(one, turned):0.0} in {now - then:0} ms, " + where);
+                            double air = Math.Min(.5, at % 1.2), high = .26 + 2.45 * air - 4.905 * air * air;
+                            Check(Math.Abs(two[1] - high) < .3 && Math.Abs(two[0] - 5 * Math.Sin(at)) < .1, $"the jump: {two[1] - high:0.00} m off, " + where);
+                        }
+                        Array.Copy(one, turned, one.Length); then = now;
+                        Check(Math.Abs(Math.IEEERemainder(three[0], 30)) < .001, $"the teleport: drawn at {three[0]}, " + where);
+                        if (link.Drawn.TryGetValue(4, out var four)) Check(Math.Abs(Math.IEEERemainder(four[0], 5)) < .001, $"come and gone: drawn at {four[0]}, " + where);
+                        foreach (var d in link.Drawn.Values) for (int k = 3; k < d.Length; k += 4) Check(Math.Abs(d[k] * d[k] + d[k + 1] * d[k + 1] + d[k + 2] * d[k + 2] + d[k + 3] * d[k + 3] - 1) < 1e-4, "no turn: " + where);
+                        // From here on what may happen beside: the key, the end of this PC's race.
+                        if (seed > 12 && dice.Next(150) == 0) { link.RunOn.Switch(dice.Next(2)); changed = now; }
+                        if (seed > 18 && dice.Next(1000) == 0) { link.Racing = !link.Racing; changed = now; }
+                    }
+                    Check(link.RunOn.Stopped == "", "it stopped itself: " + link.RunOn.Stopped);
+                    if (seed <= 12) ranOn += link.RunOn.Count.Over10Ms;
+                }
+                Check(ranOn > 5000 && stood < stoodBefore * .7, $"it ran on for {ranOn:0} ms, and stood {stood} frames for {stoodBefore} before");
+            });
+            Test("R1228 running on, the host gone: 80 ms on everything stands, after a quarter of a second the pawns go back in 200 ms, and the next snapshots are drawn as before", () => {
+                var before = new DrawnLink(null); var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double last = 0;
+                Func<uint, double, DrawnLink.Shot> stream = (tick, ms) => ms > 2000 && ms < 2900 ? null : DrawnLink.At(tick, ms, 0);
+                using (var other = before.Play(4000, stream).GetEnumerator())
+                    foreach (double now in link.Play(4000, stream))
+                    {
+                        other.MoveNext();
+                        if (now < 2060) continue;
+                        double on = link.Drawn[1][0] - 6 * link.Newest / 1000, clock = link.Playback - link.Newest;
+                        if (now >= 2190 && now < 2940) Check(clock == 80 && Math.Abs(link.Obstacles - 102.08) < 1e-6 && link.Rate == .9, $"the clock at {now}: {clock}");
+                        if (now >= 2190 && now <= 2290) Check(Math.Abs(on - .48) < .002, $"80 ms on at {now}: {on:0.000}");
+                        if (now > 2310 && now < 2490) Check(on < last && on > 0, $"on its way back at {now}: {on:0.000}");
+                        if (now >= 2500 && now < 2940) Check(Math.Abs(on) < .001, $"back at {now}: {on:0.000}");
+                        if (now >= 2960) Check(!link.Ran && link.Playback.Equals(before.Playback) && link.Same(before), $"again at {now}");
+                        last = on;
+                    }
+            });
+            Test("R1228 running on, wrong for once: two who hold each other stop dead unseen; the mend begins where they were drawn, is gone in a fifth of a second and is counted once", () => {
+                var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); var ways = new List<double>(); int ran = 0;
+                foreach (double now in link.Play(3000, (tick, ms) => { double x = 6 * Math.Min(ms, 2000) / 1000;
+                    return ms > 1990 && ms < 2070 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(x, .26, 0), DrawnLink.Pose(x + .6, .26, .1)); }))
+                {
+                    if (now < 2000) continue;
+                    Check(Math.Abs(link.Drawn[2][0] - link.Drawn[1][0] - .6) < 1e-4, "they came apart at " + now);
+                    if (link.Playback > 2000) ways.Add(link.Drawn[1][0] - 12);
+                    if (link.Ran) ran++;
+                }
+                int most = ways.IndexOf(ways.Max()); double far = ways[most];
+                Check(far > .12 && far < .25, $"{far:0.000} m past where they stopped");
+                for (int i = most + 1; i < ways.Count; i++) Check(ways[i] <= ways[i - 1] + 1e-4 && ways[i] >= -1e-4 && ways[i] < (i - most > 25 ? .001 : far * Math.Exp(-(i - most) / 4.0) + .03), $"{i - most} frames after: {ways[i]:0.000} of {far:0.000}");
+                var count = link.RunOn.Count;
+                Check(ran < 30 && !link.Ran && count.Mends5 == 2 && count.Mends10 == 2 && count.Mends25 == 0 && count.Stops == 0 && Math.Abs(count.PawnMs - 2 * count.Ms) < 100, $"drew {ran} frames; {count}");
+                // Twice as fast, and the next gap comes before the mend is over: what is left of it is no news.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(3000, (tick, ms) => ms > 1990 && ms < 2070 || ms > 2090 && ms < 2140 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(12 * Math.Min(ms, 2000) / 1000, .26, 0)))) { }
+                Check(link.RunOn.Count.Mends5 == 1 && link.RunOn.Count.Mends25 == 1 && link.Drawn[1][0] == 24, "one stop: " + link.RunOn.Count);
+            });
+            Test("R1228 running on goes by the last 50 ms, and one put somewhere else, just come or back again stands where the snapshots have it", () => {
+                Func<Func<double, float[][]>, Func<double, bool>, Func<double, bool>, double, DrawnLink> play = (poses, put, gap, until) => {
+                    var it = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    foreach (double now in it.Play(until, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, poses(ms)); shot.Flags[0] = put(ms); return shot; })) { }
+                    return it; };
+                Func<double, bool> never = ms => false, after = ms => ms > 2000;
+                // It stood, and moved 10 cm in the last 17 ms: 2 m/s, not 6.
+                var link = play(ms => new[] { DrawnLink.Pose(ms > 1990 ? .1 : 0, .26, 0) }, never, after, 2250);
+                Check(Math.Abs(link.Drawn[1][0] - .26) < .01, $"its speed: {link.Drawn[1][0]:0.000}");
+                // Put 80 cm away (told) 30 ms before, or 3 m (not told); and running, but in the last two snapshots only.
+                link = play(ms => new[] { DrawnLink.Pose(ms > 1970 ? .8 : 0, .26, 0) }, ms => ms > 1970, after, 2250); Check(link.Drawn[1][0] == .8f, "put: " + link.Drawn[1][0]);
+                link = play(ms => new[] { DrawnLink.Pose(ms > 1970 ? 3 : 0, .26, 0) }, never, after, 2250); Check(link.Drawn[1][0] == 3, "put, not told: " + link.Drawn[1][0]);
+                link = play(ms => ms > 1970 ? new[] { DrawnLink.Pose(0, .26, 0), DrawnLink.Pose(ms / 100, .26, 0) } : new[] { DrawnLink.Pose(0, .26, 0) }, never, after, 2250); Check(link.Drawn[2][0] == 20, "just come: " + link.Drawn[2][0]);
+                // Put 80 cm away in a gap nobody saw: there at once, and no mistake of the picture's.
+                Func<double, bool> gap = ms => ms > 1990 && ms < 2070; var seen = new List<float>();
+                foreach (bool told in new[] { true, false })
+                {
+                    link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                    foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 2000 ? .8 : 0, .26, 0)); shot.Flags[0] = told && ms > 2000; return shot; })) seen.Add(link.Drawn[1][0]);
+                    Check(seen.Contains(0f) && link.Drawn[1][0] == .8f && seen.All(x => x == 0 || x == .8f) == told, "put in the gap, told " + told);
+                    Check(link.RunOn.Count.Mends5 == (told ? 0 : 1), "counted: " + link.RunOn.Count);
+                }
+                // Put away while a mend is under way: nothing of the mend goes along.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 2110 ? 40 : 6 * Math.Min(ms, 2000) / 1000, .26, 0)); shot.Flags[0] = ms > 2110; return shot; })) seen.Add(link.Drawn[1][0]);
+                Check(link.RunOn.Count.Mends5 == 1 && seen.All(x => x < 12.3 || x == 40), "put away in a mend: " + string.Join(" ", seen.Where(x => x > 12.3 && x != 40)));
+                // The second one ran on at 1500, left, and is back a little farther on in the first snapshot after the next gap.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms) || ms > 1490 && ms < 1570) return null; var one = DrawnLink.Pose(0, .26, 0); return ms > 1600 && ms < 2000 ? DrawnLink.Of(tick, ms, one) : DrawnLink.Of(tick, ms, one, DrawnLink.Pose(ms < 1800 ? 1 : 1.5, .26, 0)); })) seen.Add(link.Drawn[2][0]);
+                Check(link.Drawn[2][0] == 1.5f && seen.All(x => x == 1 || x == 1.5f), "back again: " + string.Join(" ", seen.Where(x => x != 1 && x != 1.5f)));
+            });
+            Test("R1228 running on, falling: never through the floor, and one lying lower than it stands is not lifted", () => {
+                foreach (float floor in new[] { 0, float.NaN })
+                {
+                    var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)) { Floor = floor }; double low = 9, lying = 9;
+                    foreach (double now in link.Play(2200, (tick, ms) => ms > 2000 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(0, .4 + 5 * (2000 - ms) / 1000, 0), DrawnLink.Pose(3, .15 + .5 * (2000 - ms) / 1000, 0))))
+                        if (now > 2100) { low = Math.Min(low, link.Drawn[1][1]); lying = Math.Min(lying, link.Drawn[2][1]); }
+                    Check(floor == 0 ? Math.Abs(low - .256) < 1e-4 && Math.Abs(lying - .15) < .01 : low < .1 && lying < .12, $"over {floor}: {low:0.000} and {lying:0.000}");
+                }
+            });
+            Test("R1228 running on under a change of host: the pawns go on from where they were drawn, not from the last snapshot's places", () => {
+                foreach (bool draws in new[] { true, false })
+                {
+                    var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double last = 0, back = 0, before = 0;
+                    foreach (double now in link.Play(2170, (tick, ms) => ms > 2000 ? null : DrawnLink.At(tick, ms, 0))) before = link.Drawn[1][0];
+                    Check(link.Playback - link.Newest > 60, "it had not run on");
+                    link.NewHost(5000); if (!draws) link.RunOn.NewHost(false);
+                    double from = 6 * 2.0; last = before;
+                    foreach (double now in link.Play(2000, (tick, ms) => DrawnLink.Of(tick, ms + 5000, DrawnLink.Pose(from + 6 * (ms - 1000) / 1000, .26, 0), DrawnLink.Pose(20, .26, 0))))
+                    {
+                        Check(link.Drawn[2][0] == 20, "one the new host has metres away goes there at once: " + link.Drawn[2][0]);
+                        back = Math.Max(back, last - link.Drawn[1][0]);
+                        last = link.Drawn[1][0];
+                    }
+                    Check(draws ? back < .1 : back > .3, $"{back:0.000} m back at once");
+                    Check(link.RunOn.Count.Mends5 == 0 && !link.Ran, "a change of host is no mend");
+                }
+            });
+            Test("R1228 running on switches itself off: three mends of over a metre in ten seconds, a value that is no number, or an exception; the clock waits, and then all is as before", () => {
+                // 40 m/s, and standing still in the gaps nobody saw.
+                Func<double[], Func<uint, double, DrawnLink.Shot>> jerks = gaps => (tick, ms) => {
+                    double x = ms; foreach (double g in gaps) x -= Math.Max(0, Math.Min(100, ms - g)); return gaps.Any(g => ms > g && ms < g + 100) ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(.04 * x, .26, 0)); };
+                var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(30000, jerks(new double[] { 1500, 5000, 16000, 20000 }))) { }
+                Check(link.RunOn.Stopped == "" && link.RunOn.Count.Mends25 == 4, "four, never three in ten seconds: " + link.RunOn.Count + " " + link.RunOn.Stopped);
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double shown = 0; int alone = 0;
+                foreach (double now in link.Play(12000, jerks(new double[] { 1500, 4000, 9000 })))
+                {
+                    Check(link.Playback >= shown, "back at " + now); shown = link.Playback;
+                    if (link.RunOn.Idle) { Check(!link.Ran, "off and drawing"); alone++; }
+                }
+                Check(link.RunOn.Stopped != "" && link.RunOn.Count.Stops == 1 && alone > 250, link.RunOn.Stopped + " " + alone);
+                link.RunOn.Switch(1); Check(link.RunOn.Stopped == "" && !link.RunOn.Idle, "by hand it is on again");
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(1900, (tick, ms) => ms > 1500 && ms < 1580 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 1400 && ms < 1490 ? double.NaN : 1, .26, 0)))) { }
+                Check(link.RunOn.Stopped != "" && link.RunOn.Idle && link.Drawn[1][0] == 1, "no number: " + link.RunOn.Stopped + " " + link.Drawn[1][0]);
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); shown = 0;
+                foreach (double now in link.Play(3000, (tick, ms) => ms > 2000 && ms < 2100 ? null : DrawnLink.At(tick, ms, 0)))
+                {
+                    if (now == 2100) { Check(link.Playback > link.Newest, "ahead"); link.RunOn.Stop("it threw"); }
+                    if (now > 2100) Check(link.Playback >= shown && (link.Playback == shown || link.Playback <= link.Newest), "stopped by its link, at " + now);
+                    shown = link.Playback;
+                }
+                Check(link.RunOn.Idle && link.RunOn.Stopped == "it threw", "stopped");
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(2110, (tick, ms) => ms > 2000 ? null : DrawnLink.At(tick, ms, 0))) { }
+                link.RunOn.Stop("once"); link.RunOn.Stop("and again"); Check(link.RunOn.Idle && link.RunOn.Stopped == "once", "a second time: at once");
+            });
+            Test("R1228 running on: its switch, no memory taken while it draws, its words in the match's line", () => {
+                Check(RunOnSwitch.Stage(null, false) == 0 && RunOnSwitch.Stage(new[] { "game.exe" }, true) == 1, "off in a released build, on in a development build");
+                Check(RunOnSwitch.Stage(new[] { "-runOn=0" }, true) == 0 && RunOnSwitch.Stage(new[] { "-runOn=1" }, false) == 1 && RunOnSwitch.Stage(new[] { "-runOn=3" }, false) == 1
+                      && RunOnSwitch.Stage(new[] { "-runOn=", "-runOn=-1", "-runOn=x", "-runOnce=0", null }, true) == 1, "asked for");
+                // Two links whose newest snapshots are 17 ms apart, one after the other: every frame is past the newest or mends.
+                var runOn = new RunOnPicture(DrawnLink.Parts, 1); var links = new[] { new DrawnLink(null), new DrawnLink(null) };
+                for (uint k = 0; k < 6; k++) { links[0].Buffer.Add(DrawnLink.At(k, 1000 + 17 * k, 0)); links[1].Buffer.Add(DrawnLink.At(k + 1, 1017 + 17 * k, 0)); }
+                double clock = 1090; Action<int> frames = n => { for (int i = 0; i < n; i++) { if (i % 2 == 0) clock = 1090; Check(runOn.Frame(links[i % 2], ref clock, 37, 4, i * 4.0, true), "it did not draw"); } };
+                frames(1000); int swept = GC.CollectionCount(0); long memory = GC.GetTotalMemory(false);
+                frames(200000); Check(GC.CollectionCount(0) == swept && GC.GetTotalMemory(false) - memory < 100000 && runOn.Stopped == "", $"{GC.GetTotalMemory(false) - memory} bytes, {GC.CollectionCount(0) - swept} sweeps {runOn.Stopped}");
+                var log = new MatchLineLog(); log.Host(76561198000000001); log.Snapshot(1, 1, 1);
+                log.Second(new LineSecond { Snapshots = 60, Target = 60 });
+                Check(!log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1).Contains("이어 그리기"), "off: not a word");
+                var count = new RunOnCount { Ms = 61000, PawnMs = 240000, Over10Ms = 1240, Over20Ms = 300, Stops = 1 }; count.Mend(.3); count.Mend(.07); count.Mend(.01);
+                log.Second(new LineSecond { Snapshots = 60, Target = 60, RunOn = count });
+                string line = log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1);
+                Check(line.Contains("이어 그리기 61초 켜짐: 10 ms 넘게 1.2초, 20 ms 0.3초, 33 ms 0.0초 · 고침 5 cm 넘게 2번, 10 cm 1번, 25 cm 1번 (말 하나에 분당 0.25번) · 스스로 끔 1번"), line);
+                Check(Math.Abs(new RunOnCount { PawnMs = 36e6 }.PerPawnMinute(60000) - 100) < 1e-9, "a great many of them");
+            });
+            Test("R1230 how far an opponent may be: the four stages by the clock, and each mode's lines", () => {
+                Check(MatchReach.Stage(0, false) == MatchReach.Near && MatchReach.Stage(19.9f, false) == MatchReach.Near && MatchReach.Stage(20, false) == MatchReach.Usual
+                      && MatchReach.Stage(89.9f, false) == MatchReach.Usual && MatchReach.Stage(90, false) == MatchReach.Late && MatchReach.Stage(9999, false) == MatchReach.Late, "by the clock");
+                Check(MatchReach.Stage(0, true) == MatchReach.Asked && MatchReach.Stage(200, true) == MatchReach.Asked, "asked for");
+                foreach (var mode in GameModes.All.Concat(GameModes.PawnRushVersions).Distinct())
+                {
+                    // The user 12-28: "폰 러쉬 130, 소드 파이트 120", "처음 20초는 100 안쪽", "150, 130까지", "200까지만"; ten less for an estimate.
+                    var lines = mode.Key == GameModes.SwordFight.Key ? new[] { 100, 120, 130, 200 } : new[] { 100, 130, 150, 200 };
+                    for (int stage = 0; stage < 4; stage++)
+                    {
+                        Check(MatchReach.Line(mode.Key, stage) == lines[stage], mode.Key + " stage " + stage + ": " + MatchReach.Line(mode.Key, stage));
+                        Check(MatchReach.StageOf(mode.Key, lines[stage] - 10, 0) == stage && MatchReach.StageOf(mode.Key, lines[stage] - 9, 0) == stage + 1, mode.Key + ": the edge of stage " + stage);
+                    }
+                    for (int away = 0; away < 400; away++)
+                    {
+                        Check(MatchReach.StageOf(mode.Key, away, 0) <= MatchReach.StageOf(mode.Key, away + 1, 0), "a farther room is let in sooner: " + away);
+                        Check(MatchReach.StageOf(mode.Key, away, away) == MatchReach.Near && MatchReach.StageOf(mode.Key, away + 10, away) == MatchReach.Near && MatchReach.StageOf(mode.Key, away + 111, away) != MatchReach.Near, "friends who are that far apart themselves: " + away);
+                    }
+                    Check(MatchReach.StageOf(mode.Key, -1, 0) == MatchReach.Near && MatchReach.StageOf(mode.Key, int.MaxValue, 0) == MatchReach.Stages, "not known, and nowhere");
+                }
+                Check(MatchReach.Told(GameModes.KingRush.Key, -1) == 0 && MatchReach.Told(GameModes.KingRush.Key, 100) == 0 && MatchReach.Told(GameModes.KingRush.Key, 101) == 1 && MatchReach.Told(GameModes.KingRush.Key, 150) == 1 && MatchReach.Told(GameModes.KingRush.Key, 151) == 2, "friends in Pawn Rush");
+                Check(MatchReach.Told(GameModes.SwordFight.Key, 80) == 0 && MatchReach.Told(GameModes.SwordFight.Key, 81) == 1 && MatchReach.Told(GameModes.SwordFight.Key, 130) == 1 && MatchReach.Told(GameModes.SwordFight.Key, 131) == 2, "friends in Sword Fight");
+            });
+            Test("R1230 where a room is: a city and a round number, and nothing another player's PC writes can do harm", () => {
+                Check(MatchReach.Word("fra", 9) == "fra 10" && MatchReach.Word("fra", 4) == "fra 0" && MatchReach.Word("sto2", 85) == "sto2 90" && MatchReach.Word("fra", 5000) == "fra 999", "to the nearest ten: " + MatchReach.Word("fra", 9) + " " + MatchReach.Word("fra", 4));
+                Check(MatchReach.Word("", 9) == "" && MatchReach.Word(null, 9) == "" && MatchReach.Word("Fra", 9) == "" && MatchReach.Word("fra", -1) == "", "not known");
+                Check(MatchReach.Read("fra 20", out string city, out int ping) && city == "fra" && ping == 20 && MatchReach.Read("sto2 999", out city, out ping) && city == "sto2" && ping == 999, "read back");
+                foreach (var bad in new[] { null, "", " ", "fra", "fra ", " 20", "fra -20", "fra +20", "fra 2 0", "fra  20", "fra 20 ", "fra 2.0", "fra 0x9", "FRA 20", "fr 20", "frank 20", "fra 99999", "한국 20", "fra ２０", "fra\t20", "fra 20,ams 30" })
+                    Check(!MatchReach.Read(bad, out city, out ping) && city == "" && ping == -1, "taken: '" + bad + "'");
+                var any = new Random(1229); const string letters = "abz09 ,-+.AZ\n\0한";
+                for (int i = 0; i < 100000; i++)
+                {
+                    string word = new string(Enumerable.Range(0, any.Next(0, 12)).Select(_ => letters[any.Next(letters.Length)]).ToArray());
+                    Check(!MatchReach.Read(word, out city, out ping) || (ping >= 0 && ping <= 99999 && city.Length >= 3 && city.Length <= 4), "'" + word + "'");
+                    MatchReach.ReadAll(word);
+                }
+                var pings = new Dictionary<string, int> { { "fra", 9 }, { "ams", 14 }, { "sto2", 31 }, { "iad", 4000 }, { "XXX", 3 }, { "gru", -1 } };
+                Check(MatchReach.Words(pings) == "fra 9,ams 14,sto2 31,iad 999", MatchReach.Words(pings));
+                var back = MatchReach.ReadAll(MatchReach.Words(pings)); Check(back.Count == 4 && back["fra"] == 9 && back["sto2"] == 31 && back["iad"] == 999, "all of them read back");
+                Check(MatchReach.ReadAll(null).Count == 0 && MatchReach.ReadAll("").Count == 0 && MatchReach.ReadAll(string.Join(",", Enumerable.Repeat("fra 10", 200))).Count == 0 && MatchReach.ReadAll("fra 10,x,ams -4,,lhr 7")["lhr"] == 7, "a long one, and a half good one");
+                Check(MatchReach.Words(Enumerable.Range(0, 45).ToDictionary(i => "c" + (char)('a' + i / 26) + (char)('a' + i % 26) + "2", _ => 999)).Length < 1000, "all of Valve's cities fit");
+            });
+            Test("R1230 how far two PCs are from each other: over the city they are nearest to together, and not known when they have none", () => {
+                var frankfurt = new Dictionary<string, int> { { "fra", 9 }, { "ams", 14 }, { "iad", 95 } }; var newYork = new Dictionary<string, int> { { "iad", 10 }, { "fra", 92 } };
+                var sydney = new Dictionary<string, int> { { "syd", 8 } }; var none = new Dictionary<string, int>();
+                Check(MatchReach.Away(newYork, "fra", 10) == 102 && MatchReach.Away(frankfurt, "fra", 10) == 19 && MatchReach.Away(sydney, "fra", 10) == -1 && MatchReach.Away(none, "fra", 10) == -1 && MatchReach.Away(null, "fra", 10) == -1 && MatchReach.Away(frankfurt, "fra", -1) == -1 && MatchReach.Away(frankfurt, "", -1) == -1, "to a room");
+                Check(MatchReach.Between(frankfurt, newYork) == 101 && MatchReach.Between(newYork, frankfurt) == 101 && MatchReach.Between(frankfurt, sydney) == -1 && MatchReach.Between(null, frankfurt) == -1 && MatchReach.Between(frankfurt, none) == -1, "to a friend");
+                // A team's build that plays at being 140 ms away is so from everybody, whichever of the two it is.
+                var played = new Dictionary<string, int> { { MatchReach.Pretended, 140 } };
+                Check(MatchReach.Word(MatchReach.Pretended, 140) == "zzz 140" && MatchReach.Away(played, "fra", 10) == 140 && MatchReach.Away(frankfurt, MatchReach.Pretended, 140) == 140 && MatchReach.Between(played, frankfurt) == 140 && MatchReach.Between(frankfurt, played) == 140, "pretended");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
@@ -12457,5 +12891,166 @@ sealed class VoiceTalk
             if (heard > 0) begun = true;
             foreach (float v in block) { if (Math.Abs(v - before) > .3 * 2 * Math.PI * 233 / Rate * 2.5) Clicks++; before = v; }
         }
+    }
+}
+
+// R1228: SteamPawnRushLink's picture on numbers instead of bodies - the snapshots that came, its clock, what it drew. With no RunOnPicture it is
+// the link as it was before (Playback, Bracket, Draw); with one, as it is now (RunOnDraws, TrimBuffer).
+sealed class DrawnLink : IRunOnLink
+{
+    public const int Parts = 2;
+    public sealed class Shot { public uint Tick; public double Ms, Obstacles; public ulong[] Ids; public bool[] Flags; public float[][] Poses; }
+    public readonly List<Shot> Buffer = new List<Shot>();
+    public readonly PlaybackDelay Delay = new PlaybackDelay();
+    public readonly RunOnPicture RunOn;
+    public readonly Dictionary<ulong, float[]> Drawn = new Dictionary<ulong, float[]>();
+    public double Playback, Obstacles, Rate, Offset;   // Offset: this host's clock over the match's
+    public bool Racing = true, Ran;                    // Ran: RunOn drew the last frame
+    public float Floor = float.NaN;
+    uint last;
+
+    public DrawnLink(RunOnPicture runOn) { RunOn = runOn; }
+    public double Newest => Buffer[Buffer.Count - 1].Ms;
+
+    public void Came(Shot s, double nowMs)
+    {
+        if (last != 0 && s.Tick <= last) return;
+        Delay.Arrived(nowMs, (uint)s.Ms, last != 0 ? (int)(s.Tick - last - 1) : 0, nowMs);
+        last = s.Tick;
+        Buffer.Add(s);
+    }
+
+    public void NewHost(double offset) { Buffer.Clear(); last = 0; Playback = 0; Offset = offset; Delay.Reset(); RunOn?.NewHost(true); }
+
+    public void Frame(double frameMs, double nowMs)
+    {
+        Ran = false;
+        if (Buffer.Count == 0) return;
+        bool ready = false;
+        if (RunOn != null && !RunOn.Idle)
+        {
+            ready = Racing && RunOn.Stage > 0 && RunOn.Stopped == "";
+            Ran = RunOn.Frame(this, ref Playback, Delay.Milliseconds, frameMs, nowMs, Racing);
+        }
+        if (!Ran)
+        {
+            double target = Newest - Delay.Milliseconds;
+            if (Playback <= 0) Playback = target;
+            Playback = PlaybackDelay.Advance(Playback, target, Newest, frameMs, out Rate, out _);
+            Shot from = Buffer[0], to = from;
+            foreach (var s in Buffer) { to = s; if (s.Ms >= Playback) break; from = s; }
+            float t = (float)Math.Max(0, Math.Min(1, (Playback - from.Ms) / Math.Max(1, to.Ms - from.Ms)));
+            Obstacles = HostObstacleClock.Interpolate(from.Obstacles, to.Obstacles, t);
+            for (int i = 0; i < to.Ids.Length; i++)
+            {
+                int j = Array.IndexOf(from.Ids, to.Ids[i]); float[] b = to.Poses[i], a = j < 0 ? b : from.Poses[j];
+                bool cut = j >= 0 && JumpCut.Cuts(from.Flags[j], to.Flags[i], Apart(a, b), to.Ms - from.Ms);
+                Drawn[to.Ids[i]] = cut ? (float[])b.Clone() : Blend(a, b, t);
+            }
+        }
+        while (Buffer.Count > 2 && ((Buffer[1].Ms < Playback && !(ready && RunOnPicture.Keeps(Newest, Buffer[1].Ms))) || Buffer.Count > 32)) Buffer.RemoveAt(0);
+    }
+
+    public static double Apart(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (double)(a[0] - b[0]) + (a[1] - b[1]) * (double)(a[1] - b[1]) + (a[2] - b[2]) * (double)(a[2] - b[2]));
+    public bool Same(DrawnLink other) => Drawn.Count == other.Drawn.Count && Drawn.All(d => d.Value.SequenceEqual(other.Drawn[d.Key]));
+    /// <summary>How far round the upright axis the first part is turned, and the angle between two poses' second parts (degrees).</summary>
+    public static double Turned(float[] pose) => 2 * Math.Atan2(pose[4], pose[6]) * 180 / Math.PI;
+    public static double Between(float[] a, float[] b) => 2 * Math.Acos(Math.Min(1, Math.Abs(a[7] * (double)b[7] + a[8] * (double)b[8] + a[9] * (double)b[9] + a[10] * (double)b[10]))) * 180 / Math.PI;
+
+    // Vector3.Lerp and Quaternion.Slerp (the short way round).
+    static float[] Blend(float[] a, float[] b, float t)
+    {
+        var p = new float[b.Length];
+        for (int k = 0; k < 3; k++) p[k] = a[k] + (b[k] - a[k]) * t;
+        for (int k = 3; k < p.Length; k += 4)
+        {
+            double dot = 0; for (int i = 0; i < 4; i++) dot += a[k + i] * (double)b[k + i];
+            double angle = Math.Acos(Math.Min(1, Math.Abs(dot))), fa = 1 - t, fb = t;
+            if (angle > 1e-4) { fa = Math.Sin((1 - t) * angle) / Math.Sin(angle); fb = Math.Sin(t * angle) / Math.Sin(angle); }
+            for (int i = 0; i < 4; i++) p[k + i] = (float)(a[k + i] * fa + b[k + i] * (dot < 0 ? -fb : fb));
+        }
+        return p;
+    }
+
+    // The hips at (x, y, z); one part turned about the upright axis, the other tilted 70 degrees and then turned as far.
+    public static float[] Pose(double x, double y, double z, double degrees = 0)
+    {
+        double half = degrees * Math.PI / 360, s = Math.Sin(half), c = Math.Cos(half), ts = Math.Sin(35 * Math.PI / 180), tc = Math.Cos(35 * Math.PI / 180);
+        return new[] { x, y, z, 0, s, 0, c, c * ts, s * tc, -s * ts, c * tc }.Select(v => (float)v).ToArray();
+    }
+
+    // The match's pawns at `ms`: 1 runs straight and turns evenly, 2 runs round and jumps, 3 is put 30 m on every two seconds, 4 is there three
+    // seconds of six, each time somewhere else.
+    public static Shot At(uint tick, double ms, double offset)
+    {
+        double s = ms / 1000, air = Math.Min(.5, s % 1.2);
+        var ids = new List<ulong> { 1, 2, 3 }; var poses = new List<float[]> { Pose(6 * s, .26, 0, 180 * s), Pose(5 * Math.Sin(s), .26 + 2.45 * air - 4.905 * air * air, 5 * Math.Cos(s)), Pose(30 * Math.Floor(s / 2), .26, 7) };
+        if (s % 6 < 3) { ids.Add(4); poses.Add(Pose(5 * Math.Floor(s / 6), .26, -7)); }
+        if (tick % 3 == 0) foreach (var p in poses) for (int k = 3; k < p.Length; k++) p[k] = -p[k];   // (the same turn)
+        return new Shot { Tick = tick, Ms = ms + offset, Obstacles = 100 + s, Ids = ids.ToArray(), Flags = ids.Select(id => id == 3 && s % 2 < .5).ToArray(), Poses = poses.ToArray() };
+    }
+
+    // One match for all the links: 60 snapshots a second (30 for a while), `loss` percent of them gone - one, three or five together - and up to
+    // `late` ms late, a few past each other; when it `breaks`, silences of up to 230 ms and two changes of the host as well. After each frame, its time.
+    public static IEnumerable<double> Match(DrawnLink[] links, int seed, double ms, double loss, double late, bool breaks)
+    {
+        var dice = new Random(seed); var way = new List<KeyValuePair<double, Shot>>();
+        double now = 0, send = 0, heldTo = 0, lateness = 0, offset = 1000; uint tick = 0; int gone = 0, host = 0;
+        foreach (var link in links) link.NewHost(offset);
+        while (now < ms)
+        {
+            double frame = dice.Next(100) == 0 ? 17 + 30 * dice.NextDouble() : 16.67 * (.95 + .1 * dice.NextDouble());
+            now += frame;
+            for (; send < now; send += send > ms * .4 && send < ms * .6 ? 33.3 : 16.67)
+            {
+                if (breaks && dice.Next(400) == 0) heldTo = send + 60 + 170 * dice.NextDouble();
+                if (gone == 0 && dice.NextDouble() * 100 < loss) gone = 1 + 2 * dice.Next(3);
+                tick++;
+                if (gone > 0) { gone--; continue; }
+                lateness = lateness * .7 + late * .3 * dice.NextDouble();
+                double at = Math.Max(heldTo, send + 40 + lateness) + (breaks && dice.Next(300) == 0 ? 20 : 0);
+                way.Add(new KeyValuePair<double, Shot>(at, At(tick, Math.Round(send), offset)));
+            }
+            if (breaks && now > ms * (host + 1) / 3 && host < 2)
+            {
+                host++; way.Clear(); tick = 0; offset = 1000 + host * 777;
+                foreach (var link in links) link.NewHost(offset);
+            }
+            foreach (var came in way.Where(w => w.Key <= now).OrderBy(w => w.Key)) foreach (var link in links) link.Came(came.Value, now);
+            way.RemoveAll(w => w.Key <= now);
+            foreach (var link in links) link.Frame(frame, now);
+            yield return now;
+        }
+    }
+
+    // From 1000 to `until`, an even line of 40 ms at 60 snapshots a second: `make` says what each holds (null: it is lost). After each frame of 10 ms,
+    // its time.
+    public IEnumerable<double> Play(double until, Func<uint, double, Shot> make)
+    {
+        uint tick = 0; double send = 1000;
+        for (double now = 1040; now <= until; now += 10)
+        {
+            for (; send <= now - 40; send += 1000 / 60.0) { var s = make(++tick, Math.Round(send)); if (s != null) Came(s, now); }
+            Frame(10, now);
+            yield return now;
+        }
+    }
+    public static Shot Of(uint tick, double ms, params float[][] poses) =>
+        new Shot { Tick = tick, Ms = ms, Obstacles = 100 + ms / 1000, Ids = poses.Select((_, i) => (ulong)i + 1).ToArray(), Flags = new bool[poses.Length], Poses = poses };
+
+    int IRunOnLink.Snapshots => Buffer.Count;
+    double IRunOnLink.TimeMs(int s) => Buffer[s].Ms;
+    double IRunOnLink.ObstacleTime(int s) => Buffer[s].Obstacles;
+    int IRunOnLink.Pawns(int s) => Buffer[s].Ids.Length;
+    ulong IRunOnLink.Id(int s, int p) => Buffer[s].Ids[p];
+    bool IRunOnLink.Snap(int s, int p) => Buffer[s].Flags[p];
+    void IRunOnLink.Read(int s, int p, float[] pose) => Array.Copy(Buffer[s].Poses[p], pose, pose.Length);
+    float IRunOnLink.Standing(ulong id, float x, float y, float z, float down) => y - down - .256f <= Floor ? Floor + .256f : float.NaN;
+    void IRunOnLink.Obstacles(double time, double rate) { Obstacles = time; Rate = rate; }
+    void IRunOnLink.Draw(int from, int to, int p, float t, float[] pose)
+    {
+        ulong id = Buffer[to].Ids[p];
+        if (!Drawn.TryGetValue(id, out var d)) Drawn[id] = d = new float[pose.Length];
+        Array.Copy(pose, d, pose.Length);
     }
 }

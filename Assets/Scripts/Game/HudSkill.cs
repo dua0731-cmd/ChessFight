@@ -18,6 +18,7 @@ namespace ChessFight.Game
             public PieceKind Blank;         // stands in for a missing icon
             public int Team;
             public string Key, Name;
+            public int Mouse;               // its key is a mouse button (HudKeys.MouseButton): the mouse is drawn on the cap, not written
             public Look Look;
             public string Middle, Small;    // on the picture: the seconds or 잠김, and a small line under it
             public float Done;              // 0..1 of the wait that is over
@@ -80,18 +81,24 @@ namespace ChessFight.Game
                 HudGlass.Framed(count, v.Have > 0 ? HudGlass.Wood.Ivory : HudGlass.Wood.Ebony, HudGlass.Ebony, 1.6f * s, s);
                 HudGlass.Text(count, v.Have.ToString(), HudGlass.Body, 11f * s, v.Have > 0 ? HudGlass.Ink : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
             }
-            Cap(new Vector2(back.x - 1f * s, back.y - 4.5f * s), v.Key, on || v.Look == Look.Quiet, s);
+            Cap(new Vector2(back.x - 1f * s, back.y - 4.5f * s), v.Key, v.Mouse, on || v.Look == Look.Quiet, s);
             Named(new Rect(r.center.x - 60f * s, back.yMax + 4.5f * s, 120f * s, 15f * s), v.Name, s);
         }
 
         // The key on the corner: ivory while the skill can be used, dark while not.
-        static void Cap(Vector2 at, string key, bool on, float s)
+        static void Cap(Vector2 at, string key, int mouse, bool on, float s)
         {
             if (string.IsNullOrEmpty(key)) return;
-            float h = 18.7f * s, w = Mathf.Max(h, HudGlass.Width(key, HudGlass.Body, 10.6f * s, true) + 10f * s);
+            float h = 18.7f * s, w = mouse > 0 ? h : Mathf.Max(h, HudGlass.Width(key, HudGlass.Body, 10.6f * s, true) + 10f * s);
             var r = new Rect(at.x, at.y, w, h);
             HudGlass.Round(new Rect(r.x - 1.7f * s, r.y - 1.7f * s, w + 3.4f * s, h + 3.4f * s), HudGlass.Ebony, 3f * s);
             HudGlass.Round(r, on ? HudGlass.Hex(0xFFF9EC) : HudGlass.Hex(0x6B4426), 2f * s);
+            if (mouse > 0)
+            {
+                float tall = 15.4f * s, wide = tall * 18f / 26f;
+                HudGlass.Image(new Rect(r.center.x - wide * .5f, r.center.y - tall * .5f, wide, tall), HudGlass.Mouse(mouse == 2, tall), on ? 1f : .8f, 1f, 0f, ScaleMode.StretchToFill);
+                return;
+            }
             HudGlass.Text(r, key, HudGlass.Body, 10.6f * s, on ? HudGlass.Ink : HudGlass.Cream, TextAnchor.MiddleCenter, true);
         }
 

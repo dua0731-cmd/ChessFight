@@ -936,8 +936,8 @@ namespace ChessFight.RagdollLab
         public Rect qdZone;
         public float qdZoneY, qdZoneMargin, qdZoneRound;
         /// <summary>R1038 ② 다듬기 3 (사용자 12-09: "지금 여기서도 그려져서 경로가 꼬여 다른 기물들 궁극기도 여기 위에는 하지
-        /// 않게 해"): squares no ultimate aims at or comes down on - in Sword Fight the four rook statues' (b2, g2, b7, g7),
-        /// set every frame by the match with qdZone; none in Pawn Rush.</summary>
+        /// 않게 해"): the squares of Sword Fight's four rook statues (b2, g2, b7, g7), which no ultimate comes down on - the statue
+        /// itself, in the middle of each (RagdollPawn.QdAtStatue). Set every frame by the match with qdZone; none in Pawn Rush.</summary>
         [System.NonSerialized] public Rect[] qdKeepOff;
         [Tooltip("킹 워크: 시간 (초); 충격파 수 (×1.5 넷, ×2 여섯); 빠르기 배율 처음 · 과반 뒤; 그려지는 크기 처음 · 과반 뒤; 카펫 길이 (m), 반폭 (m); 행렬의 사이 (m), 카펫으로 끌려오는 빠르기 (m/s), 제자리에서 이만큼 (m) 밀리면 떨어짐; 과반이 되는 행렬 수 (킹 빼고)")]
         public float kwSeconds = 12f;
@@ -952,6 +952,12 @@ namespace ChessFight.RagdollLab
         /// is jolted - the upper body thrown that way (m/s) and the drives bringing it back - besides the push itself.</summary>
         [Tooltip("킹 워크(소드 파이트 전용, 0 = 끔): 충격파에 맞은 상대가 힘이 빠진 채 굴러 날아가는 포물선 높이 (m); 앞길에서 밀린 상대의 윗몸이 젖혀지는 세기 (m/s)")]
         public float kwLimpTop, kwShoveJolt;
+        /// <summary>2027-01-01 (R1028 ⑰, Sword Fight only; the user: the procession of teammates on): a rider is free - it steps
+        /// off with its jump key (and is not pulled in again for a moment) or by starting a skill, is set down before its
+        /// place would leave the board, and has no guard: a blow that floors it breaks it out of the train. Off (Pawn Rush): a
+        /// rider rides to the end and nothing floors it.</summary>
+        [Tooltip("킹 워크(소드 파이트 전용): 행렬에 탄 우리 편이 점프로 내릴 수 있고, 스킬을 쓰면 내리고, 맞으면 떨어지고, 판 밖으로는 끌려가지 않음. 폰 러시는 끔")]
+        public bool kwFreeRide;
         /// <summary>R1033 성검 소환 (the bishop's in Sword Fight, RagdollPawn.HolyDescent.cs; Pawn Rush's test scene runs it on
         /// these, with no board): the stages' times, how he floats, how the chains hold, how the blow throws.</summary>
         [Tooltip("성검 소환: 떠오르는 시간 (초), 높이 (m); 사슬이 묶는 시간 (초), 묶일 때 들리는 높이 (m); 가운데로 끌려오는 시간 (초), 끌려올 때 뜨는 높이 (m), 칸 위에 붙잡혀 뜬 높이 (m); 성검이 내려오는 시간 (초, 끝의 내리꽂기 포함), 내리꽂기 (초); 꽂힌 뒤 (초), 내려서는 시간 (초)")]
@@ -959,6 +965,14 @@ namespace ChessFight.RagdollLab
                      hdDescend = 3.2f, hdPlunge = 0.22f, hdAfter = 3f, hdDown = 0.6f;   // (R1033 ② 다듬기 5: drag 1 → 2.6, after 0.9 → 3)
         [Tooltip("성검 소환: 날아가는 시간 (초), 포물선 높이 (m); 판 끝을 넘어 이만큼 (m, 판이 없으면 가운데에서); 넘어짐 (초); 판이 없을 때 가운데 = 앞 이만큼 (m), 묶는 거리 (m)")]
         public float hdThrowTime = 0.8f, hdThrowTop = 2.5f, hdPast = 20f, hdKnock = 2f, hdAhead = 8f, hdReach = 30f;
+        /// <summary>2027-01-01 (R1033 ⑧, Sword Fight only; 0 = off: the chains take everyone on the board, as in Pawn Rush's test
+        /// scene): the chains can be dodged. hdHole s before they go out a hole of ink opens under each enemy, where its run
+        /// would have brought it by then (hdHoleLead of the way, at most hdHoleFar m), and stays there; only those within
+        /// hdHoleR m of one are bound - whoever stands still or runs on straight is, whoever turns away or stops is not. With
+        /// nobody bound no sword comes. hdShort: how far from the middle those come down whom the blow may not send off the
+        /// board (ultOutShare), m.</summary>
+        [Tooltip("성검 소환(소드 파이트 전용, 0 = 끔): 사슬이 나오기 이만큼 (초) 전에 적 발밑에 구멍이 열림; 구멍 반지름 (m); 달리던 쪽으로 앞서 열리는 몫, 가장 멀리 (m); 판 안에 떨어지는 적이 가운데에서 이만큼 (m)")]
+        public float hdHole, hdHoleR, hdHoleLead = 1f, hdHoleFar = 4f, hdShort;
         /// <summary>JY-sword-rework (2026-12-06, Sword Fight's RushUlt): the bishop's, the rook's, the queen's and the king's
         /// throws land where they are thrown even with no floor there - off the board, the fall Sword Fight scores. Off (Pawn
         /// Rush): a throw with no floor at its end leaves its piece where it stood, as always.</summary>
@@ -985,6 +999,21 @@ namespace ChessFight.RagdollLab
         /// hits - is untouched. Off (Pawn Rush): as always.</summary>
         [Tooltip("소드 파이트 전용: 궁극기를 쓰는 중에는 몸끼리 세게 부딪혀도 넘어지지 않음 (바닥이 없어 떨어지는 것은 그대로). 폰 러시는 끔")]
         public bool ultNoBump;
+        /// <summary>2027-01-01 (R1033 and every driven ultimate; the user: "궁극기 밸런스도 맞춰줘 … 특히 비숍은 너무 사기야 다
+        /// 죽이잖아 아무리 궁극기여도 다 죽이면 안돼"; Sword Fight only: its RushParams alone set it): the most of the other team one
+        /// ultimate may send off the board, as a share of that team (rounded up, at least one: 0.5 is two of four, two of
+        /// three, one of two). Whoever it strikes after that is thrown and floored all the same but comes down on the board
+        /// (RagdollPawn.UltLimit.cs). 0 (Pawn Rush): no limit.</summary>
+        [Tooltip("소드 파이트 전용: 궁극기 한 번이 판 밖으로 보낼 수 있는 상대 팀의 몫 (0.5 = 넷 중 둘). 그 뒤로 맞은 적은 날아가되 판 안에 떨어짐. 0 = 제한 없음 (폰 러시)")]
+        public float ultOutShare;
+        /// <summary>R1030 체크메이트 일섬 (2027-01-01; the queen's in Sword Fight, RagdollPawn.CheckmateCut.cs; its board numbers are
+        /// Sword Fight's, SwordFightMatch.RushParams).</summary>
+        [Tooltip("체크메이트 일섬: 몸을 낮추는 시간 (초); 베는 횟수 (3까지); 세 번 겨누는 시간을 모두 합친 것 (좌클릭해야 베고, 다 쓰면 더 베지 않고 칼을 거둠), 예고, 베며 지나가는 시간 (초); 벨 길의 길이, 폭의 반 (m); 베인 적이 휘청이는 시간 (초); 칼을 거두기 전 정적 (초)")]
+        public float cmStart = 0.9f;
+        public int cmCuts = 3;
+        public float cmAim = 9f, cmWarn = 0.3f, cmDash = 0.15f, cmLength = 8.75f, cmHalf = 1.25f, cmStagger = 0.25f, cmStill = 0.4f;
+        [Tooltip("체크메이트 일섬: 칼자국이 하나, 둘, 셋인 적이 날아가는 거리 (m); 넘어짐 (초)")]
+        public float cmThrow1 = 8.75f, cmThrow2 = 11.25f, cmThrow3 = 13.75f, cmKnock = 1.4f;
         [Tooltip("그리스 선물: 끌어오는 수 ×1 · ×2; 빛이 한 사람에게 가는 시간 (초); 끌려와 해롱 (초); 끌려오는 시간 (초); 비숍이 잡히기까지 (초)")]
         public float giftCount1 = 1f, giftCount2 = 3f, giftPer = 0.4f, giftDaze = 2f, giftFlight = 1.2f, giftTaken = 1.2f;
         [Tooltip("7번째 줄: 상대 1등 앞 거리 (m); 높이 · 두께 · 길 폭 (m); 서 있는 시간 ×1 · ×2 (초); 벽 앞의 적을 뒤로 미는 빠르기 (m/s)")]

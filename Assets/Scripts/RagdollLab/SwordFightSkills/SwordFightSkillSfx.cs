@@ -31,7 +31,7 @@ namespace ChessFight.RagdollLab
     /// pieces hit) sounds once.
     /// </summary>
     [DefaultExecutionOrder(211)]
-    public class SwordFightSkillSfx : MonoBehaviour
+    public partial class SwordFightSkillSfx : MonoBehaviour
     {
         public bool sound = true;
         [Range(0f, 1f)] public float volume = 1f;
@@ -121,6 +121,18 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework (UltClip): the deep ultimates' quiet beats - a mark (the queen's next sword hanging, a piece
             // through the bishop's door) and the rook's walls sinking - are their piece's clip well under its own level.
             { "UltQueenMark", 0.3f }, { "UltBishopPass", 0.35f }, { "UltRookSink", 0.4f },
+            // 2026-12-31 (개편판): the seven new skills' (SwordFightSkillSfx.Trio.cs), at the levels of the page the user
+            // picked them on (ArtSource/SwordFight/ReworkSfx/recipe.py) and a quarter more.
+            // 2027-01-01 (the user: "새로 들어간 스킬 사운드가 전체적으로 좀 소리가 작아"): +6 dB in all, 2 here and 4 in the clips (NewHot).
+            { "ThirdKing", 0.82f }, { "KingDecreeStrike", 1.13f }, { "KingDecreePlant", 1.07f }, { "KingDecreeHit", 0.76f },
+            { "ThirdRook", 0.53f }, { "RookKeepPart1", 0.73f }, { "RookKeepPart2", 0.78f }, { "RookKeepPart3", 0.84f }, { "RookKeepPart4", 0.89f },
+            { "RookKeepPart5", 0.96f }, { "RookKeepPart6", 1.01f }, { "RookKeepDone", 1.13f }, { "RookKeepSweep", 1.13f }, { "RookKeepHit", 1.2f }, { "RookKeepFall", 0.76f },
+            { "KnightMoonHop", 0.88f }, { "KnightMoonRise", 0.63f }, { "KnightMoonCut", 1.13f }, { "KnightMoonHit", 0.76f },
+            { "BishopShadeDive", 1.01f }, { "BishopShadeUnder", 0.44f }, { "BishopShadeLock", 0.82f }, { "BishopShadeRise", 1.13f }, { "BishopShadeHit", 0.76f },
+            { "BishopShadeLand", 0.63f },
+            { "QueenChainThrow", 0.88f }, { "QueenChainCatch", 0.95f }, { "QueenChainHit", 1.07f }, { "QueenChainMiss", 0.76f },
+            { "QueenCrownCast", 0.88f }, { "QueenCrownTurn", 0.38f }, { "QueenCrownParry", 1.01f }, { "QueenCrownBurst", 1.13f }, { "QueenCrownHit", 0.76f },
+            { "QueenDarkCast", 1.01f }, { "QueenDarkHold", 0.4f }, { "QueenDarkCut", 1.13f }, { "QueenDarkHit", 0.76f },
         };
 
         /// <summary>12-06: clips matched louder than the others' −21 dB, in dB (Prepare; the peak limit still holds). The
@@ -139,6 +151,9 @@ namespace ChessFight.RagdollLab
             // 스킬 sfx 하나하나 다시".)
             // JY-sword-rework: the deep ultimates' quiet beats (UltClip; their levels in Level).
             { "UltQueenMark", "CastQueen" }, { "UltBishopPass", "BishopSlide" }, { "UltRookSink", "RookTremble" },
+            // 2026-12-31 (개편판): a new skill's blow on a body is its piece's hit, and the bishop lands as from his slide.
+            { "KingDecreeHit", "KingCounterHit" }, { "KnightMoonHit", "KnightHit" }, { "BishopShadeHit", "BishopHit" },
+            { "QueenCrownHit", "QueenHit" }, { "QueenDarkHit", "QueenHit" }, { "BishopShadeLand", "BishopSlideStop" },
         };
 
         /// <summary>Sounds laid over a moment's own, started with it and never delayed (10-26): the queen's sparks.</summary>
@@ -152,7 +167,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The edge skills' sounds (R116): each belongs to its skill while it runs and stops if that is called off.
         /// The rook's plays when its chunk falls (the floor's news, not a skill moment).</summary>
-        static readonly HashSet<string> Edge = new HashSet<string> { "KingStab", "KingMark", "QueenMark", "RookCollapse", "KnightCrouch", "KnightFlip", "KnightKick", "BishopSlide" };
+        static readonly HashSet<string> Edge = new HashSet<string> { "KingStab", "KingMark", "QueenMark", "RookCollapse", "KnightCrouch", "KnightFlip", "KnightKick", "BishopSlide",
+            "ThirdKing", "ThirdRook", "KingDecreePlant", "KnightMoonRise", "BishopShadeDive", "QueenChainCatch", "QueenCrownCast" };
 
         /// <summary>Seconds (game time, the skill's own clock) after its moment a sound starts. 10-26: none now - the knight's
         /// somersault sound is its spin from the start (승규 님: "기존 소리 말고 다른 소리"), and its kick has its own
@@ -160,7 +176,7 @@ namespace ChessFight.RagdollLab
         static readonly Dictionary<string, float> Delay = new Dictionary<string, float>();
 
         public const string Folder = "SwordFightSkillSfx";
-        const int Voices = 12;
+        const int Voices = 16;   // (12 until the rook's sword, built of seven sounds in a second: 2026-12-31)
 
         readonly Dictionary<string, Sound> sounds = new Dictionary<string, Sound>();
         readonly Dictionary<string, int> lastFrame = new Dictionary<string, int>();
@@ -183,6 +199,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The clip a moment plays: the cast is the piece's own, the rest are the moment's name.</summary>
         public static string ClipName(SfFxEvent e) =>
             e.kind == SfFxKind.Cast ? (e.by != null && e.by.Pawn != null ? "Cast" + e.by.Piece : null)
+            : e.kind == SfFxKind.ThirdCast ? (e.by != null && e.by.Pawn != null ? "Third" + e.by.Piece : null)
             : e.kind >= SfFxKind.UltCast && e.kind <= SfFxKind.UltEnd ? UltClip(e)
             : e.kind.ToString();
 
@@ -268,6 +285,7 @@ namespace ChessFight.RagdollLab
         void OnFx(SfFxEvent e)
         {
             if (e.kind == SfFxKind.EdgeCancel || e.kind == SfFxKind.BishopDrop) { CutEdge(e.by); return; }
+            if (OnTrioFx(e)) return;
             // R808: a click cut stopped on a protected piece's shell - the swords' sound, at this screen's own level when it
             // is this player's cut or shell, quieter further off for the others'.
             if (e.kind == SfFxKind.SwordBlocked)
@@ -298,6 +316,7 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
+            StepTrio();
             for (int i = waiting.Count - 1; i >= 0; i--)
             {
                 var w = waiting[i];
@@ -442,6 +461,8 @@ namespace ChessFight.RagdollLab
             while (last > first && Peak(last) < top / 300f) last--;
             first = Mathf.Max(0, first - rate / 200);
             last = Mathf.Min(frames - 1, last + rate * 3 / 100);
+            bool loop = Loops.Contains(clip.name);   // (as it is: its end runs on into its start)
+            if (loop) { first = 0; last = frames - 1; }
             int count = last - first + 1;
             var data = new float[count * ch];
             Array.Copy(raw, first * ch, data, 0, data.Length);
@@ -458,9 +479,9 @@ namespace ChessFight.RagdollLab
                 if (i >= win - 1) best = Math.Max(best, sum);
             }
             float rms = (float)Math.Sqrt(best / Math.Max(1, win * ch));
-            float target = -21f + (Hotter.TryGetValue(clip.name, out float hot) ? hot : 0f);
+            float target = -21f + (Hotter.TryGetValue(clip.name, out float hot) ? hot : OfNewSkill(clip.name) ? NewHot : 0f);
             float gain = Mathf.Min(8f, Mathf.Pow(10f, target / 20f) / Mathf.Max(1e-5f, rms), 0.98f / top);
-            int fade = Mathf.Min(count, rate * 3 / 100);
+            int fade = loop ? 0 : Mathf.Min(count, rate * 3 / 100);
             for (int i = 0; i < count; i++)
             {
                 float g = gain * (i >= count - fade ? (count - 1 - i) / (float)fade : 1f);

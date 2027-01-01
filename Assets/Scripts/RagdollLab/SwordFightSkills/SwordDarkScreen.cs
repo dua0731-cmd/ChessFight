@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ChessFight.RagdollLab
 {
@@ -9,7 +10,14 @@ namespace ChessFight.RagdollLab
     /// else, until her last cut opens the black along its line. Since the dark stands and shuts them in (the user, the same
     /// day: "암전으로 가둔 플레이어 칼을 휘두르면 상대 화면에 칼 휘두르는 게 보이게 해줘"), her eyes are where her own are, as large as she
     /// is near, and when she swings her sword its blade and the way it has come burn in the black: at its true place by her
-    /// eyes, seen from this piece's own view, all of it half as large again (<see cref="Larger"/>).
+    /// eyes, all of it a third as large again (<see cref="Larger"/>). They tell this piece where the blow comes from (the user, the
+    /// same day: "어디서 때리는지 위치 정보를 알 수 있게 … 칼이랑 베기 잔상으로"): it sees nothing of itself in there, and through
+    /// its own camera, low behind it, a queen before it and one behind it stood nearly as high in the picture. So the black is
+    /// looked into from higher up (<see cref="StandOver"/>), turned as its own camera is, with itself in the middle: before it
+    /// is up, behind it down; and she is drawn out toward the picture's edge on that side (<see cref="Place"/>), so that the
+    /// cut comes in from there toward the middle and does not reach past it. Both are solid since the
+    /// user's "검 베기 잔상이 3D화" (the same day): her own sword's model, and behind it a crescent with a ridge and bevelled
+    /// sides, drawn with depth through one camera (<see cref="DrawSolid"/>).
     /// Caught: whoever the host has shut in, told the same way here (<see cref="SwordFightSkills.DarkTakes"/>). Only a
     /// picture: it reads the queen's state and her drawn body and sword, which every PC has already.
     /// One of these is one screen: the player's own (<see cref="SwordDarkScreen"/>), the test scene's rival view
@@ -23,19 +31,31 @@ namespace ChessFight.RagdollLab
         /// (she was struck), it is gone in this.</summary>
         const float CloseTime = 0.09f, CutTime = 0.34f, FadeTime = 0.12f;
         /// <summary>What her blade leaves behind it in the black goes out in this (s).</summary>
-        const float TrailTime = 0.24f;
+        const float TrailTime = 0.42f;
         /// <summary>She stands in the black this much larger than she is, round her own eyes: with nothing else to see, a sword
         /// as large as it is was a small stroke.</summary>
-        public const float Larger = 1.5f;
+        public const float Larger = 1.35f;
+        /// <summary>The black is looked into from this far over level (degrees), and from this far off whoever is caught (m).</summary>
+        const float OverPitch = 50f, OverFar = 4.8f;
         /// <summary>The eyes over the floor (m): where her own will be.</summary>
         public const float EyeHeight = 1.3f;
 
         static readonly int CloseId = Shader.PropertyToID("_Close"), OpenId = Shader.PropertyToID("_Open"), FierceId = Shader.PropertyToID("_Fierce"),
             LungeId = Shader.PropertyToID("_Lunge"), FadeId = Shader.PropertyToID("_Fade"), EyeId = Shader.PropertyToID("_Eye"),
-            LookId = Shader.PropertyToID("_Look"), SlashId = Shader.PropertyToID("_Slash"), ClockId = Shader.PropertyToID("_Clock");
+            LookId = Shader.PropertyToID("_Look"), SlashId = Shader.PropertyToID("_Slash"), ClockId = Shader.PropertyToID("_Clock"),
+            EyeAtId = Shader.PropertyToID("_EyeAt"), GlowAtId = Shader.PropertyToID("_GlowAt"), LitId = Shader.PropertyToID("_Lit");
 
-        /// <summary>Her blade at one frame, from her head: where it was, and how hard it was swung (0..1).</summary>
-        struct Blade { public float at, swung; public Vector3 root, tip; }
+        /// <summary>The crescent her blade leaves: how thick its ridge is (m), and where along the blade its inner edge begins.</summary>
+        const float CutThick = 0.15f, CutFrom = 0.30f;   // how thick the crescent of her cut is at most (m), and where along the blade it starts
+
+        /// <summary>Her blade at one frame, from her head: where it was, how hard it was swung (0..1), and where her head was.</summary>
+        struct Blade { public float at, swung; public int stroke; public Vector3 root, tip, head; }
+
+        Mesh crescent, held;   // what the blade leaves behind it (made anew each frame), and her sword
+        Matrix4x4 heldAt;      // where her sword is, in the world
+        readonly List<Vector3> solidAt = new List<Vector3>(), solidOut = new List<Vector3>();
+        readonly List<Vector4> solidOf = new List<Vector4>();
+        readonly List<int> solidTris = new List<int>();
 
         Phase phase;
         RagdollPawn who;
@@ -48,7 +68,10 @@ namespace ChessFight.RagdollLab
         float cutSize, drawnSize;
         Vector2 drawnAt;
         readonly List<Blade> blades = new List<Blade>();
-        Vector3 headAt, camAt, camRight, camUp, camOn;
+        int stroke;           // her sword's sweeps one way, counted: drawn back is one, the cut the next
+        float turned;         // when the last began (on the clock)
+        Vector3 sweeps;       // the way its point last went
+        Vector3 headAt, camAt, camRight, camUp, camOn, ahead;   // ahead: the way it looks, along the floor
         float camTan = 0.577f;
         Material material;
         bool looked;
@@ -67,7 +90,9 @@ namespace ChessFight.RagdollLab
         {
             Reset();
             if (material != null) Object.Destroy(material);
+            if (crescent != null) Object.Destroy(crescent);
             material = null;
+            crescent = held = null;
             looked = false;
         }
 
@@ -138,21 +163,35 @@ namespace ChessFight.RagdollLab
                     clock = queen.EdgeAt.x * 3.1f + queen.EdgeAt.z * 1.7f;   // (its noise: another each time)
                 }
             }
-            var c = cam.transform;
-            camAt = c.position;
-            camRight = c.right;
-            camUp = c.up;
-            camOn = c.forward;
-            camTan = Mathf.Tan(Mathf.Clamp(cam.fieldOfView, 20f, 130f) * 0.5f * Mathf.Deg2Rad);
+            StandOver(viewer, cam);
             if (phase != Phase.Dark) return;
             var head = by.Pawn.bodies[(int)BodyId.Head].transform.position;
             headAt = stand < 0f ? by.EdgeLand + Vector3.up * EyeHeight : head;
-            Vector2 seen = Place(cam, headAt);
+            Vector2 seen = Place(headAt, cam.aspect);
             // (She steps out of the eyes' own spot: no jump, and no jitter of a body online.)
             eye = since <= dt || stand < 0f ? seen : Vector2.Lerp(eye, seen, 1f - Mathf.Exp(-18f * dt));
             float off = Vector3.Dot(headAt - camAt, camOn);
             near = 0.8f * Larger / (Mathf.Max(0.6f, off > 0.6f ? off : (headAt - camAt).magnitude) * camTan);
             StepBlade(head, dt);
+        }
+
+        /// <summary>From where the black is looked into: over whoever is caught, what is in the middle of their own camera's
+        /// picture in the middle of this one, and turned as that camera is (up is where they go with W).</summary>
+        void StandOver(RagdollPawn viewer, Camera cam)
+        {
+            var c = cam.transform;
+            ahead = Vector3.ProjectOnPlane(c.forward, Vector3.up);
+            if (ahead.sqrMagnitude < 1e-4f) ahead = Vector3.ProjectOnPlane(c.up, Vector3.up);
+            ahead.Normalize();
+            float low = Mathf.Asin(Mathf.Clamp(-c.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            var over = Quaternion.LookRotation(ahead) * Quaternion.Euler(Mathf.Clamp(low, OverPitch, 85f), 0f, 0f);
+            camRight = over * Vector3.right;
+            camUp = over * Vector3.up;
+            camOn = over * Vector3.forward;
+            float far = Vector3.Dot(viewer.CameraPoint - c.position, c.forward);
+            Vector3 middle = far > 0.5f ? c.position + c.forward * far : viewer.CameraPoint;
+            camAt = middle - camOn * OverFar;
+            camTan = Mathf.Tan(Mathf.Clamp(cam.fieldOfView, 20f, 130f) * 0.5f * Mathf.Deg2Rad);
         }
 
         /// <summary>Her clock: the half second before she is there, then how long she has stood in it.</summary>
@@ -173,16 +212,26 @@ namespace ChessFight.RagdollLab
             if (!cuts && lit <= 0f) return;
             if (f == null || f.SwordTransform == null) return;
             var sword = f.SwordTransform;
-            var now = new Blade { at = clock, root = sword.position + sword.forward * 0.05f - head, tip = f.DrawnTip - head };
+            var shape = f.SwordModel != null ? f.SwordModel.GetComponentInChildren<MeshFilter>() : null;
+            held = shape != null ? shape.sharedMesh : null;
+            if (held != null) heldAt = shape.transform.localToWorldMatrix;
+            var now = new Blade { at = clock, root = sword.position + sword.forward * 0.05f - head, tip = f.DrawnTip - head, head = head };
             if (blades.Count > 0 && dt > 1e-5f)
             {
                 var last = blades[blades.Count - 1];
                 // (A body turning on its feet turns its sword as well: that alone is no swing, but the tip hardly moves with it.)
                 float speed = Vector3.Distance(now.tip, last.tip) / Mathf.Max(1e-4f, now.at - last.at);
                 now.swung = cuts ? Mathf.Clamp01((speed - 2.5f) / 6f) : 0f;
+                Vector3 goes = now.tip - last.tip;
+                if (now.swung > 0.15f && Vector3.Dot(goes, sweeps) < 0f) { stroke++; turned = clock; }
+                if (speed > 1.5f) sweeps = goes;
             }
+            now.stroke = stroke;
             blades.Add(now);
         }
+
+        /// <summary>How much of a sweep is still seen: the cut takes the place of the one that drew it back.</summary>
+        float Stays(int sweep) => sweep == stroke ? 1f : sweep == stroke - 1 ? 1f - Mathf.Clamp01((clock - turned) / 0.07f) : 0f;
 
         /// <summary>A place by its way from her head, in the picture (half screen heights from the middle), drawn at the eyes:
         /// they are kept in the picture where she is not.</summary>
@@ -200,15 +249,28 @@ namespace ChessFight.RagdollLab
             return drawnAt + new Vector2((x + ox) / deep - x / z, (y + oy) / deep - y / z) * (Larger / camTan);
         }
 
-        /// <summary>Where a point is in the picture, kept inside it (behind the view: at the side it is on).</summary>
-        static Vector2 Place(Camera cam, Vector3 world)
+        /// <summary>For the film's check: where a place by her is in the picture (0..1 from its lower left).</summary>
+        public Vector2 Shown(Vector3 world, float aspect)
         {
-            float aspect = Mathf.Max(0.2f, cam.aspect);
-            Vector3 v = cam.WorldToViewportPoint(world);
-            Vector2 p = v.z > 0.2f ? new Vector2((v.x * 2f - 1f) * aspect, v.y * 2f - 1f)
-                : new Vector2(Vector3.Dot(world - cam.transform.position, cam.transform.right) >= 0f ? 9f : -9f, 0f);
-            float wide = Mathf.Max(0f, aspect - 0.62f);
-            return new Vector2(Mathf.Clamp(p.x, -wide, wide), Mathf.Clamp(p.y, -0.5f, 0.55f));
+            Vector2 p = Seen(world - headAt);
+            return new Vector2((p.x / aspect + 1f) * 0.5f, (p.y + 1f) * 0.5f);
+        }
+
+        /// <summary>Where she is drawn: the way she is from whoever is caught - up is before them - and far out that way even when
+        /// she stands close, a little farther with every step: her sword is as long as she is away as she strikes, and from her
+        /// true place it swept over the middle and out on the other side.</summary>
+        Vector2 Place(Vector3 world, float aspect)
+        {
+            Vector3 off = world - (camAt + camOn * OverFar);
+            var way = new Vector2(Vector3.Dot(off, camRight), Vector3.Dot(off, ahead));
+            float far = way.magnitude;
+            if (far < 1e-3f) return Vector2.zero;
+            way /= far;
+            // (Behind it she cuts up the picture, before it down: her eyes stand the lower for that.)
+            float wide = Mathf.Max(0.3f, aspect - 0.62f), high = way.y < 0f ? 0.95f : 0.62f;
+            float edge = Mathf.Min(wide / Mathf.Max(1e-3f, Mathf.Abs(way.x)), high / Mathf.Max(1e-3f, Mathf.Abs(way.y)));
+            Vector2 at = way * (edge * Mathf.Lerp(0.80f, 1f, Mathf.InverseLerp(1f, 3.5f, far)) * Smooth(0f, 0.7f, far));
+            return new Vector2(at.x, Mathf.Max(at.y, -0.86f));   // (her eyes whole in it)
         }
 
         static float Smooth(float from, float to, float x)
@@ -269,18 +331,23 @@ namespace ChessFight.RagdollLab
             m.SetFloat(ClockId, clock);
             var was = RenderTexture.active;
             Graphics.Blit(Texture2D.blackTexture, into, m, 0);
-            if (phase == Phase.Dark) DrawBlade(into, m, aspect, Mathf.Lerp(0.55f, 1f, flash));
+            if (phase == Phase.Dark)
+            {
+                float strength = Mathf.Lerp(0.55f, 1f, flash);
+                DrawBlade(into, m, aspect, strength);
+                DrawSolid(into, m, aspect, strength);
+            }
             RenderTexture.active = was;
             return true;
         }
 
-        /// <summary>A place of her swing in the picture: the blade's root and tip, how old (0..1), how hard.</summary>
-        struct Way { public Vector2 root, tip; public float old, hard; }
+        /// <summary>A place of her swing: the blade's root and tip from her head, its tip in the picture, how old (0..1), how hard.</summary>
+        struct Way { public Vector2 tip; public Vector3 from, to; public float old, hard; }
         readonly List<Way> ways = new List<Way>();
 
-        /// <summary>Her sword over the black (light only: what the black hides stays hidden): the way it has come as a sheet of
-        /// embers, the line its point has drawn (a cut that comes straight at the view shows no sheet), then the blade itself.
-        /// The shader's second pass; x along the blade or how old, y across or how old, z which.</summary>
+        /// <summary>The light her sword gives in the black (light only: what the black hides stays hidden): along the line its
+        /// point has drawn, and round the blade. What gives it is solid, and drawn over it (<see cref="DrawSolid"/>). The
+        /// shader's second pass; x along the blade or how old, y across, z which.</summary>
         void DrawBlade(RenderTexture into, Material m, float aspect, float strength)
         {
             int n = blades.Count;
@@ -299,15 +366,17 @@ namespace ChessFight.RagdollLab
             {
                 Blade a = blades[i - 1], b = blades[i];
                 Vector3 da = a.tip - a.root, db = b.tip - b.root;
+                // (What she has cut stays where she cut it, as she goes on; all of it is drawn larger round her head, but not the way she went.)
+                Vector3 pa = a.root + (a.head - headAt) / Larger, pb = b.root + (b.head - headAt) / Larger;
                 int cuts = Mathf.Clamp(Mathf.CeilToInt(Vector3.Angle(da, db) / 4f), 1, 16);
                 for (int j = i == 1 ? 0 : 1; j <= cuts; j++)
                 {
                     float u = j / (float)cuts;
-                    Vector3 root = Vector3.Lerp(a.root, b.root, u);
+                    Vector3 root = Vector3.Lerp(pa, pb, u);
                     ways.Add(new Way
                     {
-                        root = Seen(root), tip = Seen(root + Vector3.Slerp(da, db, u)),
-                        old = Mathf.Clamp01((clock - Mathf.Lerp(a.at, b.at, u)) / TrailTime), hard = Mathf.Lerp(a.swung, b.swung, u) * strength,
+                        from = root, to = root + Vector3.Slerp(da, db, u), tip = Seen(root + Vector3.Slerp(da, db, u)),
+                        old = Mathf.Clamp01((clock - Mathf.Lerp(a.at, b.at, u)) / TrailTime), hard = Mathf.Lerp(a.swung * Stays(a.stroke), b.swung * Stays(b.stroke), u) * strength,
                     });
                 }
             }
@@ -324,13 +393,8 @@ namespace ChessFight.RagdollLab
                     Way a = ways[i - 1];
                     if (a.hard > 0f || b.hard > 0f)
                     {
-                        Color ca = new Color(1f, 1f, 1f, a.hard), cb = new Color(1f, 1f, 1f, b.hard);
-                        GL.Color(ca);
-                        Point(a.root, 0f, a.old, 0f);
-                        Point(a.tip, 1f, a.old, 0f);
-                        GL.Color(cb);
-                        Point(b.tip, 1f, b.old, 0f);
-                        Point(b.root, 0f, b.old, 0f);
+                        float goes = Mathf.Clamp01((b.tip - a.tip).magnitude / 0.012f);   // (where it stops, no heap of light)
+                        Color ca = new Color(1f, 1f, 1f, a.hard * goes), cb = new Color(1f, 1f, 1f, b.hard * goes);
                         float wa = line * (1f - 0.7f * a.old), wb = line * (1f - 0.7f * b.old);
                         GL.Color(ca);
                         Point(a.tip - lastSide * wa, a.old, -1f, 2f);
@@ -365,11 +429,126 @@ namespace ChessFight.RagdollLab
             GL.PopMatrix();
         }
 
+        /// <summary>Her sword itself and what it leaves behind it, as things with a front and a back: her own sword's model, and
+        /// the crescent of the way it has come - sharp at its outer edge, thick behind it, its sides turned to and from the
+        /// light - with depth between them. One camera, this piece's own, set so that her head comes where the eyes are drawn and
+        /// all of it <see cref="Larger"/> as large (the same places as <see cref="Seen"/>'s). The shader's third pass.</summary>
+        void DrawSolid(RenderTexture into, Material m, float aspect, float strength)
+        {
+            if (m.passCount < 3 || blades.Count == 0 || lit <= 0.01f && ways.Count < 2) return;
+            Vector3 v = headAt - camAt, from = camAt;
+            if (Vector3.Dot(v, camOn) <= 0.6f)
+            {
+                from = headAt - camOn * Mathf.Max(1.5f, v.magnitude);   // behind the view: as if across from it
+                v = headAt - from;
+            }
+            float z = Vector3.Dot(v, camOn), k = Larger / camTan;
+            const float Near = 0.12f, Far = 60f;
+            var p = Matrix4x4.zero;
+            p.m00 = k / aspect;
+            p.m02 = -(drawnAt.x - Vector3.Dot(v, camRight) / z * k) / aspect;
+            p.m11 = k;
+            p.m12 = -(drawnAt.y - Vector3.Dot(v, camUp) / z * k);
+            p.m22 = -(Far + Near) / (Far - Near);
+            p.m23 = -2f * Far * Near / (Far - Near);
+            p.m32 = -1f;
+            m.SetVector(EyeAtId, from);
+            m.SetVector(GlowAtId, headAt + (from - headAt).normalized * 0.35f);   // her eyes light what is before them
+            bool cut = Crescent();
+            RenderTexture.active = into;
+            GL.Clear(true, false, Color.clear);
+            GL.PushMatrix();
+            GL.LoadProjectionMatrix(p);
+            GL.modelview = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(from, Quaternion.LookRotation(camOn, camUp), Vector3.one).inverse;
+            if (held != null && lit > 0.01f)
+            {
+                m.SetFloat(LitId, lit * strength);
+                m.EnableKeyword("DARK_SWORD");
+                if (m.SetPass(2)) for (int i = 0; i < held.subMeshCount; i++) Graphics.DrawMeshNow(held, heldAt, i);
+                m.DisableKeyword("DARK_SWORD");
+            }
+            if (cut)
+            {
+                m.SetFloat(LitId, strength);
+                if (m.SetPass(2)) Graphics.DrawMeshNow(crescent, Matrix4x4.identity);
+            }
+            GL.PopMatrix();
+        }
+
+        /// <summary>The crescent, from the places the blade has been: across it the edge its point drew, a ridge either side of
+        /// the blade's flat, and the wall of its inner side - and the longer ago, the narrower and the thinner. uv: across (0 inner .. 1
+        /// the edge), how old, how hard, m along its edge.</summary>
+        bool Crescent()
+        {
+            solidAt.Clear(); solidOut.Clear(); solidOf.Clear(); solidTris.Clear();
+            Vector3 lastUp = Vector3.zero;
+            float run = 0f, whole = 0f;
+            for (int i = 1; i < ways.Count; i++) whole += Vector3.Distance(ways[i].to, ways[i - 1].to);
+            int before = -1;
+            for (int i = 0; i < ways.Count; i++)
+            {
+                Way w = ways[i];
+                Vector3 go = ways[Mathf.Min(i + 1, ways.Count - 1)].to - ways[Mathf.Max(0, i - 1)].to, blade = w.to - w.from;
+                Vector3 up = Vector3.Cross(go, blade);
+                if (up.sqrMagnitude < 1e-9f) up = lastUp; else up.Normalize();
+                if (up == Vector3.zero) continue;
+                if (Vector3.Dot(up, lastUp) < 0f) up = -up;   // (it doubles back: no twist)
+                lastUp = up;
+                if (i > 0) run += Vector3.Distance(w.to, ways[i - 1].to);
+                float young = Mathf.Clamp01(1f - w.old), hard = Mathf.Clamp01(w.hard);
+                float inner = Mathf.Lerp(0.98f, CutFrom, Mathf.Pow(young, 1.4f) * Mathf.Clamp01(hard * 1.6f));
+                float ridge = Mathf.Lerp(inner, 1f, 0.66f), thick = 0.5f * CutThick * Mathf.Sqrt(hard * young) * Mathf.Lerp(0.05f, 1f, Mathf.Clamp01((whole - run) / 0.4f));   // (thin again where the blade is)
+                Vector3 edge = headAt + w.to, back = headAt + w.from + blade * inner, mid = headAt + w.from + blade * ridge, along = blade.normalized;
+                int at = solidAt.Count;
+                void Corner(Vector3 place, Vector3 way, float across)
+                {
+                    solidAt.Add(place); solidOut.Add(way.normalized); solidOf.Add(new Vector4(across, w.old, hard, run));
+                }
+                // Each face with its own light: the outer bevel, the inner slope and the wall at its back, above and below.
+                for (int s = 1; s >= -1; s -= 2)
+                {
+                    Vector3 side = up * s, top = mid + side * thick, bevel = side * 0.75f + along, slope = side - along * 0.6f, behind = back + side * (thick * 0.55f);
+                    Corner(edge, bevel, 1f); Corner(top, bevel, 0.66f); Corner(top, slope, 0.66f); Corner(behind, slope, 0f); Corner(behind, side * 0.2f - along, 0f); Corner(back, side * 0.2f - along, 0f);
+                }
+                if (before >= 0 && (hard > 0.02f || ways[i - 1].hard > 0.02f))
+                    for (int c = 0; c < 12; c += 2)
+                    {
+                        solidTris.Add(before + c); solidTris.Add(before + c + 1); solidTris.Add(at + c);
+                        solidTris.Add(at + c); solidTris.Add(before + c + 1); solidTris.Add(at + c + 1);
+                    }
+                before = at;
+            }
+            if (solidTris.Count == 0) return false;
+            if (crescent == null)
+            {
+                crescent = new Mesh { name = "Sword dark crescent", hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
+                crescent.MarkDynamic();
+            }
+            crescent.Clear();
+            crescent.SetVertices(solidAt); crescent.SetNormals(solidOut); crescent.SetUVs(0, solidOf); crescent.SetTriangles(solidTris, 0);
+            return true;
+        }
+
         /// <summary>Its shader drawn once, off the screen (SwordFightPrewarm: no freeze at the first dark of a match).</summary>
         public void Warm()
         {
-            var rt = RenderTexture.GetTemporary(32, 18, 0, RenderTextureFormat.ARGB32);
+            var rt = RenderTexture.GetTemporary(32, 18, 24, RenderTextureFormat.ARGB32);
             Render(rt);
+            // The solid pass, both its looks (a triangle of nothing).
+            var m = Look();
+            if (m != null && m.passCount > 2)
+            {
+                var none = new Mesh { vertices = new Vector3[3], normals = new[] { Vector3.up, Vector3.up, Vector3.up }, triangles = new[] { 0, 1, 2 } };
+                var was = RenderTexture.active;
+                RenderTexture.active = rt;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (i == 0) m.EnableKeyword("DARK_SWORD"); else m.DisableKeyword("DARK_SWORD");
+                    if (m.SetPass(2)) Graphics.DrawMeshNow(none, Matrix4x4.identity);
+                }
+                RenderTexture.active = was;
+                Object.Destroy(none);
+            }
             RenderTexture.ReleaseTemporary(rt);
         }
     }
@@ -399,7 +578,7 @@ namespace ChessFight.RagdollLab
             if (picture == null || picture.width != w || picture.height != h)
             {
                 Drop();
-                picture = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { name = "Sword dark screen", hideFlags = HideFlags.HideAndDontSave };
+                picture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "Sword dark screen", hideFlags = HideFlags.HideAndDontSave };
             }
             drawn = view.Render(picture);
         }

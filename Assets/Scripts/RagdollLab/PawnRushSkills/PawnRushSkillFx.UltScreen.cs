@@ -346,7 +346,7 @@ namespace ChessFight.RagdollLab
             UltSlowCamera(u, ref fov, ref back, ref up, ref roll);
             // The nightmare's leaps: a little further back and higher while it flies (eased in and out), to see where it lands.
             bool wide = u.Playing && (u.skill == PawnRushSkillIds.Nightmare && (u.by.PlanNote & RagdollPawn.NmFlying) != 0 || u.skill == PawnRushSkillIds.RookRoll || u.skill == PawnRushSkillIds.QueenDescent
-                || u.skill == PawnRushSkillIds.HolyDescent);
+                || u.skill == PawnRushSkillIds.HolyDescent || u.skill == PawnRushSkillIds.CheckmateCut);
             u.camK = Mathf.MoveTowards(u.camK, wide ? 1f : 0f, realDt / 0.35f);
             float wk = Smooth01(u.camK);
             back += 2.2f * wk;
@@ -571,7 +571,7 @@ namespace ChessFight.RagdollLab
             if (p.HasSkill(PawnRushSkillIds.FamilyFork) || p.HasSkill(PawnRushSkillIds.KnightTour)) return true;
             for (int id = PawnRushSkillIds.PromotionRun; id <= PawnRushSkillIds.KingWalk; id++)
                 if (PawnRushSkillIds.Driven(id) && p.HasSkill(id)) return true;
-            return p.HasSkill(PawnRushSkillIds.HolyDescent);   // (R1033)
+            return p.HasSkill(PawnRushSkillIds.HolyDescent) || p.HasSkill(PawnRushSkillIds.CheckmateCut);   // (R1033, R1030)
         }
 
         /// <summary>A driven ultimate's line for the other team's banner.</summary>
@@ -584,6 +584,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => "그림자를 보면 흩어져요!",
             PawnRushSkillIds.KingWalk => "행렬을 끊어요!",
             PawnRushSkillIds.HolyDescent => "성검이 내려와요!",
+            PawnRushSkillIds.CheckmateCut => "바닥에 홈이 그어지면 옆으로 비켜요!",
             _ => "조심해요!",
         };
 

@@ -22,10 +22,10 @@ namespace ChessFight.RagdollLab
     /// where the splits run from, whether each enemy lies on its front while he holds it, that an enemy gets up again after he is
     /// struck out of it, and where the queen's chain leaves the one it brought; how many the rook's sweep threw; that the bishop
     /// never leaves the board's outline and stands on it after. The bishop's _player sheet is the game's own camera on him.
-    /// -thirdfilm rook,bishop: only those (bishop_f: his F, the X cut, filmed the same way: the silver the third skill is held to). Not a play test, not online.
+    /// The knight's 달빛 행마: SwordThirdFilmProbe.Knight.cs. -thirdfilm rook,bishop: only those (bishop_f: his F, the X cut, filmed the same way: the silver the third skill is held to). Not a play test, not online.
     /// </summary>
     [DefaultExecutionOrder(30000)]
-    public sealed class SwordThirdFilmProbe : MonoBehaviour
+    public sealed partial class SwordThirdFilmProbe : MonoBehaviour
     {
         public const string Folder = "Logs/SwordThirdFilm";
         public static bool Done { get; private set; }
@@ -57,13 +57,25 @@ namespace ChessFight.RagdollLab
             1.48f, 1.60f, 1.72f, 1.82f, 1.92f, 1.99f, 2.04f, 2.08f, 2.12f, 2.16f, 2.21f, 2.27f, 2.34f, 2.42f,
             2.52f, 2.62f, 2.74f, 2.88f, 3.05f, 3.3f, 3.7f, 4.2f,
         };
+        /// <summary>Under it, from below and beside him: a turn all the way round, then hanging still, then up (his strokes, Swims).</summary>
+        static readonly float[] BishopUnder =
+        {
+            .54f, .60f, .67f, .74f, .81f, .88f, .95f, 1.02f, 1.09f, 1.16f, 1.23f, 1.30f, 1.37f, 1.44f, 1.51f, 1.58f,
+            1.65f, 1.72f, 1.79f, 1.86f, 2.0f, 2.2f, 2.4f, 2.6f, 2.8f, 3.0f, 3.08f, 3.14f, 3.2f, 3.3f, 3.4f, 3.5f, 3.6f, 3.7f, 3.8f, 3.9f, 4.0f, 4.2f, 4.5f,
+        };
+        /// <summary>The rook walking with it, his camera turning.</summary>
+        static readonly float[] RookWalk =
+        {
+            .2f, .4f, .6f, .8f, 1.0f, 1.2f, 1.35f, 1.48f, 1.53f, 1.57f, 1.61f, 1.65f, 1.69f, 1.73f, 1.77f, 1.85f, 1.95f, 2.1f, 2.3f, 2.6f,
+        };
         static readonly float[] BishopEdge = { .3f, .5f, .7f, 1f, 1.5f, 2.5f, 3.5f, 4.4f, 4.8f, 5f, 5.1f, 5.2f, 5.3f, 5.5f, 5.8f, 6.4f };
         /// <summary>His F: the draw, the throw, the crossing, the way back.</summary>
         static readonly float[] BishopF = { .2f, .45f, .6f, .7f, .78f, .85f, .92f, .98f, 1.04f, 1.1f, 1.16f, 1.22f, 1.28f, 1.36f, 1.5f, 1.7f };
         /// <summary>The frames a whole picture is kept of too (Bishop's, his own player's view).</summary>
         static readonly int[] Whole = { 5, 6, 7, 8, 10, 14, 17, 18, 19, 20, 21, 22, 23, 24 };
         const int TileW = 640, TileH = 360, Across = 4;
-        static readonly string[] Views = { "player", "side", "close" };
+        /// <summary>("under" is asked for by itself only.)</summary>
+        static readonly string[] Views = { "player", "side", "close", "under" };
 
         readonly StringBuilder report = new StringBuilder();
         readonly List<SwordFightPawn> foes = new List<SwordFightPawn>();
@@ -135,11 +147,67 @@ namespace ChessFight.RagdollLab
                     input.shove = hero.Skills.ShadeBelow && to.magnitude < .35f && Time.time - pressedAt > 1.4f;
                 }
                 if (pressedAt >= 0f && times == BishopEdge && (hero.Skills.ThirdStage == SfThird.Windup || hero.Skills.ShadeBelow)) input.move = input.aim = Vector3.right;   // out over the edge, and no click
+                if (pressedAt >= 0f && times == BishopUnder)
+                {
+                    float t = Time.time - pressedAt;
+                    if (t < 1.9f) input.move = Quaternion.AngleAxis(Mathf.Max(0f, t - .9f) * 330f, Vector3.up) * Vector3.forward;
+                    input.shove = t > 2.5f && t < 2.55f;
+                }
+                if (pressedAt >= 0f && times == RookWalk)
+                {
+                    // Ahead and to his left, his camera swinging to his right.
+                    input.move = new Vector3(-.5f, 0f, .85f);
+                    input.aim = Quaternion.AngleAxis(50f * Mathf.Clamp01((Time.time - pressedAt) / .8f), Vector3.up) * Vector3.forward;
+                }
+                if (times == BishopSlide) input.aim = slideAim;
                 hero.SetInput(input);
+                if (pressedAt >= 0f && times == RookWalk) WatchRook();
+                if (pressedAt >= 0f && (times == Bishop || times == BishopUnder)) WatchSwim();
                 if (pressedAt >= 0f && (times == Bishop || times == BishopEdge)) WatchBishop();
             }
-            foreach (var f in foes) if (f != null) f.SetInput(new PawnInput { aim = Vector3.back, ability2 = true });
+            foreach (var f in foes) if (f != null) f.SetInput(pressedAt >= 0f && times == Knight && f == runner ? KnightRunner() : new PawnInput { aim = Vector3.back, ability2 = true });
         }
+
+        // The rook's walk: how far to the sweep's start and through it, and how far off its own half circle he faced.
+        float walked, sweptOver, faceOff;
+        Vector3 rookAt;
+
+        void WatchRook()
+        {
+            Vector3 at = hero.Pawn.Hips.position;
+            at.y = 0f;
+            var stage = hero.Skills.ThirdStage;
+            if (stage == SfThird.Windup) walked += (at - rookAt).magnitude;
+            if (stage == SfThird.Active) sweptOver += (at - rookAt).magnitude;
+            if (stage == SfThird.Windup || stage == SfThird.Active) faceOff = Mathf.Max(faceOff, Vector3.Angle(hero.Pawn.Facing, hero.Skills.ThirdDir));
+            rookAt = at;
+        }
+
+        // The bishop's limbs under the board (in the body they hang on), and his leap.
+        Vector3 armLow, armHigh;
+        float kickLow, kickHigh, highest, aloft;
+
+        void WatchSwim()
+        {
+            var b = hero.Pawn.bodies;
+            if (hero.Skills.ShadeLeft > 0f && Time.time - pressedAt > .8f)
+            {
+                Vector3 arm = Quaternion.Inverse(b[(int)BodyId.Chest].rotation) * (b[(int)BodyId.HandL].position - b[(int)BodyId.ArmL].position).normalized;
+                armLow = Vector3.Min(armLow, arm);
+                armHigh = Vector3.Max(armHigh, arm);
+                float kick = (Quaternion.Inverse(b[0].rotation) * (b[(int)BodyId.FootL].position - b[(int)BodyId.FootR].position)).z;
+                kickLow = Mathf.Min(kickLow, kick);
+                kickHigh = Mathf.Max(kickHigh, kick);
+            }
+            if (hero.Skills.ThirdDetail == SwordFightSkills.ThirdRiseText)
+            {
+                float up = b[0].position.y - top - hero.Pawn.standHeight;
+                highest = Mathf.Max(highest, up);
+                if (up > .15f) aloft += Time.fixedDeltaTime;
+            }
+        }
+
+        void SwimClear() { armLow = Vector3.one * 9f; armHigh = Vector3.one * -9f; kickLow = 9f; kickHigh = -9f; highest = aloft = 0f; }
 
         float fell, outside, travelled;
         Vector3 wasAt;
@@ -172,6 +240,21 @@ namespace ChessFight.RagdollLab
                 look = spot + (view == 1 ? new Vector3(.2f, 1.25f, 1.5f) : new Vector3(.1f, 1.45f, .9f));
                 fov = view == 1 ? 56f : 52f;
             }
+            else if (times == RookWalk)
+            {
+                eye = view == 0 ? hero.Pawn.Hips.position + new Vector3(.6f, 2.2f, -4.6f) : spot + new Vector3(-1f, 7.5f, -2.5f);
+                look = view == 0 ? hero.Pawn.Hips.position + new Vector3(0f, .4f, 1.5f) : spot + new Vector3(-.8f, 0f, 2.6f);
+                fov = view == 0 ? 60f : 64f;
+            }
+            else if (times == BishopUnder)
+            {
+                // Below him and to his left, going with him; then the spot, from over the board.
+                bool over = hero.Pawn.Hips.position.y > top - 0.3f;
+                Vector3 at = hero.Pawn.Hips.position;
+                eye = over ? new Vector3(at.x, top, at.z) + new Vector3(-3.2f, 1.5f, -3.4f) : at + new Vector3(-1.7f, -1.15f, -1.2f);
+                look = over ? new Vector3(at.x, top + 1.5f, at.z) : at;
+                fov = 58f;
+            }
             else if (times == Bishop && view == 0 && game.CameraRig != null)
             {
                 // The game's own camera, following him: what his player sees.
@@ -185,6 +268,9 @@ namespace ChessFight.RagdollLab
                 Vector3 at = Time.time - pressedAt < 1f ? spot : spot + new Vector3(.2f, 0f, 6f);
                 eye = at + new Vector3(-1.7f, 1.5f, -3.1f); look = at + new Vector3(0f, .75f, 0f); fov = 52f;
             }
+            else if (times == Knight) { eye = look = spot; KnightEye(ref eye, ref look, ref fov); KnightLook(); }
+            else if (times == BishopSlide) { eye = look = spot; BishopSlideEye(ref eye, ref look, ref fov); }
+            else if (times == BishopThrow) { eye = look = spot; BishopThrowEye(ref eye, ref look, ref fov); }
             else if (times == BishopEdge) { eye = spot + new Vector3(-2.2f, 3.2f, -4.8f); look = spot + new Vector3(.4f, 0f, 0f); fov = 60f; }
             else if (view == 0) { eye = spot + new Vector3(.55f, 2.35f, -3.6f); look = mid + new Vector3(0f, .55f, .6f); fov = 58f; }
             else if (view == 1)
@@ -204,6 +290,7 @@ namespace ChessFight.RagdollLab
             if (next >= times.Length || Time.time - pressedAt < times[next]) return;
             Shoot(next);
             if (times == Bishop && view == 0 && Array.IndexOf(Whole, next) >= 0) ShootWhole(next);
+            if (times == Knight && Array.IndexOf(KnightWhole, next) >= 0) KnightPicture(next);
             CountBroken(next);
             next++;
         }
@@ -253,6 +340,11 @@ namespace ChessFight.RagdollLab
             if (Wanted("bishop")) { Time.captureFramerate = 60; yield return FilmBishop(); Time.captureFramerate = 0; }
             if (only.Length > 0 && Wanted("bishop_f"))
                 yield return Film(BishopF, "bishop_f", () => Ready(PieceKind.Bishop, new Vector3(0f, top, -2.6f), new[] { new Vector3(.1f, 0f, 4f), new Vector3(-.7f, 0f, 4.4f), new Vector3(3.2f, 0f, 3.6f) }), null, 0);
+            if (only.Length > 0 && Wanted("bishop_throw")) { Time.captureFramerate = 60; yield return FilmBishopThrow(); Time.captureFramerate = 0; }
+            if (only.Length > 0 && Wanted("bishop_slide")) { Time.captureFramerate = 60; yield return FilmBishopSlide(); Time.captureFramerate = 0; }
+            if (Wanted("knight")) { Time.captureFramerate = 60; yield return FilmKnight(); Time.captureFramerate = 0; }
+            if (only.Length > 0 && Wanted("knight_f"))
+                yield return Film(KnightF, "knight_f", () => Ready(PieceKind.Knight, new Vector3(0f, top, -2.6f), new[] { new Vector3(.1f, 0f, 2.6f), new Vector3(1.6f, 0f, 2.6f), new Vector3(-1.6f, 0f, 2.6f) }), null, 0);
             Check(brokenPixels == 0, $"no broken pixel for the bloom to spread ({brokenPixels} in {brokenFrames} frames; brightest {brightest:0.0})");
             Finish();
         }
@@ -266,6 +358,25 @@ namespace ChessFight.RagdollLab
             // Struck while it is being built: it blows apart.
             yield return Film(RookOff, "rook_off", () => Ready(PieceKind.Rook, new Vector3(0f, top, -2.2f), stand), RookStruck, 0);
             Check(Count(SfFxKind.RookKeepSweep) == 0, "성채검: struck out of it, no sweep");
+            // Walking with it all the way, once from behind him and once from over the board (the groove stays where it was cut).
+            for (int v = 0; v < 2; v++)
+            {
+                yield return Film(RookWalk, "rook_walk", () => RookReady(stand), null, v);
+                float most = SwordFightSkills.Third.rookWalk * hero.Pawn.P.moveSpeed * hero.Pawn.PieceStats.Move;
+                Line($"  walked {walked:0.00} m while it was built, {sweptOver:0.00} m in the sweep ({most:0.00} m/s at most); faced at most {faceOff:0} degrees off its half circle");
+                Check(walked > 2f && walked < most * SwordFightSkills.Third.rookWindup * 1.1f, $"성채검: he walks as it is built ({walked:0.00} m)");
+                Check(sweptOver > .25f, $"성채검: and as he sweeps ({sweptOver:0.00} m)");
+                Check(faceOff < 12f, $"성채검: he faces his half circle whichever way he walks ({faceOff:0} degrees)");
+                Check(Count(SfFxKind.RookKeepSweep) == 1 && Count(SfFxKind.RookKeepHit) >= 1, $"성채검: walking, swept once and threw {Count(SfFxKind.RookKeepHit)}");
+            }
+        }
+
+        IEnumerator RookReady(Vector3[] stand)
+        {
+            yield return Ready(PieceKind.Rook, new Vector3(0f, top, -3.4f), new[] { stand[0] + Vector3.forward * 1.6f, stand[1] + Vector3.forward * 1.6f, stand[2] + Vector3.forward * 1.2f });
+            walked = sweptOver = faceOff = 0f;
+            rookAt = hero.Pawn.Hips.position;
+            rookAt.y = 0f;
         }
 
         IEnumerator Confirm()
@@ -292,6 +403,7 @@ namespace ChessFight.RagdollLab
                 if (rig != null) { rig.yaw = 0f; rig.pitch = 18f; }
                 yield return Wait(.3f);
                 fell = outside = travelled = 0f;
+                SwimClear();
                 outside = -99f;
                 wasAt = hero.Pawn.Hips.position;
             }
@@ -310,6 +422,13 @@ namespace ChessFight.RagdollLab
             Check(Count(SfFxKind.BishopShadeRise) == 1 && Count(SfFxKind.BishopShadeHit) == 2, $"그림자 비숍: rose once, threw {Count(SfFxKind.BishopShadeHit)} of the 2 in its reach");
             yield return Film(Bishop, "bishop", () => Set(new Vector3(0f, top, -2.6f), stand), null, 1);
             yield return Film(Bishop, "bishop", () => Set(new Vector3(0f, top, -2.6f), stand), null, 2);
+            // Round under the board and still, from below: how he moves himself.
+            yield return Film(BishopUnder, "bishop", () => Set(new Vector3(0f, top, -3f), new[] { new Vector3(5f, 0f, 6f), new Vector3(6f, 0f, 6f), new Vector3(7f, 0f, 6f) }), null, 3);
+            Vector3 arm = armHigh - armLow;
+            Check(arm.y > 1.1f, $"그림자 비숍: his free arm reaches ahead and pulls to his side ({arm.x:0.00}, {arm.y:0.00}, {arm.z:0.00})");
+            Check(kickHigh - kickLow > .2f, $"그림자 비숍: his legs beat ({kickHigh - kickLow:0.00} m between the feet's furthest)");
+            Check(highest > 2f && highest < 2.6f, $"그림자 비숍: leapt {highest:0.00} m");
+            Check(aloft > .72f && aloft < .95f, $"그림자 비숍: {aloft:0.00} s in the air");
             // At the lip, pushing out over it all the while, and never clicking.
             var a = SwordFightEdgeFloor.Current.Area;
             yield return Film(BishopEdge, "bishop_edge", () => Set(new Vector3(a.xMax - .45f, top, .6f), new[] { new Vector3(-6f, 0f, 3f), new Vector3(-7f, 0f, 2f), new Vector3(-6f, 0f, -4f) }), null, 1);
@@ -406,8 +525,8 @@ namespace ChessFight.RagdollLab
         {
             for (int v = 0; v < Views.Length; v++)
             {
-                if (only >= 0 && v != only) continue;
-                bool last = only >= 0 || v == Views.Length - 1;
+                if (only >= 0 ? v != only : v == 3) continue;
+                bool last = only >= 0 || v == 2;
                 yield return ready();
                 moments.Clear();
                 if (sheet != null) Destroy(sheet);
@@ -418,7 +537,7 @@ namespace ChessFight.RagdollLab
                 blowAt = -1f;
                 pressedAt = Time.time;
                 Line(name + " (" + Views[v] + "):");
-                if (when == BishopF) { hero.Skills.PressKey(); StartCoroutine(Confirm()); }
+                if (when == BishopF || when == BishopThrow || when == KnightF) { hero.Skills.PressKey(); StartCoroutine(Confirm()); }
                 else hero.Skills.PressThird();
                 if (check != null && last) StartCoroutine(check());
                 float until = Time.time + 8f;

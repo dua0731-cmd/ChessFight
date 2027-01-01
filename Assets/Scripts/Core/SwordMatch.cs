@@ -13,9 +13,10 @@ namespace ChessFight.Network
     public enum SwordPhase : byte { Pick = 0, Countdown = 1, Playing = 2, SuddenDeath = 3, Result = 4 }
 
     /// <summary>What made a fall: shown in the kill feed ("흑 2 ← 백 1의 폰 걸음").
-    /// JY-sword-rework: Charge (a charged cut), Ultimate and Board (a move of the board's) are the new versions' only:
-    /// Classic never writes them.</summary>
-    public enum SwordCause : byte { Self = 0, Sword = 1, Skill = 2, Edge = 3, PawnStep = 4, Collapse = 5, Debug = 6, Charge = 7, Ultimate = 8, Board = 9 }
+    /// JY-sword-rework: Ultimate and Board (a move of the board's) are the new versions' only:
+    /// Classic never writes them. (7 was a charged cut's, scrapped 2027-01-01: never another's.)
+    /// Third (2027-01-01, the user: "틀린 것 다 고쳐줘"): a piece's third skill, told as the F skill's until then.</summary>
+    public enum SwordCause : byte { Self = 0, Sword = 1, Skill = 2, Edge = 3, PawnStep = 4, Collapse = 5, Debug = 6, Ultimate = 8, Board = 9, Third = 10 }
 
     /// <summary>The match's numbers, in one place (spec §3–§9).</summary>
     public sealed class SwordMatchSettings
@@ -431,10 +432,9 @@ namespace ChessFight.Network
         public int SpawnCell;
         public float Respawn;
         // JY-sword-rework (never set in Classic): the hurt meter and the ultimate's readiness, 0..100 each (100: the
-        // ultimate can be used now); the ultimate running; the click held into a charge (its level 0..2).
+        // ultimate can be used now); the ultimate running.
         public byte Hurt, Ult;
         public bool UltOn;
-        public byte Charge;
     }
 
     public sealed class SwordMatchState
@@ -522,7 +522,7 @@ namespace ChessFight.Network
                 if (!first) b.Append(';');
                 first = false;
                 int flags = (f.Picked ? 1 : 0) | (f.Alive ? 2 : 0) | (f.EReady ? 4 : 0);
-                if (s.Variant != SwordVariant.Classic) flags |= (f.UltOn ? 8 : 0) | ((f.Charge & 3) << 4);
+                if (s.Variant != SwordVariant.Classic) flags |= f.UltOn ? 8 : 0;   // (16 and 32 were a charged cut's level)
                 b.Append(r).Append(':').Append((int)f.Piece).Append(':').Append(flags).Append(':').Append(f.SpawnCell)
                  .Append(':').Append(f.Respawn.ToString("0.#", Inv));
             }
@@ -596,7 +596,7 @@ namespace ChessFight.Network
                     if (id == 0) continue;   // not seated here yet
                     s.Fighters.Add(new SwordMatchFighter { Id = id, Piece = (PieceKind)piece, Picked = (flags & 1) != 0, Alive = (flags & 2) != 0,
                         EReady = (flags & 4) != 0, SpawnCell = cell, Respawn = respawn,
-                        UltOn = parts.Length == 4 && (flags & 8) != 0, Charge = parts.Length == 4 ? (byte)((flags >> 4) & 3) : (byte)0 });
+                        UltOn = parts.Length == 4 && (flags & 8) != 0 });
                 }
             if (parts[2].Length > 0)
                 foreach (string item in parts[2].Split(';'))
@@ -605,7 +605,7 @@ namespace ChessFight.Network
                     int seq, victim, credit, team, cause, causePiece, stolen;
                     if (p.Length != 7 || !Int(p[0], out seq) || !Int(p[1], out victim) || !Int(p[2], out credit) || !Int(p[3], out team) ||
                         !Int(p[4], out cause) || !Int(p[5], out causePiece) || !Int(p[6], out stolen)) return false;
-                    if (cause < 0 || cause > (parts.Length == 4 ? 9 : 6) || team < 0 || team > 1) return false;
+                    if (cause < 0 || cause > (parts.Length == 4 ? 10 : 6) || team < 0 || team > 1) return false;
                     s.Feed.Add(new SwordFeed { Seq = seq, Victim = victim >= 0 && victim < 255 ? idOf((byte)victim) : 0,
                         Credit = credit >= 0 && credit < 255 ? idOf((byte)credit) : 0, VictimTeam = team, Cause = (SwordCause)cause,
                         CausePiece = (byte)causePiece, Stolen = (byte)stolen });
@@ -631,8 +631,9 @@ namespace ChessFight.Network
                 !Int(g[2], out duration) || !Int(g[3], out target) || !Int(g[4], out twice)) return false;
             if (g.Length >= 6 && !ulong.TryParse(g[5], NumberStyles.AllowHexSpecifier, Inv, out off)) return false;
             if (g.Length == 7 && ((features & (uint)SwordFeature.UltBox) == 0 || !Boxes(g[6], s))) return false;
-            // (2026-12-29: 4 is 개편판, SwordVariant.Trio - a build from before it refuses the text, so the two never play together.)
-            if (variant < 1 || variant > 4 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
+            // (4 is SwordVariant.Trio, Sword Fight as it is played - a build from before 2026-12-29 refuses the text. 3 was the
+            // version before it, retired 2027-01-01: refused, so a room of an older build is never played as something else.)
+            if (variant < 1 || variant == 3 || variant > 4 || duration < 30 || duration > 3600 || target < 0 || target > 999 || twice < 0 || twice > 600) return false;
             s.Variant = (SwordVariant)variant;
             s.Features = (SwordFeature)features;
             s.Duration = duration;

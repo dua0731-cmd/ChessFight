@@ -1,7 +1,6 @@
-// 2026-12-29: 개편판 (SwordVariant.Trio, Core/SwordVariants.cs) - step 2 of the user's skill rework
-// (Docs/GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md): the user's fixed Sword Fight without the charged cut, the hurt
-// meter and the slower get-up, behind a development switch (SwordTrial). Its own program beside NetworkCoreTests
-// (Tools/Test-NetworkCore.ps1 runs both), so it can be merged without touching that file.
+// 2026-12-29: 개편판 (SwordVariant.Trio, Core/SwordVariants.cs) - the user's skill rework
+// (Docs/GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md), since 2027-01-01 the only Sword Fight there is (the user: "응 확정판은 지우고
+// 개편판으로 전체 세팅 해줘"). Its own program beside NetworkCoreTests (Tools/Test-NetworkCore.ps1 runs both).
 // Core only: nothing here has been seen in Unity.
 using System;
 using ChessFight.Network;
@@ -56,10 +55,6 @@ public static class SwordTrioTests
         p.Fighters[at] = f;
     }
 
-    const SwordFeature Removed = SwordFeature.Charge | SwordFeature.Hurt | SwordFeature.SlowRise;
-    // Step 3: what 개편판 has that the fixed version does not.
-    const SwordFeature Added = SwordFeature.Combo | SwordFeature.Third;
-
     static SwordMatchSettings Settings(SwordVariant v)
     {
         var s = new SwordMatchSettings();
@@ -69,41 +64,26 @@ public static class SwordTrioTests
 
     public static int Main()
     {
-        bool was = SwordTrial.On;
         try
         {
-            Test("개편판: the fixed version's switches without the charged cut, the hurt meter and the slower get-up, with the combo cut and the third skill", () => {
-                var final = SwordRework.Preset(SwordVariant.Final);
+            Test("개편판: its switches, and the retired version's number is nobody's", () => {
                 var trio = SwordRework.Preset(SwordVariant.Trio);
-                Check((final & Removed) == Removed, "the fixed version has all three: " + final);
-                Check((final & Added) == 0, "the fixed version has neither of the new two: " + final);
-                Check(trio == ((final & ~Removed) | Added), "the fixed version minus the three plus the two, nothing else: " + trio);
-                Check(trio == (SwordFeature.TimeMatch | SwordFeature.DownDelay | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt | SwordFeature.Combo | SwordFeature.Third), "the switches: " + trio); });
+                Check(trio == (SwordFeature.TimeMatch | SwordFeature.DownDelay | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt | SwordFeature.Combo | SwordFeature.Third), "the switches: " + trio);
+                Check((byte)SwordVariant.Classic == 0 && (byte)SwordVariant.Retouch == 1 && (byte)SwordVariant.Expansion == 2 && (byte)SwordVariant.Trio == 4, "the numbers on the wire");
+                // 3 was the version of 2026-12-08 to 2027-01-01 (SwordVariant.Final): no match is set to it.
+                Check(SwordRework.Preset((SwordVariant)3) == SwordFeature.None, "3 has no switches");
+                var odd = Settings((SwordVariant)3);
+                Check(odd.Variant == SwordVariant.Classic && !odd.Rework, "and a match is never set to it"); });
 
-            Test("개편판 leaves the user's fixed version as it was (R1025, R1027 - LOCKED)", () => {
-                // The numbers NetworkCoreTests pins too: said again here so a change to 개편판 that leaks into Final fails beside it.
-                var want = SwordFeature.TimeMatch | SwordFeature.Hurt | SwordFeature.SlowRise | SwordFeature.DownDelay | SwordFeature.Charge | SwordFeature.Ultimate | SwordFeature.UltGauge | SwordFeature.RushUlt;
-                Check(SwordRework.Preset(SwordVariant.Final) == want, "the switches: " + SwordRework.Preset(SwordVariant.Final));
-                var f = Settings(SwordVariant.Final);
-                var t = f.Tune;
-                Check(f.Variant == SwordVariant.Final && f.Duration == 240 && f.Target == 0 && f.DoubleSeconds == 0, "4:00, more falls wins");
-                Check(t.Pips == 5 && t.HurtSword == 8f && t.HurtSkill == 12f && t.HurtEdge == 16f && t.HurtUlt == 25f, "the hurt meter");
-                Check(t.DownMin == 0.77f && t.DownMax == 2.46f && t.DownAdd == 0.22f && t.DownCap == 0.9f, "the get-up");
-                Check(Math.Abs(SwordRework.Down(f, 0, 0.65f) - 0.5f) < 0.01f && Math.Abs(SwordRework.Down(f, 100, 0.65f) - 1.6f) < 0.01f, "0.5 s .. 1.6 s");
-                float granted = 0f;
-                Check(Near(SwordRework.DownAgain(f, 0.3f, 0.65f, ref granted), 0.52f) && Near(granted, 0.22f), "a hit on a downed piece adds 0.22 s");
-                Check(t.UltPerSecond == 0.1875f && t.UltPerHit == 1.5f && t.UltPerHurt == 1.125f && t.UltPerOut == 4.5f && t.UltPerFall == 3f, "the gauge");
-                Check(SwordRework.Name(SwordVariant.Final) == "확정판", "its name"); });
-
-            Test("개편판's match: four minutes, more falls wins, no double points, F and E from the start, the Pawn Rush ultimate on the fixed version's gauge", () => {
+            Test("개편판's match: four minutes, more falls wins, no double points, F and E from the start, the Pawn Rush ultimate on the user's gauge (R1027)", () => {
                 var s = Settings(SwordVariant.Trio);
                 Check(s.Variant == SwordVariant.Trio && s.Rework && s.Duration == 240 && s.Target == 0 && s.DoubleSeconds == 0, "4:00, more falls wins");
                 Check(SwordRework.Points(s, SwordPhase.Playing, 230) == 1 && !s.Has(SwordFeature.BoardMoves), "one point a fall, the board as it is");
-                Check(!s.Has(SwordFeature.Charge) && !s.Has(SwordFeature.Hurt) && !s.Has(SwordFeature.SlowRise) && !s.Has(SwordFeature.Sway), "none of the three, no sway");
+                Check(((uint)s.Features & (1u << 9)) == 0 && !s.Has(SwordFeature.Hurt) && !s.Has(SwordFeature.SlowRise) && !s.Has(SwordFeature.Sway), "none of the three, no sway");
                 Check(SwordRework.EdgeOpen(s, 0) && SwordRework.UltOpen(s, 0) && SwordRework.CooldownRate(s, 230) == 1f, "F, E and the gauge from the start");
                 Check(s.Has(SwordFeature.Ultimate) && s.Has(SwordFeature.UltGauge) && s.Has(SwordFeature.RushUlt) && !s.Has(SwordFeature.UltBox) && !s.Has(SwordFeature.DeepUlt), "the ultimate");
-                var t = s.Tune; var ft = SwordRework.Tune(SwordVariant.Final);
-                Check(t.UltPerSecond == ft.UltPerSecond && t.UltPerHit == ft.UltPerHit && t.UltPerHurt == ft.UltPerHurt && t.UltPerOut == ft.UltPerOut && t.UltPerFall == ft.UltPerFall, "the fixed version's gauge");
+                var t = s.Tune;
+                Check(t.UltPerSecond == 0.1875f && t.UltPerHit == 1.5f && t.UltPerHurt == 1.125f && t.UltPerOut == 4.5f && t.UltPerFall == 3f, "the gauge");
                 Check(SwordRework.Name(SwordVariant.Trio) == "개편판", "its name"); });
 
             Test("개편판: a knockdown lasts what the blow says, whatever the piece took before", () => {
@@ -136,12 +116,11 @@ public static class SwordTrioTests
             Test("개편판, 연계 베기: the cut within 1.5 s of a skill's hit throws 1.35 times as far; no other version has it", () => {
                 var s = Settings(SwordVariant.Trio);
                 Check(s.Has(SwordFeature.Combo) && s.Tune.ComboWindow == 1.5f && s.Tune.ComboPush == 1.35f, "the switch and its first numbers");
-                Check(s.Tune.ComboPush == s.Tune.ChargePush1, "the charged cut's level 1, moved to the cut after a skill");
                 Check(SwordRework.Combo(s, 0f) == 1.35f && SwordRework.Combo(s, 0.8f) == 1.35f && SwordRework.Combo(s, 1.5f) == 1.35f, "inside the window");
                 Check(SwordRework.Combo(s, 1.51f) == 1f && SwordRework.Combo(s, 30f) == 1f, "too late: a cut as it is");
                 Check(SwordRework.Combo(s, -1f) == 1f, "no skill before the cut: a cut as it is");
                 Check(SwordRework.Combo(null, 0.2f) == 1f, "no settings: a cut as it is");
-                foreach (var v in new[] { SwordVariant.Classic, SwordVariant.Retouch, SwordVariant.Expansion, SwordVariant.Final })
+                foreach (var v in new[] { SwordVariant.Classic, SwordVariant.Retouch, SwordVariant.Expansion })
                 {
                     var o = Settings(v);
                     Check(!o.Has(SwordFeature.Combo) && !o.Has(SwordFeature.Third) && SwordRework.Combo(o, 0.2f) == 1f, v + " cuts as it did");
@@ -152,38 +131,33 @@ public static class SwordTrioTests
                 s.Tune.ComboPush = 0.5f;
                 Check(SwordRework.Combo(s, 0.2f) == 1f, "never a weaker cut"); });
 
-            Test("개편판 on the wire: a client plays its host's version; a version nobody knows is refused", () => {
+            Test("개편판 on the wire: a client plays its host's version; the retired version and one nobody knows are refused", () => {
                 var s = Settings(SwordVariant.Trio);
                 var r = new SwordMatchRules(9, s); r.Add(1, 0); r.Add(2, 1);
                 r.Advance(15.1); r.Advance(3.1); r.Advance(30);
                 string text = SwordMatchWire.Encode(r.State(), id => (byte)id);
                 SwordMatchState back = null;
                 Check(text.Split('|').Length == 4 && SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Variant == SwordVariant.Trio, "the fourth part says it: " + text);
-                var client = Settings(SwordVariant.Final);
+                var client = Settings(SwordVariant.Expansion);
                 SwordRework.Adopt(client, back);
-                Check(client.Variant == SwordVariant.Trio && client.Features == SwordRework.Preset(SwordVariant.Trio) && client.Duration == 240 && client.Target == 0, "a client that began with the fixed version plays it");
+                Check(client.Variant == SwordVariant.Trio && client.Features == SwordRework.Preset(SwordVariant.Trio) && client.Duration == 240 && client.Target == 0, "a client that began with another version plays it");
                 Check(client.Tune.DownAdd == 0f && client.Tune.DownCap == 0f, "with its numbers");
                 string[] parts = text.Split('|');
                 Check(parts[3].StartsWith("4,"), "the version's number: " + parts[3]);
-                parts[3] = "5" + parts[3].Substring(1);
                 SwordMatchState none;
-                Check(!SwordMatchWire.Decode(string.Join("|", parts), b => (ulong)b, out none), "version 5 is refused");
+                string rest = parts[3].Substring(1);
+                foreach (string number in new[] { "3", "5" })
+                {
+                    parts[3] = number + rest;
+                    Check(!SwordMatchWire.Decode(string.Join("|", parts), b => (ulong)b, out none), "version " + number + " is refused");
+                }
                 var odd = new SwordMatchSettings();
                 SwordRework.Apply(odd, (SwordVariant)5);
                 Check(odd.Variant == SwordVariant.Classic && !odd.Rework, "and a match is never set to it"); });
 
-            Test("the development switch: off unless asked, this run's only, and the lobby still plays the fixed version", () => {
-                SwordTrial.On = false;
-                Check(SwordTrial.Played == SwordVariant.Final && SwordTrial.Of(SwordVariant.Final) == SwordVariant.Final, "off: the fixed version");
-                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Final, "the lobby's key, off");
-                SwordTrial.On = true;
-                // (A build made for players, TestSwitch.InEveryBuild false, plays the fixed version whatever the switch says.)
-                var on = TestSwitch.InEveryBuild ? SwordVariant.Trio : SwordVariant.Final;
-                Check(SwordTrial.Played == on && SwordTrial.Of(SwordVariant.Final) == on, "on: " + SwordTrial.Played);
-                Check(SwordTrial.Of(SwordVariant.Classic) == SwordVariant.Classic && SwordTrial.Of(SwordVariant.Retouch) == SwordVariant.Retouch, "only the fixed version gives way");
-                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Final && GameModes.SwordVariantOf(null) == SwordVariant.Classic, "the lobby's key, on: no key names 개편판");
-                SwordTrial.On = false;
-                Check(SwordTrial.Played == SwordVariant.Final, "off again"); });
+            Test("the lobby's 소드 파이트 plays it, and no other key plays any of them", () => {
+                Check(GameModes.SwordVariantOf("swordfight") == SwordVariant.Trio, "the lobby's key");
+                Check(GameModes.SwordVariantOf(null) == SwordVariant.Classic && GameModes.SwordVariantOf(GameModes.KingRush.Key) == SwordVariant.Classic, "the others"); });
 
             Test("the third skill on the wire: after the collapses, each with its roster place - and a packet without one is byte for byte what it was", () => {
                 var p = Packet();
@@ -302,9 +276,10 @@ public static class SwordTrioTests
                 Check(SwordThird.Click(false, true, false, 99f) == SwordRightClick.CancelAim && SwordThird.Click(false, false, true, 99f) == SwordRightClick.Ultimate, "and its aim and ultimate as they were");
                 Check(SwordThird.AimGuard == 0.3f, "the guard"); });
 
-            Test("the third skill's numbers: cooldowns between F and E, 100 / 70 / 50% on several, never further than 3.72 m, a name for each piece", () => {
-                Check(SwordThird.Cooldown(PieceKind.King) == 14f && SwordThird.Cooldown(PieceKind.Rook) == 14f && SwordThird.Cooldown(PieceKind.Bishop) == 14f, "14 s");
-                Check(SwordThird.Cooldown(PieceKind.Knight) == 12f && SwordThird.Cooldown(PieceKind.Queen) == 12f, "12 s");
+            Test("the third skill's numbers: each piece's cooldown, 100 / 70 / 50% on several, never further than 3.72 m, a name for each piece", () => {
+                // (2027-01-01, the skills' balance measured in bot matches: the bishop's was 14 s too, the queen's 12)
+                Check(SwordThird.Cooldown(PieceKind.King) == 14f && SwordThird.Cooldown(PieceKind.Rook) == 14f && SwordThird.Cooldown(PieceKind.Bishop) == 18f, "the king and the rook 14 s, the bishop 18 s");
+                Check(SwordThird.Cooldown(PieceKind.Knight) == 12f && SwordThird.Cooldown(PieceKind.Queen) == 10f, "the knight 12 s, the queen 10 s");
                 Check(SwordThird.Cooldown(PieceKind.Pawn) == 0f, "the pawn has none");
                 Check(SwordThird.Share(0) == 1f && SwordThird.Share(1) == 0.7f && SwordThird.Share(2) == 0.5f && SwordThird.Share(7) == 0.5f && SwordThird.Share(-1) == 1f, "100 / 70 / 50%");
                 Check(Near(SwordThird.Push(2.8f, 0), 2.8f) && Near(SwordThird.Push(2.8f, 1), 1.96f) && Near(SwordThird.Push(2.8f, 2), 1.4f), "the king's 2.8 m");
@@ -357,16 +332,67 @@ public static class SwordTrioTests
                 var g = q.Fighters[0];
                 Check(g.Edge && g.EdgeStage == 0 && g.EdgeFlags == 1 && About(g.EdgeTime, 2.87f) && About(g.EdgeCooldown, 15f) && g.EdgeTarget == SkillWire.Ref(1, 2), "standing, its clock, whom"); });
 
-            Test("개편판's names: only the queen's F and E are new; the other four pieces' and the fixed version's own are what they were", () => {
-                Check(SwordSkillNames.TrioSkill(PieceKind.Queen) == "왕관 검진" && SwordSkillNames.TrioEdge(PieceKind.Queen) == "암전", "the queen's two");
-                Check(SwordSkillNames.TrioSkill(PieceKind.Queen) != SwordSkillNames.Skill(PieceKind.Queen) && SwordSkillNames.TrioEdge(PieceKind.Queen) != SwordSkillNames.Edge(PieceKind.Queen), "not the fixed version's");
-                Check(SwordSkillNames.TrioSkillLine(PieceKind.Queen).Length > 10 && SwordSkillNames.TrioEdgeLine(PieceKind.Queen).Length > 10, "a line each");
-                foreach (var kind in new[] { PieceKind.King, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
-                    Check(SwordSkillNames.TrioSkill(kind) == SwordSkillNames.Skill(kind) && SwordSkillNames.TrioEdge(kind) == SwordSkillNames.Edge(kind)
-                          && SwordSkillNames.TrioSkillLine(kind) == SwordSkillNames.SkillLine(kind) && SwordSkillNames.TrioEdgeLine(kind) == SwordSkillNames.EdgeLine(kind), kind + " keeps its F and E");
+            Test("개편판's keys: the king's edge skill is the right click and his third E, nobody else's; the queen's and the bishop's E go from anywhere", () => {
+                foreach (var kind in new[] { PieceKind.Pawn, PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
+                {
+                    Check(SwordThird.EdgeOnClick(kind) == (kind == PieceKind.King), kind + ": which key its edge skill is on");
+                    Check(SwordThird.EdgeAnywhere(kind) == (kind == PieceKind.Queen || kind == PieceKind.Bishop), kind + ": where its edge skill goes");
+                } });
+
+            Test("개편판: only the king and the bishop have a skill that goes though they have just been hit", () => {
+                foreach (var kind in new[] { PieceKind.Pawn, PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
+                    Check(SwordThird.GoesStruck(kind) == (kind == PieceKind.King || kind == PieceKind.Bishop), kind + ": hit, does it still have one");
+            });
+
+            Test("개편판: the king's guard stops every skill on his shield but the bishop's from under the floor, and no ultimate", () => {
                 foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
-                    foreach (var text in new[] { SwordSkillNames.TrioSkill(kind), SwordSkillNames.TrioEdge(kind), SwordSkillNames.TrioSkillLine(kind), SwordSkillNames.TrioEdgeLine(kind) })
-                        Check(!text.Contains("·") && !text.Contains("—"), kind + ": no middle dot or dash in a text players read"); });
+                {
+                    Check(SwordThird.GuardShields(kind, false, false), kind + ": its F and its E stop on the shield");
+                    Check(SwordThird.GuardShields(kind, true, false) == (kind != PieceKind.Bishop), kind + ": its third skill");
+                    Check(!SwordThird.GuardShields(kind, false, true) && !SwordThird.GuardShields(kind, true, true), kind + ": its ultimate goes through");
+                }
+            });
+
+            Test("the names and lines the screens show: the queen's two, the king's guard, the bishop's slide; each piece's three under F, E and the right click", () => {
+                Check(SwordSkillNames.Skill(PieceKind.Queen) == "왕관 검진" && SwordSkillNames.Edge(PieceKind.Queen) == "암전", "the queen's two");
+                // 2026-12-31: his guard stops skills on his shield, and his slide goes from anywhere on the board.
+                Check(SwordSkillNames.SkillLine(PieceKind.King).Contains("방패로 막기만"), "the king's guard");
+                Check(SwordSkillNames.EdgeLine(PieceKind.Bishop).Contains("판 어디서나") && !SwordSkillNames.EdgeLine(PieceKind.Bishop).Contains("가장자리"), "the bishop's slide");
+                Check(SwordSkillNames.Keys.Length == 3 && SwordSkillNames.Keys[0] == "F" && SwordSkillNames.Keys[1] == "E" && SwordSkillNames.Keys[2] == SwordSkillNames.RightClick, "the keys");
+                foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
+                {
+                    bool swapped = kind == PieceKind.King;
+                    Check(SwordSkillNames.Slot(kind, 0) == SwordSlot.Skill && SwordSkillNames.Slot(kind, 1) == (swapped ? SwordSlot.Third : SwordSlot.Edge)
+                          && SwordSkillNames.Slot(kind, 2) == (swapped ? SwordSlot.Edge : SwordSlot.Third), kind + ": which skill is on which key");
+                    Check(SwordSkillNames.Name(kind, SwordSlot.Skill) == SwordSkillNames.Skill(kind) && SwordSkillNames.Name(kind, SwordSlot.Edge) == SwordSkillNames.Edge(kind)
+                          && SwordSkillNames.Name(kind, SwordSlot.Third) == SwordSkillNames.Third(kind) && SwordSkillNames.Line(kind, SwordSlot.Third) == SwordSkillNames.ThirdLine(kind), kind + ": its names by slot");
+                }
+                Check(SwordSkillNames.Name(PieceKind.King, SwordSkillNames.Slot(PieceKind.King, 1)) == "왕명" && SwordSkillNames.Name(PieceKind.King, SwordSkillNames.Slot(PieceKind.King, 2)) == "왕의 귀환", "the king's E and right click");
+                foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
+                    foreach (var text in new[] { SwordSkillNames.Skill(kind), SwordSkillNames.Edge(kind), SwordSkillNames.SkillLine(kind), SwordSkillNames.EdgeLine(kind) })
+                        Check(text.Length > 1 && !text.Contains("·") && !text.Contains("—"), kind + ": no middle dot or dash in a text players read"); });
+
+            // 2027-01-01 (the user: "틀린 것 다 고쳐줘"): a fall by a piece's third skill is told as that skill, on every PC.
+            Test("What made a fall: a third skill rides in the match text as its own cause, and tells apart from the F; an unknown cause is refused", () => {
+                var st = new SwordMatchSettings(); SwordRework.Apply(st, SwordVariant.Trio);
+                var r = new SwordMatchRules(9, st); r.Add(1, 0); r.Add(2, 1); r.Add(3, 1);
+                r.Advance(15.1); r.Advance(3.1); r.Advance(30);
+                r.Hit(1, 2, SwordCause.Sword, (byte)PieceKind.Rook); r.Hit(1, 2, SwordCause.Third, (byte)PieceKind.Rook);
+                var o = r.RingOut(2);
+                Check(o.Credit == 1 && o.Feed.Cause == SwordCause.Third && o.Feed.CausePiece == (byte)PieceKind.Rook, "the last blow is the third skill's");
+                r.Hit(1, 3, SwordCause.Skill, (byte)PieceKind.Rook); r.RingOut(3);
+                SwordMatchState back;
+                string text = SwordMatchWire.Encode(r.State(), id => (byte)id);
+                Check(SwordMatchWire.Decode(text, b => (ulong)b, out back) && back.Feed.Count == 2 && back.Feed[0].Cause == SwordCause.Third && back.Feed[0].Credit == 1
+                    && back.Feed[1].Cause == SwordCause.Skill, "both lines back: " + text);
+                Check(text.Contains(":1:1:10:") && !SwordMatchWire.Decode(text.Replace(":1:1:10:", ":1:1:11:"), b => (ulong)b, out back), "11 is no cause: " + text);
+                var lines = new System.Collections.Generic.List<SwordResultLine> {
+                    new SwordResultLine { Victim = 2, Credit = 1, VictimTeam = 1, Cause = SwordCause.Third, CausePiece = PieceKind.Rook },
+                    new SwordResultLine { Victim = 3, Credit = 1, VictimTeam = 1, Cause = SwordCause.Third, CausePiece = PieceKind.Rook },
+                    new SwordResultLine { Victim = 2, Credit = 1, VictimTeam = 1, Cause = SwordCause.Skill, CausePiece = PieceKind.Rook } };
+                var players = new System.Collections.Generic.List<SwordResultPlayer> { new SwordResultPlayer { Id = 1, Team = 0 }, new SwordResultPlayer { Id = 2, Team = 1 }, new SwordResultPlayer { Id = 3, Team = 1 } };
+                var own = SwordResult.Build(players, lines, 3, 0, 0);
+                Check(own.Find(1).MainCause == SwordCause.Third && own.Find(1).Knockouts == 3, "the result counts it apart from the F"); });
 
             Console.WriteLine(passed + " sword trio tests passed");
             return 0;
@@ -376,6 +402,5 @@ public static class SwordTrioTests
             Console.WriteLine("FAIL " + e.Message);
             return 1;
         }
-        finally { SwordTrial.On = was; }
     }
 }

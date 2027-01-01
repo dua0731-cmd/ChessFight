@@ -677,6 +677,7 @@
     --wn-depth: 2; --wn-round: 1; }
 .pk-num-on { --wn-face: rgb(255, 214, 98); --wn-low: rgb(255, 182, 44); --wn-side: rgb(138, 82, 6); }
 .pk-key { left: 4px; top: -7px; width: 24px; height: 20px; font-size: 12px; }
+.pk-key-word { width: auto; padding: 0 5px 2px 5px; font-size: 10px; }
 .pk-go { position: absolute; right: 42px; bottom: 22px; height: 58px; padding: 0 44px 8px 38px; font-size: 21px; --wn-depth: 8; }
 
 /* the two sides over the duel (LoadingScreenView.Clash.cs) */

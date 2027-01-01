@@ -38,9 +38,9 @@ namespace ChessFight.RagdollLab
         [Tooltip("How long the blade takes round him (s); it starts kingSpinLead before the blow.")]
         public float kingSpinTime = 0.32f;
         public float kingSpinLead = 0.08f;
-        [Tooltip("The turn's reach and throw (m): the counter's (SwordFightSkillParams.kingCounterRadius / kingCounterPush).")]
-        public float kingSpinRadius = 2.5f;
-        public float kingSpinPush = 2.8f;
+        [Tooltip("The turn's reach (m): the seal's own ring, so all it pinned are swept; and its throw (m).")]
+        public float kingSpinRadius = 3.0f;   // 2027-01-01 balance: was 2.5
+        public float kingSpinPush = 3f;   // 2027-01-01 balance: was 2.8
         [Tooltip("The opening after the turn (s).")]
         public float kingRecovery = 0.4f;
         // Its beats, in seconds after the first blow.
@@ -51,8 +51,13 @@ namespace ChessFight.RagdollLab
         public float KingTurnedAt => KingSweepAt + kingSpinTime + 0.04f;
 
         [Header("룩 · 성채검")]
-        [Tooltip("The sword held up while the stones gather, the half circle ahead shown (s). He stands where he is.")]
+        [Tooltip("The sword held up while the stones gather, the half circle ahead shown (s). He walks with it (rookWalk).")]
         public float rookWindup = 1.5f;
+        [Tooltip("He walks at this share of his speed while it is built and swept (2026-12-31, the user: \"성채검 움직이면서도 할 수 있게\"); no jump, no sprint. The opening after it he stands.")]
+        public float rookWalk = 0.6f;
+        [Tooltip("The half circle turns after his camera at this many degrees a second while the sword is built, and is fixed this long before the sweep (s).")]
+        public float rookTurn = 120f;
+        public float rookSet = 0.2f;
         [Tooltip("The sweep: the half circle ahead out to this far (m), in this long (s), right to left.")]
         public float rookRadius = 5f;
         public float rookSweep = 0.25f;
@@ -74,9 +79,9 @@ namespace ChessFight.RagdollLab
         public float knightAside = 1.25f;
         [Tooltip("How long the path stays before it is cut (s), and how far from it a piece is still on it (m).")]
         public float knightLinger = 0.8f;
-        public float knightHalf = 0.5f;
-        [Tooltip("The throw away from the path (m): the fork dive's landing push.")]
-        public float knightPush = 1.94f;
+        public float knightHalf = 0.7f;   // 2027-01-01 balance: was 0.5
+        [Tooltip("The throw away from the path (m).")]
+        public float knightPush = 3.2f;   // 2027-01-01 balance: was 1.94
         [Tooltip("The opening after the cut (s).")]
         public float knightRecovery = 0.3f;
 
@@ -94,11 +99,11 @@ namespace ChessFight.RagdollLab
         public float bishopLock = 0.5f;
         [Tooltip("The burst: its reach (m), its throw (m), how hard it lifts.")]
         public float bishopRadius = 1.45f;
-        public float bishopPush = 2.6f;
+        public float bishopPush = 2.2f;   // 2027-01-01 balance: was 2.6
         public float bishopLift = 2.2f;
-        [Tooltip("He goes this high (m) and is down again in this long (s); then the opening (s).")]
-        public float bishopRise = 2f;
-        public float bishopAir = 0.7f;
+        [Tooltip("He goes this high (m) and is down again in this long (s: 2026-12-31, the user: \"좀 더 풍 하고 공중에서 채공시간이 약간만 더 길 것\"; it was 2 m and 0.7 s); then the opening (s).")]
+        public float bishopRise = 2.3f;
+        public float bishopAir = 0.9f;
         public float bishopRecovery = 0.5f;
         [Tooltip("How far under the floor's top his hips are carried (m): just below the board (0.6 m thick), less than the 3 m that rings a piece out.")]
         public float bishopDepth = 1.35f;
@@ -109,7 +114,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("The chain: this far along her aim (m) in this long (s), this wide to either side (m).")]
         public float queenChain = 7f;
         public float queenChainTime = 0.35f;
-        public float queenChainHalf = 0.45f;
+        public float queenChainHalf = 0.55f;   // 2027-01-01 balance: was 0.45
         [Tooltip("The chain winds round the piece it caught, where it stands (s), and turns it about this many times by the time it is before her (1..2: it ends facing her).")]
         public float queenBind = 0.3f;
         public float queenTurns = 1.5f;
@@ -127,7 +132,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("The star on the floor before they fly (s); how far each flies (m) and how wide its line is to either side (m).")]
         public float crownStar = 0.4f;
         public float crownReach = 5f;
-        public float crownHalf = 0.45f;
+        public float crownHalf = 0.75f;   // 2027-01-01 balance: was 0.45
         [Tooltip("A cut taken on a sword: the cutter is shoved back about this far (m), at this speed (m/s), on its feet.")]
         public float crownParryPush = 1.5f;
         public float crownParrySpeed = 8.5f;   // (6 slid a walking piece 0.8 m and 8 1.36 m, measured)
@@ -155,20 +160,20 @@ namespace ChessFight.RagdollLab
         [Tooltip("The dark round the enemy (m); the eyes this far inside it (m); the cut's reach round the eyes (m).")]
         public float darkZone = 4f;
         public float darkEye = 1.2f;
-        public float darkRadius = 2.2f;
+        public float darkRadius = 3.4f;   // 2027-01-01 balance: was 2.2
     }
 
     /// <summary>
     /// 2026-12-29 (개편판, SwordFeature.Third; the user: "스킬은 모든 기물 폰은 안나옴 3개까지 늘릴 생각이야", "네 기물의
     /// F · E는 두고 셋째 스킬만 더하는 구성"): a third skill for each piece, beside its F and its E - its own state, key,
-    /// cooldown and place on the wire, so nothing of F or E changes and the user's fixed version (SwordVariant.Final, R1025)
-    /// never runs a line of it (the switch is off there: no key is read, no stage ever starts).
+    /// cooldown and place on the wire, so nothing of F or E changes and a version without the switch (Classic)
+    /// never runs a line of it (no key is read, no stage ever starts).
     /// The frame every third skill shares (plan 5):
-    /// - the key is the right click, by SwordThird.Click: an aim's call-off first, the ultimate's while one runs, and not
+    /// - the key is the right click (the king's is E and the right click his edge skill, SwordThird.EdgeOnClick), by SwordThird.Click: an aim's call-off first, the ultimate's while one runs, and not
     ///   within 0.3 s of an aim call-off;
     /// - it is on F's rung of the ladder (SwordFightSkills.Priority.cs): anything that floors its piece in the windup ends
     ///   it, its active part holds against a cut and is broken by a skill's blow or an ultimate's;
-    /// - its piece stands where it is while it runs, and its F, E and ultimate wait; the cooldown starts as it ends, or as
+    /// - its piece stands where it is while it runs (the rook walks with his: RookWalks), and its F, E and ultimate wait; the cooldown starts as it ends, or as
     ///   it is cut short;
     /// - its blows are F's kind of hurt (SwordHurtKind.Skill), so they open 연계 베기 for the next cut.
     /// The king's 왕명 (plan 6-1) is in SwordFightSkills.KingDecree.cs; the rook's 성채검, the knight's 달빛 행마, the bishop's 그림자 비숍 and the queen's
@@ -202,6 +207,10 @@ namespace ChessFight.RagdollLab
         /// <summary>This match has third skills and this piece's is made: it has a key, a card and a cooldown.</summary>
         public bool HasThird => HasSkill && SwordReworkNow.Has(SwordFeature.Third) && ThirdMade(Piece);
 
+        /// <summary>2026-12-31: this piece's edge skill is on the right click and its third on E (the king's, where the match
+        /// has third skills).</summary>
+        public bool KeysSwapped => HasThird && SwordThird.EdgeOnClick(Piece);
+
         public static string ThirdName(PieceKind kind) => SwordSkillNames.Third(kind);
 
         /// <summary>The third skill's key, whatever the right click means now (bots, scripted runs). Kept until the next
@@ -211,8 +220,8 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the key
 
         /// <summary>What this step's right click and third key come to (StepSkills, after the pawn's and the dead's ways
-        /// out): true when the third skill is asked for.</summary>
-        bool ThirdAsked(bool right, bool key, float dt)
+        /// out): true when the third skill is asked for. The king's right click asks for his edge skill instead (<paramref name="edge"/>).</summary>
+        bool ThirdAsked(bool right, bool key, float dt, ref bool edge)
         {
             sinceAimOff = Mathf.Min(99f, sinceAimOff + dt);
             bool asked = key && HasThird;
@@ -221,7 +230,10 @@ namespace ChessFight.RagdollLab
             switch (SwordThird.Click(HasThird, aiming, UltStage != SfUlt.None, sinceAimOff))
             {
                 case SwordRightClick.CancelAim: sinceAimOff = 0f; break;
-                case SwordRightClick.Third: asked = true; break;
+                case SwordRightClick.Third:
+                    if (KeysSwapped) edge = true;
+                    else asked = true;
+                    break;
             }
             return asked;
         }

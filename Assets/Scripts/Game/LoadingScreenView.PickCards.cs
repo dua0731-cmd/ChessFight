@@ -7,7 +7,7 @@ namespace ChessFight.Game
 {
     // R1185 (2026-12-28, the user: "소드파이트 캐릭터 선택 창은 발로란트처럼 할 거야. 멋있는 캐릭터 3D 애니메이션이 캐릭터를 고를 때마다
     // 재생되도록"): ② of Sword Fight's screens, the 15 seconds to choose a piece. The piece marked plays its entrance in the middle
-    // (LoadingScreenView.PickShow.cs); round it our team at the left, its name, sword and two skills at the right, the five pieces along the
+    // (LoadingScreenView.PickShow.cs); round it our team at the left, its name, sword and three skills at the right, the five pieces along the
     // foot and the one gold button. (R1147's five leaning cards are in git.)
     //
     // What a press does is as it was (MarkPiece, ConfirmPiece, SwordKeys in LoadingScreenView.SwordPick.cs): 1 to 5 or a press marks, the
@@ -34,7 +34,7 @@ namespace ChessFight.Game
             public Label Name, State;
         }
 
-        // One of the two skills of the piece on the stage.
+        // One of the three skills of the piece on the stage.
         sealed class PickSkill
         {
             public VisualElement Root;
@@ -48,7 +48,7 @@ namespace ChessFight.Game
         Button pickConfirm;
         readonly List<PickTile> pickTiles = new List<PickTile>();
         readonly List<PickMate> pickMates = new List<PickMate>();
-        readonly PickSkill[] pickSkills = new PickSkill[2];
+        readonly PickSkill[] pickSkills = new PickSkill[SwordSkillNames.Keys.Length];
         PieceKind pickWordsOf = PieceKind.Pawn;
         float pickWordsAt, pickGoneAt = -1f;
         int pickSeconds = -1;
@@ -82,7 +82,7 @@ namespace ChessFight.Game
             pickSword.style.marginLeft = 8f;
             pickBlade.style.flexDirection = FlexDirection.Row;
             pickBlade.style.alignItems = Align.Center;
-            for (int i = 0; i < 2; i++) pickSkills[i] = BuildPickSkill(pickWords, i);
+            for (int i = 0; i < pickSkills.Length; i++) pickSkills[i] = BuildPickSkill(pickWords, i);
 
             for (int i = 0; i < SwordMatchRules.Pickable.Length; i++) pickTiles.Add(BuildPickTile(i, SwordMatchRules.Pickable[i]));
 
@@ -139,7 +139,8 @@ namespace ChessFight.Game
             skill.Picture = new LeanPicture { Zoom = 1.12f };
             RPlace(skill.Picture, 0f, 0f, 70f, 62f);
             skill.Root.Add(skill.Picture);
-            skill.Root.Add(Text(index == 0 ? "F" : "E", "pk-key wn"));
+            string key = SwordSkillNames.Keys[index];
+            skill.Root.Add(key == SwordSkillNames.RightClick ? Text(Loc.T(key), "pk-key pk-key-word wn") : Text(key, "pk-key wn"));
             skill.Name = Bold(Left(RLabel(skill.Root, "", 16f, HallWhite, false)));
             RPlace(skill.Name, 82f, 1f, SideWide - 82f, 22f);
             skill.Line = Left(RLabel(skill.Root, "", 12.5f, new Color32(236, 217, 184, 255), false));
@@ -228,7 +229,7 @@ namespace ChessFight.Game
             pickHead.style.translate = new Translate(0f, -110f * (1f - EoBack(Ph(t, .06f, .3f))));
         }
 
-        // The piece's name, the sword it carries and its two skills, coming in from the right with every piece.
+        // The piece's name, the sword it carries and its three skills, coming in from the right with every piece.
         void SyncPickWords(float t, PieceKind open)
         {
             if (open != pickWordsOf || t < pickWordsAt)
@@ -236,12 +237,12 @@ namespace ChessFight.Game
                 pickWordsOf = open;
                 pickWordsAt = t;
                 bool piece = open != PieceKind.Pawn;
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < pickSkills.Length; i++)
                 {
-                    bool edge = i == 1;
-                    pickSkills[i].Picture.Picture = piece ? CodexSkillMedia.SwordIcon(open, edge, MyTeam()) : null;
-                    Say(pickSkills[i].Name, !piece ? "" : Loc.T(edge ? SwordSkillNames.Edge(open) : SwordSkillNames.Skill(open)));
-                    Say(pickSkills[i].Line, !piece ? "" : Loc.T(edge ? SwordSkillNames.EdgeLine(open) : SwordSkillNames.SkillLine(open)));
+                    var slot = SwordSkillNames.Slot(open, i);
+                    pickSkills[i].Picture.Picture = piece ? CodexSkillMedia.SwordIcon(open, slot, MyTeam()) : null;
+                    Say(pickSkills[i].Name, !piece ? "" : Loc.T(SwordSkillNames.Name(open, slot)));
+                    Say(pickSkills[i].Line, !piece ? "" : Loc.T(SwordSkillNames.Line(open, slot)));
                 }
             }
             SayFit(pickName, open == PieceKind.Pawn ? "" : Loc.T(ChessPieces.Name(open)), 86f, SideWide, 34f);
@@ -251,7 +252,7 @@ namespace ChessFight.Game
             float age = t - pickWordsAt;
             ComeIn(pickName, age, 0f, 48f);
             ComeIn(pickBlade, age, .05f, 44f);
-            for (int i = 0; i < 2; i++) ComeIn(pickSkills[i].Root, age, .08f + .06f * i, 40f);
+            for (int i = 0; i < pickSkills.Length; i++) ComeIn(pickSkills[i].Root, age, .08f + .06f * i, 40f);
         }
 
         static void ComeIn(VisualElement e, float age, float from, float far)

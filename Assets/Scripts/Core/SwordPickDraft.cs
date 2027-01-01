@@ -148,10 +148,23 @@ namespace ChessFight.Network
         }
     }
 
+    /// <summary>Which of a Sword Fight piece's three skills: its F, its edge skill (named so though the queen's and the bishop's go from
+    /// anywhere), its third.</summary>
+    public enum SwordSlot : byte { Skill, Edge, Third }
+
     // The Sword Fight pieces' skill names, for the scene's HUD and the entrance screen's cards alike (R624: they were the
     // scene's own; SwordFightSkills.Name / EdgeName now read these).
     public static class SwordSkillNames
     {
+        // 2027-01-01 (R1229): the keys the screens show for a piece's three skills, in their order, and which of the three each
+        // is: the king's right click is his edge skill and his E the third (SwordThird.EdgeOnClick), the others' the other way round.
+        public const string RightClick = "우클릭";
+        public static readonly string[] Keys = { "F", "E", RightClick };
+        public static SwordSlot Slot(PieceKind kind, int key) =>
+            key <= 0 ? SwordSlot.Skill : key == 1 == SwordThird.EdgeOnClick(kind) ? SwordSlot.Third : SwordSlot.Edge;
+        public static string Name(PieceKind kind, SwordSlot slot) => slot == SwordSlot.Third ? Third(kind) : slot == SwordSlot.Edge ? Edge(kind) : Skill(kind);
+        public static string Line(PieceKind kind, SwordSlot slot) => slot == SwordSlot.Third ? ThirdLine(kind) : slot == SwordSlot.Edge ? EdgeLine(kind) : SkillLine(kind);
+
         // R1135: the piece's ultimate (Q) for the lobby's 기물 도감 - its name and its picture's file - told by RagdollLab, where
         // the ultimates are (PawnRushCodexRows).
         public static Func<PieceKind, (string name, string file)> Ultimate;
@@ -161,10 +174,10 @@ namespace ChessFight.Network
         {
             switch (kind)
             {
-                case PieceKind.King: return "몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다";
-                case PieceKind.Queen: return "하늘로 날아올라 클릭한 곳에 내리꽂히며 둘레의 적을 날린다";
+                case PieceKind.King: return "몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다. 지나온 길을 밟은 우리 편은 뒤에 태운다";
+                case PieceKind.Queen: return "세 번 베어 지나가고, 칼을 거두는 순간 칼자국이 한꺼번에 터져 적을 날린다. 칼자국이 많을수록 멀리 날아간다";
                 case PieceKind.Rook: return "거대한 돌기둥이 되어 굴러다니며 부딪힌 적을 볼링 핀처럼 날린다";
-                case PieceKind.Bishop: return "빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다";
+                case PieceKind.Bishop: return "적의 발밑에서 사슬이 솟아, 피하지 못한 적을 판 가운데로 끌어와 거대한 성검으로 날린다";
                 case PieceKind.Knight: return "클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다";
                 default: return "폰은 스킬이 없다";
             }
@@ -175,7 +188,7 @@ namespace ChessFight.Network
             switch (kind)
             {
                 case PieceKind.King: return "왕의 반격";
-                case PieceKind.Queen: return "꼬치 베기";
+                case PieceKind.Queen: return "왕관 검진";
                 case PieceKind.Rook: return "열린 파일 포격";
                 case PieceKind.Bishop: return "두 칼 던지기";
                 case PieceKind.Knight: return "포크 강하";
@@ -188,7 +201,7 @@ namespace ChessFight.Network
             switch (kind)
             {
                 case PieceKind.King: return "왕의 귀환";
-                case PieceKind.Queen: return "체크메이트 일섬";
+                case PieceKind.Queen: return "암전";
                 case PieceKind.Rook: return "성벽 붕괴";
                 case PieceKind.Bishop: return "대각선 미끄럼";
                 case PieceKind.Knight: return "벼랑 끝 역전";
@@ -196,8 +209,8 @@ namespace ChessFight.Network
             }
         }
 
-        // 2026-12-29 (개편판, SwordFeature.Third): the third skill, on the right click. The names are the candidate
-        // sheet's, not fixed yet (plan 13); the queen's is the third of her three new ones.
+        // 2026-12-29 (SwordFeature.Third): the third skill, on the right click (the king's on E). The names are the plan's
+        // (SKILL_REWORK_PLAN 13); the queen's is the third of her three new ones.
         public static string Third(PieceKind kind)
         {
             switch (kind)
@@ -211,14 +224,6 @@ namespace ChessFight.Network
             }
         }
 
-        // 2026-12-29 (개편판): the queen's F and E are new where the match has third skills; the other four keep theirs.
-        // Candidate names, as the third skills' (plan 13).
-        public static string TrioSkill(PieceKind kind) => kind == PieceKind.Queen ? "왕관 검진" : Skill(kind);
-        public static string TrioEdge(PieceKind kind) => kind == PieceKind.Queen ? "암전" : Edge(kind);
-        public static string TrioSkillLine(PieceKind kind) =>
-            kind == PieceKind.Queen ? "천천히 도는 빛의 검 여덟 자루가 다가온 적을 하나씩 쳐내고, 남은 검이 여덟 방향으로 날아간다" : SkillLine(kind);
-        public static string TrioEdgeLine(PieceKind kind) =>
-            kind == PieceKind.Queen ? "판 위의 적을 어둠에 가두고 그 옆에 나타난다. 갇힌 적에게는 붉은 눈과 휘두르는 칼만 보인다" : EdgeLine(kind);
 
         public static string ThirdLine(PieceKind kind)
         {
@@ -234,13 +239,14 @@ namespace ChessFight.Network
         }
 
         // R997 (12-03, the user: the codex should let players know the skills): one plain line each for the lobby's 기물 도감.
-        // Says what the skill does to the enemy and the board, as the code does it (the edge skills only at the edge).
+        // Says what the skill does to the enemy and the board, as the code does it.
         public static string SkillLine(PieceKind kind)
         {
             switch (kind)
             {
-                case PieceKind.King: return "적의 칼 한 번을 막아 내고, 앞쪽의 적을 크게 베어 밀쳐 낸다";
-                case PieceKind.Queen: return "겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다";
+                // (2026-12-31: his guard stops skills too, on the shield: SwordThird.GuardShields.)
+                case PieceKind.King: return "적의 칼은 막고 크게 베어 되받아치고, 스킬은 방패로 막기만 한다";
+                case PieceKind.Queen: return "천천히 도는 빛의 검 여덟 자루가 다가온 적을 하나씩 쳐내고, 남은 검이 여덟 방향으로 날아간다";
                 case PieceKind.Rook: return "앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다";
                 case PieceKind.Bishop: return "두 칼을 던져 겨눈 곳에서 X자로 베고, 맞은 적을 밀쳐 낸다";
                 case PieceKind.Knight: return "고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다";
@@ -253,9 +259,10 @@ namespace ChessFight.Network
             switch (kind)
             {
                 case PieceKind.King: return "떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다";
-                case PieceKind.Queen: return "가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다";
+                case PieceKind.Queen: return "판 위의 적을 어둠에 가두고 그 옆에 나타난다. 갇힌 적에게는 붉은 눈과 휘두르는 칼만 보인다";
                 case PieceKind.Rook: return "가장자리에서 그 쪽 바닥을 부숴 떨어뜨린다. 그 위의 자신도 떨어진다";
-                case PieceKind.Bishop: return "가장자리에서 E를 누르면 대각선 두 칸이 보이고, 떼면 그 칸까지 미끄러진다";
+                // (2026-12-31: from anywhere on the board, SwordThird.EdgeAnywhere.)
+                case PieceKind.Bishop: return "판 어디서나 E를 누르면 대각선 두 칸이 보이고, 한 번 더 누르면 그 칸까지 미끄러진다";
                 case PieceKind.Knight: return "벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다";
                 default: return "폰은 스킬이 없다";
             }

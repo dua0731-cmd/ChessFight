@@ -8,6 +8,7 @@
 //                  strength). _Hit: the way of the cut in the square (xy) and half its arc (radians).
 // COUNTER_SHIELD - the shield (uv.x -1..1 across, uv.y 0 its foot .. 1 its top; _Size.xy half its width and its height, m).
 //                  _Fill: raised from its foot up. _Hit: where the blow met it (uv), seconds since, how hard. _Turn: broken up.
+//                  _Blow.w: 1 = it holds (a skill's blow, 2026-12-31): it rings and does not split.
 // COUNTER_ARC    - the cut, a crescent as wide as it strikes (uv.x 0 its right end .. 1 its left, uv.y 0 inside .. 1 its edge).
 //                  _Fill: how far it has swept. _Turn: burnt away.
 // COUNTER_STEEL  - light over his own sword (its mesh as it is drawn, its blade up its y: _Size.xy from its guard to its point).
@@ -224,7 +225,7 @@ Shader "ChessFight/Sword Counter"
                 float2 hitAt = float2(_Hit.x * _Size.x, _Hit.y * _Size.y);
                 float from = length(m - hitAt), age = _Hit.z, hard = _Hit.w;
                 float2 piece = Pieces(m * 6.5 + _Seed);
-                float split = (1.0 - smoothstep(0.02, 0.07 + aa * 2.0, piece.x)) * hard * (1.0 - smoothstep(age * 9.0, age * 9.0 + 0.2, from));
+                float split = (1.0 - smoothstep(0.02, 0.07 + aa * 2.0, piece.x)) * hard * (1.0 - smoothstep(age * 9.0, age * 9.0 + 0.2, from)) * (1.0 - saturate(_Blow.w));
                 float wave = exp(-Sq((from - age * 6.5) / 0.07)) * hard * exp(-age * 7.0);
                 float burst = exp(-from * from * 26.0) * hard * exp(-age * 16.0);
                 // Broken up: a piece at a time, from the blow outward.

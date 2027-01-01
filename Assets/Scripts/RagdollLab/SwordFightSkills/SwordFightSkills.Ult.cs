@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab
         public bool UltReady => HasUlt && !UltActive && UltGauge >= UltFull && SwordRework.UltOpen(SwordReworkNow.Settings, SwordReworkNow.Clock);
         /// <summary>The ultimate is running (from its first frame to its last; F and E wait meanwhile). A client's: the match
         /// text's bit.</summary>
-        public bool UltActive => UltStage != SfUlt.None || (NetPuppet && ultViewRunning);
+        public bool UltActive => UltStage != SfUlt.None || (NetPuppet && (SwordReworkNow.Has(SwordFeature.RushUlt) ? RushUltOn : ultViewRunning));
         /// <summary>The host's stage of the running ultimate (None on a client).</summary>
         public SfUlt UltStage { get; private set; }
         public float UltTime { get; private set; }
@@ -106,6 +106,7 @@ namespace ChessFight.RagdollLab
             if (!NetPuppet) return;   // the host's own numbers are the truth
             UltGauge = Mathf.Clamp(gauge, 0f, 100f);
             ultViewRunning = running;
+            if (!running) rushWasSeen = false;
             // A lost end moment must not hold the sword up for ever (the longest ultimate is under 3 s).
             if (!running && ultPoseOn && Time.time - ultPoseAt > 3f) ultPoseOn = false;
         }
@@ -250,8 +251,7 @@ namespace ChessFight.RagdollLab
             UltSize = size;
             UltStage = SfUlt.Windup;
             UltTime = 0f;
-            // A click cut or a charged cut still going stops (review #4): its blade would sweep on, or its piece's shape
-            // go off, under the ultimate's windup. CancelClickSwing drops a charge too (as BeginKing's).
+            // A click cut still going stops (review #4): its blade would sweep on under the ultimate's windup (as BeginKing's).
             if (Fighter != null) Fighter.CancelSwing();
             Pawn.Face(UltDir);
             if (!deep)
@@ -323,7 +323,8 @@ namespace ChessFight.RagdollLab
         /// not in the middle of the takeover).</summary>
         void AdoptUlt()
         {
-            ultEndOwed = ultViewRunning || UltStage != SfUlt.None;
+            ultEndOwed = ultViewRunning || rushWasSeen || UltStage != SfUlt.None;
+            rushWasSeen = false;
             UltStage = SfUlt.None;
             UltTime = 0f;
             UltDeep = false;

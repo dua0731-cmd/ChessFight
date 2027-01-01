@@ -10,7 +10,7 @@ namespace ChessFight.Game
     // 기물 도감 (R736, 2026-11-21; since R1135, 2026-12-23, in JY's layout and the lobby's own materials). The picked piece stands
     // on the page's stand - for 소드 파이트 with the sword skin worn for it in 꾸미기, else its own sword - over the six of them, and a drag turns it.
     // R1135 ⑤ (the user, 2026-12-23: "오른쪽에는 스킬만 표시"): on the right its name, its modes and its skills, nothing else. A press
-    // on a skill, its key (F · E · Q) or a click on the piece itself has it do that skill right there on its stand, in the game's own
+    // on a skill, its key (F · E · Q, in 소드 파이트 the right click too) or a click on the piece itself has it do that skill right there on its stand, in the game's own
     // body and effects (SkillTheatre; "동영상 말고 3d로"): the camera leaves the stand, goes with it and comes back. A click on the piece
     // takes the next one each time; while it goes on a drag looks at it from another side and the wheel goes nearer or
     // further. A mode the piece does not play has no button; the next piece goes back to the mode wanted.
@@ -25,6 +25,8 @@ namespace ChessFight.Game
             public Button Root;
             public LeanPicture Picture;
             public Label Key, Name, Chip, Line;
+            public KeyCode Press;    // the key that has it done
+            public string Plays;     // what the show is asked for (ISkillShow.Play)
         }
 
         int codexAt, codexTeam, codexMode, codexWanted;   // team: 0 백, 1 흑; mode: 0 폰 러쉬, 1 소드 파이트
@@ -153,11 +155,11 @@ namespace ChessFight.Game
             if (Tab == LobbyTab.Codex) SetStage();
         }
 
-        // ← → the piece before and after; F · E · Q its skills.
+        // ← → the piece before and after; F · E · the right click · Q its skills.
         void CodexKeys()
         {
             for (int i = 0; i < cxCount; i++)
-                if (LegacyKeys.Down(KeyOf(cxCards[i].Key.text))) { MenuSound.Play(MenuSound.Kind.Confirm); PlaySkill(cxCards[i]); return; }
+                if (LegacyKeys.Down(cxCards[i].Press)) { MenuSound.Play(MenuSound.Kind.Confirm); PlaySkill(cxCards[i]); return; }
             int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
             if (by == 0) return;
             MenuSound.Play(MenuSound.Kind.Piece);
@@ -200,8 +202,13 @@ namespace ChessFight.Game
             }
             else
             {
-                Skill(n++, "F", SwordSkillNames.Skill(kind), SwordSkillNames.SkillLine(kind), CodexSkillMedia.SwordIcon(kind, false, codexTeam), true);
-                Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam), true);
+                // Its three skills in the order of their keys (R1229: the king's edge skill is the right click, his third E), then Q.
+                for (int i = 0; i < SwordSkillNames.Keys.Length; i++)
+                {
+                    var slot = SwordSkillNames.Slot(kind, i);
+                    Skill(n++, SwordSkillNames.Keys[i], SwordSkillNames.Name(kind, slot), SwordSkillNames.Line(kind, slot), CodexSkillMedia.SwordIcon(kind, slot, codexTeam), true,
+                          slot == SwordSlot.Third ? "T" : slot == SwordSlot.Edge ? "E" : "F");
+                }
                 var ult = SwordSkillNames.Ultimate?.Invoke(kind) ?? default;
                 if (!string.IsNullOrEmpty(ult.name))
                 {
@@ -220,11 +227,14 @@ namespace ChessFight.Game
             CodexScrollTo(0f);
         }
 
-        void Skill(int at, string key, string name, string line, Texture2D logo, bool framed)
+        // plays: what the show is asked for, the key itself without it.
+        void Skill(int at, string key, string name, string line, Texture2D logo, bool framed, string plays = null)
         {
             if (at >= SkillCards) return;
             var card = cxCards[at];
-            card.Key.text = key;
+            card.Press = KeyOf(key);
+            card.Plays = plays ?? key;
+            card.Key.text = key == SwordSkillNames.RightClick ? Loc.T(key) : key;
             card.Name.text = Loc.T(name);
             card.Line.text = Loc.T(line);
             Show(card.Chip, key == "Q");
@@ -234,7 +244,7 @@ namespace ChessFight.Game
             Show(card.Picture, logo != null);
         }
 
-        static KeyCode KeyOf(string key) => key switch { "F" => KeyCode.F, "E" => KeyCode.E, "Q" => KeyCode.Q, "R" => KeyCode.R, _ => KeyCode.None };
+        static KeyCode KeyOf(string key) => key switch { "F" => KeyCode.F, "E" => KeyCode.E, "Q" => KeyCode.Q, "R" => KeyCode.R, SwordSkillNames.RightClick => KeyCode.Mouse1, _ => KeyCode.None };
 
         // The piece does this skill (R1135 ⑤).
         void PlaySkill(SkillCard card)
@@ -246,7 +256,7 @@ namespace ChessFight.Game
             cxPlaying = card;
             cxNext = (at + 1) % cxCount;
             foreach (var each in cxCards) each.Root.EnableInClassList("cx-skill-on", each == card);
-            skillShow.Play(CodexKind, codexTeam, codexMode == 1, card.Key.text);
+            skillShow.Play(CodexKind, codexTeam, codexMode == 1, card.Plays);
         }
 
         void PlayNext()

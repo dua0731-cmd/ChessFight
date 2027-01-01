@@ -110,6 +110,9 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
+        // R1030 (사용자 2027-01-01, "퀸은 목표 1.8로 잡아서 진행해"): Sword Fight's queen ultimate, 체크메이트 일섬 - three cuts and the
+        // sword home (RagdollPawn.CheckmateCut.cs), in place of 여왕 강림, which Pawn Rush keeps.
+        public const int CheckmateCut = 183;
 
         /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
         /// tree's own list; every other one is retired.</summary>
@@ -187,8 +190,9 @@ namespace ChessFight.Network
             }
         }
 
-        /// <summary>One of the six driven ultimates (119..124), or the bishop's 성검 소환 (182, R1033).</summary>
-        public static bool Driven(int id) => (id >= PromotionRun && id <= KingWalk) || id == HolyDescent;
+        /// <summary>One of the six driven ultimates (119..124), or Sword Fight's own two: the bishop's 성검 소환 (182, R1033) and
+        /// the queen's 체크메이트 일섬 (183, R1030).</summary>
+        public static bool Driven(int id) => (id >= PromotionRun && id <= KingWalk) || id == HolyDescent || id == CheckmateCut;
 
         /// <summary>The skill whose code a variant runs on (itself for any other).</summary>
         public static int BaseOf(int id)

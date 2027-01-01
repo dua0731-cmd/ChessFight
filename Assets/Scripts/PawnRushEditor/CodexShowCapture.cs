@@ -82,7 +82,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var piece in new[] { PieceKind.Pawn, PieceKind.Knight, PieceKind.Bishop, PieceKind.Rook, PieceKind.Queen })
                 foreach (string key in new[] { "F", "E" }) Add("rush_", piece, 0, false, key, only);
             foreach (var piece in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight })
-                foreach (string key in new[] { "F", "E", "Q" }) Add("sword_", piece, 1, true, key, only);
+                foreach (string key in new[] { "F", "E", "T", "Q" }) Add("sword_", piece, 1, true, key, only);
             stage = new GameObject("Lobby Stage").AddComponent<LobbyStage>();
             stage.Build();
             page = new RenderTexture(Wide, High, 24, RenderTextureFormat.ARGB32) { name = "Codex capture" };

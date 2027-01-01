@@ -111,14 +111,11 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (fighter == null || fighter.Pawn == null || fighter.SwordTransform == null) return;
-            fighter.ChargedSweepFrame();   // R1114: the charged cut's band follows the sword as drawn this frame, like this one
             float now = Time.time;
             for (int i = samples.Count - 1; i >= 0; i--)
                 if (now - samples[i].time > Life) samples.RemoveAt(i);
             if (!fighter.Alive) { samples.Clear(); seenTurning = 0f; }
-            // R1114: not through a charged cut - it draws its own band of light in the piece's colour (SweepCut), which
-            // a white side's ribbon over it washed white.
-            else if ((fighter.Slashing || SeenSlashing()) && !fighter.ChargeSweeping)
+            else if (fighter.Slashing || SeenSlashing())
             {
                 var s = fighter.SwordTransform;
                 float size = fighter.SwordModel != null ? Mathf.Clamp(fighter.SwordModelScale, .8f, 1.3f) : 1f;

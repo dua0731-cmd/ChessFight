@@ -1,0 +1,27 @@
+# R1230: how far away random matching brings people (Core/MatchReach.cs), before (reach=0) and with it (reach=1). World.cs says who lives where:
+# west = Europe 53, North America 33, the rest 14 %. steamnear= is how far Steam's own Default filter is taken to look, ms: nobody knows, so there are two.
+# After each remark, before -> with it, the middle of twelve runs (seed=1 to 12; eight for 1,000 players, four for Europe and America alone): matches a run ·
+# parties that gave up, % · half / nine in ten had a match within ... seconds · the round trip of a Pawn Rush match's farthest player, middle / nine in ten, ms ·
+# players over 130 there, %. One run swings by 20 to 30 % in its waits: a farthest player back at the left side means that the distance does not work,
+# the waits want several seeds. About two minutes with three at once.
+# Steam lists far rooms by itself: 106 -> 94 · 23.0 -> 30.3 · 91/445 -> 127/782 · 119/151 -> 73/123 · 7.9 -> 1.0
+reach.west100.off ccu=100 world=west steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.west100.on ccu=100 world=west steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# 175 -> 166 · 12.8 -> 15.4 · 35/161 -> 48/252 · 117/152 -> 69/106 · 7.9 -> 0.3
+reach.west300.off ccu=300 world=west steamnear=130 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.west300.on ccu=300 world=west steamnear=130 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# 284 -> 273 · 4.5 -> 7.3 · 15/54 -> 20/84 · 118/152 -> 67/94 · 8.4 -> 0.3
+reach.west1000.off ccu=1000 world=west steamnear=130 steam=measured order=random warm=300 measure=1300 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.west1000.on ccu=1000 world=west steamnear=130 steam=measured order=random warm=300 measure=1300 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# Steam hides them: 164 -> 164 · 16.6 -> 15.9 · 53/235 -> 49/252 · 58/83 -> 67/103 · 0 -> 0.3 (who sits alone looks beyond Steam's own line after 20 s)
+reach.west300n60.off ccu=300 world=west steamnear=60 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.west300n60.on ccu=300 world=west steamnear=60 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# Europe alone: 117 -> 121 · 16.3 -> 14.7 · 70/255 -> 66/226 · 61/95 -> 60/93 · 0 -> 0.1 (hardly a room is too far)
+reach.europe100.off ccu=100 world=europe steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.europe100.on ccu=100 world=europe steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# North and South America alone: 119 -> 111 · 17.7 -> 19.3 · 71/325 -> 90/324 · 85/141 -> 65/126 · 5.8 -> 1.4
+reach.america100.off ccu=100 world=america steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0
+reach.america100.on ccu=100 world=america steamnear=130 steam=measured order=random warm=600 measure=9000 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1
+# one friend in five lives elsewhere: 177 -> 170 · 10.7 -> 15.2 · 34/159 -> 50/228 · 127/195 -> 102/191 (friends stay together whatever the distance)
+reach.friends.off ccu=300 world=west steamnear=130 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=0 abroad=0.2
+reach.friends.on ccu=300 world=west steamnear=130 steam=measured order=random warm=600 measure=3600 tail=300 patience=150 patiencemin=0 seed=1 fixes=1 reach=1 abroad=0.2

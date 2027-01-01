@@ -140,6 +140,27 @@ namespace ChessFight.RagdollLab
             return kept;
         }
 
+        /// <summary>A rook statue's foot (SF_Prop_Rook, 1.45 m across whatever the board's size), and the room a piece needs beside
+        /// it (m).</summary>
+        public const float QdStatueFoot = 0.73f, QdStatueRoom = 0.27f;
+
+        /// <summary>Whether <paramref name="p"/> is within <paramref name="room"/> m of a rook statue's round foot (<paramref name="to"/>
+        /// its middle from there, flat). What keeps the ultimates off a statue goes by this and not by its whole square, whose
+        /// corners and sides are open floor (the user 2027-01-01: "퀸 이런데는 왜 못가 직선 경로가 열려 있는데", and for the other
+        /// pieces "마찬가지면 룩 석상만큼 고쳐"). Never in Pawn Rush.</summary>
+        public static bool QdAtStatue(PawnRushSkillParams s, Vector3 p, float room, out Vector3 to)
+        {
+            to = default;
+            if (s == null || s.qdKeepOff == null) return false;
+            float near = QdStatueFoot + room;
+            foreach (var r in s.qdKeepOff)
+            {
+                to = new Vector3(r.center.x - p.x, 0f, r.center.y - p.z);
+                if (to.sqrMagnitude < near * near) return true;
+            }
+            return false;
+        }
+
         /// <summary>R1030 ② 다듬기 2: where a dive comes down in Sword Fight - on the board: a point off it (looking past its
         /// edge, or at the ground below) moved onto its nearest edge (0.3 m in), at the floor there or the board's height.
         /// Pawn Rush's point as it is. The flight (the host) and her aim (her screen) both use it.</summary>
@@ -149,18 +170,15 @@ namespace ChessFight.RagdollLab
             Rect z = s.qdZone;
             const float inset = 0.3f;
             var q = new Vector3(Mathf.Clamp(p.x, z.xMin + inset, z.xMax - inset), p.y, Mathf.Clamp(p.z, z.yMin + inset, z.yMax - inset));
-            // R1038 ② 다듬기 3: off a square no ultimate comes down on (a rook statue's) - to its nearest side, 0.3 m out.
-            if (s.qdKeepOff != null)
-                foreach (var r in s.qdKeepOff)
-                {
-                    if (!(q.x > r.xMin - inset && q.x < r.xMax + inset && q.z > r.yMin - inset && q.z < r.yMax + inset)) continue;
-                    float left = q.x - (r.xMin - inset), right = r.xMax + inset - q.x, down = q.z - (r.yMin - inset), up = r.yMax + inset - q.z;
-                    float least = Mathf.Min(Mathf.Min(left, right), Mathf.Min(down, up));
-                    if (least == left) q.x = r.xMin - inset;
-                    else if (least == right) q.x = r.xMax + inset;
-                    else if (least == down) q.z = r.yMin - inset;
-                    else q.z = r.yMax + inset;
-                }
+            // R1038 ② 다듬기 3: off a rook statue no ultimate comes down on - straight out from it, to just beside its foot.
+            if (QdAtStatue(s, q, QdStatueRoom, out Vector3 statue))
+            {
+                Vector3 mid = q + statue, off = statue.sqrMagnitude > 1e-4f ? -statue.normalized
+                    : Flat(new Vector3(z.center.x, 0f, z.center.y) - mid).normalized;
+                mid += off * (QdStatueFoot + QdStatueRoom);
+                q.x = mid.x;
+                q.z = mid.z;
+            }
             if (Flat(q - p).sqrMagnitude > 1e-6f || p.y < s.qdZoneY - 1f)
             {
                 var f = DriveFloor(q, 3f, 6f);
@@ -294,7 +312,7 @@ namespace ChessFight.RagdollLab
             float radius = qdSac ? s.qdSacRadius : s.qdRadius;
             Vector3 c = planPoint;
             int n = 0;
-            foreach (var e in All)
+            foreach (var e in UltTargets(s))
             {
                 // (R1049, Sword Fight only - DriveFoe: the dive and the sacrifice leave one driving its own ultimate alone, and
                 // take one that is knocked down too.)
@@ -306,6 +324,7 @@ namespace ChessFight.RagdollLab
                 Vector3 away = d.sqrMagnitude > 0.04f ? d.normalized : planDir;
                 // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                 var floor = DriveFloor(e.FeetPoint + away * s.qdThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.qdThrow : e.FeetPoint);
+                floor = UltThrowTo(s, e, floor);   // (Sword Fight's limit, RagdollPawn.UltLimit.cs)
                 Fx(SkillFxKind.UltStrike, e, e.bodies[0].position, away, driveHit.Count, qdSac ? 1f : 0f);
                 // (R1049, ultHitsDowned: one that was down already is thrown there as a body, not carried upright - UltThrow.)
                 e.UltThrow(floor, 0.75f, 7f, s.qdKnock, this);

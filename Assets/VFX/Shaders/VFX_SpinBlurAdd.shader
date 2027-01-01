@@ -7,6 +7,9 @@
 // so it reads as one even whirl (_Dir +1 when the blade turns from x toward y, -1 the other way), a soft brighter band
 // near the rim where the tip runs and a small soft core where the hilt turns, added onto what is behind it. Rings
 // narrower than about two pixels melt into a smooth smear instead of shimmering.
+// _Swirl, _Taper, _Wisp and _Hollow (2026-12-31, the user asked for the swirl to be refined; all 0 = the even rings it was, which
+// read as a plate with grooves): the streaks wind in behind the blade instead of running round in circles, the smear draws in
+// with them, it is torn into wisps and has no even rim, and it thins out toward the hilt.
 // _Intensity, _Fade, _Turn and _Dir are set per renderer by VfxSwordFlight.
 Shader "ChessFight/VFX/Spin Blur Additive"
 {
@@ -30,6 +33,10 @@ Shader "ChessFight/VFX/Spin Blur Additive"
         _RimGlow ("Rim band brightness", Range(0, 4)) = 0.6
         _Edge ("Soft outer edge (share of the radius)", Range(0.01, 0.5)) = 0.12
         _Face ("Turned toward the camera (share)", Range(0, 1)) = 0.35
+        _Swirl ("Streaks wind in behind the blade (radii per half turn)", Range(0, 1.5)) = 0
+        _Taper ("The smear draws in behind the blade (share per half turn)", Range(0, 0.6)) = 0
+        _Wisp ("Torn into wisps, no even rim", Range(0, 1)) = 0
+        _Hollow ("Thinner toward the hilt", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -66,6 +73,10 @@ Shader "ChessFight/VFX/Spin Blur Additive"
                 half _RimGlow;
                 half _Edge;
                 half _Face;
+                half _Swirl;
+                half _Taper;
+                half _Wisp;
+                half _Hollow;
             CBUFFER_END
 
             struct Attributes
@@ -109,6 +120,21 @@ Shader "ChessFight/VFX/Spin Blur Additive"
                 return frac(sin(n * 12.9898) * 43758.5453);
             }
 
+            float Hash2(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float Noise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(Hash2(i), Hash2(i + float2(1, 0)), f.x),
+                            lerp(Hash2(i + float2(0, 1)), Hash2(i + float2(1, 1)), f.x), f.y);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float2 q = input.uv * 2.0 - 1.0;
@@ -118,20 +144,29 @@ Shader "ChessFight/VFX/Spin Blur Additive"
                 float behind = frac((radians(_Turn) - a) * _Dir / PI);
 
                 // Each ring of the radius its own brightness (about a third of them dark) and its own length of smear.
-                float k = r * _Rings;
+                // Behind the blade the smear draws in (at) and its streaks wind in (wound).
+                float at = r / (1.0 - _Taper * behind), wound = at + _Swirl * behind;
+                float k = wound * _Rings;
                 float ring = floor(k);
                 half bright = saturate(Hash(ring + 1.0) * 1.4 - 0.4), reach = Hash(ring + 17.0);
                 half stripe = pow(sin(frac(k) * PI), _RingSharp);
                 // Rings under about two pixels wide are let go (they would only shimmer).
-                half contrast = _RingMix * saturate(1.5 - fwidth(k) * 2.0);
+                half contrast = _RingMix * saturate(1.5 - fwidth(r) * _Rings * 2.0);
                 half streak = lerp(1.0, stripe * (0.25 + 0.75 * bright) * 1.8, contrast);
-                half smear = exp(-behind * _Tail * lerp(0.6, 1.6, reach)) * smoothstep(0.0, _Lead, behind) + _Base;
+                half lead = smoothstep(0.0, _Lead, behind);
+                half smear = exp(-behind * _Tail * lerp(0.6, 1.6, reach)) * lead + _Base * lerp(1.0, lead, _Wisp);
+                // Wisps, drawn out along the streaks and going round with the blade.
+                half torn = Noise(float2(behind * 2.6 + ring * 0.37, wound * 6.0)) * 0.65
+                          + Noise(float2(behind * 6.5 + 3.1, wound * 15.0 + 7.7)) * 0.35;
+                // Gone before the other end of the blade comes round: no straight cut along the sword.
+                smear *= lerp(1.0, smoothstep(0.0, 0.5, 1.1 - behind * 0.8 - torn) * 1.3 * (1.0 - smoothstep(0.7, 1.0, behind)), _Wisp);
 
-                half rim = 1.0 + _RimGlow * exp(-pow((r - _Rim) / 0.14, 2.0));
-                half edge = 1.0 - smoothstep(1.0 - _Edge, 1.0, r);
-                half inner = smoothstep(0.05, 0.3, r);
+                half rim = 1.0 + _RimGlow * exp(-pow((at - _Rim) / 0.14, 2.0));
+                half edge = 1.0 - smoothstep(1.0 - lerp(_Edge, 0.18, _Wisp), 1.0, at + _Wisp * 0.16 * (torn - 0.55));
+                edge *= 1.0 - smoothstep(0.96, 1.0, r);   // never past the quad
+                half inner = smoothstep(0.05, 0.3, r) * lerp(1.0, smoothstep(0.1, 0.8, at), _Hollow);
                 half core = exp(-r * r / max(_Core * _Core, 1e-4));
-                half3 col = _Color.rgb * (smear * streak * rim * edge * inner) + _CoreColor.rgb * core * _CoreBoost;
+                half3 col = _Color.rgb * (smear * streak * rim * edge * inner) + _CoreColor.rgb * core * _CoreBoost * (1.0 - 0.4 * _Wisp);
                 return half4(col * _Intensity * _Fade, 1.0);
             }
             ENDHLSL

@@ -43,17 +43,7 @@ namespace ChessFight.RagdollLab
             // R1030 ② 다듬기 2: the queen's flight zone is this board (her flight on the host reads it; the aim on every PC).
             if (on && rushParams != null && floor != null && floor.Found)
             {
-                rushParams.qdZone = floor.Area;
-                rushParams.qdZoneY = floor.Top;
-                // R1038 ② 다듬기 3 (사용자: "다른 기물들 궁극기도 여기 위에는 하지 않게 해"): the rook statues' squares, which
-                // no ultimate aims at or comes down on (the board centred on its rect, as SwordBoard.Centre has it).
-                int n = SwordBoard.Obstacles.Length;
-                if (rushParams.qdKeepOff == null || rushParams.qdKeepOff.Length != n) rushParams.qdKeepOff = new Rect[n];
-                for (int i = 0; i < n; i++)
-                {
-                    SwordBoard.Centre(SwordBoard.Obstacles[i], Cell, out double cx, out double cz);
-                    rushParams.qdKeepOff[i] = new Rect(floor.Area.center.x + (float)cx - Cell * 0.5f, floor.Area.center.y + (float)cz - Cell * 0.5f, Cell, Cell);
-                }
+                RushZone(rushParams, floor.Area, floor.Top, Cell);
             }
             if (on && RushNeeded()) rushKeepUntil = Time.time + RushKeep;
             bool want = on && Time.time < rushKeepUntil;
@@ -106,6 +96,23 @@ namespace ChessFight.RagdollLab
                 PawnRushSkillFx.GridShift = new Vector2(Cell * 0.5f, Cell * 0.5f);
             }
             else DropRushPictures();
+        }
+
+        /// <summary>The board the ultimates play on (every frame: the match, and the skill bed): its rect and height, and the
+        /// rook statues' squares (R1038 ② 다듬기 3, 사용자: "다른 기물들 궁극기도 여기 위에는 하지 않게 해"), on whose
+        /// statues no ultimate comes down (RagdollPawn.QdAtStatue; the board centred on its rect, as SwordBoard.Centre has it).</summary>
+        internal static void RushZone(PawnRushSkillParams p, Rect area, float top, float cell, bool statues = true)
+        {
+            p.qdZone = area;
+            p.qdZoneY = top;
+            if (!statues) { p.qdKeepOff = null; return; }
+            int n = SwordBoard.Obstacles.Length;
+            if (p.qdKeepOff == null || p.qdKeepOff.Length != n) p.qdKeepOff = new Rect[n];
+            for (int i = 0; i < n; i++)
+            {
+                SwordBoard.Centre(SwordBoard.Obstacles[i], cell, out double cx, out double cz);
+                p.qdKeepOff[i] = new Rect(area.center.x + (float)cx - cell * 0.5f, area.center.y + (float)cz - cell * 0.5f, cell, cell);
+            }
         }
 
         RagdollPawn LocalPawn() => game != null && game.Local != null ? game.Local.Pawn : null;
@@ -166,11 +173,14 @@ namespace ChessFight.RagdollLab
             PawnRushSkillFx.GridShift = Vector2.zero;
         }
 
-        /// <summary>The host: an ultimate's blow on an enemy is the caster's credit if that piece falls.</summary>
+        /// <summary>The host: an ultimate's blow on an enemy is the caster's credit if that piece falls. So is the king shoving
+        /// one aside as he walks (2027-01-01, the user: "틀린 것 다 고쳐줘" - those went down as falls of their own).</summary>
         void OnRushFx(SkillFxEvent e)
         {
             HitScreenRush(e);   // R1107: every PC - an ultimate's blow on this PC's own piece (SwordFightMatch.HitScreen.cs)
-            if (!Authority || e.kind != SkillFxKind.UltStrike || e.by == null || e.target == null) return;
+            if (!Authority || e.by == null || e.target == null) return;
+            bool shove = e.kind == SkillFxKind.PawnHit && e.by.Piece == PieceKind.King && e.by.DriveUltRunning;   // KwShoveAhead
+            if (e.kind != SkillFxKind.UltStrike && !shove) return;
             var by = e.by.GetComponent<SwordFightPawn>();
             var victim = e.target.GetComponent<SwordFightPawn>();
             if (by == null || victim == null || by == victim || by.Pawn.Team == victim.Pawn.Team) return;
@@ -191,11 +201,14 @@ namespace ChessFight.RagdollLab
                 // own, takes one that is knocked down too, and a hard bump with a body does not floor a piece driving one.
                 ultSparesUlts = true, ultHitsDowned = true, ultNoBump = true,
                 famSquare = c,
+                // 2027-01-01 (the user: "궁극기 밸런스도 맞춰줘 … 아무리 궁극기여도 다 죽이면 안돼"): one ultimate sends at most half of
+                // the other team off the board (RagdollPawn.UltLimit.cs); measured by Tools/Run-SwordUltBalance.ps1.
+                ultOutShare = 0.5f,
                 // 나이트메어: leaps of 3.5-6.5 squares, a stomp of about a square.
                 nmSeconds = 8f, nmRange0 = 3.5f * c, nmRange1 = 5f * c, nmRange2 = 6.5f * c, nmSnap = c, nmSky = 4f,
-                nmHigh = 3.5f, nmSteer = 4f, nmSteerMax = 2f * c, nmStomp = 0.9f * c, nmSquash = 1.2f, nmBounce = 2.5f * c,
-                // R1038 ② 다듬기 2 (사용자 12-09 "밟는 순간 바로 날려야 해": nmSquash no longer used here - thrown 2.5 squares the
-                // moment it is stomped; "온라인에서는 움직이면서 궁극기를 써야하니까 맞추기가 상당히 어려울 거 같아"): the look
+                nmHigh = 3.5f, nmSteer = 4f, nmSteerMax = 2f * c, nmStomp = 0.9f * c, nmSquash = 1.2f, nmBounce = 5.8f * c,
+                // R1038 ② 다듬기 2 (사용자 12-09 "밟는 순간 바로 날려야 해": nmSquash no longer used here - thrown the moment
+                // it is stomped - 2.5 squares then, 5.8 since 2027-01-01, R1038 (the user: "나이트도 약간만 더 올려"): it took the fewest off the board of the five; "온라인에서는 움직이면서 궁극기를 써야하니까 맞추기가 상당히 어려울 거 같아"): the look
                 // fastens on an enemy within 8° of it too, a fastened leap holds on (the move keys do not take it off), follows
                 // its enemy until 0.25 s before it comes down (was 0.5 s) led along its run (up to 1.25 squares), and the one
                 // fastened on gets out only 0.35 squares past the stomp's reach.
@@ -204,12 +217,13 @@ namespace ChessFight.RagdollLab
                 gdSeconds = 8f, gdShots = 3, gdLength = 40f, gdPull = -3f * c, gdKnock = 1.2f,
                 // 룩앤롤: a column about a square across, rolling 2.5-5 squares a second.
                 rrSeconds = 7f, rrRadius = 0.45f * c, rrLength = 1.3f * c, rrSpeed0 = 2.5f * c, rrSpeed1 = 5f * c,
-                rrSpeedMin = 1.75f * c, rrTurnSlow = 200f, rrTurnFast = 120f, rrJumpUp = 7f, rrThrow = 3.5f * c, rrKnock = 1.3f,
+                rrSpeedMin = 1.75f * c, rrTurnSlow = 200f, rrTurnFast = 120f, rrJumpUp = 7f, rrThrow = 2.8f * c,   // (R1029 ⑨, the user 2027-01-01 "룩 조금 올려주고": 2.4 → 2.8 squares)
+                rrKnock = 1.3f,
                 rrStrike = 3, rrLift = 0f,
                 // 여왕 강림: flying 2.1 squares up, diving within 6 squares, a blast of 1.4 squares (the sacrifice 2.5).
                 // (R1030 ② 다듬기 8, 사용자 12-09 "나는 높이를 약간만 낮춰줘": 2.5 → 2.1 squares.)
                 qdSeconds = 8f, qdDives = 3, qdHigh = 2.1f * c, qdSpeed = 4f * c, qdReach = 6f * c, qdRadius = 1.4f * c,
-                qdSacRadius = 2.5f * c, qdThrow = 3.5f * c, qdKnock = 1.4f,
+                qdSacRadius = 2.5f * c, qdThrow = 3f * c, qdKnock = 1.4f,
                 // R1030 ② (사용자: "궁극기 날 때 조작이 ai 같은 특유의 느낌"): her flight with weight - full speed in about half a
                 // second (Pawn Rush's 60 m/s² was there in a blink), a glide of about a second to a stop, leaning into her way,
                 // a slow hover sway, and the rise kicking a little past her height before it settles.
@@ -218,18 +232,30 @@ namespace ChessFight.RagdollLab
                 // the board and 1.5 squares round it, corners rounded by 2 squares (qdZone · qdZoneY set every frame, StepRush).
                 qdAccel = 6f * c, qdBrake = 3.5f * c, qdLean = 16f, qdBob = 0.12f * c, qdRiseKick = 0.12f,
                 qdLandHold = 0.45f, qdZoneMargin = 1.5f * c, qdZoneRound = 2f * c,
-                // 킹 워크: a wave reaching 4 squares; no procession (nobody joins his carpet).
-                kwSeconds = 9f, kwWaves = 3, kwSpeed = 1.4f, kwSpeedBig = 1.6f, kwCarpet = 3f * c, kwHalfWidth = -1f,
-                kwWaveReach = 4f * c, kwThrow = 3f * c, kwKnock = 1.3f,
+                // 킹 워크: a wave reaching 4 squares. The procession is on since 2027-01-01 (R1028 ⑰, the user: "어 켜 주고"): a
+                // teammate who steps on the carpet (as wide as it is drawn) is brought up behind him, 0.9 squares apart; two of
+                // them and he is as big and as fast as he gets. A rider hops off with jump, and a blow breaks it out.
+                kwSeconds = 9f, kwWaves = 3, kwSpeed = 1.4f, kwSpeedBig = 1.6f, kwCarpet = 3f * c, kwHalfWidth = 1f,
+                kwGap = 0.9f * c, kwPullSpeed = 6f * c, kwMajority = 2, kwFreeRide = true,
+                kwWaveReach = 4f * c, kwThrow = 2.8f * c, kwKnock = 1.3f,
                 kwLimpTop = 1.3f, kwShoveJolt = 2.5f,   // R1028 ② 다듬기 7: thrown and shoved as bodies are (same distance, time, down time)
                 // R1033 성검 소환 (the previz's beats; about 11 s since ② 다듬기 5): up about a square over 1 s, the chains
                 // 0.45 s, reeled in to the four middle squares over 2.6 s (사용자 12-09 "천천히 끌어 당기는": was 1 s), the
                 // sword coming down over 3.2 s (its last 0.22 s the plunge), thrown out along the diagonals 1.5 squares past
                 // the board's edge, down again 3 s after the blow (사용자 "궁극기 시간을 늘려도 돼": was 0.9 s - the sword
                 // crumbles to dust meanwhile, PawnRushSkillFx.HolyDescent.cs).
-                hdRise = 1f, hdLift = 1.05f * c, hdChain = 0.45f, hdCatchLift = 0.5f, hdDrag = 2.6f, hdDragArc = 0.25f * c, hdHoldUp = 0.15f,
+                hdRise = 1.25f, hdLift = 1.05f * c, hdChain = 0.45f, hdCatchLift = 0.5f, hdDrag = 2.6f, hdDragArc = 0.25f * c, hdHoldUp = 0.15f,
                 hdDescend = 3.2f, hdPlunge = 0.22f, hdAfter = 3f, hdDown = 0.6f,
-                hdThrowTime = 0.8f, hdThrowTop = 1.1f * c, hdPast = 1.5f * c, hdKnock = 2f,
+                hdThrowTime = 0.8f, hdThrowTop = 1.1f * c, hdPast = 1.5f * c, hdKnock = 1.3f,
+                // R1033 ⑧ (2027-01-01, "비숍은 너무 사기야 다 죽이잖아"): the holes before the chains, and where those the blow keeps
+                // on the board come down (short of the rook statues on the same diagonals).
+                hdHole = 1f, hdHoleR = 0.75f * c, hdHoleLead = 0.8f, hdHoleFar = 1.6f * c, hdShort = 2.1f * c,   // (R1033 ⑨, the user 2027-01-01 "비숍 피할 때 조금 더 올려줘": the holes 0.6 → 0.75 squares)
+                // 체크메이트 일섬 (R1030, 2027-01-01; Docs/Skills/SWORD_FIGHT_QUEEN_CHECKMATE_v0.1.md): three cuts, each a square wide.
+                // (Measured to the user's "퀸은 목표 1.8": 48 casts at four, 1.81 fell a cast; at the table's first 2 squares and
+                // 1.5 / 2.25 / 3 squares thrown 0.4 did.)
+                // (cmAim: the three aims' time together. Only the left click cuts, the user 2027-01-01.)
+                cmStart = 0.9f, cmCuts = 3, cmAim = 9f, cmWarn = 0.3f, cmDash = 0.15f, cmLength = 3.5f * c, cmHalf = 0.5f * c,
+                cmStagger = 0.25f, cmStill = 0.4f, cmThrow1 = 3.5f * c, cmThrow2 = 4.5f * c, cmThrow3 = 5.5f * c, cmKnock = 1.4f,
             };
             var lo = new PawnRushLoadout { system = PawnRushLoadout.One, ultOn = true, supportOn = false, gaugeCheat = false };
             foreach (var piece in new[] { PieceKind.Knight, PieceKind.Bishop, PieceKind.Rook, PieceKind.Queen, PieceKind.King })

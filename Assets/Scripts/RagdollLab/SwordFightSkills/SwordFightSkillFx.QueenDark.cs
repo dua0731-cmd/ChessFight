@@ -20,7 +20,7 @@ namespace ChessFight.RagdollLab
     /// </list>
     /// All of it is drawn from the skill's state and its clock (every screen has them: SwordWire). The ring round the eyes and
     /// the crescent's edge are the cut's own reach (darkRadius), the ink's edge the dark's (darkZone). Shader: ChessFight/Sword
-    /// Dark. The eyes are red on every screen. No sounds yet. Not seen in Unity by the user yet.
+    /// Dark. Red on the other side's screens, her gold in it on her own side's. No sounds yet. Not seen in Unity by the user yet.
     /// Since the dark stands (the same day): between her coming out of the eyes and her last cut it is all still there, the
     /// eyes are in her own face, and the scratched ring goes with her: where the last cut will reach, whole as its time runs out.
     /// </summary>
@@ -28,6 +28,9 @@ namespace ChessFight.RagdollLab
     {
         static readonly Color DarkEdge = new Color(1.9f, 0.075f, 0.045f, 1f), DarkLip = new Color(2.6f, 1.55f, 0.62f, 1f), DarkDeep = new Color(0.2f, 0f, 0f, 1f);
         static readonly Color DarkLampColor = new Color(1f, 0.14f, 0.09f);
+        // For herself and her side (the user, 2026-12-31: "퀸 스킬 고유색을 좀 더 섞어 줬으면 좋겠어", so that friend and foe are
+        // told apart): the same black, its lights in her own gold, her eyes with a red heart. A foe's stays red, offline too.
+        static readonly Color DarkEdgeOwn = new Color(1.75f, 1.22f, 0.37f, 1f), DarkEyesOwn = new Color(1.9f, 0.74f, 0.12f, 1f), DarkLampOwn = new Color(0.36f, 0.26f, 0.10f);
 
         static readonly int DarkSolidId = Shader.PropertyToID("_Solid"), DarkSpotId = Shader.PropertyToID("_Spot"), DarkLookId = Shader.PropertyToID("_Look");
 
@@ -138,6 +141,8 @@ namespace ChessFight.RagdollLab
             readonly MeshRenderer r;
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
             readonly float seed = Random.Range(0f, 40f);
+            /// <summary>The colour of its light (a foe's, unless said).</summary>
+            public Color Edge = DarkEdge;
 
             public DarkPart(Kit kit, Material material, Mesh mesh, string name)
             {
@@ -191,7 +196,7 @@ namespace ChessFight.RagdollLab
                 bool on = alpha > 0.004f;
                 if (r.enabled != on) r.enabled = on;
                 if (!on) return;
-                block.SetColor(ThirdEdgeId, DarkEdge);
+                block.SetColor(ThirdEdgeId, Edge);
                 block.SetColor(ThirdLipId, DarkLip);
                 block.SetColor(ThirdDeepId, DarkDeep);
                 block.SetFloat(ThirdAlphaId, Mathf.Clamp01(alpha));
@@ -229,14 +234,14 @@ namespace ChessFight.RagdollLab
         /// <summary>This screen's player is on the other side from her: the smoke hides more from them.</summary>
         bool DarkFor(RagdollPawn queen)
         {
-            var v = Viewer;
+            var v = SeenBy != null && SeenBy() != null ? SeenBy() : Viewer;
             return v != null && queen != null && v != queen && v.Team != queen.Team;
         }
 
         /// <summary>The dark from outside it, from its first moment to its end; for herself, whom it would take now.</summary>
         void QueenDarkMarks(SwordFightSkills s, bool mine)
         {
-            if (mine && s.EdgeStage == SfEdge.None && s.EdgeCondition && s.EdgeCooldown <= 0f && s.EdgeTarget != null)
+            if (mine && ReadyMarks && s.EdgeStage == SfEdge.None && s.EdgeCondition && s.EdgeCooldown <= 0f && s.EdgeTarget != null)
             {
                 var who = s.EdgeTarget;
                 RealCircle(s, "queen dark target", () => s.EdgeTarget == who && who != null && s.EdgeCondition ? who.Hips.position : (Vector3?)null, 0.55f, 0.35f);
@@ -259,12 +264,18 @@ namespace ChessFight.RagdollLab
             var lamp = lampGo.AddComponent<Light>();
             lamp.type = LightType.Point;
             lamp.shadows = LightShadows.None;
-            lamp.color = DarkLampColor;
+            bool foe = DarkFor(owner.Pawn);
+            lamp.color = foe ? DarkLampColor : DarkLampOwn;
+            if (!foe)
+            {
+                ink.Edge = ring.Edge = trail.Edge = smoke.Edge = DarkEdgeOwn;
+                eyes.Edge = DarkEyesOwn;
+            }
             lamp.range = 3.6f;
             lamp.intensity = 0f;
             Vector3 from = Kit.FloorUnder(owner.Pawn.Hips.position, 1.5f) + Vector3.up * (ThirdLift + 0.03f);
             Vector3 at = owner.EdgeAt, eyeAt = owner.EdgeLand, prey = at + Vector3.up;
-            float solid = DarkFor(owner.Pawn) ? 0.72f : 0.34f;
+            float solid = foe ? 0.72f : 0.34f;
             float released = -1f, t = 0f, stood = -1f;   // stood: s since she came out of the eyes
             bool cut = false;
             f.end = () =>
@@ -377,6 +388,11 @@ namespace ChessFight.RagdollLab
                 var blade = new DarkPart(kit, matDarkCut, kit.meshQuad, "Queen dark (cut)");
                 var scar = new DarkPart(kit, matDarkCut, kit.meshQuad, "Queen dark (scar)");
                 var eyes = new DarkPart(kit, matDarkEyes, kit.meshQuad, "Queen dark (her eyes)");
+                if (!DarkFor(pawn))
+                {
+                    blade.Edge = scar.Edge = DarkEdgeOwn;
+                    eyes.Edge = DarkEyesOwn;
+                }
                 // Tipped: down before her, up behind.
                 var tilt = Quaternion.AngleAxis(9f, side) * Quaternion.AngleAxis(-5f, along);
                 var fx = kit.Run(Life, (x, d) =>
@@ -406,7 +422,7 @@ namespace ChessFight.RagdollLab
 
             // Splinters of the dark, thrown out the way she cuts.
             var keepA = chipA; var keepB = chipB; float keepShare = chipShare;
-            chipA = ChipsOf(new Color(0.045f, 0.035f, 0.045f)); chipB = ChipsOf(new Color(0.16f, 0.02f, 0.025f)); chipShare = 0.75f;
+            chipA = ChipsOf(new Color(0.045f, 0.035f, 0.045f)); chipB = ChipsOf(DarkFor(pawn) ? new Color(0.16f, 0.02f, 0.025f) : new Color(0.30f, 0.19f, 0.045f)); chipShare = 0.75f;
             WallChips(e.at + Vector3.up * DarkCutAt + along * 0.5f, along + Vector3.up * 0.25f, 10, 5.5f, 0.75f, 0.03f, 0.085f);
             chipA = keepA; chipB = keepB; chipShare = keepShare;
 

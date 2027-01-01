@@ -67,16 +67,16 @@ namespace ChessFight.Game
                         SwordPick = true,
                         // R640 (승규 님): no steal any more and no subtitle in its place; a fall brings the same piece back.
                         Kicker = versus,
-                        // R1025 (LOCKED, HANDOFF §4 rule 16): the user's fixed Sword Fight (SwordVariant.Final) - four
-                        // minutes, more falls wins; the charged cut, the hits that slow getting up, the gauge's ultimate.
+                        // R1025, R1229 (LOCKED, HANDOFF §4 rule 16): the user's Sword Fight (SwordVariant.Trio) - four
+                        // minutes, more falls wins; three skills a piece, the cut after a skill, the gauge's ultimate.
                         Rule = "상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리",
                         Note = "시작할 때 기물을 고르고, 떨어져도 그 기물로 돌아와요",
                         Tips = new[]
                         {
-                            new LoadingTip("TIP: " + Loc.T("스킬"), Loc.T("F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는 떨어질 때 쓰는 가장자리 스킬이에요."), PieceKind.Knight),
-                            new LoadingTip("TIP: " + Loc.T("모아 베기"), Loc.T("우클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요."), PieceKind.Rook),
+                            new LoadingTip("TIP: " + Loc.T("스킬"), Loc.T("F, E, 우클릭에 기물의 스킬이 하나씩 있어요. 조준이 보이면 같은 키로 쓰고, 클릭하면 취소돼요."), PieceKind.Knight),
+                            new LoadingTip("TIP: " + Loc.T("연계 베기"), Loc.T("스킬을 맞힌 적을 1.5초 안에 칼로 베면 더 멀리 날아가요."), PieceKind.Rook),
                             new LoadingTip("TIP: " + Loc.T("궁극기"), Loc.T("싸울수록 궁극기 게이지가 차요. 가득 차면 Q로 써요."), PieceKind.Queen),
-                            new LoadingTip("TIP: " + Loc.T("쌓이는 피해"), Loc.T("많이 맞을수록 넘어졌을 때 늦게 일어나요. 떨어지면 다시 처음부터예요."), PieceKind.Bishop),
+                            new LoadingTip("TIP: " + Loc.T("가장자리"), Loc.T("왕의 귀환은 떨어질 때, 성벽 붕괴와 벼랑 끝 역전은 판 가장자리에서 쓸 수 있어요."), PieceKind.Bishop),
                             new LoadingTip("TIP: " + Loc.T("판 축소"), Loc.T("2분부터 30초마다 유령 기물이 칸을 지워요. 빛나는 칸에서 피하세요."), PieceKind.Rook)
                         }
                     };

@@ -72,6 +72,7 @@ namespace ChessFight.Editor
             notes.Add("게임 이름 " + PlayerSettings.productName + ", 버전 " + PlayerSettings.bundleVersion);
             if (!WithIl2Cpp) notes.Add("Mono로 빌드합니다. IL2CPP는 시험 빌드를 끝까지 해 본 뒤에 켭니다.");
             if (!MatchFixes.Shipped) notes.Add("매칭 고침은 꺼져 있습니다. 사람들이 처음 받는 버전에서 켭니다 (MatchFixes.Shipped).");
+            if (!MatchReach.Shipped) notes.Add("매칭 거리는 꺼져 있습니다. Steam에서 맞게 도는 것을 본 뒤에 켭니다 (MatchReach.Shipped).");
             if (!SpeechReader.Present(Path.Combine(Application.streamingAssetsPath, "Speech"))) notes.Add("말풍선 글자 파일이 없어 말이 점 세 개로 보입니다 (Setup > Get speech files).");
         }
 

@@ -22,13 +22,17 @@ namespace ChessFight.RagdollLab
     /// </list>
     /// All of it is drawn from the skill's state and its clock (every screen has them: SwordWire). The links are real lit
     /// steel, one mesh laid along the chain's way each frame; what is rose is ChessFight/Sword Rose. Its colour is a rose
-    /// of its own, not the queen's gold (the user asked for it); a foe's turns red as every other skill's does. No sounds
+    /// of its own, not the queen's gold (the user asked for it), with a little of that gold in it since later the same day
+    /// ("지금 색이 좋고 여기서 좀만 더 퀸 스킬 색인 금빛을 섞어서 조화롭게"): the petals' lips, the glint down the chain, the steel,
+    /// and one petal in seven is gold leaf (<see cref="RoseLip"/>); a foe's turns red as every other skill's does. No sounds
     /// yet. Not seen in Unity by the user yet.
     /// </summary>
     public partial class SwordFightSkillFx
     {
         static readonly Kit.Palette Rose = new Kit.Palette("#E8386C", "#FFC6D6", "#6E0C2C", "#2A0614");
-        static readonly Color RoseLamp = new Color(1f, 0.42f, 0.58f);
+        static readonly Color RoseLamp = new Color(1f, 0.43f, 0.565f);
+        /// <summary>The pale of the rose gone to the queen's gold, for the edges and the glints.</summary>
+        static readonly Color RoseLip = new Color(1f, 0.80f, 0.50f);
 
         static readonly int RoseHeatId = Shader.PropertyToID("_Heat");
 
@@ -57,8 +61,8 @@ namespace ChessFight.RagdollLab
             matPetal = Made("ROSE_PETAL", true);
             matAura = Made("ROSE_AURA", false);
             matGlow = Made("ROSE_GLOW", false);
-            // Bright steel with a breath of rose in it.
-            matChain = LitMaterials.NewLit(new Color(0.70f, 0.53f, 0.58f), 0.66f, 0.62f);
+            // Bright steel with a breath of rose and gold in it.
+            matChain = LitMaterials.NewLit(new Color(0.76f, 0.57f, 0.49f), 0.70f, 0.63f);
             matChain.hideFlags = HideFlags.HideAndDontSave;
             matChain.name = "Rose chain";
             meshRose = RoseBloom();
@@ -202,7 +206,7 @@ namespace ChessFight.RagdollLab
                 if (r.enabled != on) r.enabled = on;
                 if (!on || !rose) return;
                 block.SetColor(ThirdEdgeId, Rose.main);
-                block.SetColor(ThirdLipId, Rose.light);
+                block.SetColor(ThirdLipId, RoseLip);
                 block.SetColor(ThirdDeepId, Rose.deep);
                 block.SetFloat(ThirdAlphaId, Mathf.Clamp01(alpha));
                 block.SetFloat(RoseHeatId, heat);
@@ -402,7 +406,7 @@ namespace ChessFight.RagdollLab
             public Vector3 pos, vel, axis;
             public Quaternion rot;
             public float spin, size, age, life, phase, shade, floor;
-            public bool lying;
+            public bool lying, gold;   // (gold: of gold leaf)
             /// <summary>Going round the piece in the coils: its angle, its way out and up from the middle, its speed. Off once
             /// let go.</summary>
             public bool round;
@@ -412,11 +416,12 @@ namespace ChessFight.RagdollLab
         static RosePetal NewPetal(Vector3 at, Vector3 vel, float life, float floor) => new RosePetal
         {
             pos = at, vel = vel, axis = Random.onUnitSphere, rot = Random.rotation, spin = Random.Range(220f, 620f), size = Random.Range(0.045f, 0.082f),
-            life = life, phase = Random.Range(0f, 6.283f), shade = Random.Range(0.72f, 1.12f), floor = floor,
+            life = life, phase = Random.Range(0f, 6.283f), shade = Random.Range(0.72f, 1.12f), floor = floor, gold = Random.value < 0.14f,
         };
 
-        /// <summary>One step of every petal, and their mesh: carried round, or falling slowly from side to side, or lying.</summary>
-        static void StepPetals(List<RosePetal> petals, Mesh mesh, float d, Vector3 middle)
+        /// <summary>One step of every petal, and their mesh: carried round, or falling slowly from side to side, or lying; some
+        /// of them gold leaf (<paramref name="gold"/>).</summary>
+        static void StepPetals(List<RosePetal> petals, Mesh mesh, float d, Vector3 middle, bool gold)
         {
             ClearBuffers();
             var bounds = new Bounds(petals.Count > 0 ? petals[0].pos : middle, Vector3.one * 0.2f);
@@ -450,7 +455,7 @@ namespace ChessFight.RagdollLab
                 if (!q.lying) q.rot = Quaternion.AngleAxis(q.spin * Mathf.Clamp(q.vel.magnitude * 0.6f, 0.35f, 1.6f) * d, q.axis) * q.rot;
                 petals[i] = q;
                 float size = q.size * Mathf.Min(1f, q.age / 0.07f + 0.2f) * Mathf.Clamp01((q.life - q.age) / 0.22f);
-                var tint = new Color(q.shade, q.shade, q.shade, 1f);
+                var tint = q.gold && gold ? new Color(q.shade, 2f * q.shade, q.shade, 1f) : new Color(q.shade, q.shade, q.shade, 1f);
                 AddPetal(bufV, bufN, bufUv, bufC, bufT, q.pos - q.rot * Vector3.up * size * 0.5f, q.rot * Vector3.up, q.rot * Vector3.right, q.rot * Vector3.forward,
                     size, size * 0.86f, 0.26f, 0.14f, tint, 3, 3);
                 bounds.Encapsulate(q.pos);
@@ -517,6 +522,7 @@ namespace ChessFight.RagdollLab
                 if (jetDust != null) jetDust.Emit(at, vel, size, life, hazeLit, hazeShade, 1.5f, 0.35f, density, floor, 3f);
             }
 
+            bool foe = DarkFor(s.Pawn);   // (a foe's has no gold leaf: all red)
             var fx = new Kit.Fx();
             fx.step = (x, d) =>
             {
@@ -709,7 +715,7 @@ namespace ChessFight.RagdollLab
                         Haze(middle + out0 * girth * 1.1f + Vector3.up * Random.Range(-0.35f, 0.3f), new Vector3(out0.z, 0.25f, -out0.x) * 1.5f + out0 * 0.5f, 0.13f, 0.7f, 0.28f);
                     }
                 }
-                StepPetals(petals, leaves.own, d, middle);
+                StepPetals(petals, leaves.own, d, middle, !foe);
                 leaves.Show(petals.Count > 0 ? 1f : 0f, 0.14f, x.age);
 
                 // ---------------- its light

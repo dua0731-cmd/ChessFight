@@ -1,69 +1,147 @@
-// Research tool, never in a build (README.md, R1198). NetSim.dll run <scenarios.txt> <seeds> <out.csv> [lines.txt] [threads-part k/n]
-// One line of the scenarios is one match setting (key=value ...); every seed is one independent match; one row per client.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using ChessFight.Network;
 
-static class Program
+namespace ChessFight.NetSim
 {
-    static string F(double v, string f = "0.##") => double.IsNaN(v) || double.IsInfinity(v) ? "" : v.ToString(f, CultureInfo.InvariantCulture);
-    public const string Head = "name,seed,client,rtt,line,people,seen50,seen95,seen99,seenMean,key50,key95,key99,answ50,answ95,answ99,age50,age95,age99,delayMean,delay95,trip,wait,picture50,picture95,short50,short95,stops20,stops50,stops100,stops250,stoppedPct,stop95,jumps,fastPct,slowPct,lossPct,silences,silentPct,probes,seenShare,hostSeen,upKb,upPeakKb,pkts,share60,trips,trialFails,trialVoids,queueMax,dropPct,ptAnswered,ptSeen,hostSnaps,lead50,lead95,lead99,newest50,newest95,reachPct,reach10,reach20,reach33,reach50,reach95,reach99";
-
-    static void Rows(OneMatch m, StringBuilder o)
+    /// <summary>
+    /// NetSim LIST [seeds=100] [from=0] [out=FILE.csv]    every line of the list, before and after, as a table; exit code 2 when
+    ///                                                    one of them came out worse (the study's 8.9, gate 2)
+    /// NetSim legs | motion                               the lines and the pawns' ways against what they are set by
+    /// </summary>
+    public static class Program
     {
-        var c = m.Config; double minutes = (c.Seconds - c.Warm) / 60; int i = 0;
-        foreach (var s in m.Stats)
-        {
-            double pct(double ms) => s.DrawnMs > 0 ? 100 * ms / s.DrawnMs : 0;
-            o.Append(string.Join(",", c.Name, c.Seed, i, F(c.At(c.Rtt, i)), c.At(c.Lines, i), c.People, F(s.Seen.Q(.5)), F(s.Seen.Q(.95)), F(s.Seen.Q(.99)), F(s.Seen.Mean), F(s.SeenKey.Q(.5)), F(s.SeenKey.Q(.95)), F(s.SeenKey.Q(.99)),
-                F(s.Answered.Q(.5)), F(s.Answered.Q(.95)), F(s.Answered.Q(.99)), F(s.Age.Q(.5)), F(s.Age.Q(.95)), F(s.Age.Q(.99)), F(s.Delay.Mean), F(s.Delay.Q(.95)), F(s.Trip.Mean), F(s.Wait.Mean), F(s.PictureAge.Q(.5)), F(s.PictureAge.Q(.95)), F(s.Short.Q(.5)), F(s.Short.Q(.95)),
-                F(s.Stops20 / minutes), F(s.Stops50 / minutes), F(s.Stops100 / minutes), F(s.Stops250 / minutes), F(pct(s.StoppedMs), "0.###"), F(s.Stop.Q(.95)), F(s.Jumps / minutes), F(pct(s.FastMs)), F(pct(s.SlowMs)), F(100 * s.LostShare / Math.Max(1, s.LostShareN)), F(s.Silences / minutes), F(100 * s.SilentMs / 1000 / (c.Seconds - c.Warm), "0.###"),
-                s.Probes, F(s.Probes > 0 ? 100.0 * s.ProbesSeen / s.Probes : 0), F(m.HostSeen.Mean), F(m.UploadKb), F(m.UploadPeakKb), F(m.PacketsPerSecond), F(100 * m.FastShare), m.Trips, m.TrialFails, m.TrialVoids, F(m.QueueMax), F(100 * m.Dropped), F(s.PtAnswered.Mean), F(s.PtSeen.Mean), F(m.SnapsPerSecond), F(s.Lead.Q(.5)), F(s.Lead.Q(.95)), F(s.Lead.Q(.99)), F(s.NewestAge.Q(.5)), F(s.NewestAge.Q(.95)), F(100 * s.Reached.Over(0.5), "0.###"), F(100 * s.Reached.Over(10), "0.###"), F(100 * s.Reached.Over(20), "0.###"), F(100 * s.Reached.Over(33), "0.###"), F(100 * s.Reached.Over(50), "0.###"), F(s.Reached.Q(.95)), F(s.Reached.Q(.99)))).Append('\n');
-            i++;
-        }
-    }
+        static readonly CultureInfo Plain = CultureInfo.InvariantCulture;
 
-    /// <summary>The copy with its numbers left open answers as the game's own class with the game's numbers.</summary>
-    static void CheckTuned()
-    {
-        var rng = new Rng(3); var a = new GameDelay(); var b = new TunedDelay(2.5, 160, 2); double local = 5000; uint host = 0; double worst = 0;
-        for (int i = 0; i < 200000; i++)
+        public static int Main(string[] args)
         {
-            double iv = (i / 9000) % 2 == 0 ? 1000.0 / 60 : 1000.0 / 30; int lost = rng.U() < .03 ? 1 + (int)rng.Exp(1) : 0; host += (uint)Math.Round(iv * (1 + lost)); local += iv * (1 + lost); double late = local + rng.Gamma(6, 1) + (rng.U() < .003 ? rng.Exp(120) : 0);
-            a.Arrived(late, host, lost, late, i % 40000 > 10000); b.Arrived(late, host, lost, late, i % 40000 > 10000); worst = Math.Max(worst, Math.Abs(a.Milliseconds - b.Milliseconds));
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = Plain;
+            Console.OutputEncoding = new UTF8Encoding(false);
+            if (args.Length == 0) { Console.WriteLine("NetSim LIST [seeds=100] [from=0] [out=FILE.csv] | legs | motion"); return 1; }
+            if (args[0] == "legs") { Legs(); return 0; }
+            if (args[0] == "motion") { Ways(); return 0; }
+            int seeds = 100, from = 0; string file = null;
+            foreach (string a in args.Skip(1))
+            {
+                string[] kv = a.Split('=');
+                if (kv[0] == "seeds") seeds = int.Parse(kv[1], Plain); else if (kv[0] == "from") from = int.Parse(kv[1], Plain); else if (kv[0] == "out") file = kv[1]; else throw new ArgumentException(a);
+            }
+            var list = File.ReadAllLines(args[0]).Select(l => l.Split('#')[0].Trim()).Where(l => l != "").Select(Parse).ToList();
+            var csv = new List<string> { "name,seed,way,minutes,stops20,stops50,stops100,jumps,age,delay,over10ms,over33ms,ms,mends5,mends10,mends25,kicks,pawnminutes,selfstops" };
+            Console.WriteLine("| 판 | 50 ms 멈칫/분 | 차이 | 20 ms 멈칫/분 | 순간이동/분 | 재생 지연 | 그림의 나이 | 10 ms / 33 ms 넘게 이은 시간 | 고침 10 / 25 cm (말 하나, 분당) | 덜컥임 (말 하나, 분당) | 스스로 끔 |");
+            Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|");
+            var worse = new List<string>();
+            foreach (var s in list)
+            {
+                var runs = new Seen[seeds][];
+                // Seeds none of the study's (its new sample's, 100 further on).
+                Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => runs[i] = Match.Run(s, (from + i + 101) * 7919 + 5000011));
+                Console.WriteLine(Row(s, runs));
+                if (Less(runs, x => x.Stops50 / x.Minutes, out _) > 1e-9) worse.Add($"{s.Name}: 50 ms 멈칫이 늘어남");
+                if (Less(runs, x => x.Jumps / x.Minutes, out double jumps) > jumps) worse.Add($"{s.Name}: 순간이동이 95 % 구간 밖으로 늘어남");
+                for (int i = 0; i < seeds; i++) for (int k = 0; k < 2; k++) csv.Add(Line(s, from + i, k, runs[i][k]));
+            }
+            if (file != null) File.WriteAllLines(file, csv);
+            Console.WriteLine();
+            Console.WriteLine($"판 {list.Count}가지, 저마다 {seeds}판. 멈칫이나 순간이동이 늘어난 것: " + (worse.Count == 0 ? "없음" : string.Join(" / ", worse)));
+            return worse.Count == 0 ? 0 : 2;
         }
-        Console.WriteLine("open copy of PlaybackDelay against the game's own class over 200000 snapshots: largest difference " + worst.ToString("0.000000", CultureInfo.InvariantCulture) + " ms");
-    }
 
-    /// <summary>One leg on its own for two hours at 60 packets a second: the spread and tail of each line in lines.txt.</summary>
-    static void CheckLines(Dictionary<string, LineSpec> lines, string[] names)
-    {
-        Console.WriteLine("line  sd  p50  p90  p95  p99  p99.9  over50/10k  over100/10k  over200/10k  loss%");
-        foreach (var name in names)
+        static Scenario Parse(string line)
         {
-            var h = new Hist(0, 4000, 0.1); long lost = 0, sent = 0;
-            for (int seed = 1; seed <= 8; seed++) { var rng = new Rng((ulong)seed * 31); double horizon = 7200000 / 4; var a = new Access(lines[name], horizon + 5000, rng); double last = 0; for (double t = 0; t < horizon; t += 1000.0 / 60) { sent++; if (a.Loses(t, 0, rng)) lost++; last = Math.Max(last, a.Through(t, 0, rng)); h.Add(last - t); } }
-            Console.WriteLine(string.Join("  ", name, F(Math.Sqrt(h.SumSq / h.N - h.Mean * h.Mean)), F(h.Q(.5)), F(h.Q(.9)), F(h.Q(.95)), F(h.Q(.99)), F(h.Q(.999)), F(1e4 * h.Over(50)), F(1e4 * h.Over(100)), F(1e4 * h.Over(200)), F(100.0 * lost / sent, "0.####")));
+            string[] words = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var s = new Scenario { Name = words[0].Replace('_', ' ') };
+            foreach (string w in words.Skip(1))
+            {
+                string[] kv = w.Split('='); string v = kv[1];
+                switch (kv[0])
+                {
+                    case "players": s.Players = int.Parse(v, Plain); break;
+                    case "bots": s.Bots = int.Parse(v, Plain); break;
+                    case "fake": s.Fake = new FakeLineProfile { RoundTripMs = int.Parse(v.Split('/')[0], Plain), Grade = int.Parse(v.Split('/')[1], Plain) }; break;
+                    case "host": s.HostGrade = int.Parse(v, Plain); break;
+                    case "lines": s.Grades = v.Split(',').Select(g => int.Parse(g, Plain)).ToArray(); break;
+                    case "all": s.HostGrade = int.Parse(v, Plain); s.Grades = new[] { s.HostGrade }; break;
+                    case "trip": s.RoundTripMs = double.Parse(v, Plain); break;
+                    case "rate": s.Rate = int.Parse(v, Plain); break;
+                    case "hostfps": s.HostFps = double.Parse(v, Plain); break;
+                    case "fps": s.Fps = double.Parse(v, Plain); break;
+                    case "long": s.LongShare = double.Parse(v.Split('/')[0], Plain); s.LongMs = double.Parse(v.Split('/')[1], Plain); break;
+                    case "lostbetween": s.LostBetween = double.Parse(v, Plain); break;
+                    case "seconds": s.Seconds = double.Parse(v, Plain); break;
+                    case "stage": s.Stage = int.Parse(v, Plain); break;
+                    default: throw new ArgumentException(w);
+                }
+            }
+            return s;
         }
-    }
 
-    static int Main(string[] args)
-    {
-        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; Console.OutputEncoding = Encoding.UTF8;
-        if (args[0] == "check") { CheckTuned(); return 0; } if (args[0] == "elect") { Elect.Run(args[1], int.Parse(args[2]), args[3], args.Length > 4 ? double.Parse(args[4]) : .35); return 0; }
-        if (args[0] == "lines") { CheckLines(LineSpec.Load(args[1]), args.Skip(2).ToArray()); return 0; }
-        var lines = LineSpec.Load(args.Length > 4 ? args[4] : "lines.txt"); int seeds = int.Parse(args[2]), part = 0, parts = 1;
-        if (args.Length > 5) { var p = args[5].Split('/'); part = int.Parse(p[0]); parts = int.Parse(p[1]); }
-        var frames = new StringBuilder(); var extra = new StringBuilder(); var reachOut = new StringBuilder(); var pairs = new StringBuilder(); var traces = new StringBuilder(); var o = new StringBuilder(); if (part == 0) o.Append(Head).Append('\n'); int job = 0; var watch = System.Diagnostics.Stopwatch.StartNew(); int runs = 0;
-        foreach (var raw in File.ReadAllLines(args[1]))
+        // After less before, run by run: the mean, and half of its 95 % interval.
+        static double Less(Seen[][] runs, Func<Seen, double> f, out double half)
         {
-            string line = raw.Split('#')[0].Trim(); if (line.Length == 0) continue;
-            for (int s = 1; s <= seeds; s++, job++) { if (job % parts != part) continue; var c = Cfg.Parse(line); c.Seed = (ulong)s * 7919 + c.Seed; var m = new OneMatch(c, lines); m.Run(); Rows(m, o); if (c.Trace) traces.Append(m.TraceOut); if (c.FrameDump) frames.Append(m.FrameOut); { int backs = 0, sw = 0; double most = 0, quick = 0, drawn = 0, sum = 0, fast = 0, slow = 0, stood = 0; int n = 0; foreach (var st in m.Stats) { backs += st.Backs; sw += st.Switches; most = Math.Max(most, st.BackMost); quick += st.QuickMs; drawn += st.DrawnMs; sum += st.BackSum; fast += st.FastMs; slow += st.SlowMs; stood += st.StoppedMs; n++; } extra.Append(string.Join(",", c.Name, c.Seed, F(n * (c.Seconds - c.Warm) / 60), backs, F(most), F(sum), sw, F(100 * quick / drawn), F(100 * fast / drawn, "0.###"), F(100 * slow / drawn, "0.###"), F(100 * stood / drawn, "0.###"))).Append('\n'); } if (c.ReachFile) { double mins = 0; long[] a = new long[121], b = new long[121]; foreach (var st in m.Stats) { mins += (c.Seconds - c.Warm) / 60; for (int q = 0; q < st.Reached.Bins.Length; q++) { a[Math.Min(120, q)] += st.Reached.Bins[q]; b[Math.Min(120, q)] += st.RunOn.Bins[q]; } } reachOut.Append(c.Name).Append(',').Append(c.Seed).Append(',').Append(F(mins)).Append(',').Append(string.Join(" ", a)).Append(',').Append(string.Join(" ", b)).Append('\n'); } if (c.Pairs) foreach (var st in m.Stats) foreach (var (age, lag) in st.Pairs) pairs.Append(c.Name).Append(',').Append(F(age, "0.#")).Append(',').Append(F(lag, "0.#")).Append('\n'); runs++; }
+            var d = runs.Select(r => f(r[1]) - f(r[0])).ToArray(); double mean = d.Average();
+            half = 1.96 * Math.Sqrt(d.Sum(v => (v - mean) * (v - mean)) / Math.Max(1, d.Length - 1) / d.Length);
+            return mean;
         }
-        File.WriteAllText(args[3], o.ToString()); File.WriteAllText(args[3] + ".extra", extra.ToString()); if (frames.Length > 0) File.WriteAllText(args[3] + ".frames", frames.ToString()); if (reachOut.Length > 0) File.WriteAllText(args[3] + ".reach", reachOut.ToString()); if (traces.Length > 0) File.WriteAllText(args[3] + ".trace", traces.ToString()); if (pairs.Length > 0) File.WriteAllText(args[3] + ".pairs", pairs.ToString()); Console.WriteLine($"{runs} matches in {watch.Elapsed.TotalSeconds:0.0} s"); return 0;
+
+        static string Row(Scenario s, Seen[][] runs)
+        {
+            Func<Func<Seen, double>, int, double> mean = (f, k) => runs.Average(r => f(r[k]));
+            double d = Less(runs, x => x.Stops50 / x.Minutes, out double half);
+            var all = new Seen(); foreach (var r in runs) all.Add(r[1]);
+            var c = all.RunOn;
+            return string.Format(Plain, "| {0} | {1:0.00} → {2:0.00} | {3:+0.00;−0.00} ± {4:0.00} | {5:0.00} → {6:0.00} | {7:0.000} → {8:0.000} | {18:0} → {19:0} | {9:0} → {10:0} | {11:0.00} / {12:0.000} % | {13:0.000} / {14:0.000} | {15:0.0} → {16:0.0} | {17} |",
+                s.Name, mean(x => x.Stops50 / x.Minutes, 0), mean(x => x.Stops50 / x.Minutes, 1), d, half,
+                mean(x => x.Stops20 / x.Minutes, 0), mean(x => x.Stops20 / x.Minutes, 1), mean(x => x.Jumps / x.Minutes, 0), mean(x => x.Jumps / x.Minutes, 1), mean(x => x.Age, 0), mean(x => x.Age, 1),
+                100 * c.Over10Ms / c.Ms, 100 * c.Over33Ms / c.Ms, c.PerPawnMinute(c.Mends10), c.PerPawnMinute(c.Mends25), mean(x => x.Kicks / x.PawnMinutes, 0), mean(x => x.Kicks / x.PawnMinutes, 1), c.Stops, mean(x => x.Delay, 0), mean(x => x.Delay, 1));
+        }
+
+        static string Line(Scenario s, int seed, int k, Seen x) => string.Format(Plain, "{0},{1},{2},{3:0.###},{4},{5},{6},{7},{8:0.0},{9:0.0},{10:0},{11:0},{12:0},{13},{14},{15},{16},{17:0.##},{18}",
+            s.Name, seed, k == 0 ? "before" : "stage" + s.Stage, x.Minutes, x.Stops20, x.Stops50, x.Stops100, x.Jumps, x.Age, x.Delay, x.RunOn.Over10Ms, x.RunOn.Over33Ms, x.RunOn.Ms, x.RunOn.Mends5, x.RunOn.Mends10, x.RunOn.Mends25, x.Kicks, x.PawnMinutes, x.RunOn.Stops);
+
+        // A leg's lateness over its quickest and its loss, against the study's table (5.3).
+        static void Legs()
+        {
+            string[] study = { "", "2.5 / 0.01", "8.6 / 0.04", "33 / 0.2", "102 / 1", "370 / 5" };
+            Console.WriteLine("| 등급 | p50 | p95 | p99 | p99.9 | 손실 % | 연구의 p99 / 손실 |"); Console.WriteLine("|---|---|---|---|---|---|---|");
+            for (int g = 1; g <= 5; g++)
+            {
+                var late = new List<double>(); int lost = 0, n = 0;
+                for (int seed = 1; seed <= 60; seed++) { var leg = new Leg(g, seed * 977); for (double t = 0; t < 1200000; t += 1000 / 60.0) { n++; double l = leg.Late(t); if (l < 0) lost++; else late.Add(l); } }
+                late.Sort();
+                Console.WriteLine(string.Format(Plain, "| g{0} | {1:0.0} | {2:0.0} | {3:0.0} | {4:0} | {5:0.000} | {6} |", g, At(late, .5), At(late, .95), At(late, .99), At(late, .999), 100.0 * lost / n, study[g]));
+            }
+        }
+
+        // How far a pawn turns out to be from where the last 50 ms would have it (sideways alone), against the study's people (7.2).
+        static void Ways()
+        {
+            string[] study = { "0.3 / 1.1 / 2.8 · 0.5 / 0.2 / 0.07", "0.7 / 2.5 / 5.8 · 1.3 / 0.5 / 0.25", "2.2 / 7.8 / 16 · 16 / 2.6 / 0.6", "3.6 / 15 / 31 · 38 / 13 / 1.4" };
+            double[] ahead = { 10, 20, 50, 80 };
+            Console.WriteLine("| 이어 그린 길이 | 가로 어긋남 p50 / p95 / p99 cm · 5 / 10 / 25 cm 넘는 % | 연구 (사람의 기록) |"); Console.WriteLine("|---|---|---|");
+            for (int a = 0; a < ahead.Length; a++)
+            {
+                var off = new List<double>();
+                for (int seed = 1; seed <= 40; seed++)
+                {
+                    var m = new Motion(300000, seed * 131);
+                    for (double t = 1000; t < 299000; t += 37)
+                    {
+                        m.At(t - 50, out double x0, out _, out double z0); m.At(t, out double x1, out _, out double z1); m.At(t + ahead[a], out double x2, out _, out double z2);
+                        if (m.Put(t + ahead[a])) continue;
+                        double k = ahead[a] / 50; off.Add(100 * Math.Sqrt(Math.Pow(x1 + (x1 - x0) * k - x2, 2) + Math.Pow(z1 + (z1 - z0) * k - z2, 2)));
+                    }
+                }
+                off.Sort(); Func<double, double> over = cm => 100.0 * off.Count(v => v > cm) / off.Count;
+                Console.WriteLine(string.Format(Plain, "| {0:0} ms | {1:0.0} / {2:0.0} / {3:0.0} · {4:0.0} / {5:0.0} / {6:0.00} | {7} |", ahead[a], At(off, .5), At(off, .95), At(off, .99), over(5), over(10), over(25), study[a]));
+            }
+        }
+
+        static double At(List<double> sorted, double share) => sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * share))];
     }
 }

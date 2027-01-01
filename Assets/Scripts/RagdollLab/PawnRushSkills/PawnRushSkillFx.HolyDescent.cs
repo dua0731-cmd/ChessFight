@@ -141,6 +141,8 @@ namespace ChessFight.RagdollLab
             public float holoAt = -1f, orbCarry, dustCarry, flakeCarry;
             public bool orbsThrown, holoDust;
             public Vector3 dustWind;
+            /// <summary>R1033 ⑧ (Sword Fight): drawn in ink and silver instead (PawnRushSkillFx.UltBreak.Bishop.cs).</summary>
+            public HdBreakFx broke;
         }
 
         // ---------------------------------------------------------------- the parts (made once)
@@ -375,6 +377,7 @@ namespace ChessFight.RagdollLab
                 f.mid = by.PlanPoint;
                 f.haveMid = true;
             }
+            if (Breaks(u)) { HdBreakCast(u, f); return; }   // R1033 ⑧
             // The chains' gold: lit, metallic, glowing faintly warm; drawn instanced.
             f.chainMat = LitMaterials.NewLit(HdGold, 0.85f, 1f);
             LitMaterials.SetEmission(f.chainMat, HdrA(HdGoldGlow, 0.4f));
@@ -436,6 +439,7 @@ namespace ChessFight.RagdollLab
                 f.mid = by.PlanPoint;
                 f.haveMid = true;
             }
+            if (f.broke != null) { HdBreakStep(u, f, dt, cam); return; }   // R1033 ⑧
             if (f.haveMid && f.winch == null && f.winchAt < 0f) HdWinchMake(u, f);
             HdWinchStep(u, f, dt);
             HdChainsDraw(u, f);
@@ -501,6 +505,7 @@ namespace ChessFight.RagdollLab
         void HdStateFx(UltShow u, SkillFxEvent e)
         {
             if (!(u.state is HdFx f)) return;
+            if (e.count == RagdollPawn.HdHole) { HdHoleFx(u, f, e); return; }   // R1033 ⑧: no stage, one enemy's hole (at: its middle)
             f.stage = e.count;
             f.stageAt = Clock;
             f.stageLen = Mathf.Max(0.05f, e.size);
@@ -513,7 +518,8 @@ namespace ChessFight.RagdollLab
             {
                 case RagdollPawn.HdBind:
                     f.bindAt = Clock;
-                    HdSquaresBurn(u, f);
+                    if (f.broke != null) HdBreakSquares(u, f);
+                    else HdSquaresBurn(u, f);
                     break;
                 case RagdollPawn.HdDrag:
                     f.drumK = 0f;
@@ -522,14 +528,16 @@ namespace ChessFight.RagdollLab
                     HdReelLoop(u, f);   // R1033 ③: the chains reeling in
                     break;
                 case RagdollPawn.HdSword:
-                    HdSwordBegin(u, f);
+                    if (f.broke != null) HdBladeBegin(u, f);
+                    else HdSwordBegin(u, f);
                     // R1033 ③: his sword shooting up and the gate tearing open; the giant sword's swell as it comes down.
                     HdSound(HdSnd.Gate, 0.9f * UltAudience(u, f.mid));
                     HdDescendSound(u, f);
                     break;
                 case RagdollPawn.HdDown:
                     f.goneAt = Clock;
-                    HdSwordBreak(u, f);
+                    if (f.broke != null) HdRestoreReal(u, f);
+                    else HdSwordBreak(u, f);
                     if (u.by != null) HdSound(HdSnd.Down, 0.75f * UltAudience(u, u.by.Hips.position));   // R1033 ③: he comes down
                     break;
             }
@@ -541,6 +549,12 @@ namespace ChessFight.RagdollLab
         {
             if (!(u.state is HdFx f) || e.target == null) return;
             if (!f.bound.Contains(e.target)) f.bound.Add(e.target);
+            if (f.broke != null)
+            {
+                HdBreakCaught(u, f, e);
+                HdSound(HdSnd.Chain, 0.6f * UltAudience(u, e.target.Hips.position), Random.Range(0.94f, 1.06f), Random.Range(0f, 0.05f));
+                return;
+            }
             HdAddChain(f, e.target, Mathf.Clamp(e.count, 0, 3), Mathf.Max(0.12f, e.size * 0.55f), true, 1f);
             // R1033 ③: its lash and snap tight (a little apart, each a little different).
             HdSound(HdSnd.Chain, 0.6f * UltAudience(u, e.target.Hips.position), Random.Range(0.94f, 1.06f), Random.Range(0f, 0.05f));
@@ -613,6 +627,7 @@ namespace ChessFight.RagdollLab
             stopTarget = null;
             HitStop(0.12f);
             Shake(Mathf.Lerp(0.34f, 0.12f, Mathf.Clamp01(d / 35f)), 0.75f);
+            if (f.broke != null) { HdBreakLand(u, f, e); return; }   // R1033 ⑧
             Flare(floor + Vector3.up * 2.5f, HdPale, 14f, 36f, 0.7f);
             // The chains burst: sparks along them, gone.
             foreach (var c in f.chains)
@@ -755,6 +770,7 @@ namespace ChessFight.RagdollLab
         void HdStrikeFx(UltShow u, SkillFxEvent e)
         {
             if (!(u.state is HdFx f) || e.target == null) return;
+            if (f.broke != null) { HdBreakThrown(u, f, e); return; }   // R1033 ⑧
             var t = e.target;
             if (u.by != null) SwordVfx(u.by, "Bishop", "F_Hit", ChestOf(t), -e.dir);
             Flare(ChestOf(t), f.pale, 4f, 8f, 0.35f, () => ChestOf(t));
@@ -1970,7 +1986,12 @@ namespace ChessFight.RagdollLab
 
         string HdWarning(UltShow u, RagdollPawn me)
         {
-            if (!(u.state is HdFx f) || me == null || !f.bound.Contains(me) || f.blowAt >= 0f) return null;
+            if (!(u.state is HdFx f) || me == null || f.blowAt >= 0f) return null;
+            // R1033 ⑧: a hole open under this one's own feet, while it can still be left.
+            if (f.broke != null && f.stage <= RagdollPawn.HdRise)
+                foreach (var h in f.broke.holes)
+                    if (h.who == me && h.caughtAt < 0f && Flat(me.FeetPoint - h.at).magnitude <= HdHoleWide) return "발밑에서 사슬이 올라와요. 벗어나세요!";
+            if (!f.bound.Contains(me)) return null;
             return "사슬에 묶였어요. 성검이 내려와요!";
         }
 
@@ -1980,6 +2001,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A show going: what it made goes with it, his own sword shown again.</summary>
         void HdClear(HdFx f)
         {
+            HdBreakClear(f);
             HdLeaveCrumbling(f);
             foreach (var r in f.hidden) if (r != null) r.forceRenderingOff = false;
             f.hidden.Clear();

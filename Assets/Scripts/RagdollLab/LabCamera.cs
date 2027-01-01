@@ -203,7 +203,8 @@ namespace ChessFight.RagdollLab
             // 11-26: a piece may hand its camera to something else for a while (the rook's wall-building clone).
             // 2026-12-31 (Sword Fight's 개편판): and the bishop under the board looks up at it from below: a cut there and a cut back.
             bool below = pawn.SkillCameraBelow;
-            Vector3 want = (pawn.CameraFollowOverride ?? pawn.CameraPoint) + Vector3.up * (below ? 0f : lookHeight);
+            // (PictureBehind: the knight's 달빛 행마 draws a piece late for a moment, SwordSlowLook; the camera goes with what is seen.)
+            Vector3 want = (pawn.CameraFollowOverride ?? pawn.CameraPoint + pawn.PictureBehind) + Vector3.up * (below ? 0f : lookHeight);
             if (below != wasBelow && initialized && pawn == followed)
             {
                 focus = lastWant = want;

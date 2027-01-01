@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab
         /// <summary>How thick the board is (m): its underside is where his reach is drawn for him.</summary>
         const float BoardThick = 0.6f;
 
-        Material matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeCut, matShadeScar, matShadeSight, matShadeSeen, matShadeUnder;
+        Material matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeCut, matShadeScar, matShadeSight, matShadeOwn, matShadeSeen, matShadeUnder;
         Mesh meshShadeCut;
         bool shadeLooked;
 
@@ -72,8 +72,9 @@ namespace ChessFight.RagdollLab
             matShadeCut = Made("SHADE_CUT");
             matShadeScar = Made("SHADE_SCAR");
             matShadeSight = Made("SHADE_SIGHT", 3900);
-            matShadeSeen = Made("SHADE_SEEN", 3901);
-            matShadeUnder = Made("SHADE_UNDER", 3902);
+            matShadeOwn = Made("SHADE_SEEN", 3901);   // himself, under the others: he never hides a foe
+            matShadeSeen = Made("SHADE_SEEN", 3902);
+            matShadeUnder = Made("SHADE_UNDER", 3903);
             meshShadeCut = ShadeCutMesh();
             return true;
         }
@@ -81,13 +82,13 @@ namespace ChessFight.RagdollLab
         void WarmShade(System.Action<Material, Mesh> pair)
         {
             if (!ShadeReady()) return;
-            foreach (var m in new[] { matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeScar, matShadeSight, matShadeUnder, matShadeSeen }) pair(m, kit.meshQuad);
+            foreach (var m in new[] { matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeScar, matShadeSight, matShadeUnder, matShadeSeen, matShadeOwn }) pair(m, kit.meshQuad);
             pair(matShadeCut, meshShadeCut);
         }
 
         void DestroyShadeParts()
         {
-            foreach (var m in new[] { matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeCut, matShadeScar, matShadeSight, matShadeSeen, matShadeUnder }) if (m != null) Destroy(m);
+            foreach (var m in new[] { matShadePool, matShadeShadow, matShadeSpot, matShadeRibbon, matShadeCut, matShadeScar, matShadeSight, matShadeOwn, matShadeSeen, matShadeUnder }) if (m != null) Destroy(m);
             if (meshShadeCut != null) Destroy(meshShadeCut);
         }
 
@@ -242,6 +243,7 @@ namespace ChessFight.RagdollLab
             fx.step = (x, d) =>
             {
                 bool held = off < 0f && kit.Held(x) && s != null && s.Pawn != null && s.ThirdStage != SfThird.None;
+                float upWas = up;
                 if (under >= 0f) under += d;
                 if (held)
                 {
@@ -268,6 +270,12 @@ namespace ChessFight.RagdollLab
                 else if (up >= 0f) up += d;
                 else off = Mathf.Max(0f, off) + d;
                 if (up > 2.7f || off > 0.5f) return false;
+                // Down again: his weight on the boards.
+                if (held && upWas >= 0f && upWas < T.bishopAir && up >= T.bishopAir)
+                {
+                    DustSpread(at, 9, 0.85f, 0.2f, FloorWood(at));
+                    Shake(s.Pawn, null, 0.07f, 7);
+                }
 
                 var pal = PieceColors(PieceKind.Bishop);
                 Vector3 eye = Eye, side = Vector3.Cross(Vector3.up, along);
@@ -396,8 +404,8 @@ namespace ChessFight.RagdollLab
             if (up >= 0f)
             {
                 foot = at;
-                tall = (2.0f + 1.1f * vary) * Kit.EaseOut(up / 0.24f); near = 0.62f; far = 0.24f + 0.5f * vary; wind = 3.6f + 1.6f * vary; turn = up * 7.5f;
-                eaten = ShadeEase(0.10f, 0.62f, up) * 1.15f; alpha = up < 0.66f ? 1f : 0f; wide = 0.15f + 0.05f * vary;
+                tall = (2.5f + 1.3f * vary) * Kit.EaseOut(up / 0.20f); near = 0.62f; far = 0.24f + 0.5f * vary; wind = 3.6f + 1.6f * vary; turn = up * 7.5f;
+                eaten = ShadeEase(0.14f, 0.78f, up) * 1.15f; alpha = up < 0.82f ? 1f : 0f; wide = 0.15f + 0.05f * vary;
             }
             else if (locked >= 0f)
             {
@@ -444,7 +452,7 @@ namespace ChessFight.RagdollLab
                 {
                     at = at, way = way, dist = dist, yaw = Random.Range(-40f, 40f), tilt = Random.Range(12f, 26f) * (0.6f + near), lift = 0.05f + 0.09f * near,
                     size = new Vector3(Random.Range(0.10f, 0.22f), Random.Range(0.028f, 0.05f), Random.Range(0.14f, 0.32f)), axis = Random.onUnitSphere, spin = Random.Range(300f, 900f),
-                    speed = way * Random.Range(1.2f, 3.4f) + Vector3.up * Mathf.Lerp(2.6f, 6.2f, near) * Random.Range(0.8f, 1.15f),
+                    speed = way * Random.Range(1.6f, 4.2f) + Vector3.up * Mathf.Lerp(3.4f, 8.2f, near) * Random.Range(0.8f, 1.15f),
                 };
                 b.prop = new Kit.Prop(kit, kit.RoundBox(new Vector3(1f, 0.16f, 1.4f), 0.03f), ChipsOf(FloorWood(at), Random.Range(0.75f, 1f)), "Bishop shade (board)", null, ChipMaterial()) { inkWidth = 0f };
                 b.prop.Show(false);
@@ -469,7 +477,7 @@ namespace ChessFight.RagdollLab
                     b.turned += b.spin * d;
                     at = b.at;
                     turn = Quaternion.AngleAxis(b.turned, b.axis) * Quaternion.LookRotation(b.way);
-                    size = 1f - ShadeEase(0.55f, 1.0f, up);
+                    size = 1f - ShadeEase(0.8f, 1.3f, up);
                 }
                 if (off >= 0f) size = 1f - Mathf.Clamp01(off / 0.3f);
                 bool on = size > 0.02f && (rises > 0f || up >= 0f);
@@ -491,7 +499,7 @@ namespace ChessFight.RagdollLab
                 var b = new ShadeBit
                 {
                     at = spot + way * Random.Range(0.1f, 0.5f) + Vector3.up * 0.1f, way = way, axis = Random.onUnitSphere, spin = Random.Range(120f, 420f),
-                    size = new Vector3(Random.Range(0.03f, 0.055f), 0.006f, Random.Range(0.09f, 0.17f)), speed = way * Random.Range(0.8f, 2.4f) + Vector3.up * Random.Range(4.5f, 8.5f), dist = Random.Range(0f, 6f), lift = Random.Range(1.5f, 2.4f),
+                    size = new Vector3(Random.Range(0.03f, 0.055f), 0.006f, Random.Range(0.09f, 0.17f)), speed = way * Random.Range(0.8f, 2.4f) + Vector3.up * Random.Range(6f, 11.5f), dist = Random.Range(0f, 6f), lift = Random.Range(1.5f, 2.4f),
                 };
                 b.prop = new Kit.Prop(kit, kit.RoundBox(new Vector3(1f, 0.2f, 1f), 0.05f), ChipsOf(PieceColors(PieceKind.Bishop).main, Random.Range(0.8f, 1f)), "Bishop shade (flake)", null, ChipMaterial()) { inkWidth = 0f };
                 b.prop.Show(false);
@@ -527,15 +535,16 @@ namespace ChessFight.RagdollLab
             if (lit > 0.004f)
                 foreach (var other in SwordFightSkills.All)
                 {
-                    if (other == null || other == s || other.Pawn == null || other.Fighter == null || !other.Fighter.Alive || other.Submerged) continue;
-                    if (other.Pawn.Hips.position.y < at.y - 0.4f) continue;   // off the board
+                    if (other == null || other.Pawn == null || other.Fighter == null || !other.Fighter.Alive) continue;
+                    bool own = other == s;   // (himself too: dark on the dark board, how he swims was not to be seen)
+                    if (!own && (other.Submerged || other.Pawn.Hips.position.y < at.y - 0.4f)) continue;   // off the board
                     ShadeSeen o = null;
                     foreach (var have in seen) if (have.who == other) o = have;
                     if (o == null)
                     {
                         o = new ShadeSeen { who = other, mesh = new Mesh { name = "Bishop shade (seen)", hideFlags = HideFlags.HideAndDontSave } };
                         o.mesh.MarkDynamic();
-                        o.body = new KeepLight(kit, matShadeSeen, o.mesh, "Bishop shade (seen)");
+                        o.body = new KeepLight(kit, own ? matShadeOwn : matShadeSeen, o.mesh, "Bishop shade (seen)");
                         o.mark = new KeepLight(kit, matShadeUnder, kit.meshQuad, "Bishop shade (feet)");
                         seen.Add(o);
                     }
@@ -549,7 +558,7 @@ namespace ChessFight.RagdollLab
                     Vector3 hips = other.Pawn.Hips.position, off = hips - at;
                     off.y = 0f;
                     o.inside = Mathf.MoveTowards(o.inside, foe && other.Fighter.Protection <= 0f && off.magnitude <= SwordFightSkills.Third.bishopRadius ? 1f : 0f, d * 12f);
-                    o.body.block.SetFloat(ThirdKindId, foe ? 0f : 1f);
+                    o.body.block.SetFloat(ThirdKindId, own ? 2f : foe ? 0f : 1f);
                     o.body.block.SetFloat(ThirdFillId, o.inside);
                     o.body.block.SetFloat(ShadeCloseId, close);
                     o.mark.block.SetFloat(ShadeCloseId, close);
@@ -569,14 +578,37 @@ namespace ChessFight.RagdollLab
         void BishopShadeRiseFx(SfFxEvent e)
         {
             var pal = PieceColors(PieceKind.Bishop);
-            DustSpread(e.at, 12, e.size * 1.05f, 0.24f, FloorWood(e.at));
-            StoneGrit(e.at + Vector3.up * 0.1f, Vector3.up, 16, 5.2f, FloorWood(e.at));
+            // 2026-12-31 (the user: "올라 올 때 좀 더 풍 하고"): the air comes up with him - a low sheet of dust driven out all round, and a
+            // column of it up the way he went.
+            DustSpread(e.at, 18, e.size * 1.5f, 0.30f, FloorWood(e.at));
+            ShadeColumn(e.at, FloorWood(e.at));
+            StoneGrit(e.at + Vector3.up * 0.1f, Vector3.up, 24, 6.8f, FloorWood(e.at));
             SparkLight(e.at + Vector3.up * 1.3f, 2.2f, 0.2f, 4.5f, pal.main);
             if (e.by.Pawn == null) return;
-            Air.Kick(e.at + Vector3.up * 0.2f, Vector3.up, 1.4f, null, 0.04f, 2f, 1.4f);
-            Shake(e.by.Pawn, null, 0.16f, 11);
-            Punch(e.by.Pawn, null, 5.5f, 14);
-            LensShock(e.by.Pawn, null, 0.4f, 0.22f);
+            // The air driven out along his four diagonals, low: thrown up it bent him himself, two heads for a moment.
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 way = Quaternion.AngleAxis(45f + 90f * i, Vector3.up) * Vector3.forward;
+                Air.Kick(e.at + way * 0.75f + Vector3.up * 0.15f, way + Vector3.up * 0.1f, 1.1f, null, 0.05f, 1.7f, 1.3f);
+            }
+            Shake(e.by.Pawn, null, 0.24f, 14);
+            Punch(e.by.Pawn, null, 8f, 17);
+            LensShock(e.by.Pawn, null, 0.5f, 0.26f);
+        }
+
+        /// <summary>The dust drawn up after him: thick and quick at the foot, thin where he hangs, slow to go.</summary>
+        void ShadeColumn(Vector3 at, Color wood)
+        {
+            var dust = jetDust;
+            if (dust == null || !dust.Ready) return;
+            SkillDust.Tint(Color.Lerp(wood, Color.white, 0.4f), wood * 0.45f, out var lit, out var shade, 0.2f);
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i * 137.5f * Mathf.Deg2Rad, high = (i + 0.5f) / 14f;
+                var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                dust.Emit(at + way * Random.Range(0.08f, 0.3f) + Vector3.up * 0.1f, Vector3.up * Mathf.Lerp(2.5f, 9.5f, high) + way * Mathf.Lerp(1.8f, 0.5f, high),
+                          Mathf.Lerp(0.30f, 0.16f, high), Random.Range(0.6f, 0.95f), lit, shade, Random.Range(1.7f, 2.2f), Random.Range(0f, 0.05f), Mathf.Lerp(0.36f, 0.22f, high), at.y);
+            }
         }
 
         /// <summary>The spot is fixed: the boards jump once.</summary>

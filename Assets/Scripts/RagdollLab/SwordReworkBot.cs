@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// (the walk, the aim, the sprint, the click and its hold) and the skills' PressKey / CancelAim / PressEdge /
     /// PressUlt, one key a step and no click in that step, its aim point given as a client's is (OverrideAim). So it plays
     /// by every rule a player does: the countdown's lock, the skill stages that swallow the click, the cooldowns, the
-    /// clock's unlocks, the charge.
+    /// clock's unlocks.
     /// <para>Mild on purpose (JY must be able to win): it looks for the nearest enemy it can hurt every 0.3 s (one a
     /// teammate is already nearer to counts as a little further) and walks at it, sprinting from 5 m; it cuts from 1.7 m
     /// every 0.6-1.0 s with a few degrees of aim error, seldom cuts a piece that is down, stops for a moment now and then,
@@ -19,7 +19,7 @@ namespace ChessFight.RagdollLab
     /// the board's move warns of (most of the time, a moment late) and never on to one. F now and then when its piece's
     /// skill has someone to hit (the king's guard when a cut comes at him), E when the edge skill lights up (most of the
     /// time, a little late), Q when the ultimate is ready and has someone in reach (and while a deep one runs, Q again for
-    /// its next beat), and in Expansion it holds the click now and then to charge, letting go near its target.</para>
+    /// its next beat).</para>
     /// Every number is a first guess for JY to tune; nobody has seen it in Unity yet.
     /// </summary>
     public sealed class SwordReworkBot
@@ -42,9 +42,6 @@ namespace ChessFight.RagdollLab
         const float DownedCut = .25f;
         /// <summary>The aim's error: up to this many degrees either way, a new one every 0.6-1.2 s.</summary>
         const float Wobble = 7f;
-        /// <summary>Expansion: the share of its chances (one every 2.5-4.5 s) it takes to charge, and how long it waits at a
-        /// level at most for its target to come into reach (the charge itself lets go at ChargeHold).</summary>
-        const float ChargeChance = .35f, ChargeWait = 2f;
         /// <summary>The share of the times F, the king's guard, E, the king's catch and Q could go that they do.</summary>
         const float SkillChance = .45f, GuardChance = .4f, EdgeChance = .6f, CatchChance = .75f, UltChance = .8f;
         // 2026-12-29 (개편판, SwordFeature.Third): one roll each time the third skill has someone to hit.
@@ -63,10 +60,10 @@ namespace ChessFight.RagdollLab
         float dist;
         PieceKind piece;
         // awake: it is acting (in play, alive); off for a step, it takes a moment before it starts again (Wake).
-        bool awake, foeWasCutting, edgeSeen, ultSeen, holding, inReach;
-        float lookIn, cutIn, chargeIn, skillIn, edgeIn, ultIn, againIn, pauseIn, pauseLeft, wobbleIn, wobble, aimIn,
-            bishopIn, stepLeft, heldFor, thirdIn;
-        int aimTries, agains, holdLevel;
+        bool awake, foeWasCutting, edgeSeen, ultSeen, inReach;
+        float lookIn, cutIn, skillIn, edgeIn, ultIn, againIn, pauseIn, pauseLeft, wobbleIn, wobble, aimIn,
+            bishopIn, stepLeft, thirdIn;
+        int aimTries, agains;
         Vector3 stepWay;
         // Board moves (BoardMoves): the match this step (null without the moves), the warned square it stands on and whether
         // it dodges that one (rolled once a square), its reaction left.
@@ -121,7 +118,7 @@ namespace ChessFight.RagdollLab
             way.Normalize();
             if (wobbleIn <= 0f) { wobble = Range(-Wobble, Wobble); wobbleIn = Range(.6f, 1.2f); }
             Vector3 aim = Quaternion.AngleAxis(wobble, Vector3.up) * way;
-            if (pauseIn <= 0f && !holding) { pauseLeft = Range(.4f, 1f); pauseIn = Range(4f, 8f); }
+            if (pauseIn <= 0f) { pauseLeft = Range(.4f, 1f); pauseIn = Range(4f, 8f); }
 
             bool down = pawn.State != PawnState.Active;
             bool busy = skills != null && (skills.Stage != SfStage.None || skills.EdgeStage != SfEdge.None || skills.UltActive
@@ -135,44 +132,16 @@ namespace ChessFight.RagdollLab
                 key = Keys(skills, down, busy, ref aim);
             }
 
-            // The click: a cut in reach; in Expansion now and then a held one that charges (SwordFightPawn.Rework.cs). A target
-            // just come into reach gets a moment first (a player who walks in may strike first).
+            // The click: a cut in reach. A target just come into reach gets a moment first (a player who walks in may strike first).
             bool reach = target != null && dist <= CutReach;
             if (reach && !inReach) cutIn = Mathf.Max(cutIn, Range(.2f, .45f));
             inReach = reach;
             bool press = false;
-            bool chargeOn = SwordReworkNow.Has(SwordFeature.Charge);
-            if (holding)
+            if (!key && !down && !busy && pauseLeft <= 0f && cutIn <= 0f && target != null && target.Protection <= 0f && dist <= CutReach)
             {
-                heldFor += dt;
-                bool letGo = down || busy || key || target == null || !chargeOn;
-                if (me.Charging)
-                {
-                    if (me.ChargeLevel >= holdLevel && dist <= ChargeReach(piece)) letGo = true;
-                    else if (me.ChargeLevel >= 1 && heldFor >= ChargeWait) letGo = true;
-                }
-                else if (heldFor > .7f) letGo = true;   // no charge came (the cut was stopped, a skill took the sword)
-                if (letGo) { holding = false; cutIn = Range(.7f, 1.1f); }
-            }
-            else if (!key && !down && !busy && pauseLeft <= 0f && cutIn <= 0f && target != null && target.Protection <= 0f)
-            {
-                bool charge = false;
-                if (chargeOn && chargeIn <= 0f && dist >= 1.1f && dist <= ChargeReach(piece) + 2f)
-                {
-                    chargeIn = Range(2.5f, 4.5f);
-                    charge = Chance(ChargeChance);
-                }
-                if (charge || dist <= CutReach)
-                {
-                    cutIn = Range(CutMin, CutMax);
-                    // Mild: a piece that is down is seldom cut again (it would roll a downed player to the edge every time).
-                    if (charge || target.Pawn.State == PawnState.Active || Chance(DownedCut))
-                    {
-                        // R1114: a charge is the right click held from rest (no cut first); a cut is the left click.
-                        if (charge) { holding = true; heldFor = 0f; holdLevel = Chance(.4f) ? 2 : 1; }
-                        else press = true;
-                    }
-                }
+                cutIn = Range(CutMin, CutMax);
+                // Mild: a piece that is down is seldom cut again (it would roll a downed player to the edge every time).
+                if (target.Pawn.State == PawnState.Active || Chance(DownedCut)) press = true;
             }
 
             // The walk: at its target (sprinting when far), the pawn's two steps along their diagonal, kept on the board.
@@ -182,9 +151,10 @@ namespace ChessFight.RagdollLab
             else if (target != null && pauseLeft <= 0f && !down && dist > (target.Protection > 0f ? ShellOff : CloseIn))
             {
                 move = way;
-                sprint = !holding && dist > SprintFrom;
+                sprint = dist > SprintFrom;
             }
-            if (!down && Dodge(out var off)) { move = off; sprint = !holding; }
+            if (!down && Dodge(out var off)) { move = off; sprint = true; }
+            if (!down && !busy && OffGroove(game, out var aside)) { move = aside; sprint = true; }
             // 2026-12-06 (UltBox, RushUlt): a box near enough is cut open and its item walked onto; a Pawn Rush ultimate under
             // way is driven at the target (SwordFightMatch.Box.cs, SwordFightSkills.UltRush.cs).
             bool rushHold = false;
@@ -197,14 +167,14 @@ namespace ChessFight.RagdollLab
                 me.SetInput(new PawnInput { move = move, aim = aim, ability2 = classic, shove = press });
                 return;
             }
-            if (!down && skills != null && skills.RushDriving) DriveRush(dt, ref move, ref press, ref rushHold);
-            else if (!down && !busy && !holding && stepLeft <= 0f) GoForBox(game, skills, ref move, ref aim, ref sprint, ref press);
+            if (!down && skills != null && skills.RushDriving) DriveRush(dt, game, ref move, ref aim, ref press, ref rushHold);
+            else if (!down && !busy && stepLeft <= 0f) GoForBox(game, skills, ref move, ref aim, ref sprint, ref press);
             if (!down) move = KeepOn(move);
 
             me.SetInput(new PawnInput
             {
                 move = move, aim = aim, sprint = sprint, ability2 = classic,
-                shove = press, shoveHeld = press || rushHold, grab = holding,
+                shove = press, shoveHeld = press || rushHold,
             });
         }
 
@@ -232,8 +202,9 @@ namespace ChessFight.RagdollLab
 
         /// <summary>A Pawn Rush ultimate under way: at the target, a click now and then (the bishop holds it 0.65 s to
         /// gather its shot and lets go).</summary>
-        void DriveRush(float dt, ref Vector3 move, ref bool press, ref bool hold)
+        void DriveRush(float dt, SwordFightGame game, ref Vector3 move, ref Vector3 aim, ref bool press, ref bool hold)
         {
+            if (piece == PieceKind.Queen) { QueenCut(game, ref move, ref aim, ref press); return; }
             if (target != null) move = way;
             if (rushHeld > 0f)
             {
@@ -245,6 +216,56 @@ namespace ChessFight.RagdollLab
             cutIn = Range(1f, 1.6f);
             press = true;
             if (piece == PieceKind.Bishop) { rushHeld = .65f; hold = true; }
+        }
+
+        float queenAimed, queenWaits;
+
+        /// <summary>The queen's 체크메이트 일섬 (R1030): she looks along the line with the most of the others on it - one cut
+        /// before she cut already counts for more - and cuts a moment after she has it. With nobody within a cut she waits a
+        /// second for one, then cuts toward the nearest to come nearer (no cut goes by itself).</summary>
+        void QueenCut(SwordFightGame game, ref Vector3 move, ref Vector3 aim, ref bool press)
+        {
+            move = Vector3.zero;
+            var pawn = Me.Pawn;
+            var s = pawn.PawnRushSkills;
+            if (s == null || pawn.ActiveSkill != PawnRushSkillIds.CheckmateCut || pawn.CmStageNow > RagdollPawn.CmAim) { queenAimed = 0f; return; }
+            float best = 0f;
+            Vector3 line = way;
+            foreach (var to in game.Fighters.Values)
+            {
+                if (!CanHit(to)) continue;
+                Vector3 d = Flat(to.Pawn.Hips.position - hips);
+                if (d.sqrMagnitude < .04f || d.magnitude > s.cmLength) continue;
+                d.Normalize();
+                float worth = 0f;
+                foreach (var f in game.Fighters.Values)
+                {
+                    if (!CanHit(f)) continue;
+                    Vector3 off = Flat(f.Pawn.Hips.position - hips);
+                    float along = Vector3.Dot(off, d);
+                    if (along > .2f && along < s.cmLength && Mathf.Abs(off.x * d.z - off.z * d.x) < s.cmHalf * .8f) worth += f == target ? 1.2f : 1f;
+                }
+                if (worth <= best) continue;
+                best = worth;
+                line = d;
+            }
+            if (best <= 0f)
+            {
+                float near = float.MaxValue;
+                foreach (var to in game.Fighters.Values)
+                {
+                    if (!CanHit(to)) continue;
+                    Vector3 d = Flat(to.Pawn.Hips.position - hips);
+                    if (d.sqrMagnitude < .04f || d.sqrMagnitude >= near) continue;
+                    near = d.sqrMagnitude;
+                    line = d.normalized;
+                }
+            }
+            aim = Quaternion.AngleAxis(wobble * .5f, Vector3.up) * line;
+            if (pawn.CmStageNow != RagdollPawn.CmAim) { queenAimed = 0f; return; }
+            if (queenAimed <= 0f) { queenAimed = Time.time + Range(.3f, .7f); queenWaits = Time.time + 1f; }
+            press = Time.time >= (best > 0f ? queenAimed : queenWaits);
+            if (press) queenAimed = 0f;
         }
 
         /// <summary>The Bots switch went off (the F5 panel, F6 back to Classic): the dummy stands as it does in Classic - still,
@@ -272,7 +293,7 @@ namespace ChessFight.RagdollLab
             foeWasCutting = cutComing;
 
             // E: the edge skill lit up (its condition, its cooldown, nothing else running). The king's catch, falling, is quick.
-            if (skills.EdgeReady && !holding)
+            if (skills.EdgeReady)
             {
                 if (!edgeSeen) { edgeSeen = true; edgeIn = piece == PieceKind.King ? Range(.08f, .25f) : Range(.2f, .5f); }
                 else if (edgeIn <= 0f)
@@ -290,7 +311,8 @@ namespace ChessFight.RagdollLab
             // The bishop picking his diagonal (his E's aim): toward the board's middle, then E again sends him.
             if (skills.EdgeStage == SfEdge.Aim)
             {
-                Vector3 mid = Flat(Middle() - hips);
+                // 2026-12-31 (개편판: he slides from anywhere): away from the edge he goes past his target, brushing it aside.
+                Vector3 mid = Flat(skills.EdgeAnywhere && target != null && !ByEdge(skills) ? target.Pawn.Hips.position - hips : Middle() - hips);
                 if (mid.sqrMagnitude > .01f) aim = mid.normalized;
                 if (bishopIn > 0f) return false;
                 skills.PressEdge();
@@ -312,7 +334,7 @@ namespace ChessFight.RagdollLab
             aimTries = 0;
 
             // The king's guard (F; in the match it takes swords only): when the enemy close by starts a cut, one roll a cut.
-            if (piece == PieceKind.King && cutStarts && !down && !busy && !holding && skills.Stage == SfStage.None
+            if (piece == PieceKind.King && cutStarts && !down && !busy && skills.Stage == SfStage.None
                 && skills.Cooldown <= 0f && Chance(GuardChance))
             {
                 skills.PressKey();
@@ -320,7 +342,7 @@ namespace ChessFight.RagdollLab
             }
 
             // Q: ready, with someone in reach; a moment after it is first seen ready.
-            if (skills.UltReady && !holding && !busy && !down)
+            if (skills.UltReady && !busy && !down)
             {
                 if (!ultSeen) { ultSeen = true; ultIn = Range(.6f, 1.6f); }
                 else if (ultIn <= 0f)
@@ -346,9 +368,9 @@ namespace ChessFight.RagdollLab
                 return true;
             }
 
-            // 2026-12-29 (개편판, SwordFeature.Third): the third skill, now and then, when it has someone to hit. Never in
-            // the user's fixed version (HasThird is false there, and nothing below changes).
-            if (skills.HasThird && thirdIn <= 0f && !down && !busy && !holding && skills.ThirdCooldown <= 0f)
+            // 2026-12-29 (개편판, SwordFeature.Third): the third skill, now and then, when it has someone to hit. Never
+            // without SwordFeature.Third (HasThird).
+            if (skills.HasThird && thirdIn <= 0f && !down && !busy && skills.ThirdCooldown <= 0f)
             {
                 thirdIn = Range(1f, 2f);
                 if (WantsThird(skills) && Chance(ThirdChance))
@@ -359,7 +381,7 @@ namespace ChessFight.RagdollLab
             }
 
             // F: now and then, when the piece's skill has someone to hit.
-            if (skillIn <= 0f && !down && !busy && !holding && piece != PieceKind.King && skills.Cooldown <= 0f
+            if (skillIn <= 0f && !down && !busy && piece != PieceKind.King && skills.Cooldown <= 0f
                 && (skills.HasSkill || SwordFightSkills.PawnSteps))
             {
                 skillIn = Range(1.5f, 3f);
@@ -378,6 +400,10 @@ namespace ChessFight.RagdollLab
             }
             return false;
         }
+
+        /// <summary>It stands in the edge zone (where the rook has his E).</summary>
+        bool ByEdge(SwordFightSkills skills) => SwordFightEdgeFloor.Current != null && skills.EdgeParams != null
+            && SwordFightEdgeFloor.Current.Nearest(hips, out var near) && near.distance <= skills.EdgeParams.edgeZone;
 
         /// <summary>The third skill has someone to hit now. The king's 왕명: his target well inside the circle (it has a
         /// second to walk out of it).</summary>
@@ -451,7 +477,7 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.King: return dist <= 4f;   // the shout's ring, 5 m
-                case PieceKind.Queen: return dist <= 8.5f;   // the giant sword's spot, 9 m at most, on the target
+                case PieceKind.Queen: return dist <= 7f;   // (체크메이트 일섬, R1030: a cut goes 8.75 m)
                 case PieceKind.Rook: return dist <= 6f;   // the wall slides 8 m ahead (deep: the corridor's walls)
                 case PieceKind.Bishop:
                     // The light beam runs the board's diagonal nearest the aim: only with the target near that line. The deep
@@ -459,24 +485,6 @@ namespace ChessFight.RagdollLab
                     return deep ? dist <= 9f : dist <= 9.5f && OffDiagonal(target.Pawn.Hips.position - hips) <= .8f;
                 case PieceKind.Knight: return dist <= (deep ? 5.5f : 7.5f) && LandsOn(target.Pawn.Hips.position);
                 default: return false;
-            }
-        }
-
-        /// <summary>How near its target it lets a charge go (flat, hips to hips): a little short of its piece's charged
-        /// shape (SwordFightPawn.Rework.cs: the rook's slam 3 m ahead, the queen's fan 4.5 m, the knight's spin 2.3 m,
-        /// the king's shout 3 m, the bishop's wave 5 m, the pawn's blade).</summary>
-        static float ChargeReach(PieceKind piece)
-        {
-            switch (piece)
-            {
-                case PieceKind.Rook: return 2.6f;
-                // JY-sword-rework (round5 intent-6): the fan is 100 degrees wide, so the aim's wobble no longer costs the
-                // queen a hit (the thrust's 1.2 m line did); only her target's step through the windup (.08 s) does.
-                case PieceKind.Queen: return 4f;
-                case PieceKind.Knight: return 2f;
-                case PieceKind.King: return 2.5f;
-                case PieceKind.Bishop: return 4.2f;
-                default: return 1.6f;
             }
         }
 
@@ -581,6 +589,33 @@ namespace ChessFight.RagdollLab
             return true;
         }
 
+        bool grooveOn, grooveRoll;
+        float grooveAt;
+
+        /// <summary>An enemy queen's 체크메이트 일섬 (R1030) has drawn its groove under it: a step to the nearer side, a moment after it
+        /// is drawn and only DodgeChance of the times. She cuts 0.3 s after it, so it is often caught all the same.</summary>
+        bool OffGroove(SwordFightGame game, out Vector3 off)
+        {
+            off = Vector3.zero;
+            foreach (var f in game.Fighters.Values)
+            {
+                if (!CanHit(f) || f.Pawn.ActiveSkill != PawnRushSkillIds.CheckmateCut || f.Pawn.CmStageNow != RagdollPawn.CmWarn) continue;
+                var s = f.Pawn.PawnRushSkills;
+                Vector3 line = Flat(f.Pawn.PlanDir), d = Flat(hips - f.Pawn.Hips.position);
+                if (s == null || line.sqrMagnitude < .01f) continue;
+                line.Normalize();
+                Vector3 side = new Vector3(line.z, 0f, -line.x);
+                float along = Vector3.Dot(d, line), across = Vector3.Dot(d, side);
+                if (along < -.4f || along > s.cmLength + .5f || Mathf.Abs(across) > s.cmHalf + .4f) continue;
+                if (!grooveOn) { grooveOn = true; grooveRoll = Chance(DodgeChance); grooveAt = Time.time + Range(.05f, .2f); }
+                if (!grooveRoll || Time.time < grooveAt) return false;
+                off = across >= 0f ? side : -side;
+                return true;
+            }
+            grooveOn = false;
+            return false;
+        }
+
         /// <summary>A board move warns of or strikes the square under this point.</summary>
         bool Threatened(Vector3 p) => board != null && board.MoveThreatens(board.CellAt(p));
 
@@ -636,7 +671,6 @@ namespace ChessFight.RagdollLab
             awake = true;
             lookIn = 0f;
             cutIn = Range(.8f, 1.4f);
-            chargeIn = Range(2f, 4f);
             skillIn = Range(2f, 4f);
             thirdIn = Range(3f, 6f);
             pauseIn = Range(4f, 8f);
@@ -646,8 +680,6 @@ namespace ChessFight.RagdollLab
         void Sleep()
         {
             awake = false;
-            holding = false;
-            heldFor = 0f;
             edgeSeen = ultSeen = foeWasCutting = inReach = false;
             aimTries = agains = 0;
             pauseLeft = stepLeft = 0f;
@@ -656,7 +688,7 @@ namespace ChessFight.RagdollLab
 
         void Tick(float dt)
         {
-            lookIn -= dt; cutIn -= dt; chargeIn -= dt; skillIn -= dt; edgeIn -= dt; ultIn -= dt; againIn -= dt;
+            lookIn -= dt; cutIn -= dt; skillIn -= dt; edgeIn -= dt; ultIn -= dt; againIn -= dt;
             pauseIn -= dt; pauseLeft -= dt; wobbleIn -= dt; aimIn -= dt; bishopIn -= dt; stepLeft -= dt; dodgeIn -= dt;
             thirdIn -= dt;
         }

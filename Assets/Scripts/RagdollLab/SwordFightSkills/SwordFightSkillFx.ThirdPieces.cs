@@ -51,6 +51,7 @@ namespace ChessFight.RagdollLab
             DestroyRoseParts();   // the queen's chain (SwordFightSkillFx.RoseChain.cs)
             DestroyKeepParts();   // the rook's castle (SwordFightSkillFx.RookKeep.cs)
             DestroyShadeParts();  // the bishop's shadow (SwordFightSkillFx.ShadeBishop.cs)
+            DestroyMoonParts();   // the knight's moonlit path (SwordFightSkillFx.KnightMoon.cs)
             DestroyDarkParts();   // the queen's dark (SwordFightSkillFx.QueenDark.cs)
             DestroyCrownParts();   // the queen's swords (SwordFightSkillFx.QueenCrown.cs)
             DestroyCounterParts();   // the king's counter (SwordFightSkillFx.KingCounter.cs)
@@ -187,7 +188,7 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Rook: RookKeepMarks(s); break;
                 case PieceKind.Bishop: BishopShadeMarks(s); break;
                 case PieceKind.Queen: QueenChainMarks(s); break;
-                // (The knight's path is drawn from its moves' moments: each strip is laid once.)
+                case PieceKind.Knight: KnightMoonMarks(s); break;   // (SwordFightSkillFx.KnightMoon.cs)
             }
         }
 
@@ -217,12 +218,10 @@ namespace ChessFight.RagdollLab
                 // thrown by it - a real hit, with stone knocked off the great sword.
                 case SfFxKind.RookKeepSweep: RookKeepSweepFx(e); return true;
                 case SfFxKind.RookKeepHit: RealHit(e, 3, 0.18f); RookKeepHitFx(e); return true;
-                // The knight.
+                // The knight (SwordFightSkillFx.KnightMoon.cs).
                 case SfFxKind.KnightMoonHop: KnightMoonHopFx(e); return true;
-                case SfFxKind.KnightMoonCut:
-                    if (e.by.Pawn != null) { Shake(e.by.Pawn, null, 0.08f, 6); Punch(e.by.Pawn, null, 2.5f, 10); }
-                    return true;
-                case SfFxKind.KnightMoonHit: RealHit(e, 3, 0.12f); return true;
+                case SfFxKind.KnightMoonCut: KnightMoonCutFx(e); return true;
+                case SfFxKind.KnightMoonHit: KnightMoonHitFx(e); return true;
                 // The bishop.
                 // (SwordFightSkillFx.ShadeBishop.cs; the dive is drawn from his state)
                 case SfFxKind.BishopShadeDive: return true;
@@ -250,47 +249,6 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.QueenDarkHit: RealHit(e, 3, 0.14f); return true;
             }
             return false;
-        }
-
-        /// <summary>One knight's move made: the two strips of its L laid on the floor, drawn out from where it left,
-        /// staying until the path is cut (by the clock: the same on every screen), then flashing and gone - or just gone
-        /// if its knight is struck out of the skill first.</summary>
-        void KnightMoonHopFx(SfFxEvent e)
-        {
-            var T = SwordFightSkills.Third;
-            var pal = PieceColors(PieceKind.Knight);
-            Vector3 f = Kit.FlatDir(e.dir, Vector3.forward), side = Vector3.Cross(Vector3.up, f);
-            Vector3 end = e.at, corner = end - side * e.size, start = corner - f * T.knightAhead;
-            corner.y = start.y = end.y;
-            SparkLight(end + Vector3.up * 0.5f, 2.2f, 0.1f, 2.6f, pal.main);
-            ThirdOnce(DiscPulse, end, f, 0.7f, 0.25f, pal, "Knight moon (landing)");
-            var material = ThirdMoreMaterial();
-            if (material == null) return;
-            var owner = e.by;
-            // This move was made at order * hopTime into the moves; the cut comes knightLinger after the last.
-            float until = Mathf.Max(0.1f, (T.knightHops - e.order) * T.knightHopTime + T.knightLinger);
-            var ahead = new MoreQuad(kit, material, "Knight moon (ahead)");
-            var aside = new MoreQuad(kit, material, "Knight moon (aside)");
-            Vector3 lift = Vector3.up * ThirdLift, turn = (end - corner).sqrMagnitude > 1e-4f ? (end - corner).normalized : side;
-            // Each runs half a width past its end, so the corner of the L is whole.
-            ahead.LayStrip(start + lift, corner + f * T.knightHalf + lift, T.knightHalf);
-            aside.LayStrip(corner + lift, end + turn * T.knightHalf + lift, T.knightHalf);
-            float broken = -1f;
-            var fx = kit.Run(until + 0.32f, (x, d) =>
-            {
-                if (broken < 0f && x.age > 0.3f && x.age < until - 0.05f && (owner == null || owner.ThirdStage == SfThird.None)) broken = x.age;
-                float alpha = broken >= 0f ? 1f - Mathf.Clamp01((x.age - broken) / 0.2f) : 1f - Mathf.Clamp01((x.age - until - 0.12f) / 0.18f);
-                if (alpha <= 0f) return false;
-                float flash = broken >= 0f || x.age < until ? 0f : 1f - Mathf.Clamp01((x.age - until) / 0.3f);
-                ahead.Paint(MorePath, Mathf.Clamp01(x.age / 0.06f), alpha, pal, ahead.Aspect, flash, x.age);
-                aside.Paint(MorePath, Mathf.Clamp01((x.age - 0.05f) / 0.05f), alpha, pal, aside.Aspect, flash, x.age);
-                return true;
-            });
-            fx.end = () =>
-            {
-                ahead.Destroy();
-                aside.Destroy();
-            };
         }
     }
 }

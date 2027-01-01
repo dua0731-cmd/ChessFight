@@ -132,9 +132,9 @@ namespace ChessFight.RagdollLab
                 if (Time.realtimeSinceStartup > until) { Check(false, "the match scene starts with four fighters", "it did not"); Finish(); yield break; }
                 yield return null;
             }
-            // JY-sword-rework (round5 classic-1): these checks are Classic's. R1025: every match scene now plays the user's
-            // fixed version (SwordFightMatch.LocalVariant, SwordVariant.Final) - its hurt meter and charged cut change every
-            // cut's numbers - so the match goes back to Classic first, a new pick (SetVariant, then ResetRound).
+            // JY-sword-rework (round5 classic-1): these checks are Classic's. Every match scene plays the lobby's
+            // version (SwordFightMatch.LocalVariant, SwordVariant.Trio) - its cut after a skill and its third skills change
+            // what a cut does - so the match goes back to Classic first, a new pick (SetVariant, then ResetRound).
             if (game.Match.Variant != SwordVariant.Classic)
             {
                 Line("Version " + game.Match.Variant + " (the match scene's own): pinned to Classic for this check.");
@@ -183,10 +183,13 @@ namespace ChessFight.RagdollLab
         // R828 (승규 님 11-24: "모든 기물 퀸 대각선으로"): every piece cuts the queen's one diagonal cut - 0.12 s windup, 0.18 s
         // blade, 0.38 s recovery (Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md §1). R808's own table (king 0.14, knight and pawn
         // 0.10, the pawn's cut 0.56 s) was left here until R983 and failed three lines from R828 on.
+        // R995 (the user, 12-03: "기물 베기 속도 약간 빠르게"): 0.10 / 0.18 / 0.32 = 0.60 s (SwordFightPawn.Click.cs, QueenSwing);
+        // the 0.68 s was left here until 2027-01-01 and failed eight lines.
+        const float CutWindup = .10f, CutLength = .60f;
         static readonly (PieceKind piece, float windup, float length)[] Expected =
         {
-            (PieceKind.King, .12f, .68f), (PieceKind.Queen, .12f, .68f), (PieceKind.Rook, .12f, .68f),
-            (PieceKind.Bishop, .12f, .68f), (PieceKind.Knight, .12f, .68f), (PieceKind.Pawn, .12f, .68f),
+            (PieceKind.King, CutWindup, CutLength), (PieceKind.Queen, CutWindup, CutLength), (PieceKind.Rook, CutWindup, CutLength),
+            (PieceKind.Bishop, CutWindup, CutLength), (PieceKind.Knight, CutWindup, CutLength), (PieceKind.Pawn, CutWindup, CutLength),
         };
 
         IEnumerator Windups()
@@ -225,7 +228,7 @@ namespace ChessFight.RagdollLab
 
         IEnumerator ComboBeat()
         {
-            Line("\n## 2. A queen's combo: a click every 0.15 s (the beat between the first four blades starting; 0.68 s before and after R808)");
+            Line("\n## 2. A queen's combo: a click every 0.15 s (the beat between the first four blades starting; 0.60 s since R995, 0.68 s before)");
             Clear();
             yield return Wait(.7f);
             var starts = new List<float>();
@@ -247,9 +250,9 @@ namespace ChessFight.RagdollLab
             {
                 float gap = starts[i] - starts[i - 1];
                 gaps.Add(gap.ToString("0.000"));
-                ok &= Mathf.Abs(gap - .68f) <= Time.fixedDeltaTime + .001f;
+                ok &= Mathf.Abs(gap - CutLength) <= Time.fixedDeltaTime + .001f;
             }
-            Check(ok, "four chained cuts, 0.68 s between their blades", $"{starts.Count} blades, gaps {string.Join(" · ", gaps)} s");
+            Check(ok, $"four chained cuts, {CutLength:0.00} s between their blades", $"{starts.Count} blades, gaps {string.Join(" · ", gaps)} s");
             yield return Wait(.5f);
         }
 
@@ -301,9 +304,9 @@ namespace ChessFight.RagdollLab
             Check(Mathf.Abs(snap - SwordFightPawn.SnapPace) < .05f && recovery > .75f && recovery < .99f,
                   $"then the rest of the blade's pass at {SwordFightPawn.SnapPace:0.0}× (R812), the recovery slower by the time saved",
                   $"pace just after the catch {snap:0.00}, in the recovery {recovery:0.000}");
-            float whole = cutTo - cutFrom, before = .68f + SwordFightPawn.BiteTime * (1f - SwordFightPawn.BitePace);
+            float whole = cutTo - cutFrom, before = CutLength + SwordFightPawn.BiteTime * (1f - SwordFightPawn.BitePace);
             Check(cutTo > 0f && Mathf.Abs(whole - before) <= 2f * dt + .001f,
-                  $"a cut that lands is as long as before R812 (0.68 s + its catch = {before:0.000} s)", $"{whole:0.000} s");
+                  $"a cut that lands is as long as before R812 ({CutLength:0.00} s + its catch = {before:0.000} s)", $"{whole:0.000} s");
             float hold = SwordFightSkillFx.CutHoldFrames / 60f;
             Check(Mathf.Abs(holdSet - hold) < .005f && heldFor > 0f && heldFor <= holdSet + longestFrame + .02f,
                   $"the cut piece's picture is held {SwordFightSkillFx.CutHoldFrames} frames ({hold:0.000} s)",

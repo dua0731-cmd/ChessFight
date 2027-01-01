@@ -33,7 +33,7 @@ namespace ChessFight.RagdollLab
             KeepSeamHeatId = Shader.PropertyToID("_SeamHeat"), KeepRunId = Shader.PropertyToID("_Run"),
             KeepRunHeatId = Shader.PropertyToID("_RunHeat"), KeepFrontId = Shader.PropertyToID("_Front"),
             KeepBackId = Shader.PropertyToID("_Back"), KeepScanId = Shader.PropertyToID("_Scan"),
-            KeepRoomId = Shader.PropertyToID("_Room"), KeepCutoffId = Shader.PropertyToID("_Cutoff");
+            KeepRoomId = Shader.PropertyToID("_Room"), KeepDriftId = Shader.PropertyToID("_Drift"), KeepCutoffId = Shader.PropertyToID("_Cutoff");
 
         /// <summary>How long the great sword is from the hand (m).</summary>
         const float KeepLong = 4.45f;
@@ -384,6 +384,10 @@ namespace ChessFight.RagdollLab
             var board = SwordFightEdgeFloor.Current;
             if (board != null && board.Found) room = new Vector4(board.Area.xMin, board.Area.yMin, board.Area.xMax, board.Area.yMax);
             int sprayed = -1;
+            // He walks as he sweeps: where his feet were as it began, and at each picture left behind.
+            Vector3 sweptFrom = feet;
+            var stood = new Vector3[behind.Length];
+            var stands = new bool[behind.Length];
 
             bool Passed(float when) => last < when && t >= when;
 
@@ -401,7 +405,7 @@ namespace ChessFight.RagdollLab
                     t = Mathf.Max(last, Mathf.Clamp(t, now, now + 0.025f));
                     if (s.ThirdStage == SfThird.Windup) t = Mathf.Min(t, sweepAt - 1e-3f);
                     ahead = Kit.FlatDir(s.ThirdDir, ahead);
-                    feet = s.ThirdStage == SfThird.Windup ? Kit.FloorUnder(s.Pawn.Hips.position, 1.5f) : s.ThirdAt;
+                    if (s.ThirdStage != SfThird.Recovery) feet = Kit.FloorUnder(s.Pawn.Hips.position, 1.5f);   // (under the body as it is drawn)
                     var sword = s.Fighter != null ? s.Fighter.SwordTransform : null;
                     if (sword != null)
                     {
@@ -427,6 +431,9 @@ namespace ChessFight.RagdollLab
                 Vector3 blade = turn * Vector3.forward, side = Vector3.Cross(Vector3.up, ahead);
                 float sweep = Mathf.Clamp01((t - sweepAt) / Mathf.Max(0.02f, T.rookSweep));
                 bool sweeping = !off && t >= sweepAt;
+                if (!sweeping) sweptFrom = feet;
+                Vector4 drift = feet - sweptFrom;
+                drift.w = Mathf.Max(sweep, 1e-3f);
                 float clock = t + 10f;
                 flash = Mathf.MoveTowards(flash, 0f, d * 6f);
 
@@ -502,7 +509,8 @@ namespace ChessFight.RagdollLab
                 {
                     float share = 0.08f + 0.2f * i, since = (sweep - share) * T.rookSweep + Mathf.Max(0f, t - sweptAt);
                     bool on = sweeping && sweep >= share;
-                    behind[i].t.SetPositionAndRotation(grip, Quaternion.LookRotation(SwordFightSkills.RookSweepBlade(share, ahead), Vector3.up));
+                    if (on && !stands[i]) { stands[i] = true; stood[i] = feet; }
+                    behind[i].t.SetPositionAndRotation(on ? grip + stood[i] - feet : grip, Quaternion.LookRotation(SwordFightSkills.RookSweepBlade(share, ahead), Vector3.up));
                     behind[i].block.SetFloat(KeepScanId, 0f);
                     float dies = 1f - Mathf.Clamp01(since / 0.24f);
                     behind[i].Show(on ? 0.55f * dies * dies : 0f, pal, clock);
@@ -510,6 +518,7 @@ namespace ChessFight.RagdollLab
                 float reach = T.rookRadius * 1.01f, high = Mathf.Max(0.3f, grip.y - feet.y);
                 arc.t.SetPositionAndRotation(feet + Vector3.up * 0.20f, Quaternion.LookRotation(ahead));
                 arc.t.localScale = new Vector3(reach, high - 0.20f, reach);
+                arc.block.SetVector(KeepDriftId, drift);
                 arc.block.SetFloat(KeepFrontId, sweep * 1.001f + Mathf.Max(0f, t - sweptAt) * 1.1f);
                 arc.block.SetFloat(KeepBackId, Mathf.Clamp01((t - sweptAt) / 0.42f) * 1.05f);
                 arc.Show(sweeping && t < sweptAt + 0.45f ? GameSettings.FlashScale : 0f, pal, clock);
@@ -519,6 +528,7 @@ namespace ChessFight.RagdollLab
                 groove.block.SetFloat(KeepFrontId, sweep);
                 groove.block.SetFloat(KeepHeatId, 1.1f * (1f - Mathf.Clamp01((t - sweptAt) / 0.7f)));
                 groove.block.SetVector(KeepRoomId, room);
+                groove.block.SetVector(KeepDriftId, drift);
                 groove.Show(sweeping ? 1f - heals : 0f, pal, clock);
                 if (sweeping && sweep < 1f || Passed(sweptAt)) KeepSpray(s, ref sprayed, sweep, feet, ahead, side, stone);
 
@@ -734,9 +744,16 @@ namespace ChessFight.RagdollLab
         void RookKeepHitFx(SfFxEvent e)
         {
             Vector3 way = Kit.FlatDir(e.dir, Vector3.forward);
-            StoneGrit(e.at, way + Vector3.up * 0.5f, 9, 4.2f, KeepStone(e.by));
-            HotSparks(e.at, way + Vector3.up * 0.4f, 8, 5.5f);
-            SparkLight(e.at + Vector3.up * 0.7f, 1.6f, 0.14f, 3.5f, PieceColors(PieceKind.Rook).main);
+            var pal = PieceColors(PieceKind.Rook);
+            // 2027-01-01: a slab of stone, not an edge - a broad flash on the body, the air driven through them, rubble, dust off the floor.
+            Vector3 on = e.target != null ? e.target.bodies[(int)BodyId.Chest].transform.position - way * 0.2f : e.at + Vector3.up * 0.7f;
+            CrownFlash(on, way, 0.78f, 0.16f, pal);
+            Air.Kick(on, way, 1.3f, null, 0f, 2f, 1.1f);
+            StoneGrit(on, way + Vector3.up * 0.45f, 16, 5.6f, KeepStone(e.by));
+            HotSparks(on, way + Vector3.up * 0.4f, 10, 6.5f);
+            if (OnBoard(e.at)) DustSpread(e.at, 5, 0.9f, 0.3f, FloorWood(e.at));
+            SparkLight(on, 2.6f, 0.15f, 3.5f, pal.main);
+            if (e.by.Pawn != null) LensShock(e.by.Pawn, e.target, 0.45f, 0.2f);
         }
 
         /// <summary>What the point throws up as it goes round: hot sparks along its way, dust and splinters off the board.</summary>

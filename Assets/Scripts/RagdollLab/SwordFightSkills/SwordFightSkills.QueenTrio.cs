@@ -6,8 +6,8 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// 2026-12-29 (개편판, SwordFeature.Third; the user: "퀸만 셋 다 새로", "그냥 다 개발 진행해"): the queen's two new
-    /// skills on her F and her E. Only where the match has third skills (<see cref="QueenNew"/>): in the user's fixed
-    /// version (SwordVariant.Final, R1025) her F is 꼬치 베기 and her E 체크메이트 일섬, to the line.
+    /// skills on her F and her E. Every match has them since 2027-01-01 (<see cref="QueenNew"/>: SwordFeature.Third); only
+    /// the code-only older versions still run her 꼬치 베기 and 체크메이트 일섬.
     /// - F, 왕관 검진 (plan 6-5): eight swords of light round her for two and a half seconds, at once, while she walks at
     ///   70%. They go slowly round her, a quarter turn in all (2026-12-31, the user: "f를 누르면 천천히 돌아가는 칼과 상대가
     ///   다가오면 그 특정 칼이 상대를 때리는"): an enemy on its feet that comes within 1.9 m is struck by the sword nearest
@@ -24,7 +24,7 @@ namespace ChessFight.RagdollLab
     ///   were, and the dark stands for three seconds more. Every enemy in it is shut in: it cannot walk out of it (nor off
     ///   the board), starts no skill but its ultimate, and sees black, her eyes and her sword as it swings
     ///   (<see cref="SwordDarkView"/>). She walks and cuts as ever, her other skills waiting. E again, or the end of its
-    ///   time with someone in reach, is the last cut: everyone within 2.2 m of her thrown away from her, the dark gone.
+    ///   time with someone in reach, is the last cut: everyone within 3.4 m of her (darkRadius) thrown away from her, the dark gone.
     ///   Out of it: a blow that sends a piece past its edge, its ultimate, or her being floored (it ends at once).
     /// The host runs both; a client draws them from the F and E state it is sent and their moments.
     /// Not seen in Unity yet.

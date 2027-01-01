@@ -123,8 +123,22 @@ namespace ChessFight.RagdollLab
         Vector3 hangHips, flipFrom, flipOver, rookLip, rookOut, rookAlong;
         RagdollPawn carried;
 
-        /// <summary>The edge skill's key went down (E). Kept until the next step.</summary>
-        public void PressEdge() { edgeKey = true; RaiseKey(KeyE); }
+        /// <summary>The edge skill is asked for (E's; the king's right click where the match has third skills). Kept until the next step.</summary>
+        public void PressEdge() { edgeKey = true; RaiseKey(KeysSwapped ? KeyCancel : KeyE); }
+
+        /// <summary>2026-12-31 (개편판): this piece's edge skill goes from anywhere on the board (the queen's 암전, the bishop's slide).</summary>
+        public bool EdgeAnywhere => HasThird && SwordThird.EdgeAnywhere(Piece);
+
+        /// <summary>2026-12-31 (개편판): the king's guard and the bishop's slide go though he has just been hit (SwordThird.GoesStruck).</summary>
+        bool GoesStruck => HasThird && SwordThird.GoesStruck(Piece);
+
+        /// <summary>He may stand up into that skill now: knocked down or getting up, over the board, in nobody's hold.</summary>
+        bool RisesInto => GoesStruck && Pawn.State != PawnState.Active && FallTime < 0f && !Pawn.CarriedAlong;
+
+        /// <summary>His body takes a skill's pose now: on his feet, or getting up into the king's guard or the bishop's slide
+        /// (the pose comes in with his strength, not after it).</summary>
+        internal bool Poised => Pawn != null && (Pawn.State == PawnState.Active || Pawn.State == PawnState.GettingUp && GoesStruck
+            && (Piece == PieceKind.King ? EdgeStage == SfEdge.None && Stage != SfStage.None : EdgeStage != SfEdge.None && EdgeStage != SfEdge.Aim));
 
         /// <summary>R236: whether E is held now (online a client's comes in its input). 10-29: no skill acts on it any more
         /// (the bishop's aim goes on a left click, E again calls it off); kept with its wire bit for a later hold skill.</summary>
@@ -140,8 +154,7 @@ namespace ChessFight.RagdollLab
         bool? holdOverride;
 
         // R624: from Core (SwordSkillNames), shared with the entrance screen's pick cards.
-        public static string EdgeName(PieceKind kind) =>
-            kind == PieceKind.Queen && SwordReworkNow.Has(SwordFeature.Third) ? SwordSkillNames.TrioEdge(kind) : SwordSkillNames.Edge(kind);   // 2026-12-29 (개편판)
+        public static string EdgeName(PieceKind kind) => SwordSkillNames.Edge(kind);
 
         // ---------------------------------------------------------------- the step
 
@@ -173,6 +186,8 @@ namespace ChessFight.RagdollLab
                 if (UltStage != SfUlt.None) { Say($"{Pawn.DisplayName}: 궁극기를 쓰는 중"); return false; }
                 if (!EdgeCondition) { Say($"{Pawn.DisplayName}: {EdgeName(Piece)} — {EdgeWhy}"); return false; }
                 if (Stage == SfStage.Aim) Clear();
+                // (The king's right click: StepSkills had not read it as an attack's key yet when it ended the protection.)
+                if (KeysSwapped && Fighter.Protection > 0f) Fighter.EndProtection();
                 BeginEdge();
                 return EdgeStage != SfEdge.None;
             }
@@ -313,10 +328,15 @@ namespace ChessFight.RagdollLab
                 }
                 case PieceKind.Bishop:
                 {
-                    // R236: in the edge zone, as the rook, with somewhere to slide.
-                    if (!Standing(floor)) return;
-                    if (!floor.Nearest(hips, out var near) || near.distance > X.edgeZone) { EdgeWhy = $"가장자리 구역({X.edgeZone:0.#} m)에 서야 함"; return; }
-                    Glow(near);
+                    // R236: in the edge zone, as the rook, with somewhere to slide. 2026-12-31 (개편판): from anywhere on the
+                    // board, and no edge to light then (as the queen's).
+                    // (개편판: nor does he have to be on his feet - knocked down he slides out from under it.)
+                    if (!(RisesInto && floor.OnFloor(hips)) && !Standing(floor)) return;
+                    if (!EdgeAnywhere)
+                    {
+                        if (!floor.Nearest(hips, out var near) || near.distance > X.edgeZone) { EdgeWhy = $"가장자리 구역({X.edgeZone:0.#} m)에 서야 함"; return; }
+                        Glow(near);
+                    }
                     if (BishopWays(out _, out _, null) < 0) { EdgeWhy = "갈 수 있는 대각선 칸이 없음"; return; }
                     EdgeCondition = true;
                     return;
@@ -980,6 +1000,8 @@ namespace ChessFight.RagdollLab
             return 0.4f * 6f * u * (1f - u) + 0.6f * 2f * (1f - u);
         }
 
+        float slideRise;   // how far up he comes in the push off, knocked down as he goes (개편판; 0 on his feet)
+
         void StepBishopEdge(bool press, bool cancel)
         {
             var X = EdgeParams;
@@ -987,8 +1009,10 @@ namespace ChessFight.RagdollLab
             {
                 case SfEdge.Aim:
                 {
-                    // Knocked over or hit while he picks: called off, no cooldown (it never went).
-                    if (Pawn.State != PawnState.Active || Pawn.Hits != edgeHits) { BishopCallsOff("넘어짐"); return; }
+                    // Knocked over or hit while he picks: called off, no cooldown (it never went). 2026-12-31 (개편판): he
+                    // goes on picking, lying there or thrown; only thrown off the board or carried off is he out of it.
+                    if (GoesStruck ? Pawn.State != PawnState.Active && !RisesInto : Pawn.State != PawnState.Active || Pawn.Hits != edgeHits)
+                    { BishopCallsOff("넘어짐"); return; }
                     if (cancel) { BishopCallsOff("우클릭"); return; }
                     // R702 (승규: "비숍 대각선 미끄럼틀도 바꿔", as the F skills): E shows the ways, E again sends him, a
                     // left or right click calls it off (10-29 before: the left click sent him, E again called it off).
@@ -1001,6 +1025,10 @@ namespace ChessFight.RagdollLab
                     // He pushes off along the bold one.
                     EdgeStart = Pawn.Hips.position;
                     slideHit.Clear();
+                    edgeHits = Pawn.Hits;
+                    // From the floor, or out of a throw: up onto his feet as he pushes off.
+                    slideRise = Pawn.State == PawnState.Active ? 0f : Mathf.Max(0f, EdgeLand.y + Pawn.standHeight - EdgeStart.y);
+                    Pawn.StandUp();
                     Pawn.Face(EdgeOut);
                     SetEdge(SfEdge.Windup, "준비");
                     EdgeUses++;
@@ -1010,10 +1038,11 @@ namespace ChessFight.RagdollLab
                 }
                 case SfEdge.Windup:
                 {
-                    if (Pawn.State != PawnState.Active || Pawn.Hits != edgeHits) { InterruptEdge("미끄러지기 전에 맞음"); return; }
+                    // (개편판: he may still be getting up, and what an E or less does to him here he holds against: HoldTier.)
+                    if ((GoesStruck ? Pawn.State == PawnState.Ragdoll : Pawn.State != PawnState.Active) || Pawn.Hits != edgeHits) { InterruptEdge("미끄러지기 전에 맞음"); return; }
                     // The push off: down a little, tipped into the way.
                     float k = Smooth(EdgeTime / Mathf.Max(0.02f, X.bishopPushOff));
-                    Pawn.Fly(EdgeStart + Vector3.down * (0.04f * k), Vector3.zero, 8f * k, Vector3.Cross(Vector3.up, EdgeOut), 22f);
+                    Pawn.Fly(EdgeStart + Vector3.up * (slideRise * k - 0.04f * k), Vector3.zero, 8f * k, Vector3.Cross(Vector3.up, EdgeOut), 22f);
                     if (EdgeTime < X.bishopPushOff) return;
                     EdgeStart = Pawn.Hips.position;
                     PassThrough(true);

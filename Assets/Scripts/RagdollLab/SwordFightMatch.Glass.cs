@@ -20,7 +20,7 @@ namespace ChessFight.RagdollLab
     /// <item>the big stamp on a diagonal band with the king and "백팀 +1" over it on a fall - only the falls this player made or took and
     /// the skills' named moments; its shape is the user's (R1206: "모양은 그대로 두고 색을 좀 조정해서");</item>
     /// <item>at the bottom right the skills' tiles, the same as Pawn Rush's, and to their left the controls drawn as a mouse with its
-    /// button lit (user 12-05, 12-18: the cut and the charged cut);</item>
+    /// button lit (user 12-05, 12-18: the cut; an ultimate's keys while it runs);</item>
     /// <item>while out: "3초 뒤 돌아옵니다" with a ring round the piece, and who did it.</item>
     /// </list>
     /// The name tags over the heads stay as they were (user 12-05: "이름표는 바꾸면 안된다").
@@ -120,15 +120,14 @@ namespace ChessFight.RagdollLab
         /// Resources/SwordFightSkillIcons. Null for a piece with no such skill (the pawn).</summary>
         static Texture2D SkillIcon(PieceKind kind, bool edge, int team)
         {
-            string file = kind switch
-            {
-                PieceKind.King => edge ? "SF_King_E_Return" : "SF_King_F_Counter",
-                PieceKind.Queen => edge ? "SF_Queen_E_CheckmateFlash" : "SF_Queen_F_Skewer",
-                PieceKind.Rook => edge ? "SF_Rook_E_WallCollapse" : "SF_Rook_F_FileBarrage",
-                PieceKind.Bishop => edge ? "SF_Bishop_E_DiagonalSlide" : "SF_Bishop_F_TwinBladeX",
-                PieceKind.Knight => edge ? "SF_Knight_E_CliffReversal" : "SF_Knight_F_ForkDive",
-                _ => null,
-            };
+            string file = CodexSkillMedia.SwordFile(kind, edge ? SwordSlot.Edge : SwordSlot.Skill);
+            return file == null ? null : LoadIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/") + file);
+        }
+
+        /// <summary>2026-12-31: the third skill's picture, drawn with the others (Tools/SkillIcons/sword-icons.html).</summary>
+        static Texture2D ThirdIcon(PieceKind kind, int team)
+        {
+            string file = CodexSkillMedia.SwordFile(kind, SwordSlot.Third);
             return file == null ? null : LoadIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/") + file);
         }
 
@@ -300,7 +299,8 @@ namespace ChessFight.RagdollLab
             SwordCause.Skill => SkillIcon(row.CausePiece, false, row.CreditTeam),
             SwordCause.Edge => SkillIcon(row.CausePiece, true, row.CreditTeam),
             SwordCause.Collapse => SkillIcon(PieceKind.Rook, true, row.CreditTeam),
-            // JY-sword-rework: the board shows a rook, an ultimate without a picture its piece (a charged cut is the sword's).
+            SwordCause.Third => ThirdIcon(row.CausePiece, row.CreditTeam),
+            // JY-sword-rework: the board shows a rook, an ultimate without a picture its piece.
             SwordCause.Ultimate => UltIcon(row.CausePiece, row.CreditTeam) ?? ChessIcon(row.CausePiece, row.CreditTeam),
             SwordCause.Board => ChessIcon(PieceKind.Rook, row.CreditTeam),
             _ => null,
@@ -439,7 +439,8 @@ namespace ChessFight.RagdollLab
         static string Seconds(float left) => left >= 10f ? Mathf.CeilToInt(left).ToString() : left.ToString("0.0");
 
         /// <summary>The bottom right: F, the ultimate (Q), E as the tiles both modes share, where Pawn Rush's stand; to their left the
-        /// controls. While out, what the notice says (DrawWayBack).</summary>
+        /// controls. 2026-12-31 (개편판; the user: "지금 스킬 UI 배치가 다 뒤죽박죽이니까 딱딱 맞춰서 정리해"): with third skills the four stand
+        /// in one order for every piece, by their keys - Q, F, E, the right click - whichever skill is on them. While out, what the notice says (DrawWayBack).</summary>
         void DrawDock(float w, float h, float s, SwordFightPawn me)
         {
             if (Event.current.type != EventType.Repaint || me == null || me.Pawn == null || !Live(view.Phase)) return;
@@ -452,14 +453,29 @@ namespace ChessFight.RagdollLab
             // ultimate's keys.
             var ultKeys = ult && settings.Has(SwordFeature.RushUlt) ? SwordFightSkills.RushUltKeys(piece) : null;
             bool ultRun = ultKeys != null && ultKeys.Length > 0 && alive && sk != null && sk.RushUltOn;
+            bool third = !pawn && sk != null && sk.HasThird, swapped = third && sk.KeysSwapped;
             float box = HudSkill.Size * s, step = HudSkill.Step * s;
-            float y = h - (HudSkill.Foot + HudSkill.Whole) * s, last = w - HudSkill.Side * s - box, first = last - (pawn ? 0f : ult ? 2f : 1f) * step;
+            float y = h - (HudSkill.Foot + HudSkill.Whole) * s, last = w - HudSkill.Side * s - box;
+            float first = last - ((pawn ? 0f : ult ? 2f : 1f) + (third ? 1f : 0f)) * step;
+            // Where the F key's tile stands, the E key's, the ultimate's, and the right click's (with third skills only: the
+            // ultimate is then the first tile, at the left end - user 2026-12-31).
+            float atF = third && ult ? first + step : first, atE = third ? last - step : last, atUlt = third ? first : last - step, atClick = last;
+            GameKey edgeOn = swapped ? GameKey.Grab : GameKey.Skill, thirdOn = swapped ? GameKey.Skill : GameKey.Grab;
             var colour = GUI.color;
             if (ultRun) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * .42f);
 
+            // (Drawn from the left on: a tile's key stands on its left neighbour's edge.)
+            void DrawUlt()
+            {
+                GUI.color = colour;
+                DrawUltSlot(new Rect(atUlt, y, box, box), me, piece, team, alive, s);
+                if (ultRun) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * .42f);
+            }
+            if (ult && third) DrawUlt();
+
             // F
             float left = sk != null ? sk.Cooldown : 0f, total = sk != null ? sk.CooldownTotal : 0f;
-            HudSkill.Draw(new Rect(first, y, box, box), new HudSkill.View
+            HudSkill.Draw(new Rect(atF, y, box, box), new HudSkill.View
             {
                 Icon = pawn ? null : SkillIcon(piece, false, team), Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Use),
                 Name = pawn ? Loc.T("첫 두 걸음") : Loc.T(SwordFightSkills.Name(piece)),
@@ -467,26 +483,25 @@ namespace ChessFight.RagdollLab
                 Middle = left > 0f ? Seconds(left) : null, Done = left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(0, left > 0f)
             }, s);
 
-            // 2026-12-29 (개편판, SwordFeature.Third): the third skill's tile, left of F so the three the fixed version has
-            // stay where they are. Its key is the right click. Only for a piece whose third skill is made; it has no
-            // picture of its own yet (the tile shows the piece).
-            bool third = !pawn && sk != null && sk.HasThird;
-            if (third)
+            // 2026-12-29 (개편판, SwordFeature.Third): the third skill's tile, on the right click (the king's on E). Only for a
+            // piece whose third skill is made.
+            void DrawThird()
             {
-                left = sk.ThirdCooldown;
-                total = sk.ThirdCooldownTotal;
+                float wait = sk.ThirdCooldown, whole = sk.ThirdCooldownTotal;
                 float under = sk.ShadeLeft;   // 2026-12-31: the bishop under the board (그림자 비숍)
                 bool below = under > 0f;
-                HudSkill.Draw(new Rect(first - step, y, box, box), new HudSkill.View
+                HudSkill.Draw(new Rect(swapped ? atE : atClick, y, box, box), new HudSkill.View
                 {
-                    Icon = null, Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Grab),
+                    Icon = ThirdIcon(piece, team), Blank = piece, Team = team, Key = GameSettings.KeyCap(thirdOn), Mouse = HudKeys.MouseButton(thirdOn),
                     Name = Loc.T(below ? "솟구치기" : SwordFightSkills.ThirdName(piece)),
-                    Look = !alive ? HudSkill.Look.Out : below ? HudSkill.Look.Now : left > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
-                    Middle = below ? Seconds(under) : left > 0f ? Seconds(left) : null, Done = !below && left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(3, left > 0f)
+                    Look = !alive ? HudSkill.Look.Out : below ? HudSkill.Look.Now : wait > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
+                    Middle = below ? Seconds(under) : wait > 0f ? Seconds(wait) : null, Done = !below && wait > 0f && whole > 0f ? 1f - wait / whole : 0f, Pop = Popped(3, wait > 0f)
                 }, s);
             }
+            if (swapped) DrawThird();
 
-            // E: quiet while standing, flashing once a fall starts (the moment it can be used)
+            // E: quiet while standing, flashing once a fall starts (the moment it can be used). 2026-12-31: one that goes from
+            // anywhere on the board (개편판: the queen's, the bishop's) is simply ready, as F is, or it would flash all match.
             if (!pawn)
             {
                 left = sk != null ? sk.EdgeCooldown : 0f;
@@ -495,20 +510,22 @@ namespace ChessFight.RagdollLab
                 bool dark = sk != null && sk.DarkOn;   // 2026-12-31 (개편판): her dark stands - E again is its last cut
                 // JY-sword-rework (Unlocks): E opens with the clock - locked until then, with the time left (0 in Classic).
                 float locked = EdgeLockLeft();
-                HudSkill.Draw(new Rect(last, y, box, box), new HudSkill.View
+                HudSkill.Draw(new Rect(swapped ? atClick : atE, y, box, box), new HudSkill.View
                 {
-                    Icon = SkillIcon(piece, true, team), Blank = piece, Team = team, Key = GameSettings.KeyCap(GameKey.Skill),
+                    Icon = SkillIcon(piece, true, team), Blank = piece, Team = team, Key = GameSettings.KeyCap(edgeOn), Mouse = HudKeys.MouseButton(edgeOn),
                     Name = Loc.T(dark ? "마지막 베기" : SwordFightSkills.EdgeName(piece)),
-                    Look = !alive ? HudSkill.Look.Out : dark ? HudSkill.Look.Now : locked > 0f ? HudSkill.Look.Locked : left > 0f ? HudSkill.Look.Cooling : now ? HudSkill.Look.Now : HudSkill.Look.Quiet,
+                    Look = !alive ? HudSkill.Look.Out : dark ? HudSkill.Look.Now : locked > 0f ? HudSkill.Look.Locked : left > 0f ? HudSkill.Look.Cooling
+                        : now ? sk.EdgeAnywhere ? HudSkill.Look.Ready : HudSkill.Look.Now : HudSkill.Look.Quiet,
                     Middle = dark ? Seconds(sk.DarkLeft) : locked > 0f ? Loc.T("잠김") : left > 0f ? Seconds(left) : null, Small = locked > 0f ? Clocked(locked) : null,
                     Done = !dark && left > 0f && total > 0f ? 1f - left / total : 0f, Pop = Popped(2, left > 0f)
                 }, s);
+                if (third && !swapped) DrawThird();
                 GUI.color = colour;
-                if (ult) DrawUltSlot(new Rect(last - step, y, box, box), me, piece, team, alive, s);
+                if (ult && !third) DrawUlt();
             }
 
             GUI.color = new Color(1f, 1f, 1f, colour.a * (alive ? 1f : .4f));
-            DrawControls(first - (third ? step : 0f) - 20f * s, y + box * .5f, s, ultRun ? ultKeys : null, alive && me.ChargeLit);
+            DrawControls(first - 20f * s, y + box * .5f, s, ultRun ? ultKeys : null);
             GUI.color = colour;
             DrawWayBack(w, h, s, me);
         }
@@ -519,18 +536,17 @@ namespace ChessFight.RagdollLab
         {
             public GameKey[] Keys;
             public string Text;
-            public bool Hold, Lit;
+            public bool Lit;
         }
 
-        static readonly GameKey[] CutKey = { GameKey.Shove }, ChargeKey = { GameKey.Grab }, JumpKey = { GameKey.Jump },
+        static readonly GameKey[] CutKey = { GameKey.Shove }, RightKey = { GameKey.Grab }, JumpKey = { GameKey.Jump },
             MoveKeys = { GameKey.Forward, GameKey.Left, GameKey.Back, GameKey.Right }, NoKeys = { };
         readonly List<ControlRow> controls = new List<ControlRow>();
 
         /// <summary>User 12-05: a drawn mouse and drawn keys (no "좌클릭" written, no "·"). R1114 (user 12-18: "오른쪽 하단에 f e 조작키
-        /// 지우고 그 밑에 … 꾹 누르는 마우스 표시를 하면 발동 되는 조작 안내를 넣어줘"): the two mouse rows - the cut and, where the
-        /// version charges, the charged cut (lit while this player charges); F and E carry their keys on their tiles. R1039: while the
+        /// 지우고 그 밑에 … 조작 안내를 넣어줘"): the cut's mouse row; the skills carry their keys on their tiles. R1039: while the
         /// ultimate runs, its keys. Right-aligned to <paramref name="right"/>, about the height <paramref name="middle"/>.</summary>
-        void DrawControls(float right, float middle, float s, (SwordFightSkills.UltKey key, string text)[] ultKeys, bool charging)
+        void DrawControls(float right, float middle, float s, (SwordFightSkills.UltKey key, string text)[] ultKeys)
         {
             controls.Clear();
             if (ultKeys != null)
@@ -540,29 +556,25 @@ namespace ChessFight.RagdollLab
                         Keys = row.key switch
                         {
                             SwordFightSkills.UltKey.LeftClick => CutKey,
-                            SwordFightSkills.UltKey.RightClick => ChargeKey,
+                            SwordFightSkills.UltKey.RightClick => RightKey,
                             SwordFightSkills.UltKey.Move => MoveKeys,
                             SwordFightSkills.UltKey.Jump => JumpKey,
                             _ => NoKeys,
                         },
                         Text = Loc.T(row.text), Lit = true
                     });
-            else
-            {
-                controls.Add(new ControlRow { Keys = CutKey, Text = Loc.T("베기") });
-                if (settings.Rework && settings.Has(SwordFeature.Charge)) controls.Add(new ControlRow { Keys = ChargeKey, Text = Loc.T("꾹 눌러 모아 베기"), Hold = true, Lit = charging });
-            }
+            else controls.Add(new ControlRow { Keys = CutKey, Text = Loc.T("베기") });
             float size = 11.6f * s, tall = 26f * s, marks = 0f, words = 0f;
             foreach (var row in controls)
             {
-                marks = Mathf.Max(marks, HudKeys.Marks(row.Keys, row.Hold, default, s, false));
+                marks = Mathf.Max(marks, HudKeys.Marks(row.Keys, false, default, s, false));
                 words = Mathf.Max(words, HudGlass.Width(row.Text, HudGlass.Body, size, true));
             }
             float x = right - words - (marks > 0f ? marks + 8f * s : 0f), y = middle - controls.Count * tall * .5f;
             foreach (var row in controls)
             {
-                float mine = HudKeys.Marks(row.Keys, row.Hold, default, s, false);
-                HudKeys.Marks(row.Keys, row.Hold, new Rect(x + (marks - mine) * .5f, y, mine, tall), s, true);
+                float mine = HudKeys.Marks(row.Keys, false, default, s, false);
+                HudKeys.Marks(row.Keys, false, new Rect(x + (marks - mine) * .5f, y, mine, tall), s, true);
                 HudGlass.Edged(new Rect(right - words, y, words + 4f, tall), row.Text, HudGlass.Body, size, row.Lit ? HudGlass.Amber : HudIvory, TextAnchor.MiddleLeft, 1.3f * s, true);
                 y += tall;
             }

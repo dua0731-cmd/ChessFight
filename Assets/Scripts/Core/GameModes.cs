@@ -41,9 +41,10 @@ namespace ChessFight.Network
             // which room the goal is in is never known here. Was "장애물 구간과 미니게임을 지나 작전 회의실의 골에 …".
             "밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리", "PR", "PawnRush_Round");
 
-        // R1025 (2026-12-08, the user - LOCKED, HANDOFF §4 rule 16): "swordfight" plays the user's fixed Sword Fight
-        // (SwordVariant.Final, SwordVariants.cs): four minutes, more falls wins, Classic's ghost passes from 2:00, Expansion's
-        // hits and charged cut, F and E from the start, Retouch's light ultimate. Ranked as before.
+        // R1229 (2027-01-01, the user: "응 확정판은 지우고 개편판으로 전체 세팅 해줘" - LOCKED, HANDOFF §4 rule 16): "swordfight" plays
+        // SwordVariant.Trio (SwordVariants.cs): four minutes, more falls wins, the ghost passes from 2:00, three skills a piece
+        // from the start, the cut after a skill, the Pawn Rush ultimate on a gauge. Ranked as before. (R1025's fixed version,
+        // which it played from 2026-12-08, is gone.)
         // The versions JY-sword-rework added beside it (R1017: "swordfight_retouch" 다듬은 판, "swordfight_expansion" 확장판,
         // picked on this card) are gone from the lobby: "현재 로비에 있는 소드파이트 기본 다듬은 판 확장판은 지운다". Their keys
         // are unknown now (Resolve: the default mode), and the card asks for nothing (its size comes with it).
@@ -98,8 +99,8 @@ namespace ChessFight.Network
         // A mode whose match is Sword Fight (R1025: only "swordfight").
         public static bool Sword(string key) => string.Equals(key, SwordFight.Key, StringComparison.Ordinal);
 
-        // R1025 (LOCKED, HANDOFF §4 rule 16): the version a mode's match plays - Sword Fight's is the user's fixed one.
-        public static SwordVariant SwordVariantOf(string key) => Sword(key) ? SwordVariant.Final : SwordVariant.Classic;
+        // LOCKED (HANDOFF §4 rule 16): the version a mode's match plays - Sword Fight's is the user's reworked one (R1229).
+        public static SwordVariant SwordVariantOf(string key) => Sword(key) ? SwordVariant.Trio : SwordVariant.Classic;
 
         // The key of the card a mode is picked on: R1017 a version of 폰 러쉬 on 폰 러쉬's.
         public static string CardKey(string key) => PawnRush(key) ? KingRush.Key : key;

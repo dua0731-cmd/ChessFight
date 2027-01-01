@@ -65,6 +65,9 @@ namespace ChessFight.RagdollLab
         public SwordFightSkillParams ParamsOverride { get; set; }
         public SwordFightEdgeParams EdgeOverride { get; set; }
         public System.Func<RagdollPawn> ViewerOverride { get; set; }
+        /// <summary>What the owner sees before the press: whom the E would take, the edge it would use. The codex shows them only
+        /// on its board, and only in the skill they belong to.</summary>
+        public bool ReadyMarks { get; set; } = true;
 
         RagdollPawn Viewer => ViewerOverride != null ? ViewerOverride() : game != null && game.Local != null ? game.Local.Pawn : null;
         public Camera ViewCamera => ViewOverride != null ? ViewOverride : game != null && game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
@@ -100,6 +103,7 @@ namespace ChessFight.RagdollLab
             DestroyBishopParts();
             DestroyThirdParts();
             DestroyShieldParts();
+            hitView.Destroy();
             DestroyBreaches();
             jetDust?.Destroy();
             kit?.Destroy();
@@ -217,6 +221,7 @@ namespace ChessFight.RagdollLab
             }
             StepOrbit(cam);
             StepView(cam);
+            StepHitScreen(cam);    // R1107, 2027-01-01: struck by an enemy's skill, this player's screen and view (SwordFightSkillFx.HitScreen.cs)
             StepDarkScreen(cam);   // 2026-12-31 (개편판): caught in the queen's 암전, this screen is black and her eyes (SwordFightSkillFx.QueenDark.cs)
             TrackTips();
             ApplyTeamTint();   // last: after every effect has set its colours this frame
@@ -282,7 +287,7 @@ namespace ChessFight.RagdollLab
                 float k = Mathf.Clamp01(punchLeft / Mathf.Max(0.01f, punchTotal));
                 punchApplied = punchAmp * k * k;
             }
-            punchApplied += StepPull();
+            punchApplied += StepPull() + MoonPull();   // (the knight's 달빛 행마: SwordFightSkillFx.KnightMoon.cs)
             cam.fieldOfView -= punchApplied;
             punchCam = cam;
             punchSetFov = cam.fieldOfView;
@@ -1445,8 +1450,13 @@ namespace ChessFight.RagdollLab
             if (e.kind == SfFxKind.SwordBlocked) { ShellRing(e); return; }
             // R534: all it draws is the skill's own piece's (a hit on someone else included).
             int from = Owned(e.by.Pawn);
-            try { DrawFx(e); }
+            try
+            {
+                DrawFx(e);
+                HitFeelFx(e);    // 2027-01-01: how it feels to be struck by, a table for every skill (SwordFightSkillFx.HitScreen.cs)
+            }
             finally { EndOwned(from); }
+            HitScreenFx(e);      // R1107, 2027-01-01: an enemy's on this player: their own screen (SwordHitView)
         }
 
         void DrawFx(SfFxEvent e)
@@ -1456,8 +1466,8 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework: the ultimates' moments (SwordFightSkillFx.UltLight.cs; never raised in Classic).
             if (OnUltFx(e)) return;
             if (OnEdgeFx(e)) return;
-            // 2026-12-29 (개편판): the third skills' moments and 연계 베기's (SwordFightSkillFx.Third.cs; never raised in
-            // the user's fixed version).
+            // 2026-12-29: the third skills' moments and 연계 베기's (SwordFightSkillFx.Third.cs; never raised without
+            // SwordFeature.Third and Combo).
             if (OnThirdFx(e)) return;
             switch (e.kind)
             {

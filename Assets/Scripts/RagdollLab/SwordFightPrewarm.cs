@@ -14,14 +14,14 @@ namespace ChessFight.RagdollLab
     // R1052 (the 12-09 Steam test, 8 PCs, 4 v 4: every PC froze the first time a thing was used in the match - a skill's
     // cast 0.11-0.16 s, the rook's slam and hit 0.10-0.14 s, the king's stab, vault and charged hit 0.57-0.82 s on four of
     // them, the first ultimates 0.12-0.31 s): Sword Fight warmed nothing up. A Direct3D 12 player makes a shader's pipeline
-    // the first time it is drawn in a state, and the skills, the charge and the ultimates load their effect sets and make
+    // the first time it is drawn in a state, and the skills and the ultimates load their effect sets and make
     // their materials, meshes and textures the first time they are wanted - all of it in the middle of a fight. Behind the
     // match's loading screen this does each of them once, a step or two a frame, as RoundPrewarm does for Pawn Rush's
     // courses:
     //   1. every piece's effect set (Resources/VfxSets) loaded;
     //   2. every effect in them played for three frames in front of the camera, each frame at another of its capture
     //      moments (VfxCue.Seek), then destroyed;
-    //   3. the skills', the charge's and the ultimates' parts made (through their internal Prewarm accessors, into their
+    //   3. the skills' and the ultimates' parts made (through their internal Prewarm accessors, into their
     //      own fields) and drawn in front of the camera for two frames, with a particle of each of the ultimates' emitters
     //      (stand-ins of their material and render mode, WarmupDraws.Particles);
     //   4. the HUD stamps' letters put in their fonts at the sizes they are drawn at (in OnGUI: the lines' font is the
@@ -59,12 +59,12 @@ namespace ChessFight.RagdollLab
         // Han Sans (78 px on the 720 canvas), the lines (15) and chips (13) in the skin's label font, bold (BandStamp).
         static readonly string[] StampTitles =
         {
-            "장외!", "빼앗음!", "반격!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", "각성!", "막판 {0}초",
+            "장외!", "빼앗음!", "반격!", "방어!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", "각성!", "막판 {0}초",
             "상자가 열렸어요!", "궁극기 상자 등장!", "{0} 궁극기 획득!", "궁극기", "무승부", "백팀 승리", "흑팀 승리",
         };
         static readonly string[] StampLines =
         {
-            "칼을 받아냄", "칼을 박고 매달림", "나이트가 머리를 넘는다", "비숍이 대각선으로 빠져나간다", "바닥째 무너진다",
+            "칼을 받아냄", "방패로 스킬을 막아냄", "칼을 박고 매달림", "나이트가 머리를 넘는다", "비숍이 대각선으로 빠져나간다", "바닥째 무너진다",
             "{0} 스스로 떨어짐", "{0} ← {1}의 {2}", "스스로", "백팀 +1", "흑팀 +1", "백팀 +2", "흑팀 +2", "떨어뜨리면 2점!",
             "스킬이 빨리 돌아와요", "{0}의 궁극기", "백팀", "흑팀", "빛나는 아이템을 먼저 밟으면 궁극기", "칼로 {0}번 쳐서 부수세요",
             "Q: {0}",
@@ -81,7 +81,7 @@ namespace ChessFight.RagdollLab
         bool done, glyphsWanted, blind, particlesTried;
         int effects, glyphs, particles, cookieFramesShown, sounds, failures;
         float slowest, soundSeconds;
-        string charge = "없음", ults = "없음";
+        string ults = "없음";
 
         void OnEnable()
         {
@@ -138,7 +138,7 @@ namespace ChessFight.RagdollLab
                 LoadWarmup.Hold(this, .3f);
             }
 
-            // 3. The skills', the charge's and the ultimates' parts, made, then drawn for two frames with a particle of each
+            // 3. The skills' and the ultimates' parts, made, then drawn for two frames with a particle of each
             //    of the ultimates' emitters.
             Texture cookie = null;
             if (stopped == null)
@@ -303,8 +303,7 @@ namespace ChessFight.RagdollLab
             effectsHolder = null;
         }
 
-        /// <summary>The parts to draw: the skills' (SwordFightSkillFx.PrewarmParts), the charge's kit once a fighter stands
-        /// (SwordFightPawn.PrewarmChargeKit), the ultimates' (PawnRushSkillFx.PrewarmSwordUlts). The cookie for step 5: the
+        /// <summary>The parts to draw: the skills' (SwordFightSkillFx.PrewarmParts) and the ultimates' (PawnRushSkillFx.PrewarmSwordUlts). The cookie for step 5: the
         /// ultimates' key light's own, else a plain one of this warm-up's (the variant is the same whatever the cookie).</summary>
         Texture MakeParts(PawnRushSkillFx rush)
         {
@@ -315,19 +314,6 @@ namespace ChessFight.RagdollLab
                 try { fx.PrewarmParts(draws.Add, made); }
                 catch (Exception e) { Fail("스킬 재질", e); }
             }
-            try
-            {
-                var kit = SwordFightPawn.PrewarmChargeKit();
-                if (kit != null)
-                {
-                    foreach (var m in new[] { kit.matTile, kit.matInk, kit.matLine, kit.matBand, kit.matToon })
-                        foreach (var mesh in new[] { kit.meshQuad, kit.meshPuff, kit.meshBall, kit.meshTorus })
-                            draws.Add(m, mesh);
-                    charge = "있음";
-                }
-                SwordFightPawn.PrewarmChargeLook(draws.Add);   // R1114: the charge's VFX shaders
-            }
-            catch (Exception e) { Fail("충전 키트", e); }
             // R1199: what the match itself makes later on: the ultimates' box and its item, the board's warned squares.
             var match = GetComponent<SwordFightMatch>();
             if (match != null)
@@ -533,8 +519,8 @@ namespace ChessFight.RagdollLab
         {
             var text = new StringBuilder();
             text.AppendFormat(CultureInfo.InvariantCulture,
-                "[ChessFight] 소드 파이트 미리 데우기: 효과 {0} · 재질 {1} · 그린 쌍 {2} · 입자 {3} · 충전 {4} · 궁극기 {5} · 글자 {6} · 쿠키 조명 {7}프레임 · 소리 {8}/{9}개 {10:0.0}초 · 가장 긴 프레임 {11:0.00}초 · {12:0.0}초",
-                effects, draws.Materials(), draws.Count, particles, charge, ults, glyphs, cookieFramesShown, sounds, clips.Count, soundSeconds, slowest, seconds);
+                "[ChessFight] 소드 파이트 미리 데우기: 효과 {0} · 재질 {1} · 그린 쌍 {2} · 입자 {3} · 궁극기 {4} · 글자 {5} · 쿠키 조명 {6}프레임 · 소리 {7}/{8}개 {9:0.0}초 · 가장 긴 프레임 {10:0.00}초 · {11:0.0}초",
+                effects, draws.Materials(), draws.Count, particles, ults, glyphs, cookieFramesShown, sounds, clips.Count, soundSeconds, slowest, seconds);
             if (stopped != null) text.Append(" (멈춤: ").Append(stopped).Append(')');
             if (blind) text.Append(" (카메라 없음: 그리기 빠짐)");
             if (failures > 0) text.AppendFormat(CultureInfo.InvariantCulture, " · 실패 {0}", failures);

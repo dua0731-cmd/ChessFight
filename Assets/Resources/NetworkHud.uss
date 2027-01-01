@@ -246,6 +246,7 @@
 .st-told .lb-row { margin-left: 6px; margin-right: 6px; }
 /* a low, wide window (21:9): the card and 매칭 취소 in one row, over the names (NetworkHudView.StationMove.cs, InRow) */
 .bottom-right.st-row { width: 566px; margin-top: -8px; }
+.bottom-right.st-row.st-far { width: 680px; }   /* R1230: 먼 방도 찾기 beside 매칭 취소 */
 .st-row .lb-block { flex-direction: row; }
 .st-row .lb-card { width: 386px; flex-shrink: 0; margin-left: 0; }
 .st-row .lb-row { flex-grow: 1; margin: 0 0 0 -5px; }
@@ -1764,6 +1765,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rd-stat-line { margin-bottom: 8px; }
 .rd-stat { flex-grow: 1; flex-basis: 0; height: 56px; justify-content: center; align-items: center; border-width: 1px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
 .rd-stat-next { margin-left: 8px; }
+.rd-stat-skills .rd-stat { height: 66px; padding: 0 6px; }
+.rd-stat-skills .rd-stat-label { white-space: normal; -unity-text-align: upper-center; }
 .rd-stat-value { font-size: 20px; -unity-font-style: bold; color: rgb(255, 247, 234); }
 .rd-stat-label { margin-top: -1px; font-size: 13px; color: rgb(232, 217, 192); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-team-result { margin-top: 2px; padding: 9px 12px 10px 13px; border-left-width: 3px; border-radius: 4px; border-color: rgb(150, 138, 124);

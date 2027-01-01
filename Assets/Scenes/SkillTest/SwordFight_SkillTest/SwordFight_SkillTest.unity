@@ -559,11 +559,11 @@ MonoBehaviour:
     kingCooldown: 8
     kingGuard: 0.9
     kingCounterRadius: 2.5
-    kingCounterPush: 2.8
+    kingCounterPush: 3
     kingCounterTime: 0.34
     kingRecovery: 0.4
     kingWhiff: 0.6
-    queenCooldown: 8
+    queenCooldown: 7.5
     queenLength: 6
     queenWidth: 1.2
     queenWindup: 0.4
@@ -576,18 +576,18 @@ MonoBehaviour:
     - 3.72
     - 2.6
     - 1.86
-    rookCooldown: 5.5
+    rookCooldown: 6
     rookLength: 10
     rookWidth: 1.5
     rookWindup: 0.5
     rookWaveSpeed: 18
     rookRecovery: 0.4
-    rookNear: 4
+    rookNear: 4.5
     rookPushNear: 3.72
     rookPushFar: 2.5
     rookLift: 3.8
     rookLiftCarry: 0.59
-    bishopCooldown: 6.5
+    bishopCooldown: 9
     bishopRange: 8
     bishopRadius: 1
     bishopWindup: 0.4
@@ -595,14 +595,14 @@ MonoBehaviour:
     bishopSlow: 0.6
     bishopSlowTime: 1.5
     bishopPinTime: 0.8
-    knightCooldown: 8.5
+    knightCooldown: 7.5
     knightRange: 6
     knightMinRange: 1.5
     knightAir: 0.55
     knightSpotOffset: 1.8
     knightSpotAngle: 50
     knightSpotRadius: 1.2
-    knightPush: 1.77
+    knightPush: 2.2
     knightRecovery: 0.35
   skillKey: 102
 --- !u!1660057539 &9223372036854775807

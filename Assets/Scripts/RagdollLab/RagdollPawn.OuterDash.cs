@@ -39,6 +39,10 @@ namespace ChessFight.RagdollLab
             EndDash();
         }
 
+        /// <summary>For this long no bump between it and another piece floors either (2026-12-31, 개편판: the king's shield has
+        /// stopped a skill whose user is in his place now, and the two come apart).</summary>
+        public void SpareBumps(float seconds) { if (!NetworkPuppet) skillGrace = Mathf.Max(skillGrace, seconds); }
+
         void UpdateOuterDash(float dt)
         {
             // The grace after a dash (contacts still the skill's) is counted down by the Pawn Rush skills when there are

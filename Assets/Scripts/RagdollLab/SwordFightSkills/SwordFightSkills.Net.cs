@@ -269,6 +269,9 @@ namespace ChessFight.RagdollLab
                 || ThirdStage != SfThird.None) return;
             // 2026-12-29 (개편판): the new queen's F has no aim to draw ahead of the host's word.
             if (QueenNew) return;
+            // 2027-01-01: nor while an enemy queen's dark or a chain has it: the host drops the key there (Caged, Seized), and the aim
+            // stood on this screen alone until its answer was missed.
+            if (SeenSeized || SwordDarkView.Catching(Pawn) != null) return;
             switch (key)
             {
                 case 0:
@@ -389,6 +392,11 @@ namespace ChessFight.RagdollLab
             if (carried != null && carried.OuterFlying) carried.EndFlight();
             // JY-sword-rework: an ultimate this PC was running lets go too (its wall, its leap; nothing in Classic).
             if (UltStage != SfUlt.None) StopUlt(false);
+            // 2027-01-01: and a third skill (the piece on a queen's chain, the bishop's bodies under the board), and a dark's hold: nothing
+            // of it may be left on this PC for the day the role comes back.
+            EndThirdPiece();
+            seizedLeft = cagedLeft = 0f;
+            cagedBy = null;
             NetPuppet = true;
         }
 

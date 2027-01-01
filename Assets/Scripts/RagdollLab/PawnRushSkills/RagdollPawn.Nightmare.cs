@@ -101,7 +101,7 @@ namespace ChessFight.RagdollLab
                 if (!knight.UltFoe(e) || skip != null && skip.Contains(e)) continue;
                 Vector3 feet = e.FeetPoint;
                 if (Flat(feet - me).magnitude > reach + s.nmSnap) continue;
-                if (zoned && (!s.qdZone.Contains(new Vector2(feet.x, feet.z)) || feet.y < s.qdZoneY - 1f || QdKeptOff(s, feet))) continue;
+                if (zoned && (!s.qdZone.Contains(new Vector2(feet.x, feet.z)) || feet.y < s.qdZoneY - 1f || QdAtStatue(s, feet, 0f, out _))) continue;
                 float near = Mathf.Abs(feet.y - point.y) > 4f ? float.MaxValue : Flat(feet - point).magnitude / Mathf.Max(0.01f, s.nmSnap);
                 if (assist)
                 {
@@ -261,8 +261,8 @@ namespace ChessFight.RagdollLab
         /// <summary>R1038 ② 다듬기 2 (Sword Fight, nmLead): where a fastened enemy will be when its landing locks in - its feet
         /// ahead along its run by the lock's time, at most nmLead m (on the board) - so a piece that runs straight on is under
         /// the knight when it comes down, and one that turns or stops on seeing the circle stop gets out. Pawn Rush: its feet.</summary>
-        /// <summary>R1038 ② 다듬기 3: whether <paramref name="p"/> is over a square no ultimate comes down on (Sword Fight's rook
-        /// statues, qdKeepOff); never in Pawn Rush.</summary>
+        /// <summary>R1038 ② 다듬기 3: whether <paramref name="p"/> is over a rook statue's square (Sword Fight, qdKeepOff; never in
+        /// Pawn Rush): for what is drawn on whole squares. What may be aimed at or landed on goes by the statue itself, QdAtStatue.</summary>
         public static bool QdKeptOff(PawnRushSkillParams s, Vector3 p)
         {
             if (s == null || s.qdKeepOff == null) return false;
@@ -323,6 +323,8 @@ namespace ChessFight.RagdollLab
                 return;
             }
             bool fork = nmScratch.Count >= 2;
+            // (Sword Fight's limit, RagdollPawn.UltLimit.cs: of several under one landing those nearest the edge go off.)
+            if (UltLimited(s)) nmScratch.Sort((a, b) => UltRoom(s, a.bodies[0].position).CompareTo(UltRoom(s, b.bodies[0].position)));
             foreach (var e in nmScratch) NmStomp(s, e, at, fork);
             nmLevel = Mathf.Min(2, nmLevel + 1);
             Fx(SkillFxKind.DriveLand, null, at, planDir, nmScratch.Count, nmLevel);
@@ -354,7 +356,16 @@ namespace ChessFight.RagdollLab
                 Fx(SkillFxKind.UltStrike, e, head, planDir, driveHit.Count, fork ? 1f : 0f);
                 FeelHit(e, head, planDir, FeelHard, driveHit.Count, true);
                 e.LastSkillHit = $"나이트메어: {(fork ? "포크! " : "")}{s.nmBounce:0.#} m 날림";
-                e.NmFling(away / Mathf.Max(0.5f, s.nmStomp) * 1.5f + planDir, s.nmBounce, this);
+                Vector3 way = FlatDir(away / Mathf.Max(0.5f, s.nmStomp) * 1.5f + planDir);
+                float metres = s.nmBounce;
+                if (UltLimited(s))
+                {
+                    // Sword Fight's limit (RagdollPawn.UltLimit.cs): the same throw, cut short on the board once it is reached.
+                    Vector3 feet = e.FeetPoint, to = Flat(UltThrowTo(s, e, feet + way * metres, 0.7f) - feet);
+                    metres = Mathf.Max(0.3f, to.magnitude);
+                    if (to.magnitude > 0.3f) way = to.normalized;
+                }
+                e.NmFling(way, metres, this);
                 return;
             }
             if (e.Squash(s.nmSquash, 0f)) e.GaugeKnocked(this);

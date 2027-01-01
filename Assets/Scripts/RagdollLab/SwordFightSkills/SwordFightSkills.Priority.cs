@@ -13,7 +13,8 @@ namespace ChessFight.RagdollLab
     //   D5   the active part of a skill holds against a lower tier - hurt, not floored (HoldTier; SwordFightPawn.Down
     //        answers SwordLanding.Held)
     //   D6   what has left the hands goes on though its piece is floored: the rook's wave, the bishop's swords (Released)
-    //   D7   the king's guard takes the sword only (Block; the skills no longer ask it)
+    //   D7   the king's guard takes the sword only (Block; the skills no longer ask it). 개편판 since 2026-12-31: a skill's
+    //        blow too, on his shield and unanswered - but the bishop's from under the floor (SwordFightSkills.Guard.cs)
     //   D8   a blow along the floor passes under a piece whose feet are over 1.4 m up (Over)
     //   D9   the blows of one physics step all land: they are kept and land together before the next step (LandBlows)
     //   D10  a piece the queen's edge cut holds, or the bishop's ultimate has in its chains, is its holder's alone, and
@@ -48,7 +49,8 @@ namespace ChessFight.RagdollLab
                         // The slam (the cracked floor is the floor's from then on).
                         case PieceKind.Rook: return EdgeStage == SfEdge.Windup ? 2 : 0;
                         // The slide (not the aim, not the push off).
-                        case PieceKind.Bishop: return EdgeStage == SfEdge.Active ? 2 : 0;
+                        // (2026-12-31, 개편판: the push off too - he slides out though they are still hitting him.)
+                        case PieceKind.Bishop: return EdgeStage == SfEdge.Active || EdgeStage == SfEdge.Windup && GoesStruck ? 2 : 0;
                         // The somersault up to the kick (not the crouch).
                         case PieceKind.Knight: return EdgeStage == SfEdge.Active ? 2 : 0;
                         // The queen's cut is one moment; the piece it went through is thrown though she is floored.
@@ -82,6 +84,25 @@ namespace ChessFight.RagdollLab
         /// (0.4 s), the chains of the bishop's ultimate. No other blow lands on it meanwhile (the holder's throw does),
         /// and it starts no skill and no ultimate.</summary>
         public bool Seized => SwordFightPawn.PriorityOn && !NetPuppet && (seizedLeft > 0f || (Pawn != null && Pawn.HolyChained));
+
+        /// <summary><see cref="Seized"/> as far as a PC that only draws it can tell (2027-01-01): a queen's chain has it (장미 사슬검), or a
+        /// bishop's (성검 소환). For what is drawn and guessed there - whom a queen's dark still has, an aim to show ahead of the host's
+        /// word - never for a blow: those are judged where the fight is run.</summary>
+        bool SeenSeized
+        {
+            get
+            {
+                if (!NetPuppet || Pawn == null) return false;
+                if (Pawn.ChainsSeen) return true;
+                for (int i = 0; i < All.Count; i++)
+                {
+                    var s = All[i];
+                    if (s == null || s == this || s.Pawn == null || s.Pawn.Team == Pawn.Team) continue;
+                    if (s.Piece == PieceKind.Queen && s.ThirdStage == SfThird.Active && s.ThirdDetail == ThirdPullText && s.ThirdTarget == Pawn) return true;
+                }
+                return false;
+            }
+        }
 
         /// <summary>D10 for the ultimates: this pawn is seized now, so no ultimate but its holder's takes it either. The
         /// match and the skill test scene answer RagdollPawn.SkillUntouchable with it (beside the respawn protection),
@@ -202,7 +223,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>D1, D10: an edge skill takes no aim at a piece driving its ultimate, nor at one that is seized: it is
         /// not its target (no gold line, no crouch), so the skill's cooldown is not spent on it.</summary>
-        bool Untargetable(SwordFightSkills other) => SwordFightPawn.PriorityOn && (other.RushDriving || other.Seized);
+        bool Untargetable(SwordFightSkills other) => SwordFightPawn.PriorityOn && (other.RushDriving || other.Seized || other.SeenSeized);
 
         /// <summary>D1: a skill's blow on a piece driving its ultimate rings off it - the ring and the sparks of a cut
         /// stopped on a protection shell (SfFxKind.SwordBlocked), no flash, no stop, no hurt. Once a skill a piece.</summary>
@@ -272,6 +293,7 @@ namespace ChessFight.RagdollLab
             if (!other.Fighter.Alive || other.Fighter.Protection > 0f) return;
             if (other.RushDriving) { Glance(other); return; }
             if (other.Seized) return;
+            if (other.ShieldTakes(this, b.kind)) { other.ShieldStops(this, b.kind, b.cause, b.dir); return; }
             var target = other.Pawn;
             Vector3 dir = Flat(b.dir).normalized;
             // R995: weight-free - the same push throws every piece equally far (SwordFightPawn.SameFall).

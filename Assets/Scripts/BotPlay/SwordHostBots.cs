@@ -8,11 +8,11 @@ namespace ChessFight.BotPlay
     // R1124 (user 12-20 "규칙 기반 봇으로 연결 해" · "함께 돌려서 쓰게 해"): a real Sword Fight match's bot fighters on its
     // host, as the offline runs JY played and measured (SwordBotRunner): JY's SwordBrain a fighter, stepped every physics
     // step. The two brains run together inside it: the game's own dummy brain (SwordReworkBot: target, walk, click cut,
-    // charge, F/E/Q by piece) decides at each of the bot's looks, and SwordBrain's people layer over it (a look every
+    // F/E/Q by piece) decides at each of the bot's looks, and SwordBrain's people layer over it (a look every
     // 0.2 - 0.3 s, lapses, dodges, whiffs, play types by level). No second SwordReworkBot beside it: one stepped every step
     // would give an input every step and undo the looks (the locked version has no Bots, so offline none ran either).
     // Both play only through a player's door: SetInput and the skill keys. The game's rules are the locked ones
-    // (SwordVariant.Final, HANDOFF section 4 rule 16) and nothing here changes them. The pieces are the room's picks (the
+    // (SwordVariant.Trio, HANDOFF section 4 rule 16) and nothing here changes them. The pieces are the room's picks (the
     // entrance screen): the bots ask for none. No log, no file.
     // The room's picks (its settings window's bot page, BotSeatPicks.Current; user 12-20 "방 생성에서 방 설정 누르면 봇 성격
     // 고르는 걸로 해서 만들어") or -botSwordTypes (BotSeatTypes; user 12-20 "스위치 만들어"): a bot seat's play type and level, in

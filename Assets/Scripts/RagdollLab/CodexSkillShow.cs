@@ -91,6 +91,8 @@ namespace ChessFight.RagdollLab
         // From the stand (0) out to the skill (1), and the piece's facing the stand's camera goes by.
         float opened, openTime, homeYaw, tall = 1.1f;   // tall: the piece's height as it is drawn here
         bool leaving, alone;    // alone: on the way home the others and the effects are gone
+        SwordFightSkillFx swordFx;   // Sword Fight's effects, and whether its E is still to come (its marks before the press)
+        bool edgeToCome;
         GameObject stand;
         Material floorLook;
         Vector3 round, roundSpeed;   // the middle of the floor that is there
@@ -264,6 +266,15 @@ namespace ChessFight.RagdollLab
             if (view != null && staged) Aim();
         }
 
+        /// <summary>The marks before Sword Fight's E stand on the board: from when it is all there till the press.</summary>
+        void MarkReady()
+        {
+            if (swordFx == null) return;
+            var skills = me != null && me.sword != null ? me.sword.Skills : null;
+            if (skills == null || skills.EdgeStage != SfEdge.None) edgeToCome = false;
+            swordFx.ReadyMarks = edgeToCome && opened >= 1f && !leaving;
+        }
+
         static float Yaw(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 
         /// <summary>How the camera looks at the skill: its set way and the player's turn of it.</summary>
@@ -275,6 +286,7 @@ namespace ChessFight.RagdollLab
         {
             float dt = Time.deltaTime;
             opened = Mathf.MoveTowards(opened, leaving ? 0f : 1f, dt / Mathf.Max(0.01f, openTime));
+            MarkReady();
             var turn = Looking();
             seen.Clear();
             Vector3 mine = me != null && me.pawn != null ? me.Hips : Centre;
@@ -842,7 +854,7 @@ namespace ChessFight.RagdollLab
         {
             Vector3 east = Vector3.right, west = Vector3.left;
             rules = new SwordMatchSettings();
-            SwordRework.Apply(rules, SwordVariant.Final);
+            SwordRework.Apply(rules, SwordVariant.Trio);
             SwordReworkNow.Settings = rules;
             SwordReworkNow.ClockOf = () => 1000d;
             SwordReworkNow.LiveOf = () => true;
@@ -857,6 +869,9 @@ namespace ChessFight.RagdollLab
             fx.EdgeOverride = edge;
             fx.ViewerOverride = () => me != null ? me.pawn : null;
             fx.hitStop = fx.slowMotion = false;   // the lobby's time goes on
+            fx.ReadyMarks = false;   // (MarkReady)
+            swordFx = fx;
+            edgeToCome = key == "E";
             Sounds(true);
 
             bool ult = key == "Q";
@@ -870,6 +885,7 @@ namespace ChessFight.RagdollLab
                 nearest = 10.5f;   // its end lifts the floor's squares: from nearer one of them hides everything
             }
             else if (key == "E") EdgeScene(piece, out mine, out facing, out foes);
+            else if (key == "T") ThirdScene(piece, out mine, out foes);
             else SkillScene(piece, out mine, out foes);
 
             var self = Make(piece, team, mine, facing, true);
@@ -887,7 +903,7 @@ namespace ChessFight.RagdollLab
             yield return new WaitForSeconds(Settle);
             Raise();
             yield return new WaitForSeconds(Lead);
-            var script = ult ? Ultimate(self, piece) : key == "E" ? Edge(self, piece, edge) : Skill(self, piece);
+            var script = ult ? Ultimate(self, piece) : key == "E" ? Edge(self, piece, edge) : key == "T" ? Third(self, piece) : Skill(self, piece);
             while (script.MoveNext()) yield return script.Current;
         }
 
@@ -909,9 +925,9 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.Queen:
-                    mine = At(0.6f, 0f);
-                    foes = new[] { At(3f, 0.05f), At(5.4f, -0.05f), At(3.8f, 2.2f) };
-                    Look(Centre + new Vector3(1.1f, 5.5f, -5.6f), Centre + new Vector3(3.3f, 0f, 0.5f));
+                    mine = At(0f, 0f);
+                    foes = new[] { At(4.2f, 0.4f), At(-1.4f, 4.4f), At(3.4f, -3.4f) };
+                    Look(Centre + new Vector3(-1.6f, 5.6f, -7f), Centre + new Vector3(0.6f, 0.2f, 0.2f));
                     break;
                 case PieceKind.Rook:
                     mine = At(-3.4f, -2f);
@@ -930,7 +946,7 @@ namespace ChessFight.RagdollLab
                     break;
                 default:
                     mine = At(-0.5f, -1.5f);
-                    foes = new[] { At(0.9f, -1.3f), At(-1.2f, 0.6f) };
+                    foes = new[] { At(0.62f, -1.38f), At(-1.2f, 0.6f) };   // the first within a sword's reach: it cuts at him
                     Look(Centre + new Vector3(-2.6f, 2.7f, -5.3f), Centre + new Vector3(-0.1f, 0.4f, -1.1f));
                     break;
             }
@@ -942,10 +958,10 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.Queen:
-                    mine = At(1.6f, 0.4f);
+                    mine = At(-3f, -0.4f);
                     facing = Vector3.right;
-                    foes = new[] { At(5.6f, 0f) };
-                    Look(Centre + new Vector3(2.2f, 4f, -6.2f), Centre + new Vector3(4.6f, 0.3f, 0.3f));
+                    foes = new[] { At(1.4f, 0f) };
+                    Look(Centre + new Vector3(-1.4f, 4.6f, -6.6f), Centre + new Vector3(0.8f, 0.3f, 0f));
                     break;
                 case PieceKind.Rook:
                     mine = At(5.9f, -0.4f);
@@ -954,9 +970,9 @@ namespace ChessFight.RagdollLab
                     Look(Centre + new Vector3(10.8f, 2.6f, -4.2f), Centre + new Vector3(5.6f, -0.4f, -0.3f));
                     break;
                 case PieceKind.Bishop:
-                    mine = At(6.1f, 0.9f);
-                    foes = new[] { At(4.9f, 0.7f), At(4f, 3f) };
-                    Look(Centre + new Vector3(9.5f, 4.5f, -3.5f), Centre + new Vector3(4.8f, 0f, 2.4f));
+                    mine = At(2.6f, -0.85f);
+                    foes = new[] { At(1.4f, -1.05f), At(0.5f, 1.25f) };
+                    Look(Centre + new Vector3(6f, 4.5f, -5.25f), Centre + new Vector3(1.3f, 0f, 0.65f));
                     break;
                 case PieceKind.Knight:
                     mine = At(6f, 0f);
@@ -971,7 +987,53 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // The third skills (R1229).
+        void ThirdScene(PieceKind piece, out Vector3 mine, out Vector3[] foes)
+        {
+            switch (piece)
+            {
+                case PieceKind.Queen:
+                    mine = At(-2.8f, -0.4f);
+                    foes = new[] { At(2.4f, -0.35f), At(0.2f, 2.2f) };
+                    Look(Centre + new Vector3(-2.2f, 4.2f, -7f), Centre + new Vector3(-0.2f, 0.3f, -0.2f));
+                    break;
+                case PieceKind.Rook:
+                    mine = At(-2.6f, -0.4f);
+                    foes = new[] { At(1.7f, 0.1f), At(0.9f, -2.8f), At(0.4f, 2.6f) };
+                    Look(Centre + new Vector3(-4.6f, 5.2f, -7f), Centre + new Vector3(0f, 0.4f, -0.2f));
+                    break;
+                case PieceKind.Bishop:
+                    mine = At(-3f, -1.4f);
+                    foes = new[] { At(1.6f, 0.4f), At(3.4f, -2f) };
+                    Look(Centre + new Vector3(-1.6f, 4.8f, -7.2f), Centre + new Vector3(0.4f, 0.2f, -0.4f));
+                    break;
+                case PieceKind.Knight:
+                    mine = At(-3.4f, 0.4f);
+                    foes = new[] { At(-2.1f, 0.5f), At(0.4f, -0.95f), At(2.9f, 0.5f) };
+                    Look(Centre + new Vector3(-1.6f, 6f, -6.6f), Centre + new Vector3(0.4f, 0.2f, -0.2f));
+                    break;
+                default:
+                    mine = At(-0.4f, -0.4f);
+                    foes = new[] { At(1.5f, -0.2f), At(-1.6f, 1.2f), At(0.2f, -2.4f) };
+                    Look(Centre + new Vector3(-3f, 4.4f, -6f), Centre + new Vector3(0f, 0.3f, -0.3f));
+                    break;
+            }
+        }
+
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        // It walks up to another till they are this near, or for this long (s).
+        static IEnumerator Walk(Actor a, Actor to, float near, float most)
+        {
+            for (float t = 0f; t < most && a.pawn != null && to.pawn != null; t += Time.deltaTime)
+            {
+                Vector3 off = Flat(to.Hips - a.Hips);
+                if (off.magnitude < near) break;
+                a.move = a.aim = off.normalized;
+                yield return null;
+            }
+            a.move = Vector3.zero;
+        }
 
         static void Cut(Actor a, Vector3 at)
         {
@@ -992,6 +1054,17 @@ namespace ChessFight.RagdollLab
                 yield return new WaitForSeconds(2.6f);
                 yield break;
             }
+            if (piece == PieceKind.Queen)
+            {
+                // Her swords strike who comes near, one after the other; the rest fly out at the end.
+                skills.OverrideAim(Vector3.right);
+                skills.PressKey();
+                yield return new WaitForSeconds(0.35f);
+                float began = Time.time;
+                for (int i = 1; i < actors.Count && i <= 2; i++) yield return Walk(actors[i], self, 1.7f, 0.9f);
+                yield return new WaitForSeconds(Mathf.Max(0f, SwordFightSkills.Third.crownHold + SwordFightSkills.Third.crownStar - 0.35f - (Time.time - began)) + 1.7f);
+                yield break;
+            }
             Vector3 point = piece == PieceKind.Knight ? At(4.5f, 0f) : actors[1].Hips;
             skills.OverrideAim(Vector3.right, point);
             skills.PressKey();
@@ -1006,10 +1079,15 @@ namespace ChessFight.RagdollLab
             switch (piece)
             {
                 case PieceKind.Queen:
+                    // Shut in the dark it cuts where she is not; she ends it with her cut.
                     skills.OverrideAim(Vector3.right);
                     yield return new WaitForSeconds(0.25f);
                     skills.PressEdge();
-                    yield return new WaitForSeconds(2.4f);
+                    yield return new WaitForSeconds(SwordFightSkills.Third.darkWarn + 0.35f);
+                    Cut(actors[1], actors[1].Hips + Flat(actors[1].Hips - self.Hips));
+                    yield return new WaitForSeconds(0.9f);
+                    skills.PressEdge();
+                    yield return new WaitForSeconds(2.2f);
                     break;
                 case PieceKind.Rook:
                     skills.OverrideAim(Vector3.right);
@@ -1049,6 +1127,47 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // The third skills (R1229), as a player would use them.
+        IEnumerator Third(Actor self, PieceKind piece)
+        {
+            var skills = self.sword.Skills;
+            var t = SwordFightSkills.Third;
+            skills.OverrideAim(Vector3.right);
+            yield return new WaitForSeconds(0.2f);
+            skills.PressThird();
+            switch (piece)
+            {
+                case PieceKind.Queen:
+                    // Pulled in and turned, it is before her: a step in, and the cut after a skill (연계 베기) sends it away.
+                    yield return new WaitForSeconds(t.queenWindup + t.queenChainTime + t.queenBind + t.queenPull + t.queenCaughtRecovery + 0.12f);
+                    yield return Walk(self, actors[1], 1.1f, 0.5f);
+                    Cut(self, actors[1].Hips);
+                    yield return new WaitForSeconds(2.2f);
+                    break;
+                case PieceKind.Rook:
+                    self.move = self.aim = Vector3.right;   // he walks while the sword is built
+                    yield return new WaitForSeconds(t.rookWindup * 0.6f);
+                    self.move = Vector3.zero;
+                    yield return new WaitForSeconds(t.rookWindup * 0.4f + t.rookSweep + t.rookRecovery + 1.3f);
+                    break;
+                case PieceKind.Bishop:
+                    // Under the board he goes round to his man, and comes up under it.
+                    yield return new WaitForSeconds(t.bishopDive + 0.05f);
+                    self.move = new Vector3(0.6f, 0f, -0.8f);
+                    yield return new WaitForSeconds(0.35f);
+                    yield return Walk(self, actors[1], 0.3f, 2.4f);
+                    skills.PressThird();
+                    yield return new WaitForSeconds(t.bishopLock + t.bishopAir + t.bishopRecovery + 0.9f);
+                    break;
+                case PieceKind.Knight:
+                    yield return new WaitForSeconds(t.knightWindup + t.knightHops * t.knightHopTime + t.knightLinger + t.knightRecovery + 1.8f);
+                    break;
+                default:
+                    yield return new WaitForSeconds(t.kingWindup + t.KingTurnedAt + t.kingRecovery + 1.2f);
+                    break;
+            }
+        }
+
         // ---------------------------------------------------------------- Sword Fight's ultimates: Pawn Rush's, on this board
 
         // As a match's (SwordFightMatch.Rush.cs) and the test bed's StepRush.
@@ -1081,9 +1200,9 @@ namespace ChessFight.RagdollLab
             skills.AddUlt(SwordFightSkills.UltFull);
             yield return new WaitForFixedUpdate();
             skills.PressUlt();
-            // Its clicks: the knight's leaps, the queen's dives, the king's waves.
+            // Its clicks: the knight's leaps, the queen's cuts, the king's waves.
             float next = piece == PieceKind.Knight ? 1.1f : piece == PieceKind.Queen ? 1.9f : 1.4f;
-            float every = piece == PieceKind.Knight ? 1.6f : 2.2f;
+            float every = piece == PieceKind.Knight ? 1.6f : piece == PieceKind.Queen ? 1.5f : 2.2f;
             bool clicks = piece == PieceKind.Knight || piece == PieceKind.Queen || piece == PieceKind.King;
             bool moves = piece == PieceKind.Rook || piece == PieceKind.King, jumped = false;
             float t = 0f, idle = 0f;

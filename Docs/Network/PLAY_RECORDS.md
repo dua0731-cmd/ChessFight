@@ -111,7 +111,7 @@
 | `rec_info` | host | 싸움 시작 · 자리 늘 때 | seats, humans, cols, pr · held · fl · st · pc · sk · ed · us 이름표, cam 열 |
 | `rec` | host | 초당 20번 | rt, p(자리마다 24칸 또는 null), cam({자리: 카메라 행}, 방장 자기 자리) |
 | `press` | host | 누른 순간 | bot, k(jump · cut · skill · edge · cancel · ult), st, gr, alive, sk, ed, cd(그 키의 남은 재사용 대기), 원격이면 seq · cms |
-| `hit` | host | 칼이 맞은 순간(맞는 소리 때) | bot(벤 쪽), on(맞은 쪽), chg(벤 쪽 충전 단계), at |
+| `hit` | host | 칼이 맞은 순간(맞는 소리 때) | bot(벤 쪽), on(맞은 쪽), at (chg는 모아 베기와 함께 2027-01-01에 없어짐) |
 | `struck` | host | 칼이 기물을 쓰러뜨림(떨어짐 점수의 공) | by, victim, team_hit |
 | `down` | host | 래그돌이 제 접촉으로 넘어짐 | bot, cause, by, what, pos |
 | `fx` | host | 스킬 순간(시전 · 맞음 · 착지 · 궁극기 박자 …) | kind(`SfFxKind`), by, pc, on, at |
@@ -123,15 +123,15 @@
 | `cam` | pc | 초당 20번 | rt, bot, cam 행, fps |
 | `join` · `left` · `consent` · `host_change` | host(host_change는 둘 다) | 그때 | bot / on / from · to |
 | `match_end` | 둘 다 | 결과 | reason(target · time · draw), winner, white, black, clock |
-| `seat_summary` | host | 결과 뒤 **모든 자리**(사람 · 봇) | bot, team, human, skill · style(사람은 "person"), piece, cuts, charges, ults, guards, hits, struck, falls, points(공을 받은 떨어짐), landed(맞은 칼), skills · edges(F · E 쓴 수), presses(6종 합), play_s, down_s, edge_s(가장자리 1 m 안), moved_m |
+| `seat_summary` | host | 결과 뒤 **모든 자리**(사람 · 봇) | bot, team, human, skill · style(사람은 "person"), piece, cuts, ults, guards, hits, struck, falls, points(공을 받은 떨어짐), landed(맞은 칼), skills · edges(F · E 쓴 수), presses(6종 합), play_s, down_s, edge_s(가장자리 1 m 안), moved_m |
 | `quit` · `left_scene` · `rebuilt` | 둘 다 | 게임 끔 · 장면 떠남 · 새 판 | fighting |
 
 `rec`의 한 자리 24칸: `x y z vx vy vz yaw mx mz ay ap held pr st fl pc hurt ult chg sk ed us cd ecd`.
 - 위치 · 속도는 골반(Hips). yaw = 기물이 보는 방향, mx · mz = 입력 이동(월드), ay · ap = 조준(카메라 앞) 방향 · 기울기.
-- held 비트 1 달리기 · 2 좌클릭 누르고 있음 · 4 우클릭 누르고 있음(충전 베기) · 8 E 누르고 있음.
+- held 비트 1 달리기 · 2 좌클릭 누르고 있음 · 4 우클릭 누르고 있음 · 8 E 누르고 있음.
 - pr = 그 50 ms 동안 누른 수 `[jump, cut, skill, edge, cancel, ult]` — cut = 좌클릭 베기, skill = F, edge = E, cancel = 조준 취소(우클릭), ult = Q.
-- st 0 Active · 1 Ragdoll · 2 GettingUp. fl 비트 1 땅 · 2 살아 있음 · 4 베는 중 · 8 충전 중 · 16 되살아난 보호 · 32 달리기 · 64 지침 · 128 궁극기 중 · 256 묶임 · 512 느려짐 · 1024 붙잡힘.
-- pc = 기물(`PieceKind`), hurt = 상처 게이지, ult = 궁극기 게이지, chg = 충전 단계, sk · ed · us = F · E · 궁극기 단계(`SfStage` · `SfEdge` · `SfUlt`, 스킬 없으면 −1), cd · ecd = F · E 남은 재사용 대기(초).
+- st 0 Active · 1 Ragdoll · 2 GettingUp. fl 비트 1 땅 · 2 살아 있음 · 4 베는 중 · 8 (빈 자리, 늘 0: 없어진 모아 베기) · 16 되살아난 보호 · 32 달리기 · 64 지침 · 128 궁극기 중 · 256 묶임 · 512 느려짐 · 1024 붙잡힘.
+- pc = 기물(`PieceKind`), hurt = 상처 게이지, ult = 궁극기 게이지, chg = 늘 0(없어진 모아 베기의 자리), sk · ed · us = F · E · 궁극기 단계(`SfStage` · `SfEdge` · `SfUlt`, 스킬 없으면 −1), cd · ecd = F · E 남은 재사용 대기(초).
 - 카메라 행 `[cx, cy, cz, cyaw, cpitch, fov, kx, ky, blocked]`: kx · ky = 날 이동 키, blocked 1 = 메뉴 · 채팅 · 창이 뒤에 있음 · 마우스가 풀려 키가 안 들어감.
 
 **기록하지 않는 것:** 이름 · Steam ID · 채팅 · 음성(폰 러쉬와 같음). 고르기 단계(로비 경기는 입장 화면에서 고름). 손님 PC 파일엔 누름이 없다(방장 파일에 있음). 비숍 · 나이트의 조준점(손님 카메라가 가리키는 곳), 유령이 지우는 칸(시드와 시계로 모든 PC가 같게 지움 — 다시 만들 수 있음).

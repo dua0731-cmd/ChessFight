@@ -98,7 +98,7 @@ namespace ChessFight.RagdollLab
             if (X == null) return;
             var pal = PieceColors(s.Piece);
             // Ready: the edge it would use glows, its target is ringed (the owner's view; offline only the player has it).
-            if (mine && s.EdgeStage == SfEdge.None && s.EdgeCondition && s.HasEdgeGlow && s.EdgeCooldown <= 0f)
+            if (mine && ReadyMarks && s.EdgeStage == SfEdge.None && s.EdgeCondition && s.HasEdgeGlow && s.EdgeCooldown <= 0f)
             {
                 if (RealEdge(s.Piece)) RealGlowEdge(s, "edge glow", s.EdgeGlow, 1f);   // 10-25: one faint line of light
                 else GlowEdge(s, "edge glow", s.EdgeGlow, pal, 0.75f);

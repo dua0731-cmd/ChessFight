@@ -36,7 +36,8 @@ namespace ChessFight.VFX
         /// <summary>How fast the trail's sway runs back along it (radians a second).</summary>
         const float Sway = 9f;
         static readonly int FadeId = Shader.PropertyToID("_Fade"), IntensityId = Shader.PropertyToID("_Intensity"),
-            TurnId = Shader.PropertyToID("_Turn"), DirId = Shader.PropertyToID("_Dir");
+            TurnId = Shader.PropertyToID("_Turn"), DirId = Shader.PropertyToID("_Dir"),
+            LaidId = Shader.PropertyToID("_Laid"), LengthId = Shader.PropertyToID("_Length");
 
         [Tooltip("0 his right sword (out to +X), 1 his left.")]
         public int hand;
@@ -68,6 +69,8 @@ namespace ChessFight.VFX
         public float attach = .66f;
         [Range(0f, 1f), Tooltip("Its width at the far end, as a share of the width at the sword.")]
         public float endWidth = .15f;
+        [Range(0f, 1f), Tooltip("Its width right at the sword, as a share of its width (1: as wide as it gets, cut off there; less: it runs to a point into the sword).")]
+        public float headWidth = 1f;
         [Tooltip("HDR multiplier (Docs/VFX/README.md §6).")]
         public float intensity = 2.2f;
         [Tooltip("Seconds it takes to die away, drawing in to the sword, once the sword turns into the X (or drops into his hand).")]
@@ -89,6 +92,8 @@ namespace ChessFight.VFX
         Source source;
         Vector3 blade = Vector3.forward;
         float age;
+        // How far the sword has come (m), how much of it the trail lies along, and how much of the disc is still there as it goes.
+        float travelled, drawnLength, discLeft = 1f;
 
         float Sign => hand == 0 ? 1f : -1f;
 
@@ -99,6 +104,7 @@ namespace ChessFight.VFX
         {
             age = 0f;
             count = 0;
+            travelled = 0f;
             Shape();
             Draw();
         }
@@ -112,6 +118,7 @@ namespace ChessFight.VFX
             outTime = Mathf.Max(.05f, seconds);
             age = 0f;
             count = 0;
+            travelled = 0f;
             Pull();
             Draw();
         }
@@ -129,6 +136,7 @@ namespace ChessFight.VFX
         {
             age = at;
             count = 0;
+            travelled = 0f;
             float end = Mathf.Min(at, outTime);
             for (float t = 0f; t < end; t += Step) Fly(t);
             if (end >= 0f) Fly(end);
@@ -224,16 +232,19 @@ namespace ChessFight.VFX
                 System.Array.Copy(keptAt, 1, keptAt, 0, Kept - 1);
                 count--;
             }
+            if (count > 0) travelled += Vector3.Distance(kept[count - 1], at);
             kept[count] = at;
             keptAt[count] = t;
             count++;
         }
 
-        /// <summary>The trail narrows from the sword to <see cref="endWidth"/> at its far end.</summary>
+        /// <summary>The trail narrows from the sword to <see cref="endWidth"/> at its far end (and into the sword, <see cref="headWidth"/>).</summary>
         void Shape()
         {
             if (!Ready()) return;
-            line.widthCurve = new AnimationCurve(new Keyframe(0f, endWidth), new Keyframe(1f, 1f));
+            line.widthCurve = headWidth >= 1f
+                ? new AnimationCurve(new Keyframe(0f, endWidth), new Keyframe(1f, 1f))
+                : new AnimationCurve(new Keyframe(0f, endWidth), new Keyframe(.72f, 1f, 0f, 0f), new Keyframe(1f, headWidth));
         }
 
         bool Ready()
@@ -257,8 +268,8 @@ namespace ChessFight.VFX
             bool any = count > 0 && gone < 1f;
 
             // The disc, round the sword in the plane it spins in (its Z the axis, its Y his way), turned to the blade.
-            float spinning = (discIn > 0f ? Mathf.Clamp01(age / discIn) : 1f)
-                             * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(discOut.x, discOut.y, u)));
+            discLeft = discView != null ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(discOut.x, discOut.y, u)) : 1f;
+            float spinning = (discIn > 0f ? Mathf.Clamp01(age / discIn) : 1f) * discLeft;
             if (discView != null)
             {
                 discView.enabled = any && spinning > .001f;
@@ -287,6 +298,8 @@ namespace ChessFight.VFX
             line.GetPropertyBlock(block);
             block.SetFloat(IntensityId, intensity);
             block.SetFloat(FadeId, 1f - gone);
+            block.SetFloat(LaidId, travelled - drawnLength);
+            block.SetFloat(LengthId, drawnLength);
             line.SetPropertyBlock(block);
         }
 
@@ -300,6 +313,7 @@ namespace ChessFight.VFX
             for (int i = count - 1; i > 0 && have < back; i--) have += Vector3.Distance(kept[i], kept[i - 1]);
             float drawn = Mathf.Min(have, back);
             if (drawn <= .01f) return false;
+            drawnLength = drawn;
             // Walking back from the sword: the stretch from kept[seg] back to kept[seg - 1] starts done metres back.
             int seg = count - 1;
             float done = 0f, stretch = Vector3.Distance(kept[seg], kept[seg - 1]);
@@ -317,7 +331,8 @@ namespace ChessFight.VFX
             }
 
             // Out to the outer side of the curve (his right for his right sword), in the plane the disc spins in, so the
-            // trail runs off the disc's rim the way the reference's does instead of out of its middle.
+            // trail runs off the disc's rim the way the reference's does instead of out of its middle. As the disc goes, the
+            // trail's near end comes in to the sword: it is not left hanging beside it.
             float off = attach * discSize * .5f * Sign;
             if (Mathf.Abs(off) >= 1e-4f)
             {
@@ -327,7 +342,11 @@ namespace ChessFight.VFX
                     side -= Axis * Vector3.Dot(side, Axis);
                     sides[i] = side.sqrMagnitude > 1e-10f ? side.normalized * off : i > 0 ? sides[i - 1] : Vector3.zero;
                 }
-                for (int i = 0; i < Points; i++) points[i] += sides[i];
+                for (int i = 0; i < Points; i++)
+                {
+                    float near = i / (Points - 1f);
+                    points[i] += sides[i] * (1f - (1f - discLeft) * near * near);
+                }
             }
 
             // Swaying from side to side, more toward the far end, the sway running back along it (the way back's trail).

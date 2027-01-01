@@ -13,7 +13,7 @@ namespace ChessFight.Network
     //   Pawn Rush    the sections in the order this player entered them (when, falls in each), promotions, the falls,
     //                checkpoints, skill uses, dives and grabs, and every player's place and crossing time
     //   Sword Fight  every fall of the match (when, which side scored, who and how where this player took part), this
-    //                player's F and E uses, and every player's falls caused and taken
+    //                player's uses of its three skills, and every player's falls caused and taken
     public sealed class DetailLeg
     {
         public string Name = "";
@@ -58,7 +58,7 @@ namespace ChessFight.Network
         public double Duration = -1;
         // Pawn Rush: the player whose crossing decided it.
         public string Clincher = "";
-        public int Falls, Checkpoints, Skills, Dives, Grabs, SwordF, SwordE;
+        public int Falls, Checkpoints, Skills, Dives, Grabs, SwordF, SwordE, SwordT;   // SwordT: the third skill (R1229; 0 in a record from before it)
         public readonly List<DetailLeg> Legs = new List<DetailLeg>();
         public readonly List<DetailPromotion> Promotions = new List<DetailPromotion>();
         public readonly List<DetailPlayer> Players = new List<DetailPlayer>();
@@ -127,7 +127,7 @@ namespace ChessFight.Network
             b.Append(Version).Append('\n');
             b.Append("T\t").Append(N(Duration)).Append('\t').Append(Clean(Clincher)).Append('\n');
             b.Append("C\t").Append(Falls).Append('\t').Append(Checkpoints).Append('\t').Append(Skills).Append('\t').Append(Dives)
-             .Append('\t').Append(Grabs).Append('\t').Append(SwordF).Append('\t').Append(SwordE).Append('\n');
+             .Append('\t').Append(Grabs).Append('\t').Append(SwordF).Append('\t').Append(SwordE).Append('\t').Append(SwordT).Append('\n');
             foreach (var l in Legs) b.Append("L\t").Append(Clean(l.Name)).Append('\t').Append(N(l.At)).Append('\t').Append(l.Falls).Append('\n');
             foreach (var p in Promotions) b.Append("R\t").Append((int)p.Piece).Append('\t').Append(N(p.At)).Append('\t').Append(Clean(p.Leg)).Append('\n');
             foreach (var p in Players)
@@ -158,6 +158,7 @@ namespace ChessFight.Network
                         if (f.Length < 8) break;
                         Int(f[1], out d.Falls); Int(f[2], out d.Checkpoints); Int(f[3], out d.Skills); Int(f[4], out d.Dives);
                         Int(f[5], out d.Grabs); Int(f[6], out d.SwordF); Int(f[7], out d.SwordE);
+                        if (f.Length > 8) Int(f[8], out d.SwordT);
                         break;
                     case "L":
                         if (f.Length >= 4 && Num(f[2], out double at) && Int(f[3], out int falls) && d.Legs.Count < MaxLegs)

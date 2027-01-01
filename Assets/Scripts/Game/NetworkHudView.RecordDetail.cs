@@ -267,8 +267,18 @@ namespace ChessFight.Game
 
             var mine = Element("rd-col rd-col-end", middle);
             Text(Loc.T("내 플레이"), "rd-title", mine);
-            Stats(mine, (r.Knockouts.ToString(), Loc.T("떨어뜨림")), (r.Falls.ToString(), Loc.T("떨어짐")),
-                  (d.SwordF.ToString(), "F " + Loc.T(SwordSkillNames.Skill(r.Piece))), (d.SwordE.ToString(), "E " + Loc.T(SwordSkillNames.Edge(r.Piece))));
+            Stats(mine, (r.Knockouts.ToString(), Loc.T("떨어뜨림")), (r.Falls.ToString(), Loc.T("떨어짐")));
+            // R1229: its three skills, in the order of their keys.
+            var uses = new (string, string)[SwordSkillNames.Keys.Length];
+            for (int i = 0; i < uses.Length; i++)
+            {
+                var slot = SwordSkillNames.Slot(r.Piece, i);
+                int times = slot == SwordSlot.Third ? d.SwordT : slot == SwordSlot.Edge ? d.SwordE : d.SwordF;
+                string key = SwordSkillNames.Keys[i];
+                uses[i] = (times.ToString(), (key == SwordSkillNames.RightClick ? Loc.T(key) : key) + " " + Loc.T(SwordSkillNames.Name(r.Piece, slot)));
+            }
+            Stats(mine, uses);
+            mine.ElementAt(mine.childCount - 1).AddToClassList("rd-stat-skills");   // a long key and name take two lines
 
             var bottom = Element("rd-bottom", recordDetail);
             var events = Element("rd-col rd-col-wide", bottom);

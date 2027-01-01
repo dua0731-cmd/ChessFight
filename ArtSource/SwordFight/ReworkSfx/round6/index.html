@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>소드 파이트 새 스킬 소리</title>
+<meta name="claude:search" content="소드 파이트 새 스킬 일곱의 효과음 시안을 게임 화면과 함께 듣는 페이지. 스킬마다 1안, 2안, 3안 버튼을 누르면 장면이 재생되며 소리가 나고, 순간마다 소리를 하나씩 따로 들을 수도 있다. 체스 말, 효과음 고르기, 사운드 시안.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:#24150f;color:#f6e7d2;color-scheme:dark;font:16px/1.55 "Gowun Dodum","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,button,nav a{font-family:"Do Hyeon","Malgun Gothic",sans-serif;font-weight:400}
+header,section,footer{padding:clamp(24px,3.5vw,48px) max(16px,calc((100vw - 1240px)/2))}
+header{background:#e0b885;color:#24150f;padding-bottom:26px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px}
+header b{font-family:"Do Hyeon","Malgun Gothic",sans-serif;font-weight:400;font-size:1.1em}
+.two .big,.two .how{grid-template-columns:1fr 1fr}.two .r{grid-template-columns:minmax(0,1fr) 46px 46px}.two .r em{grid-column:2/4;white-space:nowrap}
+.one .big{grid-template-columns:1fr}.one .r{grid-template-columns:minmax(0,1fr) 46px}.one .r em{grid-column:2;white-space:nowrap}.one .r:has(em){grid-template-columns:minmax(0,1fr) auto}
+header p{margin:0 0 6px;max-width:66ch}
+nav{position:sticky;top:0;z-index:2;background:#24150f;display:flex;gap:4px;overflow-x:auto;padding:8px max(16px,calc((100vw - 1240px)/2))}
+nav a{flex:none;color:#e0b885;text-decoration:none;padding:10px 14px;font-size:17px}
+nav a:hover{color:#fff}
+section:nth-of-type(even){background:#331f16}
+h2{font-size:32px;line-height:1.1;margin:0 0 14px}h2 small{font:15px "Gowun Dodum",sans-serif;color:#d9b48c;margin-left:10px}
+.g{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+canvas{width:100%;aspect-ratio:16/9;display:block;background:#000;border-radius:6px 6px 0 0;cursor:pointer}
+.bar{position:relative;height:30px;background:#170c08;border-radius:0 0 6px 6px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:#7c5236}.bar i.old{background:#4a3a33}.bar b{position:absolute;top:0;bottom:0;width:3px;background:#7fc4ff;left:0}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+button{border:0;border-radius:6px;background:#e0b885;color:#24150f;cursor:pointer;min-height:44px;font-size:17px}
+.big button{font-size:27px;min-height:66px}
+button:hover{background:#f3d3a8}button.on{background:#7fc4ff}:focus-visible{outline:3px solid #7fc4ff;outline-offset:2px}
+.how{font-size:16px;line-height:1.3;color:#f6e7d2;margin:0 0 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.r{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,46px);gap:6px;align-items:center;padding:4px 0;border-top:1px solid #5a3a29}
+.r span{padding:6px 0;line-height:1.3}.r em{grid-column:2/5;font-style:normal;font-size:14px;color:#d9b48c;text-align:right}
+.r.now span{color:#7fc4ff}
+footer{background:#e0b885;color:#24150f}footer p{margin:0 0 8px;max-width:70ch}
+@media(max-width:760px){.g{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>소드 파이트 새 스킬 소리</h1>
+<p>고르실 것은 <b>퀸 왕관 검진</b> 하나입니다. 지금 게임에 있는 1번 옆에 새로 만든 <b>6번</b>과 <b>7번</b>을 놓았습니다.</p>
+<p>둘 다 맞는 순간의 타격감을 앞에 세우고 칼의 쇳소리는 뒤로 물렸습니다. 6번은 둔탁하고 단단한 검, 7번은 탄력 있는 금빛 타격입니다.</p>
+<p>큰 번호는 스킬 전체를 게임 장면과 함께, 작은 번호는 그 순간의 소리만 들려줍니다. “6번인데 마지막만 7번”처럼 섞으셔도 됩니다.</p></header>
+<nav id="nav"></nav><main id="main"></main>
+<footer><p>장면과 시각은 Unity에서 실제로 스킬을 써서 찍고 잰 것입니다. 맞는 소리 등 ‘지금 게임 소리’라고 적힌 것은 이미 게임에 있어서 세 안에 똑같이 들어 있습니다.</p>
+<p>배경 음악은 들어 있지 않습니다. 왕관 검진의 6번과 7번은 아직 게임에 넣지 않았습니다. 나머지 스킬은 정하신 소리가 게임에 들어 있습니다.</p></footer>
+<script src="data.js"></script><script src="audio.js"></script>
+<script>{
+DATA.sort((a,b)=>!!a.pick-!!b.pick);
+const $=(s,r=document)=>r.querySelector(s);let now=null,A=new Audio();
+$('#nav').innerHTML=DATA.map(s=>`<a href="#${s.id}">${s.name.replace(/^퀸 · /,'')}</a>`).join('');
+$('#main').innerHTML=DATA.map((s,k)=>`<section id="${s.id}" class="${s.pick?'one':s.nums.length==2?'two':''}"><h2>${s.name}<small>${s.key}, ${s.pick?s.pick+'번으로 정함':'고르는 중'}</small></h2><div class="g"><div><canvas width="640" height="360" data-k="${k}" aria-label="${s.name} 장면"></canvas><div class="bar">${s.m.map(m=>m.t.map(t=>`<i class="${m.old?'old':''}" style="left:${t/s.len*100}%;width:${m.to?(m.to-t)/s.len*100:1}%;${m.to?'opacity:.4':''}"></i>`).join('')).join('')}<b></b></div></div><div><div class="big">${(s.pick?[s.pick]:s.nums.map((_,x)=>x+1)).map(i=>`<button data-k="${k}" data-i="${i}">${s.nums[i-1]}번</button>`).join('')}</div>${s.pick?'':`<div class="how">${s.d.map(d=>`<span>${d}</span>`).join('')}</div>`}${s.m.map((m,j)=>`<div class="r" data-j="${j}"><span>${m.n}</span>${m.old?'<em>지금 게임 소리</em>':(s.pick?[s.pick]:s.nums.map((_,x)=>x+1)).map(i=>`<button data-k="${k}" data-j="${j}" data-i="${i}" aria-label="${m.n} ${s.nums[i-1]}번">${s.nums[i-1]}</button>`).join('')}</div>`).join('')}</div></div></section>`).join('');
+const C=[...document.querySelectorAll('canvas')],I=DATA.map((s,k)=>{const im=new Image();im.onload=()=>draw(k,s.len*.52);im.src=s.id+'.jpg';return im});
+function draw(k,t){const s=DATA[k],im=I[k];if(!im.complete||!im.width)return;let n=0;while(n+1<s.f.length&&s.f[n+1]<=t)n++;C[k].getContext('2d').drawImage(im,n%6*640,(n/6|0)*360,640,360,0,0,640,360);
+ const sec=C[k].closest('section');$('.bar b',sec).style.left=t/s.len*100+'%';s.m.forEach((m,j)=>$(`.r[data-j="${j}"]`,sec).classList.toggle('now',!!now&&m.t.some(a=>t>=a&&t<(m.to||a+.3))))}
+function stop(){A.pause();document.querySelectorAll('button.on').forEach(b=>b.classList.remove('on'));const w=now;now=null;if(w)draw(w.k,w.t)}
+function play(k,i,j,b){stop();const s=DATA[k];A=new Audio('data:audio/mpeg;base64,'+SND[s.id+(j==null?'':'_'+j)+'_'+i]);b.classList.add('on');
+ const a=A;a.onended=()=>{if(A===a)stop()};a.play().catch(()=>{if(A===a)stop()});
+ if(j==null){now={k,t:0};const h=setInterval(()=>{if(A!==a||!now){clearInterval(h);return}now.t=a.currentTime;draw(k,now.t)},25)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button'),c=e.target.closest('canvas');
+ if(b){if(b.classList.contains('on'))stop();else play(+b.dataset.k,+b.dataset.i,b.dataset.j,b)}
+ else if(c){const k=+c.dataset.k;if(now&&now.k===k)stop();else play(k,DATA[k].pick||1,null,$('.big button',c.closest('section')))}});
+}</script></body></html>

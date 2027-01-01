@@ -76,7 +76,7 @@ namespace ChessFight.Game
                 new Mode { Name = "폰 러쉬", Jobs = rush },
                 new Mode { Name = "소드 파이트", Jobs = Play(new Job("두 번째 스킬", null, "두 번째 스킬을 사용합니다."), null,
                     (GamePad.RT, new Job("칼 베기", null, "칼을 휘두릅니다.")),
-                    (GamePad.LT, new Job("모아 베기", null, "꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다.")),
+                    (GamePad.LT, new Job("세 번째 스킬", null, "세 번째 스킬을 쓰거나 스킬 조준을 취소합니다.")),
                     (GamePad.Ultimate, new Job("궁극기", null, "궁극기를 사용합니다."))) },
                 new Mode { Name = "연습장", Jobs = Play(hook, rope, (GamePad.RT, dive), (GamePad.LT, grab),
                     (GamePad.B, new Job("탈것 타고 내리기", null, "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.")),

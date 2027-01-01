@@ -16,7 +16,7 @@ namespace ChessFight.BotPlay
     // so the runner makes the Sword Fight scene itself, as Assets/Scenes/SwordFight.unity has it: the physics profile (120 Hz,
     // 24 iterations), the 14 x 14 m flat platform at y -0.3 (0.6 thick, a box: SwordFightEdgeFloor finds it), a camera, and
     // SwordFightGame with the ragdoll prefab of the round scene's PlaytestSpawner. Offline the game plays the locked rules
-    // (SwordVariant.Final, never changed here). Every fighter is a bot (no local player: LocalId is an id nobody has), and
+    // (SwordVariant.Trio, never changed here). Every fighter is a bot (no local player: LocalId is an id nobody has), and
     // each bot plays only through a player's door: SetInput and the skill keys (SwordBrain).
     // Logs: <out>/sw_<seed>_<n>.jsonl a match, and a line a match in <out>/matches.jsonl (as the Pawn Rush runner).
     [DefaultExecutionOrder(-80)]   // after SwordFightGame (-90), before the skills (-75) and the swords (-60)
@@ -59,8 +59,8 @@ namespace ChessFight.BotPlay
         {
             public string Name, Skill, Style;
             public int Team;
-            public bool WasAttacking, WasCharging, WasAlive = true, WasUlt, WasGuard, WasDown;
-            public int Cuts, Charges, Ults, Guards, Hits, Struck, Falls, Credits;
+            public bool WasAttacking, WasAlive = true, WasUlt, WasGuard, WasDown;
+            public int Cuts, Ults, Guards, Hits, Struck, Falls, Credits;
             public float Down, Edge, Play, Moved;
             public Vector3 Last;
             public bool HasLast;
@@ -313,13 +313,12 @@ namespace ChessFight.BotPlay
             {
                 if (!game.Fighters.TryGetValue(kv.Key, out var f) || f == null || f.Pawn == null) continue;
                 var s = kv.Value;
-                bool attacking = f.Attacking, charging = f.Charging, alive = f.Alive;
+                bool attacking = f.Attacking, alive = f.Alive;
                 bool ult = f.Skills != null && f.Skills.UltActive, guard = f.Skills != null && f.Skills.Guarding;
                 bool down = f.Pawn.State != PawnState.Active;
                 if (playing)
                 {
                     if (attacking && !s.WasAttacking) s.Cuts++;
-                    if (charging && !s.WasCharging) s.Charges++;
                     if (ult && !s.WasUlt) { s.Ults++; log.Line("ult", matchClock).S("bot", s.Name).S("piece", s.Piece).End(); }
                     if (guard && !s.WasGuard) s.Guards++;
                     if (!alive && s.WasAlive)
@@ -339,7 +338,7 @@ namespace ChessFight.BotPlay
                     }
                     else s.HasLast = false;
                 }
-                s.WasAttacking = attacking; s.WasCharging = charging; s.WasAlive = alive; s.WasUlt = ult; s.WasGuard = guard; s.WasDown = down;
+                s.WasAttacking = attacking; s.WasAlive = alive; s.WasUlt = ult; s.WasGuard = guard; s.WasDown = down;
             }
         }
 
@@ -379,7 +378,7 @@ namespace ChessFight.BotPlay
             double wall = Time.realtimeSinceStartupAsDouble - wallStart;
             foreach (var s in seen.Values)
                 log.Line("bot_summary", sim).S("bot", s.Name).I("team", s.Team).S("skill", s.Skill).S("style", s.Style).S("piece", s.Piece)
-                   .I("cuts", s.Cuts).I("charges", s.Charges).I("ults", s.Ults).I("guards", s.Guards).I("hits", s.Hits).I("struck", s.Struck)
+                   .I("cuts", s.Cuts).I("ults", s.Ults).I("guards", s.Guards).I("hits", s.Hits).I("struck", s.Struck)
                    .I("falls", s.Falls).I("lapses", brains.TryGetValue(IdOf(s), out var br) ? br.Lapses : 0)
                    .I("dodges", br != null ? br.Dodges : 0).I("dodge_skips", br != null ? br.DodgeSkips : 0).I("whiffs", br != null ? br.Whiffs : 0).I("retreats", br != null ? br.Retreats : 0).I("circles", br != null ? br.Circles : 0).I("hunts", br != null ? br.Hunts : 0).I("hovers", br != null ? br.Hovers : 0).I("holds", br != null ? br.Holds : 0).I("kites", br != null ? br.Kites : 0).I("waits", br != null ? br.Waits : 0).I("regroups", br != null ? br.Regroups : 0).I("avoids", br != null ? br.Avoids : 0).F("push_s", br != null ? br.PushS : 0f, "0.#")
                    .F("react_s", br != null ? br.Persona.React : 0f, "0.###").F("play_s", s.Play, "0.#").F("down_s", s.Down, "0.#").F("edge_s", s.Edge, "0.#").F("moved_m", s.Moved, "0").End();

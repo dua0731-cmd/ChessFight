@@ -270,6 +270,13 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 성벽 붕괴	Wall Breaker	城墙崩塌	Слом стены
 대각선 미끄럼	Diagonal Slide	斜线滑行	Косой рывок
 벼랑 끝 역전	Cliff Save	绝境逆转	На краю
+왕관 검진	Crown of Blades	王冠剑阵	Корона мечей
+암전	Blackout	黑幕	Затмение
+왕명	Royal Decree	王命	Указ короля
+장미 사슬검	Rose Chain	玫瑰链剑	Цепь розы
+성채검	Keep Blade	城塞巨剑	Меч цитадели
+그림자 비숍	Shadow Bishop	影之象	Теневой слон
+달빛 행마	Moonlit Moves	月光行棋	Лунный ход
 # --- Core/Ranking.cs (RankText: the 순위 tab's numbers)
 {0}판 {1}승	{0} ({1} W)	{0} 场 {1} 胜	{0} ({1} В)
 {1}판 중 {0}판	{0} of {1} matches	{1} 场中已打 {0} 场	Матчей: {0} из {1}
@@ -558,7 +565,7 @@ Steam이 이 계정의 음성을 막았어요.	Steam has blocked voice chat for 
 팀 문은 우리 팀 미니게임을 끝내야 열려요. 여럿이 같이 하면 훨씬 빨라요.	Your team's door opens once your team clears its mini-game. It goes much faster together.	完成我方的小游戏后，队伍之门才会打开。多人一起会快很多。	Дверь команды откроется, когда ваша команда пройдёт мини-игру. Вместе гораздо быстрее.
 상대 팀 스테이션에 들어가 밀고 막을 수 있어요. 대신 그동안 우리 팀 일은 못 해요.	You can go into the other team's station to push and block them. But meanwhile you can't help your own team.	可以进入对方队伍的站点推挤和阻挡。但这段时间无法帮助我方。	Можно зайти на станцию соперников, чтобы толкать их и мешать. Но в это время вы не помогаете своей команде.
 떨어지면 마지막으로 지난 체크포인트에서 다시 시작해요. 낭떠러지 옆에선 침착하게.	If you fall, you restart at the last checkpoint you passed. Stay calm near the edges.	坠落后会从最后经过的检查点重新开始。在悬崖边要冷静。	Упав, вы начнёте с последней пройденной контрольной точки. У края не торопитесь.
-F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는 떨어질 때 쓰는 가장자리 스킬이에요.	F is your piece's skill (F to aim, F again to use, click to cancel); E is the edge skill for when you're falling.	F 是棋子技能（按 F 瞄准，再按 F 发动，点击取消），E 是坠落时使用的边缘技能。	F: навык фигуры (F для прицела, ещё раз F для применения, клик для отмены). E: навык края при падении.
+F, E, 우클릭에 기물의 스킬이 하나씩 있어요. 조준이 보이면 같은 키로 쓰고, 클릭하면 취소돼요.	F, E and right-click each hold one of your piece's skills. While aiming, press the same key to use it or click to cancel.	F、E 和右键各有一个棋子技能。出现瞄准时，再按同一个键使用，点击则取消。	На F, E и правой кнопке мыши по навыку фигуры. При прицеливании нажмите ту же клавишу, чтобы применить, или кликните для отмены.
 2분부터 30초마다 유령 기물이 칸을 지워요. 빛나는 칸에서 피하세요.	From 2 minutes on, a ghost piece wipes out squares every 30 seconds. Get off glowing squares.	从 2 分钟起，每 30 秒会有幽灵棋子消除格子。请离开发光的格子。	С 2-й минуты каждые 30 секунд фигура-призрак стирает клетки. Уходите со светящихся клеток.
 # --- Game/LoadingScreenView.cs (player cards)
 찾는 중	Searching	寻找中	Поиск
@@ -1023,8 +1030,8 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 질주	Sprint	冲刺	Бег
 다이빙과 칼 베기	Dive and sword slash	飞扑和挥剑	Нырок и удар мечом
 폰 러쉬에서는 앞으로 몸을 날리고, 소드 파이트에서는 칼을 휘두릅니다.	Dive forward in Pawn Rush; swing your sword in Sword Fight.	兵卒冲锋中向前飞扑，剑斗中挥剑。	В Пешечном рывке это бросок вперёд, в Бое на мечах взмах мечом.
-잡기와 모아 베기	Grab and Charged Slash	抓取和蓄力斩	Захват и заряженный удар
-폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다.	Grab players or objects in Pawn Rush; in Sword Fight, hold it for a Charged Slash or press it to cancel skill aiming.	兵卒冲锋中抓住对手或物体，剑斗中按住可蓄力斩，按一下可取消技能瞄准。	В Пешечном рывке захватывает игроков и предметы. В Бое на мечах удерживайте для заряженного удара или нажмите для отмены прицеливания навыка.
+잡기와 세 번째 스킬	Grab and third skill	抓取和第三技能	Захват и третий навык
+폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 세 번째 스킬을 쓰거나 스킬 조준을 취소합니다.	Grab players or objects in Pawn Rush; in Sword Fight, use your third skill or cancel skill aiming.	兵卒冲锋中抓住对手或物体，剑斗中使用第三技能或取消技能瞄准。	В Пешечном рывке захватывает игроков и предметы. В Бое на мечах применяет третий навык или отменяет прицеливание навыка.
 기물 스킬	Piece skill	棋子技能	Навык фигуры
 기물 고유 스킬을 사용합니다.	Use your piece's skill.	使用棋子的专属技能。	Использовать навык фигуры.
 두 번째 스킬	Second skill	第二技能	Второй навык
@@ -1309,6 +1316,8 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 흑팀 승리	Black wins	黑队获胜	Чёрные победили
 반격!	Riposte!	反击！	Рипост!
 칼을 받아냄	Caught the blade	接住了剑	Клинок пойман
+방어!	Blocked!	格挡！	Блок!
+방패로 스킬을 막아냄	Shield stopped a skill	用盾牌挡下了技能	Щит остановил навык
 귀환!	Return!	归来！	Возвращение!
 칼을 박고 매달림	Blade planted, hanging on	插剑悬挂	Меч вонзён, держится
 역전!	Comeback!	逆转！	Камбэк!
@@ -1614,6 +1623,15 @@ Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의
 # --- R1047: the practice yard's Esc menu starts a random matching (GameMenu.DrawYardStart, PracticeYardBootstrap)
 Esc 메뉴에서 매칭을 시작할 수 있습니다	You can start matchmaking from the Esc menu	可在 Esc 菜单中开始匹配	Поиск матча можно начать в меню Esc
 매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다	Matchmaking cancelled. You can start again from the Esc menu	已取消匹配。可在 Esc 菜单中重新开始	Поиск отменён. Начать снова можно в меню Esc
+# --- Network/SteamSession.Distance.cs, NetworkHud.uxml, GameMenu.DrawYard, PracticeYardBootstrap (R1230: how far away an opponent is)
+먼 방도 찾기	Widen search	扩大匹配范围	Расширить поиск
+먼 방도 찾는 중	Searching a wider area	正在扩大范围寻找对手	Расширенный поиск
+먼 방도 찾기와 매칭 취소는 Esc 메뉴에서	Widen the search or cancel matchmaking from the Esc menu	可在 Esc 菜单中扩大匹配范围或取消匹配	Расширить или отменить поиск можно в меню Esc
+가까운 상대가 없어 조금 먼 상대까지 찾습니다. 움직임이 조금 늦게 보일 수 있습니다.	No opponents nearby, so we're looking a little farther away. Movement may look slightly delayed.	附近没有对手，正在寻找稍远的对手。动作显示可能会略有延迟。	Рядом соперников нет, ищем чуть дальше. Движения могут отображаться с небольшой задержкой.
+{0}님이 멀리 있습니다. 함께하면 움직임이 조금 늦게 보일 수 있습니다.	{0} is far away. Movement may look slightly delayed when you play together.	{0}距离较远。一起游戏时，动作显示可能会略有延迟。	{0} далеко от вас. В совместной игре движения могут отображаться с небольшой задержкой.
+{0}님이 아주 멀리 있습니다. 함께하면 움직임이 많이 늦게 보일 수 있습니다.	{0} is very far away. Movement may look very delayed when you play together.	{0}距离非常远。一起游戏时，动作显示可能会有明显延迟。	{0} очень далеко от вас. В совместной игре движения могут сильно запаздывать.
+방에 멀리 있는 플레이어가 있어 움직임이 조금 늦게 보일 수 있습니다	Someone in this room is far away, so movement may look slightly delayed	房间里有距离较远的玩家，动作显示可能会略有延迟	В комнате есть игрок издалека, движения могут отображаться с небольшой задержкой
+방에 아주 멀리 있는 플레이어가 있어 움직임이 많이 늦게 보일 수 있습니다	Someone in this room is very far away, so movement may look very delayed	房间里有距离非常远的玩家，动作显示可能会有明显延迟	В комнате есть игрок очень издалека, движения могут сильно запаздывать
 # --- Network/SteamSession.Leave.cs (R1150: a cancel asks the room's host first; undone when the match has just started)
 매칭을 취소하는 중...	Cancelling matchmaking...	正在取消匹配...	Отмена поиска...
 방금 경기가 시작되어 매칭을 취소하지 못했습니다	The match just started, so matchmaking couldn't be cancelled	对局刚刚开始，无法取消匹配	Матч только что начался, поэтому отменить поиск не удалось
@@ -1638,14 +1656,13 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 지금! 금 발판을 건너 여왕 어깨로	Now! Cross the gold step onto the queen's shoulders	现在！走过金色踏板，到女王肩上	Сейчас! По золотому мостику на плечи королевы
 지금! 금 발판을 건너 단상으로 내리기	Now! Cross the gold step down onto the rostrum	现在！走过金色踏板，下到平台上	Сейчас! По золотому мостику на помост
 단상 앞에 멈출 때까지 {0}초, 난간 안에서 기다리기	Stops at the rostrum in {0} s, wait inside the rail	{0} 秒后停在平台前，在栏杆内等候	Остановится у помоста через {0} с, жди за перилами
-# --- R1025 Sword Fight, the user's fixed version (LoadingContent.cs tips, SwordFightMatch.ReworkHud.cs)
-모아 베기	Charged Slash	蓄力斩	Заряженный удар
-꾹 눌러 모아 베기	Hold: Charged Slash	按住：蓄力斩	Удерживать: заряженный удар
-우클릭을 꾹 누르고 있으면 칼에 힘을 모아요. 놓으면 더 세게 베어 멀리 날려요.	Hold right-click to charge your sword. Let go for a harder slash that sends them flying.	按住右键为剑蓄力，松开即可斩出更强的一击，把对手打飞。	Удерживайте правую кнопку мыши, чтобы зарядить меч. Отпустите, и удар будет сильнее и отбросит дальше.
+# --- R1025, R1229 Sword Fight (LoadingContent.cs tips, SwordFightMatch.ReworkHud.cs)
+연계 베기	Follow-up Slash	连携斩	Удар вдогонку
+스킬을 맞힌 적을 1.5초 안에 칼로 베면 더 멀리 날아가요.	Slash an enemy within 1.5 seconds of hitting them with a skill and they fly farther.	用技能命中敌人后，1.5 秒内再用剑斩中，敌人会飞得更远。	Ударьте врага мечом в течение 1,5 секунды после попадания навыком, и он улетит дальше.
 궁극기	Ultimate	终极技能	Ультимейт
 싸울수록 궁극기 게이지가 차요. 가득 차면 Q로 써요.	Fighting fills your ultimate gauge. Use it with Q once it's full.	战斗会填充终极技能槽，充满后按 Q 释放。	Бой заполняет шкалу ультимейта. Когда она полна, нажмите Q.
-쌓이는 피해	Stacking Damage	伤害累积	Накопленный урон
-많이 맞을수록 넘어졌을 때 늦게 일어나요. 떨어지면 다시 처음부터예요.	The more hits you take, the slower you get up when knocked down. Falling off resets it.	受到的攻击越多，倒地后起身越慢。掉出棋盘后会重新计算。	Чем больше ударов вы получили, тем дольше встаёте после падения. Вылет с доски всё сбрасывает.
+가장자리	The edge	边缘	Край доски
+왕의 귀환은 떨어질 때, 성벽 붕괴와 벼랑 끝 역전은 판 가장자리에서 쓸 수 있어요.	Use King's Return as you fall, and Wall Breaker or Cliff Save at the board's edge.	王者归来在坠落时使用，城墙崩塌和绝境逆转在棋盘边缘使用。	«Возврат короля» работает при падении, а «Слом стены» и «На краю» у края доски.
 {0}:{1:00} 종료	Full time ({0}:{1:00})	{0}:{1:00} 结束	Время вышло ({0}:{1:00})
 # --- R1039 Sword Fight ultimates in the match's own glass (SwordFightMatch.ReworkHud.cs, SwordFightMatch.Glass.cs, SwordFightSkills.UltRush.cs)
 나의 궁극기	My ultimate	我的终极技能	Мой ультимейт
@@ -1663,6 +1680,15 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 크게 튀기	Big bounce	高高弹起	Большой отскок
 내리꽂기 3번	Dive ×3	俯冲 3 次	Пике ×3
 퀸 희생	Queen sacrifice	皇后献祭	Жертва ферзя
+베기 3번	Slash ×3	挥砍 3 次	Удар ×3
+발밑에서 사슬이 올라와요. 벗어나세요!	Chains are coming up under you. Get out!	锁链正从你脚下升起，快躲开！	Из-под ног лезут цепи. Уходите!
+사슬에 묶였어요. 성검이 내려와요!	You are chained. The holy sword is coming down!	你被锁链缚住了，圣剑正在落下！	Вас сковали цепи. Святой меч падает!
+커진 킹이 걸어와요. 비켜요!	A giant king is marching at you. Move!	巨大的王正走过来，快让开！	Огромный король идёт на вас. С дороги!
+나이트가 내려와요. 빨간 원에서 비켜요!	A knight is coming down. Get out of the red circle!	马正从空中落下，快离开红圈！	Конь падает сверху. Уйдите из красного круга!
+룩이 굴러와요. 옆으로 비켜요!	A rook is rolling at you. Step aside!	车正滚过来，向旁边闪开！	Ладья катится на вас. В сторону!
+홈에서 비켜요!	Get off the groove!	快离开刻痕！	Прочь с борозды!
+칼자국이 곧 터져요!	Your cuts are about to burst!	身上的剑痕即将爆裂！	Порезы сейчас взорвутся!
+바닥에 홈이 그어지면 옆으로 비켜요!	A groove on the board? Step aside!	地面出现刻痕时，向两侧闪开！	Видите борозду? Шаг в сторону!
 충격파 3번	Shockwave ×3	冲击波 3 次	Ударная волна ×3
 행진	March	行进	Марш
 # --- R1052: a room a player made's matches are kept apart in the 전적 tab (Game/NetworkHudView.Tabs.cs, NetworkHudView.RecordDetail.cs)
@@ -1865,22 +1891,27 @@ Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하�
 평평한 땅에서만 탈 수 있습니다	You can only get on where the ground is level	只能在平地上乘坐	Садиться можно только на ровном месте
 탈것에서 내린 뒤에 녹화할 수 있어요	Get off your ride before recording	请先离开坐骑再录制	Слезьте с транспорта, чтобы записать
 # --- R1135: the codex's lines (SwordSkillNames in Core/SwordPickDraft.cs, PawnRushPromotion.DefaultRows)
-몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다	Grows giant and marches on, blasting enemies ahead with shockwaves from the crown	身躯变大并向前行进，用王冠冲击波击飞前方的敌人	Вырастает и шествует вперёд, отбрасывая врагов ударной волной короны
-하늘로 날아올라 클릭한 곳에 내리꽂히며 둘레의 적을 날린다	Takes to the air and dives where you click, blasting away everyone around	飞上天空，俯冲到点击的位置，将周围的敌人击飞	Взлетает и пикирует туда, куда вы щёлкнете, раскидывая врагов вокруг
+몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다. 지나온 길을 밟은 우리 편은 뒤에 태운다	Grows giant and marches on, blasting enemies ahead with shockwaves from the crown. Teammates who step on the trail ride along behind	身躯变大并向前行进，用王冠冲击波击飞前方的敌人。踏上身后道路的队友会跟在后面同行	Вырастает и шествует вперёд, отбрасывая врагов ударной волной короны. Союзники, ступившие на след, едут позади
+세 번 베어 지나가고, 칼을 거두는 순간 칼자국이 한꺼번에 터져 적을 날린다. 칼자국이 많을수록 멀리 날아간다	Slashes past three times, then every cut bursts at once as the sword is sheathed. The more cuts, the farther they fly	连斩三次掠过，收剑的瞬间所有剑痕一齐爆裂，将敌人击飞。剑痕越多，飞得越远	Трижды проносится с ударом, а когда меч уходит в ножны, все порезы взрываются разом. Чем больше порезов, тем дальше летит враг
 거대한 돌기둥이 되어 굴러다니며 부딪힌 적을 볼링 핀처럼 날린다	Turns into a huge stone roller and bowls enemies over like pins	化作巨大的石柱翻滚，把撞到的敌人像保龄球瓶一样击飞	Катится огромной каменной колонной и сбивает врагов, как кегли
-빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다	Chains of light drag every enemy to the middle, and a giant holy sword sends them flying	用光之锁链把所有敌人拖到棋盘中央，再用巨大的圣剑将其击飞	Цепи света стягивают врагов в центр, и огромный святой меч сметает их
+적의 발밑에서 사슬이 솟아, 피하지 못한 적을 판 가운데로 끌어와 거대한 성검으로 날린다	Chains burst from under each enemy. Whoever fails to dodge is dragged to the middle, and a giant holy sword sends them flying	锁链从敌人脚下窜出，没躲开的敌人会被拖到棋盘中央，再被巨大的圣剑击飞	Цепи вырываются из-под ног врагов. Кто не увернулся, того стягивает в центр и сметает огромный святой меч
 클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다	Leaps high to each spot you click, stomping enemies and sending them flying	连续高高跃向点击的位置，踩踏敌人并将其击飞	Раз за разом прыгает туда, куда вы щёлкнете, топчет врагов и отбрасывает их
 폰은 스킬이 없다	Pawns have no skill	兵没有技能	У пешек нет навыков
-적의 칼 한 번을 막아 내고, 앞쪽의 적을 크게 베어 밀쳐 낸다	Blocks one enemy slash, then a wide cut shoves away enemies in front	挡下敌人的一次斩击，再挥出一记大斩推开前方的敌人	Отражает один удар врага и широким взмахом отталкивает тех, кто впереди
-겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다	A long thrust where you aim that shoves a line of enemies, weaker the farther they are	朝瞄准方向长刺，推开一条线上的敌人，距离越远越弱	Длинный выпад в сторону прицела отталкивает врагов на линии: чем дальше, тем слабее
+적의 칼은 막고 크게 베어 되받아치고, 스킬은 방패로 막기만 한다	Blocks a slash and strikes back with a wide cut. Skills only stop on the shield	挡下敌人的剑并以大斩反击，技能则只用盾牌挡住	Отражает удар меча и отвечает широким взмахом, а навыки только принимает на щит
+천천히 도는 빛의 검 여덟 자루가 다가온 적을 하나씩 쳐내고, 남은 검이 여덟 방향으로 날아간다	Eight blades of light circle slowly and knock back whoever comes near, then the rest fly out in eight directions	八把光剑缓缓环绕，逐一击退靠近的敌人，剩下的剑飞向八个方向	Восемь мечей света кружат и отбивают подошедших врагов, а остальные летят в восемь сторон
 앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다	Sends a shockwave ahead that pushes a whole line until a wall or a piece stops it	向前发出冲击波，推开一整条线，直到被墙或棋子挡住	Пускает вперёд ударную волну: она толкает всех на линии, пока её не остановит стена или фигура
 두 칼을 던져 겨눈 곳에서 X자로 베고, 맞은 적을 밀쳐 낸다	Throws two swords that cut an X where you aim and shove away enemies they hit	投出双剑，在瞄准处交叉斩出X形，并推开命中的敌人	Бросает два меча: они рубят крест-накрест там, куда вы целитесь, и отталкивают врагов
 고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다	Leaps to the spot you pick and knocks down enemies on the two squares ahead	跳到选定的位置，击倒前方两格的敌人	Прыгает на выбранное место и сбивает врагов на двух клетках впереди
 떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다	When falling, stabs the wall, hangs on, climbs back up and shoves everyone around	坠落时把剑插进墙壁挂住，再爬上来推开周围的敌人	Падая, вонзает меч в стену, повисает, взбирается обратно и расталкивает всех вокруг
-가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다	Flies at an enemy near the edge and slashes them off the board	飞向靠近边缘的敌人，一剑将其击出场外	Летит к врагу у края и ударом сбрасывает его с доски
+판 위의 적을 어둠에 가두고 그 옆에 나타난다. 갇힌 적에게는 붉은 눈과 휘두르는 칼만 보인다	Traps an enemy on the board in darkness and appears beside them. All they see is red eyes and swinging blades	将棋盘上的敌人困入黑暗并现身其旁。被困者只能看到红色的眼睛和挥动的剑	Запирает врага на доске во тьме и появляется рядом. Тот видит лишь красные глаза и взмахи мечей
 가장자리에서 그 쪽 바닥을 부숴 떨어뜨린다. 그 위의 자신도 떨어진다	At the edge, breaks the floor there and drops it, together with yourself if you're on it	在边缘击碎那一侧的地面使其坠落，站在上面的自己也会掉下去	У края разбивает пол с той стороны, и он падает вместе со всеми, кто на нём, и с вами тоже
-가장자리에서 E를 누르면 대각선 두 칸이 보이고, 떼면 그 칸까지 미끄러진다	At the edge, hold E to see two diagonal squares and let go to slide there	在边缘按住 E 会显示两个斜线格，松开后滑到那一格	У края удерживайте E, чтобы увидеть две клетки по диагонали, и отпустите, чтобы соскользнуть туда
+판 어디서나 E를 누르면 대각선 두 칸이 보이고, 한 번 더 누르면 그 칸까지 미끄러진다	Press E anywhere to see two diagonal squares, and press again to slide there	在棋盘任意位置按 E 会显示两个斜线格，再按一次就滑到那一格	Нажмите E где угодно, чтобы увидеть две клетки по диагонали, и ещё раз, чтобы скользнуть туда
 벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다	Cornered at the edge, leaps behind the enemy and kicks them towards the drop	被逼到边缘时，跃到敌人身后，把其踢向悬崖	Прижатый к краю, перепрыгивает врага и пинает его к обрыву
+칼을 바닥에 내려쳐 갈라진 금이 닿은 적을 엎드리게 하고, 한 바퀴 크게 베어 밀쳐 낸다	Slams the sword into the floor. Its cracks force enemies down, then a full spin shoves them away	将剑砸向地面，裂纹触及的敌人会趴倒，随后旋身大斩将其推开	Бьёт мечом в пол: трещины валят врагов, а затем круговой взмах отбрасывает их
+사슬이 된 검을 겨눈 방향으로 던져 처음 닿은 적을 휘감아 돌리며 앞으로 끌어온다	Throws the sword as a chain that wraps the first enemy hit and spins them in	将化为锁链的剑掷向瞄准方向，缠住最先碰到的敌人，旋转着拉到身前	Бросает меч-цепь: он обвивает первого задетого врага и, раскручивая, притягивает к себе
+탑만 한 칼로 앞 반원을 낮게 쓸어 옆으로 날린다. 뛰면 피한다	Sweeps low across the half circle ahead with a tower-sized sword and flings enemies aside. Jump to dodge	用如塔一般的巨剑低扫前方半圆，将敌人横向击飞。跳起即可躲开	Низко метёт полукруг мечом размером с башню и швыряет врагов вбок. Прыжок спасает
+바닥으로 가라앉아 판 밑을 직접 움직이고, 누르면 그 자리에서 솟구치며 X자로 벤다	Sinks into the floor and moves under the board. Press to burst up there with an X-shaped slash	沉入地面，在棋盘下自由移动，按下后破地而出并斩出X形	Уходит под пол и движется под доской. Нажмите, чтобы вырваться наверх с крестовым ударом
+ㄱ자로 세 번 번쩍이며 빠져나가고, 지나온 길이 한꺼번에 베인다	Flashes away in three L-shaped moves, then the whole path is cut at once	以L形连闪三次脱身，走过的路径随即一齐被斩开	Три вспышки буквой «Г», а затем весь пройденный путь рассекается разом
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
 앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
@@ -2008,7 +2039,8 @@ Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 �
 앞으로 몸을 날립니다.	Throws yourself forward.	向前飞扑。	Бросок всем телом вперёд.
 상대나 물체를 붙잡습니다.	Grabs an opponent or an object.	抓住对手或物体。	Хватает соперника или предмет.
 칼을 휘두릅니다.	Swings your sword.	挥动剑。	Взмах мечом.
-꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다.	Hold for a Charged Slash, or press to cancel aiming a skill.	按住使用蓄力斩，或取消技能瞄准。	Удерживайте для заряженного удара или отмените прицеливание навыка.
+세 번째 스킬을 쓰거나 스킬 조준을 취소합니다.	Uses your third skill, or cancels aiming a skill.	使用第三技能，或取消技能瞄准。	Применяет третий навык или отменяет прицеливание.
+세 번째 스킬	Third skill	第三技能	Третий навык
 두 번째 스킬을 사용합니다.	Uses your second skill.	使用第二技能。	Применяет второй навык.
 궁극기를 사용합니다.	Uses your ultimate.	使用终极技能。	Применяет ультимейт.
 관전 중에 앞 사람의 화면으로 바꿉니다.	Switches to the previous player while you watch.	观战时切换到上一名玩家的画面。	В режиме зрителя переключает на предыдущего игрока.
@@ -2041,3 +2073,16 @@ A로 선택, 한 번 더 누르면 확정	A to choose, press again to confirm	�
 띄어쓰기	Space	空格	Пробел
 지우기	Delete	删除	Стереть
 완료	Done	完成	Готово
+# --- R1223: the public room list (Network/SteamSession.Rooms.cs)
+방에 들어가는 중...	Joining the room...	正在进入房间...	Входим в комнату...
+방장이 방을 비공개로 바꾸어 들어갈 수 없습니다.	The host made this room private, so you can't join it.	房主已将房间设为私人，无法进入。	Хост закрыл комнату, войти в неё нельзя.
+방장이 내보낸 방에는 다시 들어갈 수 없습니다.	You can't go back into a room whose host removed you.	房主已将你移出该房间，无法再次进入。	Нельзя вернуться в комнату, из которой вас удалил хост.
+방금 경기가 시작되었습니다. 다음 판을 예약할 수 있습니다.	The match has just started. You can book the next one.	比赛刚刚开始。可以预约下一局。	Матч только что начался. Можно забронировать следующий.
+들어갈 방을 찾는 중...	Finding a room to join...	正在寻找可加入的房间...	Ищем подходящую комнату...
+모집 중인 방이 없어 새 방을 만드는 중...	No open rooms, so making a new one...	没有招募中的房间，正在开设新房间...	Открытых комнат нет, создаём новую...
+가까운 방이 없어 새 방을 만드는 중...	No open rooms nearby, so making a new one...	附近没有招募中的房间，正在开设新房间...	Поблизости открытых комнат нет, создаём новую...
+사람이 더 모인 방으로 옮기는 중...	Moving to a room with more players...	正在转到人更多的房间...	Переходим в комнату, где больше игроков...
+예약한 방에 들어가는 중...	Joining the room you booked...	正在进入预约的房间...	Входим в забронированную комнату...
+예약한 방에 들어가지 못했습니다.	Couldn't get into the room you booked.	未能进入预约的房间。	Не удалось войти в забронированную комнату.
+예약한 방이 비공개로 바뀌었습니다.	The room you booked is now private.	预约的房间已改为私人房间。	Забронированная комната стала закрытой.
+예약한 방이 사라졌습니다.	The room you booked is gone.	预约的房间已不存在。	Забронированной комнаты больше нет.

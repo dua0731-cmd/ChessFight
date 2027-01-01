@@ -166,6 +166,7 @@ MonoBehaviour:
   width: 0.32
   attach: 0.66
   endWidth: 0.15
+  headWidth: 0.4
   intensity: 2.2
   fadeOut: 0.1
 --- !u!1 &3996624974323858401
@@ -573,5 +574,6 @@ MonoBehaviour:
   width: 0.32
   attach: 0.66
   endWidth: 0.15
+  headWidth: 0.4
   intensity: 2.2
   fadeOut: 0.1

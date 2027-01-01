@@ -420,7 +420,7 @@ namespace ChessFight.VFX.Editor
 
         /// <summary>
         /// F5, the two swords on their way out (from his hands to the X, 0.28 to 0.6 s; the cue starts as they leave his
-        /// hands): round each, where it spins flat six times a second, a disc of fine silver streaks brightest right behind
+        /// hands): round each, where it spins flat six times a second, a whirl of fine silver streaks winding in, brightest right behind
         /// the blade, and behind it a trail along its curved way, bright at the sword and gone 1.6 m back. The disc goes as
         /// the sword turns into its cut and the trail dies away into the sword as the X begins (F6 takes over). The swords
         /// are the game's: in the game each part follows its sword's drawn copy (SwordFightSkillFx.BishopFlight); in the
@@ -437,8 +437,10 @@ namespace ChessFight.VFX.Editor
             // Off his hands, out wide, curving in, turning into the cut, the trail drawing in as the X begins.
             cue.captureTimes = new[] { .02f, .06f, .1f, .15f, .2f, .26f, .34f };
 
-            var trail = Material(TrailMaterial, "ChessFight/VFX/Trail Additive", BishopSilver);
-            var spin = Material(SpinMaterial, "ChessFight/VFX/Spin Blur Additive", BishopSilver);
+            var trail = Material(TrailMaterial, "ChessFight/VFX/Trail Additive", BishopSilver,
+                ("_HeadSoft", .2f), ("_StreakMix", .55f), ("_StreakSharp", 3f), ("_StreakSpread", .75f), ("_Streaks", 7f), ("_Wisp", .8f));
+            var spin = Material(SpinMaterial, "ChessFight/VFX/Spin Blur Additive", BishopSilver,
+                ("_Swirl", .55f), ("_Taper", .06f), ("_Wisp", .85f), ("_Hollow", .5f), ("_Base", .05f), ("_Tail", 1.7f), ("_Rings", 9f), ("_RingMix", .75f));
             Flight(root, FlightRight, 0, trail, spin, old);
             Flight(root, FlightLeft, 1, trail, spin, old);
 
@@ -464,6 +466,7 @@ namespace ChessFight.VFX.Editor
             disc.AddComponent<MeshFilter>().sharedMesh = VfxAssets.SaveMesh(GlintMesh, BillboardQuad());
             Renderer(disc.AddComponent<MeshRenderer>(), spin);
             var play = go.AddComponent<VfxSwordFlight>();
+            play.headWidth = .4f;
             Keep(old, name, play);
             play.hand = hand;
         }

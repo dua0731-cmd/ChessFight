@@ -10,8 +10,7 @@ namespace ChessFight.RagdollLab
     /// 수 있는 시스템으로"): the ultimate's boxes (SwordFeature.UltBox; the pure part is Core/SwordMatch.cs SwordBoxes).
     /// <list type="bullet">
     /// <item>The host: every <see cref="SwordTune.BoxEvery"/> falls (both sides') a box floats over a free square inside
-    /// the rim, away from the pieces (at most BoxMax boxes and items at once). A cut through it is a blow, a charged cut
-    /// two; BoxHits blows break it, and its item lies on the square for the first piece (not a pawn, not already holding
+    /// the rim, away from the pieces (at most BoxMax boxes and items at once). A cut through it is a blow; BoxHits blows break it, and its item lies on the square for the first piece (not a pawn, not already holding
     /// one) to walk onto: that piece's Q plays one ultimate (SwordFightSkills.GiveUlt). A box or item whose square goes
     /// (a ghost, a board move) moves to another.</item>
     /// <item>Every PC: the boxes and items as the match text says (SwordMatchState.Boxes), a gold diamond over every piece

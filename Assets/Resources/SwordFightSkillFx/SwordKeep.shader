@@ -38,6 +38,7 @@ Shader "ChessFight/Sword Keep"
         _Scan ("Lines", Float) = 1
         _Seed ("Seed", Float) = 0
         _Room ("The board (min x, min z, max x, max z)", Vector) = (-10000, -10000, 10000, 10000)
+        _Drift ("How far he walked as he swept (m); w: how far round it is", Vector) = (0, 0, 0, 1)
         _Top ("Never brighter than", Float) = 3
     }
     SubShader
@@ -58,7 +59,7 @@ Shader "ChessFight/Sword Keep"
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
-            float4 _Edge, _Lip, _Deep, _Room;
+            float4 _Edge, _Lip, _Deep, _Room, _Drift;
             float _Alpha, _Clock, _Light, _Heat, _Cut, _Burn, _Seam, _SeamHeat, _Run, _RunHeat, _Front, _Back, _Scan, _Seed, _Top;
 
             struct appdata
@@ -82,6 +83,10 @@ Shader "ChessFight/Sword Keep"
             {
                 v2f o;
                 o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
+                #if defined(KEEP_ARC) || defined(KEEP_GROOVE)
+                // What the blade left stays where he was as it went by there.
+                o.world.xz -= _Drift.xz * (1.0 - saturate(v.uv.x / max(_Drift.w, 1e-3)));
+                #endif
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.uv = v.uv;
                 o.uv1 = v.uv1;

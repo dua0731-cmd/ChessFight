@@ -25,22 +25,26 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Base: 0.12
+    - _Base: 0.05
     - _Core: 0.1
     - _CoreBoost: 0.6
     - _Dir: 1
     - _Edge: 0.12
     - _Face: 0.35
     - _Fade: 1
+    - _Hollow: 0.5
     - _Intensity: 1
     - _Lead: 0.2
     - _Rim: 0.8
     - _RimGlow: 0.6
-    - _RingMix: 0.6
+    - _RingMix: 0.75
     - _RingSharp: 4
-    - _Rings: 11
-    - _Tail: 2.2
+    - _Rings: 9
+    - _Swirl: 0.55
+    - _Tail: 1.7
+    - _Taper: 0.06
     - _Turn: 0
+    - _Wisp: 0.85
     m_Colors:
     - _Color: {r: 0.76, g: 0.79, b: 0.83, a: 1}
     - _CoreColor: {r: 1, g: 1, b: 1, a: 1}

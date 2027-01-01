@@ -108,6 +108,7 @@ namespace ChessFight.RagdollLab
                     EndClimbPose();
                     LetGo(0.3f);
                     rrRolling = true;
+                    RrPassEnd();
                     rrJumped = rrAir = false;
                     rrSpeed = s.rrSpeed0;
                     rrVy = 0f;
@@ -274,9 +275,13 @@ namespace ChessFight.RagdollLab
                     Vector3 away = FlatDir(planDir + right * side * Random.Range(0.5f, 1.1f));
                     // JY-sword-rework (ultOffEdge, Sword Fight only): off the board too - Pawn Rush keeps its piece where it stood.
                     var to = DriveFloor(e.FeetPoint + away * s.rrThrow, 5f, 15f) ?? (s.ultOffEdge ? e.FeetPoint + away * s.rrThrow : e.FeetPoint);
+                    to = UltThrowTo(s, e, to, 0.8f);   // (Sword Fight's limit, RagdollPawn.UltLimit.cs; RrPinFall's pace)
                     Fx(SkillFxKind.UltStrike, e, p, away, driveHit.Count, rrSpeed);
                     // R1029 (Sword Fight only: ultOffEdge is set by its RushParams alone): knocked off its feet as a body,
                     // not carried upright on an arc.
+                    // (With that limit the column rolls on over whoever it has knocked down: it used to catch them up as they
+                    // tumbled and push them off the board after all.)
+                    if (UltLimited(s)) RrPass(e);
                     if (s.ultOffEdge) e.RrPinFall(to, away, s.rrKnock, this);
                     else e.UltThrow(to, 0.9f, 6f, s.rrKnock, this);
                     e.LastSkillHit = $"룩앤롤: 볼링 핀처럼 {s.rrThrow:0} m";
@@ -302,10 +307,27 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>Those the column rolls over (Sword Fight's limit, RagdollPawn.UltLimit.cs), until it is over.</summary>
+        readonly List<RagdollPawn> rrPassed = new List<RagdollPawn>();
+
+        void RrPass(RagdollPawn e)
+        {
+            if (rrPassed.Contains(e)) return;
+            rrPassed.Add(e);
+            IgnorePiece(e, true);
+        }
+
+        void RrPassEnd()
+        {
+            foreach (var e in rrPassed) if (e != null) IgnorePiece(e, false);
+            rrPassed.Clear();
+        }
+
         void RrStandUp(PawnRushSkillParams s)
         {
             if (!rrRolling) return;
             rrRolling = false;
+            RrPassEnd();
             EndFlight(planDir * Mathf.Min(rrSpeed, 6f));
             KeepSkillLandingSafe();
             Fx(SkillFxKind.DriveState, null, FeetPoint, planDir, RrStand, 0f);
@@ -316,6 +338,7 @@ namespace ChessFight.RagdollLab
             if (!rrRolling) return;
             rrRolling = false;
             rrAir = false;
+            RrPassEnd();
             EndFlight();
         }
     }

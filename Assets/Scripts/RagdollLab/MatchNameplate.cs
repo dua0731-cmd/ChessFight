@@ -70,7 +70,8 @@ namespace ChessFight.RagdollLab
             float fade = mode == 0 ? 1f : Mathf.InverseLerp(far, near, Vector3.Distance(camera.transform.position, target.bodies[(int)BodyId.Head].transform.position));
             if (fade <= 0f) return false;
             // R668: over the drawn top of the piece (a taller piece floats it higher), as over the pawn's head before.
-            if (!TryProject(camera, target.bodies[(int)BodyId.Head].transform.position, out screen, target.NameplateRise)) return false;
+            // (PictureBehind: over the piece as it is drawn, SwordSlowLook.)
+            if (!TryProject(camera, target.bodies[(int)BodyId.Head].transform.position + target.PictureBehind, out screen, target.NameplateRise)) return false;
 
             if (lettering == null)
                 lettering = new GUIStyle { font = RuntimePanels.KoreanFont, fontStyle = FontStyle.Bold,

@@ -9,7 +9,7 @@
 #              from what Sword Fight goes by       then: film -Tag new
 #     film     CharacterSkinFilm.RunBatch into <Out>\<Tag>; with -Only near just the pictures from close by
 #     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
-#     sword    Sword Fight's own checks, the hit's numbers and every piece's charged cut, into <Out>\<Tag>\sword_feel and sword_charge
+#     sword    Sword Fight's own check, the hit's numbers, into <Out>\<Tag>\sword_feel
 #     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
 #     keep     every file that is not as in the copy's commit into <Out>\files, with a list
 #     instead  after "keep": the rook's eyes and the bishops that the user may still take (instead.py), baked one after the other and
@@ -151,7 +151,7 @@ switch ($Run) {
         }
     }
     'sword' {
-        foreach ($check in @('feel', 'SwordHitFeel'), @('charge', 'SwordChargeFilm')) {
+        foreach ($check in , @('feel', 'SwordHitFeel')) {
             $began = Get-Date
             Unity ('sword_' + $check[0] + '_' + $Tag) ('ChessFight.RagdollLab.Editor.' + $check[1] + 'Check.RunPlayBatch') @()
             $to = Join-Path $Out ($Tag + '\sword_' + $check[0])

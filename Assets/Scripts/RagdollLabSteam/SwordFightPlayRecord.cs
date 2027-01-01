@@ -18,13 +18,13 @@ namespace ChessFight.RagdollLab.Net
     /// Two kinds of file, one match key (PlayRecordFiles.MatchKey) to join them, named "sf_" beside Pawn Rush's "pr_":
     /// - "host": written by the PC that simulates the fighters (online the host - every player's input passes its
     ///   SwordFightPawn.SetInput and skill keys; offline this PC). match_start, seat_info, bot_info, phase, fight_start,
-    ///   rec_info, rec (20 a second: every seat's body, input, piece, hurt meter, ultimate, charge and skill stages), press
+    ///   rec_info, rec (20 a second: every seat's body, input, piece, hurt meter, ultimate and skill stages), press
     ///   (each press at its moment: jump, cut, F, E, the aim's cancel, Q, with a remote player's sequence and send time),
     ///   hit (a sword cut landed), struck (a cut that put a piece down), down (the ragdoll's own cause), fx (the skills'
     ///   moments), ult, fall (off the board: who, whose credit, the cause), score, board (squares out), net (each remote
     ///   player's link once a second), join, left, consent, host_change, match_end, seat_summary (every seat), quit.
     ///   The names and the summary's counts are the bot build's own Sword Fight log's (SwordBotRunner: bot_info, phase,
-    ///   score, ult, fall, struck, bot_summary's cuts · charges · ults · guards · hits · struck · falls · play_s · down_s ·
+    ///   score, ult, fall, struck, bot_summary's cuts · ults · guards · hits · struck · falls · play_s · down_s ·
     ///   edge_s · moved_m), so people and bots read side by side.
     /// - "pc": written by a client for its own player - the camera, the raw keys and whether the game held them back,
     ///   the frame rate; its seat_info with the anonymous key, experience and settings.
@@ -102,12 +102,12 @@ namespace ChessFight.RagdollLab.Net
             public readonly int[] Presses = new int[6];
             public readonly int[] Totals = new int[6];
             public readonly long[] PressedAt = { -1, -1, -1, -1, -1, -1 };
-            // the bot log's counts (SwordBotRunner.Watch), the same way: starts of a cut, a charge, an ultimate, the king's
+            // the bot log's counts (SwordBotRunner.Watch), the same way: starts of a cut, an ultimate, the king's
             // guard; falls; seconds played, down, near an edge; metres walked. Points = falls credited to it (the rules'),
             // Hits = its cuts that put a piece down (Struck), Struck = times it was, Landed = its cuts that landed at all.
-            public int Cuts, Charges, Ults, Guards, Falls, Points, Hits, Struck, Landed;
+            public int Cuts, Ults, Guards, Falls, Points, Hits, Struck, Landed;
             public float Play, Down, Edge, Moved;
-            public bool WasAttacking, WasCharging, WasUlt, WasGuard, WasAlive = true, HasLast, Stood;
+            public bool WasAttacking, WasUlt, WasGuard, WasAlive = true, HasLast, Stood;
             // where it last stood alive (a fall's "at"; kept through the fall: HasLast only joins the metres walked)
             public Vector3 Last;
             public string Play_;   // the bot's "level/type" once dealt (bot_info), null for a person
@@ -507,11 +507,12 @@ namespace ChessFight.RagdollLab.Net
         {
             if (seats.Count == seatsWritten && seatsWritten > 0) return;
             seatsWritten = seats.Count;
+            // ("chg" and "charging" were the charged cut's, scrapped 2027-01-01: their places stay, always 0.)
             Begin("rec_info").Int("version", PlayRecordFiles.SwordVersion).Raw("hz", PlayRecordFiles.Num(Hz, 2))
                 .Raw("seats", List(seats, s => s.Code)).Raw("humans", List(seats.FindAll(s => !s.Bot), s => s.Code))
                 .Raw("cols", List(new[] { "x", "y", "z", "vx", "vy", "vz", "yaw", "mx", "mz", "ay", "ap", "held", "pr", "st", "fl", "pc", "hurt", "ult", "chg", "sk", "ed", "us", "cd", "ecd" }, x => x))
                 .Raw("pr", List(PressNames, x => x))
-                .Raw("held", List(new[] { "sprint", "cut_held", "charge_held", "edge_held" }, x => x))
+                .Raw("held", List(new[] { "sprint", "cut_held", "right_held", "edge_held" }, x => x))
                 .Raw("fl", List(new[] { "grounded", "alive", "attacking", "charging", "protected", "sprinting", "exhausted", "ult_on", "pinned", "slowed", "seized" }, x => x))
                 .Raw("st", List(new[] { "Active", "Ragdoll", "GettingUp" }, x => x))
                 .Raw("pc", List(Enum.GetNames(typeof(PieceKind)), x => x))
@@ -607,13 +608,12 @@ namespace ChessFight.RagdollLab.Net
                     }
                 }
                 var k = f.Skills;
-                bool attacking = f.Attacking, charging = f.Charging, alive = f.Alive;
+                bool attacking = f.Attacking, alive = f.Alive;
                 bool ult = k != null && k.UltActive, guard = k != null && k.Guarding;
                 bool down = f.Pawn.State != PawnState.Active;
                 if (playing)
                 {
                     if (attacking && !s.WasAttacking) s.Cuts++;
-                    if (charging && !s.WasCharging) s.Charges++;
                     if (ult && !s.WasUlt)
                     {
                         s.Ults++;
@@ -633,7 +633,7 @@ namespace ChessFight.RagdollLab.Net
                     }
                     else s.HasLast = false;
                 }
-                s.WasAttacking = attacking; s.WasCharging = charging; s.WasAlive = alive; s.WasUlt = ult; s.WasGuard = guard;
+                s.WasAttacking = attacking; s.WasAlive = alive; s.WasUlt = ult; s.WasGuard = guard;
             }
         }
 
@@ -674,7 +674,7 @@ namespace ChessFight.RagdollLab.Net
             var input = s.Given;
             var k = f.Skills;
             int held = (input.sprint ? 1 : 0) | (input.shoveHeld ? 2 : 0) | (input.grab ? 4 : 0) | (k != null && k.EdgeHeld ? 8 : 0);
-            int fl = (pawn.Grounded ? 1 : 0) | (f.Alive ? 2 : 0) | (f.Attacking ? 4 : 0) | (f.Charging ? 8 : 0) | (f.Protection > 0f ? 16 : 0)
+            int fl = (pawn.Grounded ? 1 : 0) | (f.Alive ? 2 : 0) | (f.Attacking ? 4 : 0) | (f.Protection > 0f ? 16 : 0)
                    | (pawn.Sprinting ? 32 : 0) | (pawn.Exhausted ? 64 : 0) | (k != null && k.UltActive ? 128 : 0)
                    | (k != null && k.PinLeft > 0f ? 256 : 0) | (k != null && k.SlowLeft > 0f ? 512 : 0) | (k != null && k.Seized ? 1024 : 0);
             line.Append('[');
@@ -691,7 +691,7 @@ namespace ChessFight.RagdollLab.Net
             line.Append("],").Append((int)pawn.State).Append(',').Append(fl).Append(',').Append((int)pawn.Piece).Append(',');
             N(f.Hurt);
             N(k != null ? k.UltGauge : 0f);
-            line.Append(f.ChargeLevel).Append(',');
+            line.Append("0,");   // ("chg")
             if (k != null)
             {
                 line.Append((int)k.Stage).Append(',').Append((int)k.EdgeStage).Append(',').Append((int)k.UltStage).Append(',');
@@ -768,7 +768,7 @@ namespace ChessFight.RagdollLab.Net
                 Begin("seat_summary").Str("bot", s.Code).Int("team", s.Team).Bool("human", !s.Bot)
                     .Str("skill", s.Bot ? (cut > 0 ? s.Play_.Substring(0, cut) : s.Play_) : "person").Str("style", s.Bot ? (cut > 0 ? s.Play_.Substring(cut + 1) : null) : "person")
                     .Str("piece", f != null && f.Pawn != null ? f.Pawn.Piece.ToString() : null)
-                    .Int("cuts", s.Cuts).Int("charges", s.Charges).Int("ults", s.Ults).Int("guards", s.Guards).Int("hits", s.Hits).Int("struck", s.Struck)
+                    .Int("cuts", s.Cuts).Int("ults", s.Ults).Int("guards", s.Guards).Int("hits", s.Hits).Int("struck", s.Struck)
                     .Int("falls", s.Falls).Int("points", s.Points).Int("landed", s.Landed)
                     .Int("skills", k != null ? k.Uses : 0).Int("edges", k != null ? k.EdgeUses : 0).Raw("presses", "[" + string.Join(",", s.Totals) + "]")
                     .Raw("play_s", PlayRecordFiles.Num(s.Play, 1)).Raw("down_s", PlayRecordFiles.Num(s.Down, 1)).Raw("edge_s", PlayRecordFiles.Num(s.Edge, 1))
@@ -835,7 +835,7 @@ namespace ChessFight.RagdollLab.Net
             if (from != null) from.Landed++;
             if (on == null && (from == null || from.OptOut)) return;
             Begin("hit", Clock).Str("bot", from != null && !from.OptOut ? from.Code : null).Str("on", on != null ? on.Code : null)
-                .Int("chg", by != null ? by.ChargeLevel : 0).Raw("at", victim != null && victim.Pawn != null ? Vec(victim.Pawn.Hips.position) : "null");
+                .Raw("at", victim != null && victim.Pawn != null ? Vec(victim.Pawn.Hips.position) : "null");
             End();
         }
 

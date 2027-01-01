@@ -36,13 +36,12 @@ namespace ChessFight.RagdollLab
         // meaning: a build without it draws nothing for it.
         SwordBlocked,
         // JY-sword-rework (2026-12-05): the new versions' moments, appended so every number above keeps its meaning (a
-        // build without them draws nothing for them). The charged cut (SwordFightPawn.Rework.cs): it starts, reaches a
-        // level (order = 1 or 2), is let go (order = the level), and lands (target = the piece it threw). The ultimate
+        // build without them draws nothing for them). The first four were the charged cut's, scrapped by the user on 2027-01-01:
+        // their numbers stay empty, for a moment travels as its number. The ultimate
         // (SwordFightSkills.Ult*.cs): it starts (order = 0 light, 1 deep), one of its beats (order = which), a piece it
         // threw (target), its end. The board's moves (SwordFightMatch.Moves.cs) need none: every PC plays them from the
         // seed and the clock.
-        ChargeStart, ChargeLevel, ChargeRelease, ChargedHit,
-        UltCast, UltBeat, UltHit, UltEnd,
+        UltCast = SwordBlocked + 5, UltBeat, UltHit, UltEnd,
         // 2026-12-29 (개편판, SwordVariant.Trio), appended as the ones above (a build without them draws nothing for them).
         // 연계 베기 (SwordFeature.Combo): a cut that landed inside the window a skill's hit opened (target = the piece it
         // threw; SwordFightPawn.Rework.cs). The sword's, not a skill's.
@@ -77,7 +76,8 @@ namespace ChessFight.RagdollLab
 
     /// <summary>R130: what the king's guard took (the block's effects answer each one: a cut, the queen's thrust or her
     /// edge cut, the rook's wave, the bishop's hands, the knight's dive or its kick).</summary>
-    public enum SfBlock : byte { None, Sword, Queen, Rook, Bishop, Knight, QueenEdge, KnightEdge }
+    // (Skill, 2026-12-31, 개편판: a skill's blow stopped on his shield and not answered - SwordFightSkills.Guard.cs.)
+    public enum SfBlock : byte { None, Sword, Queen, Rook, Bishop, Knight, QueenEdge, KnightEdge, Skill }
 
     public struct SfFxEvent
     {
@@ -208,6 +208,15 @@ namespace ChessFight.RagdollLab
         /// <summary>Use the aimed skill (scripted runs; players press the skill key again, R702).</summary>
         public void Confirm() => confirmEdge = true;
 
+        /// <summary>A player's E key: the edge skill, but the king's third where the match has third skills (<see cref="KeysSwapped"/>).
+        /// What a skill is asked for by its name (bots, scripted runs) is <see cref="PressEdge"/> and <see cref="PressThird"/>.</summary>
+        public void PressE()
+        {
+            if (!KeysSwapped) { PressEdge(); return; }
+            RaiseKey(KeyE);
+            thirdKey = true;
+        }
+
         /// <summary>Call the aim off (the right click while aiming).</summary>
         public void CancelAim()
         {
@@ -253,9 +262,11 @@ namespace ChessFight.RagdollLab
             bool kingWalks = Piece == PieceKind.King && EdgeStage == SfEdge.None && (Stage == SfStage.Windup || Stage == SfStage.Active || Stage == SfStage.Recovery && KingCountered);
             // 2026-12-29 (개편판): the new queen walks under her eight swords (왕관 검진), until the star shows.
             bool crownWalks = CrownUp && StageTime < Third.crownHold;
-            bool rooted = !kingWalks && !crownWalks && (Stage == SfStage.Windup || Stage == SfStage.Recovery || (Stage == SfStage.Active && Piece != PieceKind.Knight)
+            // 2026-12-31 (개편판; the user: "성채검 움직이면서도 할 수 있게"): and the rook under his great sword, while it is built and swept.
+            bool keepWalks = RookWalks;
+            bool rooted = !kingWalks && !crownWalks && !keepWalks && (Stage == SfStage.Windup || Stage == SfStage.Recovery || (Stage == SfStage.Active && Piece != PieceKind.Knight)
                           || EdgeStage != SfEdge.None     // an edge skill holds the piece where it is (or carries it)
-                          || ThirdStage != SfThird.None);   // 2026-12-29: and a third skill (every one made so far stands still)
+                          || ThirdStage != SfThird.None);   // 2026-12-29: and a third skill (all but the rook's)
             if (Caged) raw.move = CagedMove(raw.move);   // 2026-12-31 (개편판): no walking through the wall of a queen's dark
             if (rooted || pinLeft > 0f)
             {
@@ -276,6 +287,11 @@ namespace ChessFight.RagdollLab
             if (crownWalks && !rooted && pinLeft <= 0f)
             {
                 raw.move *= Third.crownWalk;
+                raw.jump = false;
+            }
+            if (keepWalks && pinLeft <= 0f)
+            {
+                raw.move *= Third.rookWalk;
                 raw.jump = false;
             }
             // JY-sword-rework: the ultimate holds its own (SwordFightSkills.Ult.cs); never running in Classic.
@@ -302,7 +318,7 @@ namespace ChessFight.RagdollLab
         {
             if (!Guarding) return false;
             // R149, the prototype match (spec §7.3): the guard takes only a sword's cut; skills land as they are. R1049 (D7):
-            // so everywhere the priority rules run (the skill test scene too) - a cut and a charged cut, nothing else. The
+            // so everywhere the priority rules run (the skill test scene too) - a cut, nothing else. The
             // skills no longer ask it at all (Hit), so the bishop's X, his slide and the king's landing, which came here as
             // "a sword" by BlockOf's default, land on him too.
             if ((GuardTakesSwordOnly || SwordFightPawn.PriorityOn) && kind != SfBlock.Sword) return false;
@@ -464,18 +480,20 @@ namespace ChessFight.RagdollLab
             // F skill waits.
             // 2026-12-29 (Third): what the right click is this step (an aim's call-off, the ultimate's, the third skill's
             // key - SwordThird.Click), read before the E skill's step calls the bishop's aim off with it.
-            bool third = ThirdAsked(right, thirdPress, dt);
+            bool third = ThirdAsked(right, thirdPress, dt, ref edge);
             if (StepEdge(edge, cancel, dt)) return;
             // JY-sword-rework: the ultimate (Q, SwordFightSkills.Ult.cs) after the edge skill's step (its cooldown runs on);
             // while it runs the F skill waits. Never anything in Classic (no key, no stage).
             if (StepUlt(ult, dt)) return;
-            // 2026-12-29 (Third): the third skill after them; while it runs the F skill waits. Never anything in the
-            // user's fixed version (HasThird is false there: a right click comes to what it always did, no stage starts).
+            // 2026-12-29 (Third): the third skill after them; while it runs the F skill waits. Never anything in
+            // Classic (HasThird is false there: a right click comes to what it always did, no stage starts).
             if (StepThird(third, dt)) return;
             // Knocked down mid-skill: it ends here (the knight's leap goes on: it is already thrown - once it has left the
             // board; knocked out of its gather it is a windup like any other). R1049 (D6): nor what has left the hands - the
             // rook's wave runs to its end and the bishop's swords make their X though he is floored (Released).
-            if (Stage != SfStage.None && Pawn.State != PawnState.Active && !(Piece == PieceKind.Knight && Stage == SfStage.Active && KnightClock >= 0f) && !Released)
+            // 2026-12-31 (개편판): a king getting up into his guard (GoesStruck) is not down.
+            bool rising = GoesStruck && Piece == PieceKind.King && Pawn.State == PawnState.GettingUp;
+            if (Stage != SfStage.None && Pawn.State != PawnState.Active && !rising && !(Piece == PieceKind.Knight && Stage == SfStage.Active && KnightClock >= 0f) && !Released)
             {
                 bool started = Stage != SfStage.Aim;
                 Raise(SfFxKind.Interrupted, null, Pawn.Hips.position, Vector3.zero, 0f);
@@ -492,8 +510,8 @@ namespace ChessFight.RagdollLab
                 case SfStage.None:
                     if (!press) break;
                     if (cooldownLeft > 0f) { Say($"{Pawn.DisplayName}: 쿨타임 {cooldownLeft:0.0}초"); break; }
-                    if (Pawn.State != PawnState.Active) break;
-                    if (Piece == PieceKind.King) { BeginKing(); break; }
+                    if (Pawn.State != PawnState.Active && !(Piece == PieceKind.King && RisesInto)) break;
+                    if (Piece == PieceKind.King) { Pawn.StandUp(); BeginKing(); break; }   // (on his feet StandUp does nothing)
                     // 2026-12-29 (개편판): the new queen's F goes at once, as the king's (SwordFightSkills.QueenTrio.cs).
                     if (QueenNew) { BeginCrown(); break; }
                     SetStage(SfStage.Aim, "조준 (F 발동 · 좌·우클릭 취소)");
@@ -532,6 +550,7 @@ namespace ChessFight.RagdollLab
             Blocked = SfBlock.None;
             counterDone = spinRaised = false;
             guardUntil = 0f;
+            shieldAt = -1f;
         }
 
         void StartCooldown()
@@ -723,6 +742,7 @@ namespace ChessFight.RagdollLab
             Raise(SfFxKind.Cast, null, Floor(Pawn.Hips.position), Dir, 0f);
             SetStage(SfStage.Windup, "받아내기");
             guardUntil = 0f;
+            shieldAt = -1f;
             // 10-26: the guard is drawn up from wherever the sword was (holstered, or the click guard); a click cut still
             // running would go on turning the body under it.
             kingPressBlade = Fighter.SwordBody != null ? Fighter.SwordBody.transform.forward : Vector3.zero;
@@ -749,8 +769,11 @@ namespace ChessFight.RagdollLab
             switch (Stage)
             {
                 case SfStage.Windup:
-                    // 10-25: he walks in his guard; it faces where he does.
-                    if (Flat(Pawn.Facing).sqrMagnitude > 1e-4f) Dir = Flat(Pawn.Facing).normalized;
+                    ShieldStands();   // (개편판: SwordFightSkills.Guard.cs)
+                    // 10-25: he walks in his guard; it faces where he does. (2026-12-31: for a moment toward the skill his
+                    // shield has just stopped.)
+                    if (ShieldTurned) Pawn.Face(Dir);
+                    else if (Flat(Pawn.Facing).sqrMagnitude > 1e-4f) Dir = Flat(Pawn.Facing).normalized;
                     if (StageTime >= Mathf.Max(S.kingGuard, guardUntil))
                     {
                         SetStage(SfStage.Recovery, "빈틈");
@@ -1371,7 +1394,7 @@ namespace ChessFight.RagdollLab
         bool IsEnemy(SwordFightSkills other) =>
             other != null && other != this && other.Fighter != null && other.Fighter.Alive && other.Pawn != null
             && other.Pawn.Team != Pawn.Team && other.Fighter.Protection <= 0f
-            && !other.Submerged;   // 2026-12-29: nor a bishop under the board (그림자 비숍; never true in the fixed version)
+            && !other.Submerged;   // 2026-12-29: nor a bishop under the board (그림자 비숍)
 
         /// <summary>A skill's hit on <paramref name="other"/>. False if a king's guard blocked it (R130: nothing happens to
         /// him, the attacker may be thrown off; the king counters).</summary>
@@ -1485,8 +1508,8 @@ namespace ChessFight.RagdollLab
             {
                 if (Pawn == null) return null;
                 // An edge skill's own pose (the king's sword stays in the stone even while he is still getting up).
-                if (EdgeStage != SfEdge.None && (Pawn.State == PawnState.Active || KingHanging)) return EdgeBlade();
-                if (Pawn.State != PawnState.Active) return null;
+                if (EdgeStage != SfEdge.None && (Poised || KingHanging)) return EdgeBlade();
+                if (!Poised) return null;
                 // JY-sword-rework: the ultimate's pose (every PC: its clock comes with its moments; never in Classic).
                 if (ultPoseOn && UltBlade() is Vector3 ultBlade) return ultBlade;
                 // 2026-12-29 (Third): a third skill's pose (SwordFightSkills.Third.cs).
@@ -1579,9 +1602,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- small things
 
         // R624: the names live in Core (SwordSkillNames) so the entrance screen's pick cards show them too.
-        // 2026-12-29 (개편판): the new queen's F has its own name where the match has third skills.
-        public static string Name(PieceKind kind) =>
-            kind == PieceKind.Queen && SwordReworkNow.Has(SwordFeature.Third) ? SwordSkillNames.TrioSkill(kind) : SwordSkillNames.Skill(kind);
+        public static string Name(PieceKind kind) => SwordSkillNames.Skill(kind);
 
         void Raise(SfFxKind kind, RagdollPawn target, Vector3 at, Vector3 dir, float size, int order = 0)
             => Fx?.Invoke(new SfFxEvent { kind = kind, by = this, target = target, at = at, dir = dir, size = size, order = order });

@@ -181,7 +181,7 @@ namespace ChessFight.RagdollLab
             return $"{secs / 60}:{secs % 60:00}";
         }
 
-        /// <summary>The ultimate's tile (Q, left of E): with the gauge (다듬은 판, 확정판) its share rising over the picture, without it
+        /// <summary>The ultimate's tile (Q, left of E): with the gauge (UltGauge) its share rising over the picture, without it
         /// (확장판) the cooldown's seconds as F and E show theirs; glowing when ready and while it runs, locked with the time left until
         /// the clock opens it. Its picture is UltIcon's; without one, the piece.</summary>
         void DrawUltSlot(Rect r, SwordFightPawn me, PieceKind piece, int team, bool alive, float s)

@@ -79,6 +79,8 @@ namespace ChessFight.RagdollLab
             public Vector2Int fromCell, toCell, up = new Vector2Int(0, 1);
             public bool black;
             public object stage, brill, hud;
+            /// <summary>R1028: the broken board of a show drawn the new way (PawnRushSkillFx.UltBreak.cs); null in the others.</summary>
+            public object broken;
             public bool Fork => skill == PawnRushSkillIds.FamilyFork;
             public bool Tour => skill == PawnRushSkillIds.KnightTour;
             /// <summary>One of the six driven ultimates (air is then its whole time).</summary>
@@ -185,7 +187,11 @@ namespace ChessFight.RagdollLab
             {
                 // R1028 (Sword Fight): no teal square, aurora or curtain - the key is a real blast at the feet and the aura
                 // a real one (PawnRushSkillFx.SwordLook.cs).
-                SwordCastBlast(u, e.at);
+                // R1028 (2027-01-01): the king's splits the board instead of rings of dust, and gold dust hangs round him where the
+                // northern lights were (PawnRushSkillFx.UltBreak.cs; the others once the user has seen him).
+                if (Breaks(u)) BreakCast(u, e.at);
+                else SwordCastBlast(u, e.at);
+                if (Breaks(u)) BreakHaze(u);
                 SwordAura(u);
                 SwordUltCue(u);   // the common sound of the night and the aura
             }
@@ -251,6 +257,8 @@ namespace ChessFight.RagdollLab
         {
             var u = ShowOf(e.by);
             if (u == null || e.target == null) return;
+            // R1030 (the queen's 체크메이트 일섬): a cut only marks its bearer - they are struck once the sword is home (size 1).
+            if (CkSkill(u) && e.size < 0.5f) { CkCutFx(u, e); return; }
             u.struck++;
             u.struckSet.Add(e.target);
             // (One burst a frame: its impact frames are played once all of the frame's strikes are in, UltStep.)
@@ -885,8 +893,9 @@ namespace ChessFight.RagdollLab
                     case RagdollPawn.GradeBlunder: from = 0.2f; over = 0.5f; break;
                 }
                 off = 1f - Smooth01((RealClock - u.hitReal - from) / over);
+                if (Breaks(u)) off = BreakNightOff(u);   // R1028: it parts along the last cut instead (PawnRushSkillFx.UltBreak.cs)
             }
-            else if (u.endReal >= 0f) off = 1f - Smooth01((RealClock - u.endReal) / (u.cut ? 0.5f : 1.5f));
+            else if (u.endReal >= 0f) off = Breaks(u) && !u.cut ? BreakNightOff(u) : 1f - Smooth01((RealClock - u.endReal) / (u.cut ? 0.5f : 1.5f));
             return on * off;
         }
 

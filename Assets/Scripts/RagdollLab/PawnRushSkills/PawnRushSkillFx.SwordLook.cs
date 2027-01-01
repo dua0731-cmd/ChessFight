@@ -252,8 +252,10 @@ namespace ChessFight.RagdollLab
                     k = 1f - (age - fadeAt) / 0.8f;
                     if (k <= 0f) return false;
                 }
+                if (CkStill(u) || CkAway(u)) return true;   // (the queen's held breath, and while she is not there: R1030)
                 float g = Mathf.Max(1f, GiantScaleOf(by));
-                Color hot = SwordSide(by, SwordKingPale), deep = SwordSide(by, SwordEmber);
+                // (2027-01-01: each piece's own light, once its board breaks - PawnRushSkillFx.UltBreak.cs.)
+                Color hot = Breaks(u) ? BreakSpark(u) : SwordSide(by, SwordKingPale), deep = Breaks(u) ? BreakSpark(u, true) : SwordSide(by, SwordEmber);
                 Vector3 feet = FloorUnder(by);
                 // Embers: 38 a second off the body, rising 1-2.6 m/s and wandering, white-hot to a deep orange.
                 embers += dt * 38f * k;
@@ -276,7 +278,7 @@ namespace ChessFight.RagdollLab
                 }
                 // The pressure wave.
                 pulse -= dt;
-                if (pulse <= 0f && u.Playing)
+                if (pulse <= 0f && u.Playing && !Breaks(u))   // (R1028 2027-01-01: no rings under the king - dust only where he steps)
                 {
                     pulse = 1.1f;
                     DustRing(feet, 16, 0.5f * g, 5f * g, SwordDust, 0.7f * g, 0.9f);
@@ -315,7 +317,7 @@ namespace ChessFight.RagdollLab
         bool SwordKeepsSound(AudioClip clip) =>
             clip == swordCueRise || clip == swordCueLift || clip == swordBoardUnfold || clip == swordBoardMark || clip == swordBoardLift || clip == swordBoardSettle ||
             clip == swordCapture || clip == swordCheck || clip == swordStamp || (clip != null && System.Array.IndexOf(swordJudge, clip) >= 0) ||
-            clip == clipLeap || clip == clipStomp || clip == clipLand || clip == clipWall || KwSndKeeps(clip) || QdSndKeeps(clip) || HdSndKeeps(clip) || AuroraKeepsSound(clip) || RrSndKeeps(clip) || NkSndKeeps(clip);   // (R1030 ③ the queen's, R1033 ③ the bishop's, R1029 ③ the rook's, R1038 ③ the knight's)
+            clip == clipLeap || clip == clipStomp || clip == clipLand || clip == clipWall || KwSndKeeps(clip) || QdSndKeeps(clip) || HdSndKeeps(clip) || AuroraKeepsSound(clip) || RrSndKeeps(clip) || NkSndKeeps(clip) || CkSndKeeps(clip);   // (R1030 ③ the queen's, R1033 ③ the bishop's, R1029 ③ the rook's, R1038 ③ the knight's)
 
         /// <summary>For PawnRushSkillSfx: a hand-feel hit or miss (SkillFeel) that comes from one of Sword Fight's piece
         /// ultimates - its own ElevenLabs sound plays at that moment, so Pawn Rush's knock (FeelHit, standing in as QueenHit)
@@ -326,7 +328,7 @@ namespace ChessFight.RagdollLab
         {
             if (!SwordLook || e.by == null) return false;
             var u = ShowOf(e.by);
-            return KwSword(u) || QdSword(u) || RrSword(u) || NmSword(u) || HdSword(u);
+            return KwSword(u) || QdSword(u) || RrSword(u) || NmSword(u) || HdSword(u) || CkSword(u);
         }
 
         const string SwordCueFolder = "SwordFightUltSfx/";
@@ -727,6 +729,7 @@ namespace ChessFight.RagdollLab
             swordShaftMesh = null;
             DestroySwordAurora();   // (PawnRushSkillFx.SwordAurora.cs)
             DestroySwordPillars();   // R1028 ⑮ (PawnRushSkillFx.SwordPillars.cs)
+            DestroyUltBreak();       // R1028: the broken board (PawnRushSkillFx.UltBreak.cs)
             DestroyNightmareLook();   // R1038: the knight's hoof brand and cracks (PawnRushSkillFx.NightmareLook.cs)
         }
 
@@ -779,6 +782,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.KingWalk => "KING WALK",
             PawnRushSkillIds.QueenDescent => "QUEEN'S DESCENT",
             PawnRushSkillIds.HolyDescent => "HOLY SWORD",
+            PawnRushSkillIds.CheckmateCut => "CHECKMATE CUT",
             _ => null,
         };
 
@@ -941,7 +945,7 @@ namespace ChessFight.RagdollLab
             SwordShaftBuild();
             SwordAuroraBuild();
             SwordPillarBuild();
-            KwHoloMat(false, false);
+            BreakBuild();
             QdHoloMat(false, 0);
             var cookie = SwordShaftCookie();
             if (draw == null) return cookie;
@@ -956,6 +960,7 @@ namespace ChessFight.RagdollLab
                 if (swordShaftMat != null) draw(swordShaftMat, swordShaftMesh);
                 if (swordShaftCoreMat != null) draw(swordShaftCoreMat, swordShaftMesh);
             }
+            BreakPrewarm(draw);
             if (auroraMat != null && auroraMesh != null) draw(auroraMat, auroraMesh);
             if (swordPillarMat != null && swordPillarBeam != null) draw(swordPillarMat, swordPillarBeam);
             return cookie;

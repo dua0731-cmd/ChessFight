@@ -1,0 +1,70 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab.Editor
+{
+    /// <summary>Plays SwordOnlineSync by itself in the test copy (Tools/Run-SwordOnlineSync.ps1): batch mode, exits by itself.</summary>
+    [InitializeOnLoad]
+    public static class SwordOnlineSyncRun
+    {
+        const string ActiveKey = "ChessFight.SwordOnlineSync.Active", CodeKey = "ChessFight.SwordOnlineSync.Code", ExitKey = "ChessFight.SwordOnlineSync.Exit";
+        static double idleAt, askedAt, beganAt;
+
+        static SwordOnlineSyncRun()
+        {
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode) EditorApplication.delayCall += Leave;
+        }
+
+        public static void RunPlayBatch()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/SwordFight.unity", OpenSceneMode.Single);
+            SessionState.SetBool(ActiveKey, true);
+            SessionState.SetBool(ExitKey, false);
+            SessionState.SetInt(CodeKey, 1);
+            idleAt = askedAt = EditorApplication.timeSinceStartup;
+            EditorApplication.update += Begin;
+        }
+
+        static void Begin()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (now - askedAt > 180) { EditorApplication.update -= Begin; Debug.LogError("[SwordOnlineSync] the Editor did not settle"); EditorApplication.Exit(1); return; }
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) { idleAt = now; return; }
+            if (now - idleAt < 1) return;
+            EditorApplication.update -= Begin;
+            EditorApplication.isPlaying = true;
+        }
+
+        static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
+            {
+                beganAt = EditorApplication.timeSinceStartup;
+                new GameObject("Sword online sync check").AddComponent<SwordOnlineSync>();
+                EditorApplication.update += Tick;
+            }
+            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Leave();
+        }
+
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying) return;
+            if (EditorApplication.isPaused) EditorApplication.isPaused = false;
+            bool late = EditorApplication.timeSinceStartup - beganAt > 900;
+            if (!SwordOnlineSync.Done && !late) return;
+            EditorApplication.update -= Tick;
+            SessionState.SetInt(CodeKey, late ? 2 : 0);
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            EditorApplication.isPlaying = false;
+        }
+
+        static void Leave()
+        {
+            SessionState.SetBool(ExitKey, false);
+            if (Application.isBatchMode) EditorApplication.Exit(SessionState.GetInt(CodeKey, 1));
+        }
+    }
+}

@@ -1,0 +1,262 @@
+# R1229 film: 킹 워크 (2027-01-01 22:09:26)
+SHOT steps 0 0.000
+AT 0.000 -3.50 -4.60 v 0.00
+SND 0.017 UltCommonRise 0.850 1.000 0.000
+SND 0.017 KingUltRise 0.850 1.000 0.000
+SND 0.017 UltBoardUnfold 0.850 1.000 0.000
+  cast at 0.00 s
+EV 0.017 UltCast 124 9.00 -
+SHOT steps 1 0.067
+SHOT steps 2 0.133
+SHOT steps 3 0.200
+AT 0.250 -3.50 -4.60 v 0.00
+SHOT steps 4 0.267
+SND 0.283 UltBoardMark 0.383 0.850 0.000
+SHOT steps 5 0.333
+SND 0.350 UltBoardMark 0.383 0.935 0.000
+SHOT steps 6 0.400
+STEP 0.417 -1
+SHOT steps 7 0.467
+AT 0.500 -3.50 -4.60 v 0.00
+SHOT steps 8 0.533
+SHOT steps 9 0.600
+SHOT steps 10 0.667
+SND 0.717 UltKeyStamp 0.723 0.850 0.000
+SHOT steps 11 0.733
+AT 0.750 -3.50 -4.60 v 0.00
+SHOT steps 12 0.800
+SHOT steps 13 0.867
+SHOT steps 14 0.933
+SND 0.950 AuroraBloom 0.638 0.850 0.000
+SHOT steps 15 1.000
+AT 1.000 -3.50 -4.60 v 0.00
+SHOT steps 16 1.067
+SHOT steps 17 1.133
+SHOT steps 18 1.200
+AT 1.250 -3.50 -4.60 v 0.09
+SHOT steps 19 1.267
+SHOT steps 20 1.333
+SHOT steps 21 1.400
+SHOT steps 22 1.467
+AT 1.500 -3.50 -4.09 v 3.25
+SHOT steps 23 1.533
+STEP 1.567 1
+SHOT steps 24 1.600
+SHOT steps 25 1.667
+SHOT steps 26 1.733
+AT 1.750 -3.50 -3.34 v 2.81
+STEP 1.800 2
+SHOT steps 27 1.800
+SHOT steps 28 1.867
+SHOT steps 29 1.933
+SHOT steps 30 2.000
+AT 2.000 -3.50 -2.63 v 3.00
+STEP 2.050 3
+SHOT steps 31 2.067
+SHOT steps 32 2.133
+SHOT steps 33 2.200
+AT 2.250 -3.50 -1.92 v 2.79
+SHOT steps 34 2.267
+STEP 2.300 4
+SHOT steps 35 2.333
+SHOT steps 36 2.400
+SHOT steps 37 2.467
+AT 2.500 -3.50 -1.22 v 2.91
+SHOT steps 38 2.533
+STEP 2.550 5
+SHOT steps 39 2.600
+SHOT steps 40 2.667
+SHOT steps 41 2.733
+AT 2.750 -3.50 -0.52 v 2.80
+STEP 2.800 6
+SHOT steps 42 2.800
+SHOT steps 43 2.867
+SHOT steps 44 2.933
+SHOT steps 45 3.000
+AT 3.000 -3.50 0.18 v 2.78
+STEP 3.050 7
+SHOT steps 46 3.067
+SHOT steps 47 3.133
+SHOT steps 48 3.200
+AT 3.250 -3.50 0.88 v 2.90
+SHOT steps 49 3.267
+STEP 3.300 8
+SHOT steps 50 3.333
+SHOT steps 51 3.400
+SHOT steps 52 3.467
+AT 3.500 -3.50 1.58 v 2.70
+SHOT steps 53 3.533
+STEP 3.550 9
+SHOT steps 54 3.600
+SHOT steps 55 3.667
+SHOT steps 56 3.733
+AT 3.750 -3.50 2.28 v 2.97
+STEP 3.800 10
+SHOT steps 57 3.800
+SHOT steps 58 3.867
+SND 3.933 KingUltPull 0.510 1.000 0.000
+EV 3.933 DriveState 1 3.18 아군_더미
+SHOT steps 59 3.933
+SHOT steps 60 4.000
+AT 4.000 -3.50 2.98 v 2.68
+SND 4.050 KingUltJoin 0.680 1.000 0.000
+EV 4.050 DriveState 2 1.00 아군_더미
+STEP 4.050 11
+SND 4.050 KingUltMarch 0.298 1.021 0.000
+SHOT steps 61 4.067
+SHOT steps 62 4.133
+SHOT steps 63 4.200
+AT 4.250 -3.25 3.47 v 3.18
+SHOT steps 64 4.267
+STEP 4.317 12
+SHOT steps 65 4.333
+SHOT steps 66 4.400
+SHOT steps 67 4.467
+AT 4.500 -2.51 3.45 v 2.80
+SHOT steps 68 4.533
+SND 4.550 KingUltMarch 0.298 1.010 0.000
+STEP 4.567 13
+SND 4.600 KingUltPull 0.510 1.000 0.000
+EV 4.600 DriveState 1 3.13 아군_더미_2
+SND 4.600 KingUltJoin 0.680 1.040 0.000
+EV 4.600 DriveState 2 2.00 아군_더미_2
+SND 4.600 KingUltMajority 0.850 1.000 0.000
+EV 4.600 DriveState 3 3.00 -
+SND 4.600 KingUltMarch 0.298 0.991 0.000
+SHOT steps 69 4.600
+SHOT steps 70 4.667
+SHOT steps 71 4.733
+AT 4.750 -1.77 3.45 v 3.42
+STEP 4.783 14
+SHOT steps 72 4.800
+SHOT steps 73 4.867
+SHOT steps 74 4.933
+STEP 4.983 -1
+STEP 5.000 15
+SHOT steps 75 5.000
+AT 5.000 -0.95 3.50 v 3.20
+SHOT steps 76 5.067
+SND 5.100 KingUltMarch 0.298 0.968 0.000
+SHOT steps 77 5.133
+SHOT steps 78 5.200
+STEP 5.217 16
+AT 5.250 -0.16 3.55 v 3.26
+SHOT steps 79 5.267
+SHOT steps 80 5.333
+SHOT steps 81 5.400
+STEP 5.433 17
+SHOT steps 82 5.467
+AT 5.500 0.65 3.61 v 3.27
+SHOT steps 83 5.533
+SND 5.600 KingUltMarch 0.298 0.970 0.000
+SHOT steps 84 5.600
+STEP 5.650 18
+SHOT steps 85 5.667
+SHOT steps 86 5.733
+AT 5.750 1.44 3.67 v 3.13
+SHOT steps 87 5.800
+STEP 5.867 19
+SHOT steps 88 5.867
+SHOT steps 89 5.933
+SHOT steps 90 6.000
+AT 6.000 2.24 3.72 v 3.34
+SHOT steps 91 6.067
+STEP 6.100 20
+SND 6.100 KingUltMarch 0.298 1.017 0.000
+SHOT steps 92 6.133
+SHOT steps 93 6.200
+AT 6.250 3.04 3.77 v 2.95
+SHOT steps 94 6.267
+SND 6.317 KingUltPull 0.510 1.000 0.000
+EV 6.317 DriveState 1 2.82 아군_더미_3
+SND 6.317 KingUltJoin 0.680 1.080 0.000
+EV 6.317 DriveState 2 3.00 아군_더미_3
+STEP 6.333 21
+SHOT steps 95 6.333
+SHOT steps 96 6.400
+SHOT steps 97 6.467
+AT 6.500 3.48 3.29 v 3.63
+SHOT steps 98 6.533
+STEP 6.550 22
+SND 6.600 KingUltMarch 0.298 1.022 0.000
+SHOT steps 99 6.600
+SHOT steps 100 6.667
+SHOT steps 101 6.733
+AT 6.750 3.58 2.47 v 3.12
+STEP 6.767 23
+SHOT steps 102 6.800
+SHOT steps 103 6.867
+SHOT steps 104 6.933
+STEP 6.983 24
+SHOT steps 105 7.000
+AT 7.000 3.74 1.70 v 3.38
+SHOT steps 106 7.067
+SND 7.100 KingUltMarch 0.298 1.038 0.000
+SHOT steps 107 7.133
+STEP 7.200 25
+SHOT steps 108 7.200
+AT 7.250 3.95 0.92 v 3.18
+SHOT steps 109 7.267
+SHOT steps 110 7.333
+SHOT steps 111 7.400
+STEP 7.417 26
+SND 7.433 KingUltGather 0.680 1.000 0.000
+  warn1 at 7.42 s
+EV 7.433 DriveWarn 1 8.00 -
+SHOT steps 112 7.467
+AT 7.500 4.15 0.22 v 1.57
+SHOT steps 113 7.533
+SND 7.600 KingUltMarch 0.298 1.033 0.000
+SHOT steps 114 7.600
+SHOT steps 115 7.667
+SHOT steps 116 7.733
+AT 7.750 4.16 0.14 v 0.02
+SHOT steps 117 7.800
+SND 7.833 UltCapture 0.638 1.000 0.000
+SND 7.833 KingUltHit 0.765 1.000 0.000
+EV 7.833 UltStrike 1 0.00 적군_더미_1
+SND 7.833 UltCapture 0.638 1.080 0.000
+SND 7.833 KingUltHit 0.765 1.000 0.000
+EV 7.833 UltStrike 2 0.00 적군_더미_2
+SND 7.833 KingUltWave 0.850 1.000 0.000
+  wave1 at 7.83 s
+EV 7.833 DriveLine 2 8.00 -
+SHOT steps 118 7.867
+SHOT steps 119 7.933
+SHOT steps 120 8.000
+AT 8.000 4.17 0.12 v 0.05
+SHOT steps 121 8.067
+SND 8.100 KingUltMarch 0.298 0.969 0.000
+SHOT steps 122 8.133
+SHOT steps 123 8.200
+AT 8.250 4.17 0.12 v 0.01
+SHOT steps 124 8.267
+SHOT steps 125 8.333
+SHOT steps 126 8.400
+SHOT steps 127 8.467
+AT 8.500 4.17 0.12 v 0.01
+SHOT steps 128 8.533
+SND 8.600 KingUltMarch 0.298 0.998 0.000
+SHOT steps 129 8.600
+SHOT steps 130 8.667
+SHOT steps 131 8.733
+AT 8.750 4.17 0.12 v 0.00
+SHOT steps 132 8.800
+SHOT steps 133 8.867
+SHOT steps 134 8.933
+SHOT steps 135 9.000
+AT 9.000 4.17 0.12 v 0.00
+SND 9.017 UltBoardLift 0.850 1.000 0.000
+SND 9.017 UltJudgeBrilliant 0.765 1.000 0.000
+  end at 9.01 s
+EV 9.017 UltHit 5 0.00 -
+SHOT steps 136 9.067
+SHOT steps 137 9.133
+SHOT steps 138 9.200
+AT 9.250 4.17 0.12 v 0.00
+SHOT steps 139 9.267
+SHOT steps 140 9.333
+SHOT steps 141 9.400
+SHOT steps 142 9.467
+
+RESULT 0 failed. Sheets: C:\유니티\ChessFight_TestCopy\Logs\SwordUltFilm

@@ -51,8 +51,13 @@ namespace ChessFight.RagdollLab
                 UltTrail(u);
                 UltCage(u);
             }
-            FromSquare(u);
-            BoardUnfold(u);
+            // R1028 (2027-01-01): the king's board splits; only the edges of the squares enemies stand on are painted, red-hot.
+            if (Breaks(u)) BreakUnfold(u);
+            else
+            {
+                FromSquare(u);
+                BoardUnfold(u);
+            }
             if (caster && !SwordLook) UltGiantAvatar(u, u.by.Piece == PieceKind.Queen ? 12f : 9f);
             UltHudCast(u);
             float heard = UltHeard(u.castAt);
@@ -93,8 +98,10 @@ namespace ChessFight.RagdollLab
             // hit instead (QdHitReal, PawnRushSkillFx.QueenDescent.cs).
             // R1038: nor the knight's 나이트메어 (사용자 "빨간 빛기둥 ai 스러우니 다른 멋있는 걸로 바꿔주고") - its E4 star, light
             // and hoof sparks on the head instead (NmSwordStomp, PawnRushSkillFx.NightmareLook.cs).
-            bool rook = RrSword(u) || HdSword(u) || QdSword(u) || NmSword(u);
-            if (!rook)
+            bool rook = RrSword(u) || HdSword(u) || QdSword(u) || NmSword(u) || CkSword(u);   // (R1030: 체크메이트 일섬 its own crescents)
+            // R1028 (2027-01-01): and the king's square only at its edge, red-hot, no ring, no red light (KwBreakImpact).
+            bool breaks = Breaks(u);
+            if (!rook && !breaks)
             {
                 SquareMark(u, Cell(at), Blood, 0.9f, 0.30f, Blood, 2.4f, null, 0.6f, null, float.IsNaN(floor) ? at.y - t.standHeight : floor);
                 CaptureRing(t, 0.6f);
@@ -103,7 +110,7 @@ namespace ChessFight.RagdollLab
             // light from the sky and no red sparks there - his real blow instead (KwSwordImpact, PawnRushSkillFx.KingWalk.cs).
             bool real = KwSword(u) || rook;
             if (!real) SkyBeam(at, Blood);
-            if (!rook) UltHitLight(HeadOf(t) + Vector3.up * 1.5f);   // (R1029: its red light too)
+            if (!rook && !breaks) UltHitLight(HeadOf(t) + Vector3.up * 1.5f);   // (R1029: its red light too)
             if (!real) SparkBurst(ChestOf(t), 20, Blood, Vector3.up, 70f, 3f, 9f, 0.5f, 0.045f);
             UltEvalAdd(u, 1.3f);
             float lvl = UltAudience(u, at);
@@ -111,7 +118,7 @@ namespace ChessFight.RagdollLab
             UltPlay(sfxChime[Mathf.Clamp(u.struck - 1, 0, sfxChime.Length - 1)], 0.6f * lvl);
             if (t.Piece == PieceKind.King)
             {
-                CheckGlow(t);
+                if (!breaks) CheckGlow(t);
                 UltClip(UltClipId.Check, 0.8f * lvl);
             }
             SwordCaptureSound(u.struck, t.Piece == PieceKind.King, lvl);   // R1028: Sword Fight's own (SwordLook.cs)
@@ -129,22 +136,38 @@ namespace ChessFight.RagdollLab
             u.toCell = Cell(at);
             int g = u.grade;
             bool good = g <= RagdollPawn.GradeBest;
-            ToSquare(u, u.toCell, good, 3f, g == RagdollPawn.GradeInaccuracy);
-            if (u.fromCell != u.toCell)
+            // R1028 (2027-01-01): none of the painted squares, the arrow, the pillars or the lens streak on the king's - the board
+            // splits under him once more, and its own squares lift (PawnRushSkillFx.UltBreak.cs). The spot, the HUD, the grade's
+            // sounds, the tiles' and the shake as they are.
+            bool breaks = Breaks(u);
+            if (!breaks) ToSquare(u, u.toCell, good, 3f, g == RagdollPawn.GradeInaccuracy);
+            if (!breaks && u.fromCell != u.toCell)
                 SquareMark(u, u.fromCell, good ? Teal : MissGreyTone, 1.15f, 0.42f, good ? TealPale : MissGreyTone, good ? 3.2f : 1.6f, UltCoord(u, u.fromCell), 3f);
             var cam = ViewCamera;
             Vector3 from = CellFlat(u.fromCell), to = CellFlat(u.toCell);
             from.y = BoardFloorNow(u, u.fromCell, BrdOf(u).refY);
             to.y = at.y;
             bool near = cam == null || (Vector3.Distance(cam.transform.position, from) <= 80f && Vector3.Distance(cam.transform.position, to) <= 80f);
-            if (near && u.fromCell != u.toCell) UltArrow(() => from, () => to, good ? Teal : MissGreyTone, 1.2f, u.Knight, 2f, null, true);
+            if (!breaks && near && u.fromCell != u.toCell) UltArrow(() => from, () => to, good ? Teal : MissGreyTone, 1.2f, u.Knight, 2f, null, true);
             UltJudgeSpot(u, to, g);
             BoardWindowFold(u);
             UltHudJudge(u);
             float lvl = UltAudience(u, at);
             var piece = u.by != null ? u.by.Piece : PieceKind.Pawn;
+            if (breaks) BreakJudge(u, at, g);
             switch (g)
             {
+                case RagdollPawn.GradeBrilliant when breaks:
+                    UltPlay(sfxGrade[0], 0.9f * lvl);
+                    UltClip(UltClipId.Shimmer, 0.5f * lvl);
+                    UltPlay(sfxImpactLow, 1f * lvl);
+                    break;
+                case RagdollPawn.GradeGreat when breaks:
+                    UltPlay(sfxGrade[1], 0.85f * lvl);
+                    break;
+                case RagdollPawn.GradeBest when breaks:
+                    UltPlay(sfxGrade[2], 0.8f * lvl);
+                    break;
                 case RagdollPawn.GradeBrilliant:
                     BoardStamp(at, 6, 0.05f, 2.4f, Teal, 3f, 1.15f, true);   // the board's ignition, 13×13
                     PatternPillars(u, at, piece, 14f, 1f);
@@ -206,6 +229,11 @@ namespace ChessFight.RagdollLab
         void UltBrilliantStep(UltShow u, Camera cam)
         {
             if (!u.Driven || u.by == null) return;
+            if (Breaks(u))
+            {
+                BreakNight(u);   // R1028: no window of drawn squares under the king; his night parts at the end
+                return;
+            }
             bool flying = u.skill == PawnRushSkillIds.QueenDescent && u.Playing && ((u.by.PlanNote >> RagdollPawn.QdStageShift) & 3) != RagdollPawn.QdDown;
             BoardWindowStep(u, cam, u.Playing && !flying);
         }

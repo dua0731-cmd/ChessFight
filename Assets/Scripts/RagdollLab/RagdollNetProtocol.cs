@@ -132,7 +132,7 @@ namespace ChessFight.RagdollLab
         public Vector3 aimPoint;
         public bool aimPointSet;
         /// <summary>R236: the edge skill's key (E) is held (the Sword Fight bishop picks his diagonal while it is). It rides in
-        /// the lab's grab bit (1); a Sword Fight packet's grab - R1114, the right click held for the charged cut - rides in
+        /// the lab's grab bit (1); a Sword Fight packet's grab - R1114, the right click held (the ultimates read it) - rides in
         /// bit 32 instead (its right click's press still travels as the cancel press).</summary>
         public bool edgeHeld;
         /// <summary>JY-skill-lab 11-22: the Pawn Rush support key (G) and the skill key (F) held (the lab input's held bits 16
@@ -254,7 +254,7 @@ namespace ChessFight.RagdollLab
         public const int HeaderBytes = 4 + 1 + 8;
         public const int MatchHeaderBytes = 4 + 1 + 8 + 2;
         // JY-sword-rework: 700 (was 400) for the Sword Fight versions' fourth part of the match text (the version, its
-        // switches and numbers, each fighter's hurt, gauge and charge); NetworkCoreTests holds twelve fighters with a full
+        // switches and numbers, each fighter's hurt and gauge); NetworkCoreTests holds twelve fighters with a full
         // feed at 600 bytes or less. The Dev packet's text shares it. Both packets stay under MaxBytes (MaxMatchFits).
         public const int MaxMatchText = 700;
         // A constant division by zero if the match text (or a development command) could outgrow a packet.
@@ -359,7 +359,7 @@ namespace ChessFight.RagdollLab
             w.Write(clientTimeMs);
             w.Write(Signed(input.move.x));
             w.Write(Signed(input.move.y));
-            // R1114: a Sword Fight packet's bit 32 is the right click held (its charged cut); the lab's is the skill key held.
+            // R1114: a Sword Fight packet's bit 32 is the right click held; the lab's is the skill key held.
             w.Write((byte)(((sword ? input.edgeHeld : input.grab) ? 1 : 0) | (input.sprint ? 2 : 0) | (input.interact ? 4 : 0)
                            | (input.shoveHeld ? 8 : 0) | (sword && input.aimPointSet ? 16 : 0)
                            | (!sword && input.supportHeld ? 16 : 0) | ((sword ? input.grab : input.skillHeld) ? 32 : 0)));

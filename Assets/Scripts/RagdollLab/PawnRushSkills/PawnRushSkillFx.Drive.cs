@@ -35,6 +35,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => "여왕 강림",
             PawnRushSkillIds.KingWalk => "킹 워크",
             PawnRushSkillIds.HolyDescent => "성검 소환",   // R1033 (PawnRushSkillFx.HolyDescent.cs)
+            PawnRushSkillIds.CheckmateCut => "체크메이트 일섬",   // R1030 (PawnRushSkillFx.UltBreak.Queen.cs)
             _ => PawnRushSkillBook.Name(id),
         };
 
@@ -47,6 +48,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => "Qh7+!!",
             PawnRushSkillIds.KingWalk => "Kg3–f4–g5–h6!!",
             PawnRushSkillIds.HolyDescent => "Bc1!!",
+            PawnRushSkillIds.CheckmateCut => "Qh7#!!",
             _ => "!!",
         };
 
@@ -63,6 +65,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenDescent: QdCast(u); break;
                 case PawnRushSkillIds.KingWalk: KwCast(u); break;
                 case PawnRushSkillIds.HolyDescent: HdCast(u); break;
+                case PawnRushSkillIds.CheckmateCut: CkCast(u); break;
             }
         }
 
@@ -77,6 +80,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenDescent: QdStep(u, dt, cam); break;
                 case PawnRushSkillIds.KingWalk: KwStep(u, dt, cam); break;
                 case PawnRushSkillIds.HolyDescent: HdStep(u, dt, cam); break;
+                case PawnRushSkillIds.CheckmateCut: CkStep(u, dt, cam); break;
             }
         }
 
@@ -99,6 +103,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenDescent: QdStrikeFx(u, e); break;
                 case PawnRushSkillIds.KingWalk: KwStrikeFx(u, e); break;
                 case PawnRushSkillIds.HolyDescent: HdStrikeFx(u, e); break;
+                case PawnRushSkillIds.CheckmateCut: CkStrikeFx(u, e); break;
             }
         }
 
@@ -112,6 +117,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.PromotionRun: PrLandFx(u, e); break;
                 case PawnRushSkillIds.QueenDescent: QdLandFx(u, e); break;
                 case PawnRushSkillIds.HolyDescent: HdLandFx(u, e); break;
+                case PawnRushSkillIds.CheckmateCut: CkLandFx(u, e); break;
             }
         }
 
@@ -124,6 +130,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.GreatDiagonal: GdLineFx(u, e); break;
                 case PawnRushSkillIds.PromotionRun: PrLineFx(u, e); break;
                 case PawnRushSkillIds.KingWalk: KwLineFx(u, e); break;
+                case PawnRushSkillIds.CheckmateCut: CkLineFx(u, e); break;
             }
         }
 
@@ -137,6 +144,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenDescent: QdWarnFx(u, e); break;
                 case PawnRushSkillIds.KingWalk: KwWarnFx(u, e); break;
                 case PawnRushSkillIds.HolyDescent: HdWarnFx(u, e); break;
+                case PawnRushSkillIds.CheckmateCut: CkWarnFx(u, e); break;
             }
         }
 
@@ -167,6 +175,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case NmFx nm:
                     NmClear(nm);
+                    NmBreakClear(nm);
                     break;
                 case GdFx gd:
                     GdClear(gd);
@@ -177,6 +186,9 @@ namespace ChessFight.RagdollLab
                 case HdFx hd:
                     HdClear(hd);
                     break;
+                case CkFx ck:
+                    CkOver(ck);   // (what is left of it closes by itself)
+                    break;
                 case QdFx qd:
                     QdClear(qd);
                     qdPending.Remove(u);
@@ -185,6 +197,7 @@ namespace ChessFight.RagdollLab
                     RrFileOff(rr);
                     if (rr.baked != null) Destroy(rr.baked);
                     if (rr.loop != null) Destroy(rr.loop);
+                    RrBreakClear(rr);
                     rr.baked = null;
                     rr.loop = null;
                     break;
@@ -201,6 +214,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => QdHint(u),
             PawnRushSkillIds.KingWalk => KwHint(u),
             PawnRushSkillIds.HolyDescent => HdHint(u),
+            PawnRushSkillIds.CheckmateCut => CkHint(u),
             _ => null,
         };
 
@@ -214,6 +228,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => QdLine(u),
             PawnRushSkillIds.KingWalk => KwLine(u),
             PawnRushSkillIds.HolyDescent => HdLine(u),
+            PawnRushSkillIds.CheckmateCut => CkLine(u),
             _ => $"맞힌 적 {u.struckSet.Count}",
         };
 
@@ -227,6 +242,7 @@ namespace ChessFight.RagdollLab
             PawnRushSkillIds.QueenDescent => QdWarning(u, me),
             PawnRushSkillIds.KingWalk => KwWarning(u, me),
             PawnRushSkillIds.HolyDescent => HdWarning(u, me),
+            PawnRushSkillIds.CheckmateCut => CkWarning(u, me),
             _ => null,
         };
 

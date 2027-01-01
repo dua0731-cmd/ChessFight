@@ -41,15 +41,38 @@ namespace ChessFight.Network
             return SwordRightClick.Third;
         }
 
-        /// <summary>The third skill's cooldown (s): between the piece's F (5.5 to 8.5) and its E (12 to 20).</summary>
+        /// <summary>2026-12-31 (개편판; the user: "킹은 왕의 귀환이 우클릭. 왕의 반격 f 왕명 e키"): with third skills, the piece whose
+        /// edge skill is the right click and whose third is E: the king. Every other piece has its edge skill on E and its
+        /// third on the right click.</summary>
+        public static bool EdgeOnClick(PieceKind kind) => kind == PieceKind.King;
+
+        /// <summary>2026-12-31 (개편판; the user: "비숍 대각선 미끄럼틀을 가장자리 말고 판 전체에서도 가능 하게 해", and the queen's 암전
+        /// before it): the pieces whose E skill goes from anywhere on the board.</summary>
+        public static bool EdgeAnywhere(PieceKind kind) => kind == PieceKind.Queen || kind == PieceKind.Bishop;
+
+        /// <summary>2026-12-31 (개편판; the user: "왕의 반격 대각선 미끄럼틀 같은 경우는 상대에게 맞아도 스킬을 쓸 수 있게 해줘"): the pieces with a
+        /// skill that goes though they have just been hit: the king's F (his guard) and the bishop's E (his slide). Knocked
+        /// down they stand up into it.</summary>
+        public static bool GoesStruck(PieceKind kind) => kind == PieceKind.King || kind == PieceKind.Bishop;
+
+        /// <summary>2026-12-31 (개편판; the user: "왕의 반격은 칼 만 막고 스킬로 예를 들어 바닥으로 오는 스킬 내 몸으로 오는 스킬 같은 경우는 반격은 하지 말고 방패로
+        /// 막게끔 해야 해", "예외는 비숍 땅에서 오는 건 못막는 거지"): the king's raised guard stops this skill's blow on his shield, and does not
+        /// answer it (only a sword's cut is answered). Every skill's blow but the bishop's who comes up through the floor
+        /// under him (그림자 비숍), and never an ultimate's.</summary>
+        /// <param name="by">The piece whose skill strikes.</param>
+        /// <param name="third">It is that piece's third skill.</param>
+        /// <param name="ultimate">It is an ultimate's blow.</param>
+        public static bool GuardShields(PieceKind by, bool third, bool ultimate) => !ultimate && !(third && by == PieceKind.Bishop);
+
+        /// <summary>The third skill's cooldown (s): longer than the piece's F (6 to 9), no longer than its E (12 to 20).</summary>
         public static float Cooldown(PieceKind kind)
         {
             switch (kind)
             {
                 case PieceKind.King: return 14f;
-                case PieceKind.Queen: return 12f;
+                case PieceKind.Queen: return 10f;   // 2027-01-01 balance: was 12
                 case PieceKind.Rook: return 14f;
-                case PieceKind.Bishop: return 14f;
+                case PieceKind.Bishop: return 18f;   // 2027-01-01 balance: was 14
                 case PieceKind.Knight: return 12f;
                 default: return 0f;
             }

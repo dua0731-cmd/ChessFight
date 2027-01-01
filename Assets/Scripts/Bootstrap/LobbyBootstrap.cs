@@ -63,6 +63,8 @@ namespace ChessFight.Game
             WireHud();
             // R862: the friend 1:1 chat - the friends card's "대화" and its window (LobbyFriendChat).
             gameObject.AddComponent<LobbyFriendChat>().Attach(runtime, hud, () => Matching);
+            // R1260: F10, a window to try the public rooms with until their screen is made (PublicRoomTest).
+            if (NetworkRuntime.TestRules) gameObject.AddComponent<PublicRoomTest>().Attach(session);
             // R651/R654: the lobby's music (LobbyMusic), on from the title screen; quiet while this PC is matching or
             // in a match room, and on from the start again when the lobby comes back after a match.
             // QA 22 (2026-12-09: "매칭을 시작하면 BGM이 꺼짐. 로비에 있을 땐 계속 나와야 함"): no longer quiet while matching
@@ -89,6 +91,7 @@ namespace ChessFight.Game
             hud.Cancel += () => { session.CancelMatching(); refreshAt = 0; };   // R1148, R1150: pressed once the match has started it is not a leave
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
             hud.BrowseYard += OnBrowseYard;
+            hud.LookFar += () => { session.LookFar(); refreshAt = 0; };   // R1230
             hud.LeaveParty += () => session.LeaveParty();
             hud.JoinParty += id => session.JoinParty(id);
             hud.JoinMatch += id => session.JoinPrivateMatch(id);
@@ -169,6 +172,7 @@ namespace ChessFight.Game
                 hud.ShowToast(Loc.T("시험 규칙: 탈주 기록을 지웠어요"));
                 refreshAt = 0;
             }
+            PretendFar();
             if (now < refreshAt) return;
             refreshAt = now + RefreshSeconds;
 
@@ -187,6 +191,26 @@ namespace ChessFight.Game
             var invites = session.Invites;
             if (invites.Count == 0) hud.SetInvite("", 0);
             else hud.SetInvite(session.Name(invites[invites.Count - 1].From), invites[invites.Count - 1].Lobby, invites.Count - 1);
+        }
+
+        // R1230: a team's build plays at being far from everybody (F11), so that two PCs in one house show what the matching does with
+        // distance: each press the next one, and what is to be seen with it. Until the game is closed, or F11 is back at 0.
+        internal static readonly int[] Pretended = { 0, 100, 120, 140, 180, 250 };
+        // When random matching puts this player in with somebody that far away.
+        internal static string Matched(string mode, int ms)
+        {
+            int stage = MatchReach.StageOf(mode, ms, 0);
+            return stage == MatchReach.Usual ? "20초 뒤" : stage == MatchReach.Late ? "90초 뒤" : stage == MatchReach.Asked ? "먼 방도 찾기를 누르면" : "안 붙음";
+        }
+        void PretendFar()
+        {
+            if (!NetworkRuntime.TestRules || !MatchReach.On || !session.Online || session.Busy || !LegacyKeys.Down(KeyCode.F11) || ChatBox.KeysHeld) return;
+            int ms = Pretended[(Array.IndexOf(Pretended, session.PretendAway) + 1) % Pretended.Length];
+            session.Pretend(ms);
+            hud.ShowToast(ms == 0 ? "시험 규칙: 먼 곳 흉내를 껐습니다"
+                : $"시험 규칙: 모두에게서 {ms} ms 떨어진 곳 흉내. 폰 러쉬 {Matched(GameModes.KingRush.Key, ms)}, 소드 파이트 {Matched(GameModes.SwordFight.Key, ms)}", false, 7f);
+            Debug.Log($"[ChessFight] 매칭 거리: 먼 곳 흉내 {ms} ms");
+            refreshAt = 0;
         }
 
         // R1135: a new party of this player's own takes the mode and size last picked on this PC (LobbyPick), once: 매칭
@@ -243,6 +267,7 @@ namespace ChessFight.Game
                 hud.ShowToast(Loc.T("파티에 참가했어요"));
             }
             if (session.Error != lastError && !string.IsNullOrEmpty(session.Error)) hud.ShowToast(session.Error, true);
+            if (session.TakeFarNote(out string far)) hud.ShowToast(far, false, 7f);   // R1230
             // R1150: called off as the match started - said here once (the found card has no room for it), then on the loading screen
             string undone = session.LeaveUndone;
             if (undone != "" && lastUndone == "") hud.ShowToast(undone);
@@ -371,12 +396,14 @@ namespace ChessFight.Game
                           : inRoom && session.Started ? (session.PrivateRoom ? Loc.T("경기 시작!") : Loc.T("상대를 찾았습니다"))
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
+                          : session.LooksFar ? Loc.T("먼 방도 찾는 중")   // R1230
                           : Loc.T("상대를 찾는 중"),
                 // R962: a random match's card says the size it looks for beside the time (R1009: not Sword Fight's).
                 BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + "   " + Clock(now))
                         : $"{Clock(now)}   {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 // R1148: not once the match has started (the party is walking out of the lobby): Cancel would leave that match.
                 CanCancel = session.Busy && !waiting && !session.Started && !session.Leaving,
+                CanLookFar = session.CanLookFar,   // R1230
                 Found = busy && !waiting && session.Started,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.

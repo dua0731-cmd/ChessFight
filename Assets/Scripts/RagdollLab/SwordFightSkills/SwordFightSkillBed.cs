@@ -21,21 +21,18 @@ namespace ChessFight.RagdollLab
     /// R121: online like the other two skill tests (F3: a Steam test room, or the loopback test; LabNetLink.Sword.cs), with
     /// the network numbers at the top right (<see cref="SkillNetTest"/>). Online the players are put on two sides at
     /// random by the host and there are no dummies, so F7–F9 and Shift+F7/F8 are off; a client's keys go to the host.
-    /// R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the bed plays
-    /// the user's locked Sword Fight rules (SwordVariant.Final, HANDOFF §4 rule 16) through its own settings
-    /// (<see cref="SwordReworkNow"/>, as a match would set them): Q the ultimate with its gauge, the held click's charged
-    /// cut (the scene starts on the click cut, SwordFightGame.Awake), the hurt meter. G fills this player's gauge, H
-    /// empties every piece's hurt. Online a client's own gauge and hurt are not shown (no match text carries them here).
+    /// R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the bed plays the lobby's
+    /// Sword Fight (SwordVariant.Trio since 2027-01-01, HANDOFF §4 rule 16) through its own settings
+    /// (<see cref="SwordReworkNow"/>, as a match would set them): Q the ultimate with its gauge, the click cut (SwordFightGame.Awake),
+    /// the cut after a skill. G fills this player's gauge. Online a client's own gauge is not shown (no match text carries it here).
     /// R1027: the ultimate is the piece's Pawn Rush one, and with no match here the bed hands the pawns Pawn Rush's
     /// numbers and draws its pictures itself (<see cref="StepRush"/>, as SwordFightMatch.Rush.cs).
     /// R1028 ② 다듬기 8 이어서 (사용자 "이거 확인이 안되니까 스킬 아레나 에서도 상대 기물이 낙하하면 보호막 생성되게 해"): a piece that fell and came back
     /// shows its respawn protection's bubble here as in a match (<see cref="SwordFightBubbles"/>), brightening under an
     /// ultimate's night, and no ultimate takes it while it lasts (as the match's, RagdollPawn.SkillUntouchable).
-    /// 2026-12-29 (the user, of 개편판: "이거 소드 파이트 스킬 시험 씬에도 적용 해주고 스킬은 무제한으로 할 수 있게 해놔"): the bed starts
-    /// on 개편판 (SwordVariant.Trio: the third skill on the right click, the queen's new F and E); F6 goes to the fixed version
-    /// and back (Shift+F6: the sword's controls, F6 before). Skills are unlimited (<see cref="unlimited"/>): no cooldown on
-    /// F, E and the third, Q always full; what a skill needs (the edge, an enemy near) it still needs. Online every PC
-    /// plays 개편판 (nothing here sends the version). Scripted runs keep the fixed version and the cooldowns.
+    /// 2026-12-29 (the user: "이거 소드 파이트 스킬 시험 씬에도 적용 해주고 스킬은 무제한으로 할 수 있게 해놔"): the third skill on the right
+    /// click (the king's on E), the queen's new F and E. Skills are unlimited (<see cref="unlimited"/>): no cooldown on F, E and
+    /// the third, Q always full; what a skill needs (the edge, an enemy near) it still needs. Scripted runs keep the cooldowns.
     /// </summary>
     [DefaultExecutionOrder(-80)]   // after the match's step (-90), before the skills (-75) and the sword (-60)
     public class SwordFightSkillBed : MonoBehaviour
@@ -75,8 +72,6 @@ namespace ChessFight.RagdollLab
         bool showPanel = true;
         // R1026: the rules this bed plays (SwordReworkNow points at them while it lives).
         SwordMatchSettings rules;
-        // 2026-12-29: 개편판 (F6), else the user's fixed version. The bed's own: SwordTrial, the match scene's, is not touched.
-        bool reworked = true;
 
         public static void Report(string line)
         {
@@ -99,52 +94,19 @@ namespace ChessFight.RagdollLab
             if (Floor == null) Floor = gameObject.AddComponent<SwordFightEdgeFloor>();
             // The skill network test screen (R121, as in the other two skill tests): the key line and the numbers.
             if (GetComponent<SkillNetTest>() == null) gameObject.AddComponent<SkillNetTest>();
-            // R1026: the user's locked Sword Fight (SwordVariant.Final) - the pieces, the skills and the board read it from
+            // R1026: the lobby's Sword Fight (LOCKED, HANDOFF §4 rule 16) - the pieces, the skills and the board read it from
             // SwordReworkNow as they do in a match. The bed has no match clock: always in play, its clock the scene's.
             rules = new SwordMatchSettings();
-            // (2026-12-29: or 개편판, which the bed starts on: Wanted.)
-            SwordRework.Apply(rules, Wanted());
+            SwordRework.Apply(rules, SwordVariant.Trio);
             SwordReworkNow.Settings = rules;
             SwordReworkNow.ClockOf = () => Time.timeSinceLevelLoad;
             SwordReworkNow.LiveOf = () => true;
-            if (Game != null) Game.PlainF6Taken = true;
-            if (Debug.isDebugBuild && GetComponent<SwordTrialBadge>() == null) gameObject.AddComponent<SwordTrialBadge>();
             // 2026-12-31 (the user, of 암전: "상대 화면 시점도 보여줘"): what the enemy being tried on sees on their screen (O).
             RivalView = gameObject.AddComponent<SwordRivalView>();
             RivalView.Init(this);
         }
 
-        // ---------------------------------------------------------------- the version and the unlimited skills (2026-12-29)
-
-        /// <summary>What the bed should play now: 개편판, or the fixed version (F6 offline, a scripted run, a players' build).</summary>
-        SwordVariant Wanted() => !TestSwitch.InEveryBuild ? SwordVariant.Final
-            : Scripted ? SwordTrial.Played
-            : reworked || LabNetLink.SwordOnline ? SwordVariant.Trio : SwordVariant.Final;
-
-        /// <summary>The bed onto the version it should play: whatever runs is called off first, under its own version's rules.</summary>
-        public void FollowVariant()
-        {
-            var want = Wanted();
-            if (rules == null || rules.Variant == want) return;
-            foreach (var f in Game.Fighters.Values)
-            {
-                if (f == null) continue;
-                if (f.Skills != null) f.Skills.ResetSkill();
-                if (!f.Authority) continue;
-                if (f.Pawn != null && f.Pawn.SkillRunning) f.Pawn.ResetSkill();   // a Pawn Rush ultimate still going
-                f.StopCombat();
-                f.AdoptHurt(0f);
-            }
-            SwordRework.Apply(rules, want);
-            Report($"{SwordRework.Name(want)}으로 시험 중");
-        }
-
-        void SwitchVariant()
-        {
-            if (LabNetLink.SwordOnline) { Report("온라인 시험은 모두 개편판이에요 — 판은 혼자일 때만 바꿀 수 있어요"); return; }
-            reworked = !reworked;
-            FollowVariant();
-        }
+        // ---------------------------------------------------------------- the unlimited skills (2026-12-29)
 
         /// <summary>스킬 무제한: every player's F, E and third skill ready and the ultimate full. The host's numbers (a client's
         /// come from it). Before the skills' step, and in Update before the HUD is drawn.</summary>
@@ -181,7 +143,7 @@ namespace ChessFight.RagdollLab
             // R1039 이어서 (사용자 12-09: "스킬 아레나 테스트 씬에도 알 수 있게 인게임 UI를 적용 시켜줘"): the match's HUD, only its
             // ultimate and skill parts (SwordFightMatch.BedHud.cs), in place of the key cards and Pawn Rush's ultimate screen.
             if (Game != null) matchHudView = SwordFightMatch.ForBed(gameObject, Game);
-            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬 · 우클릭 셋째 스킬 · Q 궁극기 · 쿨타임 없음 · F6 개편판과 확정판");
+            Report("소드 파이트 스킬 시험 준비 완료 — 1~5로 기물, F 조준 → F 발동 · 좌·우클릭 취소 · E 가장자리 스킬 · 우클릭 셋째 스킬 (킹은 둘이 반대) · Q 궁극기 · 쿨타임 없음");
         }
 
         // ---------------------------------------------------------------- every frame
@@ -195,7 +157,6 @@ namespace ChessFight.RagdollLab
                 var s = f.gameObject.AddComponent<SwordFightSkills>();
                 s.Init(f, skills, edge);
             }
-            FollowVariant();
             StepUnlimited();
             StepRush();   // R1027: the Pawn Rush ultimates' numbers and pictures (no match here to give them)
             var me = Local;
@@ -212,21 +173,19 @@ namespace ChessFight.RagdollLab
             {
                 if (free && (Input.GetKeyDown(skillKey) || GamePad.Pressed(GameKey.Use))) me.Skills.PressKey();
                 if (free && GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
-                if (free && GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
+                if (free && GameSettings.Pressed(GameKey.Skill)) me.Skills.PressE();   // (the king's third)
                 me.Skills.HoldEdge(free && GameSettings.Held(GameKey.Skill));
                 // R1026: Q, the ultimate (as the match reads it, SwordFightMatch; a client's goes to the host).
                 if (free && (Input.GetKeyDown(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate))) me.Skills.PressUlt();
             }
             if (ChatBox.KeysHeld || LabNetLink.KeysTaken) return;
-            // R1026: G fills this player's ultimate gauge, H empties every piece's hurt (the host's numbers: not a client).
+            // R1026: G fills this player's ultimate gauge (the host's number: not a client).
             if (Input.GetKeyDown(KeyCode.G)) FillUlt(me);
-            if (Input.GetKeyDown(KeyCode.H)) ClearHurt();
             for (int i = 0; i < Pieces.Length; i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i)) SetPiece(me, Pieces[i]);
             if (Input.GetKeyDown(KeyCode.Z)) StepPiece(me, -1);
             if (Input.GetKeyDown(KeyCode.X)) StepPiece(me, 1);
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (Input.GetKeyDown(KeyCode.F6) && !shift && TestSwitch.InEveryBuild) SwitchVariant();
             if (Input.GetKeyDown(KeyCode.F7) || Input.GetKeyDown(KeyCode.F8) || Input.GetKeyDown(KeyCode.F9))
             {
                 if (LabNetLink.SwordOnline) Report(OnlineHelpers);
@@ -474,7 +433,7 @@ namespace ChessFight.RagdollLab
                     Place(enemies[1], new Vector3(5.4f, 0f, -0.05f), west);
                     Place(enemies[2], new Vector3(3.8f, 0f, 2.2f), west);
                     Place(allies[0], far, east);
-                    Report("퀸 시험: 동쪽으로 줄 선 적 2 (뒤는 가장자리) · 줄 밖 적 1");
+                    Report("퀸 시험: 앞에 적 3 — F 후 F8 (적이 와서 벰)");
                     break;
                 case PieceKind.Rook:
                     Place(me, new Vector3(-3.4f, 0f, -2f), east);
@@ -534,7 +493,7 @@ namespace ChessFight.RagdollLab
                     Place(enemies[1], new Vector3(5.2f, 0f, 1.45f), east);
                     Place(enemies[2], new Vector3(-4f, 0f, -4f), east);
                     Place(allies[0], far, east);
-                    Report("왕의 귀환 시험: 가장자리를 등진 킹 — Shift+F8 = 적이 밀어 떨어뜨림 → 떨어지는 0.6초 안에 E");
+                    Report("왕의 귀환 시험: 가장자리를 등진 킹 — Shift+F8 = 적이 밀어 떨어뜨림 → 떨어지는 0.6초 안에 우클릭");
                     break;
                 case PieceKind.Queen:
                     Place(me, new Vector3(1.6f, 0f, 0.4f), east);
@@ -543,7 +502,7 @@ namespace ChessFight.RagdollLab
                     Place(enemies[2], new Vector3(-5.8f, 0f, -5.8f), east);
                     Place(allies[0], far, east);
                     look = east;
-                    Report("체크메이트 일섬 시험: 가장자리 1.4 m 앞 적 (4 m) — E · Shift+F8 = 그 적이 안쪽으로 걸어 들어옴 (금색 선 동안이면 취소)");
+                    Report("암전 시험: 앞 4 m에 적 — 적을 보고 E · Shift+F8 = 그 적이 안쪽으로 걸어 들어옴 · O 상대가 보는 화면");
                     break;
                 case PieceKind.Rook:
                     Place(me, new Vector3(5.9f, 0f, -0.4f), east);
@@ -562,7 +521,7 @@ namespace ChessFight.RagdollLab
                     Place(enemies[1], new Vector3(4.0f, 0f, 3.0f), east);
                     Place(enemies[2], new Vector3(-4f, 0f, -4f), east);
                     Place(allies[0], far, east);
-                    Report("대각선 미끄럼 시험: 가장자리에 몰린 비숍 — E → 안쪽 대각선 2칸이 은색 (마우스 쪽이 진하게) → E 한 번 더 = 미끄러짐 · 좌·우클릭 = 취소 · Shift+F8 = 앞의 적이 다가옴");
+                    Report("대각선 미끄럼 시험: 가장자리에 몰린 비숍 (판 어디서나 됨) — E → 안쪽 대각선 2칸이 은색 (마우스 쪽이 진하게) → E 한 번 더 = 미끄러짐 · 좌·우클릭 = 취소 · Shift+F8 = 앞의 적이 다가옴");
                     break;
                 case PieceKind.Knight:
                     Place(me, new Vector3(6.0f, 0f, 0f), west);
@@ -592,7 +551,7 @@ namespace ChessFight.RagdollLab
                     var foe = NearestTo(me, me.Pawn.Team, false);
                     if (foe == null) return;
                     PushOff(foe, me);
-                    Report($"{foe.Pawn.DisplayName} → 킹: 가장자리 밖으로 밀어냄 — 0.6초 안에 E");
+                    Report($"{foe.Pawn.DisplayName} → 킹: 가장자리 밖으로 밀어냄 — 0.6초 안에 우클릭");
                     break;
                 }
                 case PieceKind.Queen:
@@ -609,7 +568,7 @@ namespace ChessFight.RagdollLab
                     var foe = NearestTo(me, me.Pawn.Team, false);
                     if (foe == null) return;
                     Walk(foe, Dir(foe.Pawn.Hips.position, me.Pawn.Hips.position), 0.8f);
-                    Report($"{foe.Pawn.DisplayName}: 비숍에게 다가옴 — E를 누르고 대각선을 골라 떼기");
+                    Report($"{foe.Pawn.DisplayName}: 비숍에게 다가옴 — E, 대각선을 고르고 E 한 번 더");
                     break;
                 }
                 case PieceKind.Knight:
@@ -783,8 +742,7 @@ namespace ChessFight.RagdollLab
             // R1030 ② 다듬기 2: the queen's flight zone is this floor (as the match's).
             if (on && rushParams != null && Floor != null && Floor.Found)
             {
-                rushParams.qdZone = Floor.Area;
-                rushParams.qdZoneY = Floor.Top;
+                SwordFightMatch.RushZone(rushParams, Floor.Area, Floor.Top, cell, Floor.Snap > 0f);   // (the match's own; the statues' squares on the arena's board)
             }
             if (on && RushNeeded()) rushKeepUntil = Time.time + RushKeep;
             bool want = on && Time.time < rushKeepUntil;
@@ -861,19 +819,9 @@ namespace ChessFight.RagdollLab
             PawnRushSkillFx.GridShift = Vector2.zero;
         }
 
-        /// <summary>H: every piece's hurt meter empty (the host's numbers).</summary>
-        void ClearHurt()
-        {
-            if (LabNetLink.SwordClient) { Report("피해는 방장 PC에서만 비울 수 있어요"); return; }
-            foreach (var f in Game.Fighters.Values) if (f != null) f.AdoptHurt(0f);
-            Report("모든 기물의 쌓인 피해를 0으로");
-        }
-
         // ---------------------------------------------------------------- the panel
 
-        static bool Trio => SwordReworkNow.Has(SwordFeature.Third);
-
-        /// <summary>개편판's third skill (the right click): what it does and what it needs.</summary>
+        /// <summary>The third skill (the right click, the king's E): what it does and what it needs.</summary>
         static string ThirdHowTo(PieceKind kind)
         {
             var t = SwordFightSkills.Third;
@@ -888,9 +836,8 @@ namespace ChessFight.RagdollLab
 
         static string HowTo(PieceKind kind) => kind switch
         {
-            PieceKind.Queen when Trio => SwordSkillNames.TrioSkillLine(kind) + "\n조준 없음: F를 누르면 바로 시작 · F8 = 적이 와서 벰 (받아치기 시험)",
-            PieceKind.King => "F = 받아내기 자세 0.9초 (제자리, 조준 없음) — 칼뿐 아니라 퀸·룩·비숍·나이트 스킬과 퀸·나이트 가장자리 스킬도 막음\n막으면 0.16초 멈칫한 뒤 한 바퀴 돌며 반경 2.5 m 적을 2.8 m 밀어냄 (가까이 온 퀸·나이트는 막는 순간 튕겨 나감) · 후딜 0.4초\n안 오면 빈틈 0.6초 · F8 = 가장 가까운 적이 옆으로 와서 벰 (맵 어디서든, 받아내기 중이면 그 칼을 기다림)",
-            PieceKind.Queen => "F = 조준: 6 m × 1.2 m 줄 (걸을 수 있음)\n좌클릭 = 0.4초 예고 → 줄을 따라 돌진하며 벰: 첫째 3.0 m · 둘째 2.1 m · 셋째 1.5 m 밀림\n벽 앞에서 멈춤 · 가장자리 밖까지 겨누면 달려 나가 떨어짐 (빨간 칸) · 후딜 0.45초 · 우클릭(또는 F) = 취소",
+            PieceKind.Queen => SwordSkillNames.SkillLine(kind) + "\n조준 없음: F를 누르면 바로 시작 · F8 = 적이 와서 벰 (받아치기 시험)",
+            PieceKind.King => SwordSkillNames.SkillLine(kind) + "\nF = 받아내기 자세 0.9초, 넘어져 있어도 바로 됨 · 칼은 막고 0.16초 뒤 앞 2.5 m를 벰 · 스킬은 방패로 막고 자세가 이어짐 (반격 없음)\n못 막는 것: 땅에서 솟는 그림자 비숍, 궁극기, 무너지는 바닥 · 안 오면 빈틈 0.6초 · F8 = 가장 가까운 적이 옆으로 와서 벰",
             PieceKind.Rook => "F = 조준: 10 m × 1.5 m 통로\n좌클릭 = 0.5초 예고(제자리) → 칸마다 체스 말 모양 돌탑이 솟음(순서는 매번 무작위): 4 m 안 2.6 m · 그 뒤 1.6 m 밀림\n장애물·가장자리에서 끊김 · 발동 중 방향 못 바꿈 · 후딜 0.4초 · 우클릭 = 취소",
             PieceKind.Bishop => "F = 조준: 화면 가운데가 가리키는 바닥 (8 m까지)\n좌클릭 = 0.4초 예고 → 손 두 개가 대각선으로 뻗어 반경 1 m 적의 발목을 잡음\n묶임 0.8초 + 감속 40% 1.5초 (맵 어디서든) · 우클릭 = 취소",
             PieceKind.Knight => "F = 조준: 내리꽂을 칸 (1.5~6 m) · 그 칸에서 나이트 행마(L자) 여덟 칸이 보임 (적이 선 칸은 금색)\n좌클릭 = 높이 솟음 0.3초 → 꼭대기 0.14초 → 내리꽂음 0.16초: 착지 칸의 적 1.6 m · L자 칸의 적 모두 2.4 m 밀림 (둘 이상이면 포크)\n바로 옆 칸은 뛰어넘음 · 후딜 0.35초 · 우클릭 = 취소",
@@ -899,11 +846,10 @@ namespace ChessFight.RagdollLab
 
         static string EdgeHowTo(PieceKind kind, SwordFightEdgeParams e) => kind switch
         {
-            PieceKind.Queen when Trio => SwordSkillNames.TrioEdgeLine(kind) + $"\n판 어디서든 E: 보고 있는 적을 {SwordFightSkills.Third.darkHold:0.#}초 가둠. 그동안 좌클릭으로 벰, E를 다시 누르면 둘레 {SwordFightSkills.Third.darkRadius:0.#} m를 베고 끝남. O로 상대 화면",
-            PieceKind.King => $"밀려 떨어지는 {e.fallWindow:0.#}초 안에 E → 칼을 가장자리에 박고 {e.kingHang:0.#}초 매달림 → 힘차게 뛰어올라 쿵 착지, 반경 {e.kingLandRadius:0.#} m 적 {e.kingLandPush:0.#} m 밀림\n박힌 칼을 베면(F8) 떨어짐",
-            PieceKind.Queen => $"가장자리 구역({e.edgeZone:0.#} m) 적이 {e.queenRange:0.#} m 안: E → 금색 선 {e.queenLine:0.#}초 → 순식간에 다가가 바깥 위로 {e.queenFling:0.#} m\n그 사이 적이 구역 밖으로 들어오면 취소(쿨 반) · 점프해도 맞음 · 킹 받아내기로 막힘",
+            PieceKind.Queen => SwordSkillNames.EdgeLine(kind) + $"\n판 어디서든 E: 보고 있는 적을 {SwordFightSkills.Third.darkHold:0.#}초 가둠. 그동안 좌클릭으로 벰, E를 다시 누르면 둘레 {SwordFightSkills.Third.darkRadius:0.#} m를 베고 끝남. O로 상대 화면",
+            PieceKind.Bishop => SwordSkillNames.EdgeLine(kind) + $"\n좌클릭이나 우클릭 = 취소(쿨 안 돎) · 길 위 적은 옆으로 {e.bishopPush:0.#} m 밀림 · 미끄러지다 맞으면 멈춤",
+            PieceKind.King => $"밀려 떨어지는 {e.fallWindow:0.#}초 안에 우클릭 → 칼을 가장자리에 박고 {e.kingHang:0.#}초 매달림 → 힘차게 뛰어올라 쿵 착지, 반경 {e.kingLandRadius:0.#} m 적 {e.kingLandPush:0.#} m 밀림\n박힌 칼을 베면(F8) 떨어짐",
             PieceKind.Rook => $"가장자리 구역에서 E → 보는 쪽 가장자리 {e.rookChunkWidth:0.#} × {e.rookChunkDepth:0.#} m에 {e.rookCrack:0.#}초 금 → 무너져 위의 기물이 모두 떨어짐(룩·아군도)\n{e.rookRestore:0.#}초 뒤 바닥이 다시 솟음",
-            PieceKind.Bishop => $"가장자리 구역({e.edgeZone:0.#} m)에서 E → 비숍 칸부터 안쪽 대각선 {e.bishopSquares}칸이 은색 (마우스 쪽에 가까운 것이 진하게)\n좌클릭 = 그 대각선 끝 칸까지 미끄러짐 · E 한 번 더 또는 우클릭 = 취소(쿨 안 돎) · 길 위 적은 옆으로 {e.bishopPush:0.#} m 밀림 · 미끄러지다 맞으면 멈춤",
             PieceKind.Knight => $"가장자리를 등지고({e.knightBackEdge:0.#} m) 앞 {e.knightFront:0.#} m 안 적: E → {e.knightCrouch:0.##}초 웅크림 → 벼랑 밖으로 뛰어 공중제비로 적을 넘어 착지 → 뒷발차기 {e.knightKick:0.#} m\n웅크린 동안 적이 3 m 밖으로 물러나면 취소(쿨 반)",
             _ => "폰은 스킬이 없어요",
         };
@@ -947,17 +893,15 @@ namespace ChessFight.RagdollLab
 
             if (!showPanel) return;
             var s = me.Skills;
-            float top = Mathf.Max(80f, Screen.height / 1080f * 76f);   // under SwordTrialBadge
+            float top = Mathf.Max(80f, Screen.height / 1080f * 76f);
             GUILayout.BeginArea(new Rect(8f, top, 370f, Mathf.Min(Screen.height - top - 80f, 900f)), box);
             // R1026: the locked rules' sections made the panel longer than a small window: it scrolls (Esc frees the mouse).
             panelScroll = GUILayout.BeginScrollView(panelScroll);
-            GUILayout.Label($"소드 파이트 스킬 시험 — {SwordRework.Name(rules.Variant)}", header);
+            GUILayout.Label("소드 파이트 스킬 시험", header);
             GUILayout.BeginHorizontal();
-            if (!LabNetLink.SwordOnline && TestSwitch.InEveryBuild && GUILayout.Button(Trio ? "확정판으로 (F6)" : "개편판으로 (F6)", button)) SwitchVariant();
             if (!LabNetLink.SwordClient && GUILayout.Button(unlimited ? "스킬 무제한 켜짐" : "스킬 무제한 꺼짐", unlimited ? selected : button)) unlimited = !unlimited;
             GUILayout.EndHorizontal();
-            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n" + (Trio ? "개편판: <b>우클릭</b> 셋째 스킬 · <b>Q</b> 궁극기 · G 게이지 채우기 · <b>O</b> 상대가 보는 화면" : "확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기")
-                + " · F6 개편판과 확정판 · Shift+F6 칼 조작 바꾸기", small);
+            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n<b>우클릭</b> 셋째 스킬 · <b>Q</b> 궁극기 · G 게이지 채우기 · <b>O</b> 상대가 보는 화면 · F6 칼 조작 바꾸기", small);
             GUILayout.BeginHorizontal();
             foreach (var kind in Pieces)
                 if (GUILayout.Button(ChessPieces.Name(kind), me.Pawn.Piece == kind ? selected : button, GUILayout.Height(24f))) SetPiece(me, kind);
@@ -991,14 +935,14 @@ namespace ChessFight.RagdollLab
 
             // The edge skill (E, R103).
             GUILayout.Space(6f);
-            GUILayout.Label($"<b>가장자리 스킬 (E) — {SwordFightSkills.EdgeName(me.Pawn.Piece)}</b>", text);
+            GUILayout.Label($"<b>가장자리 스킬 ({EdgeKeyText(s)}) — {SwordFightSkills.EdgeName(me.Pawn.Piece)}</b>", text);
             GUILayout.Label(EdgeHowTo(me.Pawn.Piece, edge), small);
             string state = s.DarkOn ? $"<b>적을 가둠</b>  남은 {s.DarkLeft:0.0}초" : s.EdgeStage != SfEdge.None ? $"<b>{s.EdgeDetail}</b>  {s.EdgeTime:0.00}초"
                 : s.EdgeCooldown > 0f ? "쿨타임" : s.EdgeCondition ? "<color=#7CFF8A><b>지금 쓸 수 있음</b></color>" : $"조건 안 됨: {s.EdgeWhy}";
             GUILayout.Label("상태: " + state, text);
             float ecd = s.EdgeCooldownTotal > 0f ? s.EdgeCooldown / s.EdgeCooldownTotal : 0f;
             Bar(1f - ecd, ecd > 0f ? new Color(0.45f, 0.5f, 0.6f) : s.EdgeCondition ? new Color(1f, 0.82f, 0.3f) : new Color(0.3f, 0.85f, 1f),
-                ecd > 0f ? $"쿨타임 {s.EdgeCooldown:0.0}초" : s.EdgeCondition ? "E 사용 가능" : "조건 기다림");
+                ecd > 0f ? $"쿨타임 {s.EdgeCooldown:0.0}초" : s.EdgeCondition ? $"{EdgeKeyText(s)} 사용 가능" : "조건 기다림");
             GUILayout.Label(unlimited ? $"스킬 무제한: 쿨타임 없음 (기획 {edge.Cooldown(me.Pawn.Piece):0}초)" : edge.testCooldown > 0f ? $"시험용 쿨타임 {edge.testCooldown:0.#}초 (기획 {edge.Cooldown(me.Pawn.Piece):0}초, 예고 중 취소 = 반)" : "기획 쿨타임", small);
             if (!online)
             {
@@ -1020,13 +964,17 @@ namespace ChessFight.RagdollLab
         Vector2 panelScroll;
         SwordFightMatch matchHudView;
         bool MatchHudOn => matchHud && matchHudView != null;
-        static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Sky = new Color(0.3f, 0.85f, 1f), Ember = new Color(1f, 0.45f, 0.3f);
+        static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Sky = new Color(0.3f, 0.85f, 1f);
 
-        /// <summary>2026-12-29: 개편판's third skill (the right click).</summary>
+        /// <summary>The key this piece's edge skill and its third skill are on (the king's are the other way round).</summary>
+        static string EdgeKeyText(SwordFightSkills s) => s.KeysSwapped ? "우클릭" : "E";
+        static string ThirdKeyText(SwordFightSkills s) => s.KeysSwapped ? "E" : "우클릭";
+
+        /// <summary>2026-12-29: the third skill (the right click, the king's E).</summary>
         void ThirdPanel(SwordFightSkills s)
         {
             GUILayout.Space(6f);
-            GUILayout.Label($"<b>셋째 스킬 (우클릭) — {SwordFightSkills.ThirdName(s.Piece)}</b>", text);
+            GUILayout.Label($"<b>셋째 스킬 ({ThirdKeyText(s)}) — {SwordFightSkills.ThirdName(s.Piece)}</b>", text);
             GUILayout.Label(ThirdHowTo(s.Piece), small);
             GUILayout.Label("상태: " + (s.ThirdStage != SfThird.None ? $"<b>{s.ThirdDetail}</b>  {s.ThirdTime:0.00}초" : s.ThirdCooldown > 0f ? "쿨타임" : "준비됨"), text);
             float cd = s.ThirdCooldownTotal > 0f ? s.ThirdCooldown / s.ThirdCooldownTotal : 0f;
@@ -1034,7 +982,7 @@ namespace ChessFight.RagdollLab
             GUILayout.Label((unlimited ? "스킬 무제한: 쿨타임 없음" : skills.testCooldown > 0f ? $"시험용 쿨타임 {skills.testCooldown:0.#}초" : "기획 쿨타임") + $" (기획 {SwordThird.Cooldown(s.Piece):0}초)", small);
         }
 
-        /// <summary>R1026: the locked rules' part of the panel - the ultimate (Q), the charged cut, the hurt meter.</summary>
+        /// <summary>R1026: the match rules' part of the panel - the ultimate (Q).</summary>
         void ReworkPanel(SwordFightPawn me, SwordFightSkills s, bool online)
         {
             var t = SwordReworkNow.Tune;
@@ -1059,25 +1007,6 @@ namespace ChessFight.RagdollLab
                     if (GUILayout.Button("게이지 채우기 (G)", button)) FillUlt(me);
                 }
             }
-
-            if (!SwordReworkNow.Has(SwordFeature.Charge)) return;   // 개편판: no charged cut and no hurt meter
-            GUILayout.Space(6f);
-            GUILayout.Label("<b>모아 베기 (우클릭 꾹)</b>", text);
-            if (Game != null && !Game.ClassicControls) GUILayout.Label("지금은 드래그 칼이에요 — Shift+F6으로 클릭 베기로 바꾸면 쓸 수 있어요", small);
-            else
-            {
-                GUILayout.Label($"좌클릭을 누른 채로 {t.Charge1:0.##}초 = 1단 · {t.Charge2:0.##}초 = 2단 → 떼면 기물마다 다른 강한 베기\n모으는 동안 걸음 {t.ChargeMove * 100f:0}% · {t.ChargeHold:0.#}초 넘게 쥐면 저절로 나감 · 맞으면 풀림", small);
-                string charge = me.Charging ? $"<color=#FFB060><b>모으는 중 — {me.ChargeLevel}단</b></color>" : "대기";
-                GUILayout.Label("상태: " + charge, text);
-            }
-
-            GUILayout.Space(6f);
-            GUILayout.Label("<b>쌓이는 피해</b>", text);
-            GUILayout.Label($"넘어질 때마다 쌓임: 칼 {t.HurtSword:0} · 모아 1단 {t.HurtCharge1:0} · 2단 {t.HurtCharge2:0} · 스킬 {t.HurtSkill:0} · 가장자리 {t.HurtEdge:0} · 궁극기 {t.HurtUlt:0}\n많이 쌓일수록 넘어진 뒤 늦게 일어남 ({t.DownMin:0.##}~{t.DownMax:0.##}배) · 떨어지면 0", small);
-            Bar(me.Hurt / 100f, Ember, client ? "나 (방장 PC에서만 보여요)" : $"나 {me.Hurt:0}");
-            var foe = NearestTo(me, me.Pawn.Team, false);
-            if (foe != null) Bar(foe.Hurt / 100f, Ember, $"{foe.Pawn.DisplayName} {foe.Hurt:0}");
-            if (!client && GUILayout.Button("모두 피해 0 (H)", button)) ClearHurt();
         }
 
         /// <summary>The ultimate's name for the panel and the Q card (R1027: the piece's Pawn Rush one, as the match's Q slot says it).</summary>
@@ -1098,8 +1027,11 @@ namespace ChessFight.RagdollLab
             var pal = SwordFightSkillFx.CardColors(s.Piece);
             bool board = SwordFightSkillFx.BoardLook;
             bool fRunning = s.Stage != SfStage.None, fReady = !fRunning && s.Cooldown <= 0f;
-            string fHow = s.Piece == PieceKind.Queen && Trio ? $"{skillKey} 바로 사용" : s.Piece == PieceKind.King ? $"{skillKey} 받아내기 자세" : $"{skillKey} 조준 → 좌클릭";
-            SkillKeyCard.Draw(SkillKeyCard.Slot(0), skillKey.ToString(), SwordFightSkills.Name(s.Piece),
+            string fHow = s.Piece == PieceKind.Queen ? $"{skillKey} 바로 사용" : s.Piece == PieceKind.King ? $"{skillKey} 받아내기 자세" : $"{skillKey} 조준 → 좌클릭";
+            // 2026-12-31: Q, F, E, the right click from the top down, whichever skill is on them (as the match's tiles, from
+            // the left on).
+            int atF = s.HasThird ? 2 : 0, atEdge = s.HasThird && s.KeysSwapped ? 0 : 1, atThird = s.KeysSwapped ? 1 : 0, atUlt = s.HasThird ? 3 : 2;
+            SkillKeyCard.Draw(SkillKeyCard.Slot(atF), skillKey.ToString(), SwordFightSkills.Name(s.Piece),
                 SkillKeyCard.Line(fRunning ? StageName(s) : null, s.Cooldown, fHow), pal, fReady || fRunning, false,
                 s.CooldownTotal > 0f ? s.Cooldown / s.CooldownTotal : 0f, board);
             // R1026: Q, the locked rules' ultimate, above E - gold-lit and blinking when ready, its gauge draining the key
@@ -1109,18 +1041,18 @@ namespace ChessFight.RagdollLab
                 bool uRun = s.UltActive, uReady = s.UltReady;
                 string uLine = uRun ? (s.RushUltOn ? SwordFightSkills.RushUltHow(s.Piece) : "<b>쓰는 중</b>") : uReady ? "<color=#FFE07A><b>지금 쓸 수 있어요!</b></color>"
                     : LabNetLink.SwordClient ? "게이지는 방장 PC에서" : $"게이지 {s.UltGauge:0}%";
-                SkillKeyCard.Draw(SkillKeyCard.Slot(2), GamePad.UltimateName, UltLabel(s.Piece), uLine, pal, uRun || uReady, uReady,
+                SkillKeyCard.Draw(SkillKeyCard.Slot(atUlt), GamePad.UltimateName, UltLabel(s.Piece), uLine, pal, uRun || uReady, uReady,
                     uRun ? 0f : 1f - Mathf.Clamp01(s.UltGauge / 100f), board);
             }
             if (s.HasThird)
-                SkillKeyCard.Draw(SkillKeyCard.Slot(3), "우", SwordFightSkills.ThirdName(s.Piece),
-                    SkillKeyCard.Line(s.ThirdStage != SfThird.None ? s.ThirdDetail : null, s.ThirdCooldown, "우클릭"), pal, s.ThirdStage != SfThird.None || s.ThirdCooldown <= 0f, false,
+                SkillKeyCard.Draw(SkillKeyCard.Slot(atThird), s.KeysSwapped ? "E" : "우", SwordFightSkills.ThirdName(s.Piece),
+                    SkillKeyCard.Line(s.ThirdStage != SfThird.None ? s.ThirdDetail : null, s.ThirdCooldown, ThirdKeyText(s)), pal, s.ThirdStage != SfThird.None || s.ThirdCooldown <= 0f, false,
                     s.ThirdCooldownTotal > 0f ? s.ThirdCooldown / s.ThirdCooldownTotal : 0f, board);
             if (s.EdgeParams == null) return;
             bool ready = s.EdgeReady, running = s.EdgeStage != SfEdge.None || s.DarkOn;
             string line = SkillKeyCard.Line(s.DarkOn ? $"가둠 {s.DarkLeft:0.0}초, E로 마지막 베기" : running ? s.EdgeDetail : null, s.EdgeCooldown,
                 ready ? "<color=#FFE07A><b>지금 쓸 수 있어요!</b></color>" : s.EdgeWhy);
-            SkillKeyCard.Draw(SkillKeyCard.Slot(1), "E", SwordFightSkills.EdgeName(s.Piece), line, pal, ready || running, ready,
+            SkillKeyCard.Draw(SkillKeyCard.Slot(atEdge), s.KeysSwapped ? "우" : "E", SwordFightSkills.EdgeName(s.Piece), line, pal, ready || running, ready && !s.EdgeAnywhere,
                 s.EdgeCooldownTotal > 0f && !s.DarkOn ? s.EdgeCooldown / s.EdgeCooldownTotal : 0f, board);
         }
 

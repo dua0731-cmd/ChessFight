@@ -30,12 +30,13 @@ Material:
     - _Fade: 1
     - _Falloff: 1.6
     - _GlowFalloff: 0.8
-    - _HeadSoft: 0.1
+    - _HeadSoft: 0.2
     - _Intensity: 1
-    - _StreakMix: 0.75
-    - _StreakSharp: 4
-    - _StreakSpread: 0.55
-    - _Streaks: 9
+    - _StreakMix: 0.55
+    - _StreakSharp: 3
+    - _StreakSpread: 0.75
+    - _Streaks: 7
+    - _Wisp: 0.8
     m_Colors:
     - _Color: {r: 0.76, g: 0.79, b: 0.83, a: 1}
     - _CoreColor: {r: 1, g: 1, b: 1, a: 1}

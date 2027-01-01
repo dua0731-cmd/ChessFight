@@ -35,9 +35,9 @@ namespace ChessFight.Network
                     why = $"점수 {ours}:{theirs}와 승패가 맞지 않음";
                     return false;
                 }
-                // The fixed version has no goal to reach: only its whole length, or sudden death after it, ends a match.
+                // Sword Fight has no goal to reach: only its whole length, or sudden death after it, ends a match.
                 var rules = new SwordMatchSettings();
-                SwordRework.Apply(rules, SwordVariant.Final);
+                SwordRework.Apply(rules, SwordVariant.Trio);
                 if (rules.Target > 0) return true;
                 double clock = end.Detail != null && end.Detail.Duration >= 0 ? end.Detail.Duration : rules.Duration;
                 if (clock < rules.Duration - Slack || (timed && sinceStart < rules.Duration - Slack))

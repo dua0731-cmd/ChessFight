@@ -42,6 +42,7 @@ Shader "ChessFight/Sword Crown"
         _Size ("Half side, ring, near, reach (m)", Vector) = (5.5, 1.1, 1.9, 5)
         _CrackTex ("Cracks (baked, linear)", 2D) = "black" {}
         _Gold ("The swords' gold", Vector) = (1.0, 0.70, 0.27, 1)
+        _Foe ("A foe's: the swords red (R534)", Range(0, 1)) = 0
         _Wood ("The board, torn", Vector) = (0.68, 0.6, 0.5, 1)
         _Room ("The board (min x, min z, max x, max z)", Vector) = (-10000, -10000, 10000, 10000)
         _Close ("Closing", Range(0, 1)) = 0
@@ -76,6 +77,7 @@ Shader "ChessFight/Sword Crown"
             sampler2D _CrackTex;
             float4 _CrackTex_TexelSize;
             float4 _Edge, _Lip, _Deep, _Size, _Show0, _Show1, _Wake0, _Wake1, _Gold, _Wood, _Room;
+            float _Foe;
             float _Alpha, _Fill, _Turn, _Heat, _Clock, _Seed, _Half, _Close, _Holo;
             float4 _MainLightPosition;   // URP's
 
@@ -254,18 +256,19 @@ Shader "ChessFight/Sword Crown"
                 // (A flat blade would show one spot of all that is round it: a little of a curve is made up along it.)
                 float3 r = normalize(reflect(-e, n) + float3(0.0, 0.55, 0.0) * (y - 0.62) * smoothstep(0.2, 0.3, y));
                 float face01 = saturate(dot(n, e)), rim = pow(1.0 - face01, 4.0);
-                float3 f0 = _Gold.rgb;
+                float3 f0 = lerp(_Gold.rgb, float3(0.96, 0.115, 0.075), _Foe);
                 float seen = Around(r, l).r;
                 // Gold on gold: what it reflects dimly is deeper than what it reflects brightly.
                 float3 body = lerp(f0 * f0 * float3(1.0, 0.86, 0.62), f0, saturate(seen * 1.25)) * seen;
                 float wrap = saturate(dot(n, l) * 0.5 + 0.5);
                 float3 col = body * 1.30 + f0 * f0 * 0.20 * wrap + lerp(f0, 1.0, 0.45) * rim * seen * 0.9;
                 // Under the guard it is darker work; the blade is the bright part.
-                col *= lerp(0.80, 1.06, smoothstep(0.17, 0.25, y));
+                float steel = smoothstep(0.17, 0.25, y);
+                col = col * lerp(0.80, 1.06, steel) + f0 * 0.16 * steel;
                 // The light it stands in, from below and along its outline.
-                col += _Edge.rgb * (0.34 * rim + 0.16 * saturate(-n.y) * (1.0 - smoothstep(0.0, 0.9, (tip - y))));
-                // Its point, hot from the floor.
-                float down = max(tip - y, 0.0);
+                float down = max(tip - y, 0.0);   // from its point
+                col += _Edge.rgb * (0.34 * rim + 0.16 * saturate(-n.y) * (1.0 - smoothstep(0.0, 0.9, down)));
+                // Its point, hot: awake, or from the floor.
                 float point_ = saturate(_Heat) * exp(-down / 0.075);
                 col = lerp(col, _Edge.rgb * 0.95 + _Lip.rgb * 0.45 * point_, saturate(point_ * 1.1));
                 col += _Edge.rgb * 0.22 * saturate(_Heat) * exp(-down / 0.30);
@@ -277,10 +280,11 @@ Shader "ChessFight/Sword Crown"
                 float pass_ = exp(-Sq((frac(y * 0.55 - _Clock * 0.42 + _Seed) - 0.5) / 0.030));   // a brighter band going down it
                 float outline = pow(1.0 - face01, 1.8);
                 float3 turning = 0.5 + 0.5 * cos(2.0 * Pi * (face01 * 1.1 + y * 0.9 + _Clock * 0.16 + float3(0.0, 0.10, 0.45)));   // gold, rose, lilac
+                turning = lerp(turning, float3(0.62 + 0.38 * turning.r, 0.13 * turning.g, 0.10 * turning.b), _Foe);
                 float3 holo = col * lerp(1.0, 0.66 + 0.68 * turning, 0.62) * (0.66 + 0.50 * lines_);
                 holo += _Edge.rgb * (0.42 * outline + 0.38 * pass_) + turning * (0.16 * outline + 0.04);
                 holo *= 0.94 + 0.10 * Noise(float2(_Clock * 21.0, _Seed));
-                float solid = saturate(0.50 + 0.50 * outline + 0.22 * lines_ + 0.12 * (1.0 - smoothstep(0.15, 0.25, y)) + 0.25 * pass_ + point_);
+                float solid = saturate(0.62 + 0.42 * outline + 0.22 * lines_ + 0.12 * (1.0 - smoothstep(0.15, 0.25, y)) + 0.25 * pass_ + point_);
                 col = lerp(col, holo * solid, _Holo);
                 col += _Lip.rgb * hot * 0.9;
                 return float4(col, lerp(1.0, solid, _Holo));

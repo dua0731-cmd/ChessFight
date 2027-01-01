@@ -71,6 +71,13 @@ namespace ChessFight.Game
             return x;
         }
 
+        /// <summary>The mouse button this control is on: 1 the left, 2 the right, 0 none (a key, another button, the controller).</summary>
+        public static int MouseButton(GameKey action)
+        {
+            var code = Code(action);
+            return code == KeyCode.Mouse0 ? 1 : code == KeyCode.Mouse1 ? 2 : 0;
+        }
+
         // The key bound, for whether a mouse is drawn for it: none while the controller's buttons are shown.
         static KeyCode Code(GameKey action)
         {

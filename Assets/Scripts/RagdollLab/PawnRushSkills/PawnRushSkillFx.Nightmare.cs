@@ -41,10 +41,13 @@ namespace ChessFight.RagdollLab
             public bool blocked, haveAim, predicted;
             public float goAt = -10f, air = 1f;
             public int landings;
+            public bool king;     // Sword Fight: the enemy king is among those this landing stomped
             public FloorArrow aimArrow;
             public bool aimArrowRed;
             public CellMesh zone, rays;
             public Text3D forkTag;
+            /// <summary>R1038 (2027-01-01): what it is drawn with now in Sword Fight (PawnRushSkillFx.UltBreak.Knight.cs).</summary>
+            public NmBreakFx broke;
         }
 
         static bool NmFlyingNow(UltShow u) => u.by != null && (u.by.PlanNote & RagdollPawn.NmFlying) != 0;
@@ -66,8 +69,12 @@ namespace ChessFight.RagdollLab
             return NmCellAt(new Vector3(hips.x, float.IsNaN(y) ? hips.y - u.by.standHeight : y, hips.z));
         }
 
-        string NmNota(UltShow u, int landing, bool capture, bool fork)
+        /// <summary>A landing's move. Sword Fight: the square it really came down on, "×" when it stomped someone and "+" when the
+        /// enemy king was one of them (a check, as in chess). Pawn Rush: the tour's squares, "+" for a fork.</summary>
+        string NmNota(UltShow u, int landing, bool capture, bool fork, Vector3 at, bool king)
         {
+            string real = BoardSquare(at);
+            if (real != null) return (capture ? "N×" : "N") + real + (capture && king ? "+" : "");
             string sq = NmSquares[(Mathf.Max(1, landing) - 1) % NmSquares.Length];
             string nota = capture ? "N×" + sq + (fork ? "+" : "") : "N" + sq;
             return u.black ? Mirror(nota) : nota;
@@ -79,8 +86,15 @@ namespace ChessFight.RagdollLab
             u.state = f;
             NmAura(u);
             if (NmSword(u)) NkSound(NkSnd.Rear, SwordCueLevel(u));   // R1038 ③: the war horse rearing, over the common cue
+            if (Breaks(u)) NmBreakCast(u, f);
             if (Viewer != u.by) return;
             BrdBuild();
+            if (Breaks(u))
+            {
+                // (Its aim: squares red-hot at their edges and a strand of mane, NmBreakAim. The lamp on it stays.)
+                UltAimSpot(u, () => u.Playing && f.haveAim && !NmFlyingNow(u) ? NmCellAt(f.aim) : (Vector3?)null, () => f.aimed != null ? Blood : NmOwn(u, Teal));
+                return;
+            }
             float sq = FamSquare;
             // (R1038: its bronze for Pawn Rush's teal in Sword Fight, NmOwn - PawnRushSkillFx.NightmareLook.cs.)
             Color Tone() => f.blocked ? new Color(0.6f, 0.6f, 0.62f) : f.aimed != null ? Blood : NmOwn(u, Teal);
@@ -176,7 +190,7 @@ namespace ChessFight.RagdollLab
                 arc.Strike(a, b, HdrA(SwordNow(Electric), 2.2f), Random.Range(0.05f, 0.08f), 0.06f, 1f, 0.3f, 1);
                 return true;
             }) { tick = UltTick.Show });
-            if (Viewer == by) return;
+            if (Viewer == by || Breaks(u)) return;   // (2027-01-01: the bright eyes are the great horse's now)
             Vector3 Eye()
             {
                 Vector3 fwd = Flat(by.Facing).sqrMagnitude > 1e-4f ? Flat(by.Facing).normalized : Vector3.forward;
@@ -200,9 +214,11 @@ namespace ChessFight.RagdollLab
         {
             if (!(u.state is NmFx f) || u.by == null) return;
             var s = Params;
+            if (f.broke != null && !u.Playing && u.endAt >= 0f && Clock - u.endAt > 0.25f) NmBreakOver(f.broke);
             if (s == null || Viewer != u.by || !u.Playing)
             {
                 NmClear(f);
+                NmBreakAimOff(f.broke, dt);
                 return;
             }
             float reach = RagdollPawn.NmRange(s, u.by.PlanNote & RagdollPawn.NmLevelMask);
@@ -215,6 +231,18 @@ namespace ChessFight.RagdollLab
                 f.marks[e] = NmMark(u, f, e);
             }
             bool shown = f.haveAim && !NmFlyingNow(u) && !f.blocked;
+            if (f.broke != null)
+            {
+                NmBreakAim(u, f, s, shown, reach, dt, cam);
+                f.inZone.Clear();
+                if (shown)
+                    foreach (var e in RagdollPawn.All)
+                        if (e != null && e != u.by && Teams.AreEnemies(e.Team, u.by.Team) && e.State == PawnState.Active && !u.struckSet.Contains(e)
+                            && Flat(e.FeetPoint - f.aim).magnitude <= s.nmStomp && Mathf.Abs(e.FeetPoint.y - f.aim.y) <= 3f)
+                            f.inZone.Add(e);
+                NmForkTag(u, f, shown && f.inZone.Count >= 2, NmCellAt(f.aim), cam);
+                return;
+            }
             // The knight's-L arrow from its square to the aim, teal or red when fastened (a new one when that changes).
             bool red = f.aimed != null;
             if (shown && (f.aimArrow == null || f.aimArrowRed != red))
@@ -266,6 +294,11 @@ namespace ChessFight.RagdollLab
                     f.rays.Corners(a - m, b - m, b + m, a + m, BrdTimes(Blood, 2.6f), 1f);
                 }
             f.rays.End();
+            NmForkTag(u, f, fork, centre, cam);
+        }
+
+        void NmForkTag(UltShow u, NmFx f, bool fork, Vector3 centre, Camera cam)
+        {
             if (fork && f.forkTag == null && font != null) f.forkTag = new Text3D(root, font, "포크!", HdrA(NmOwn(u, Teal, true), 1.3f), 0.4f);
             if (!fork && f.forkTag != null)
             {
@@ -300,6 +333,7 @@ namespace ChessFight.RagdollLab
                     Check();
                     return state == 1 && f.aimed == e;
                 });
+            if (Breaks(u)) return null;   // (2027-01-01: who can be reached is told by the edges of their squares, NmBreakAim)
             else Add(new Shape(root, "Nm mark pillar", meshCylinder, matPillar)
             {
                 life = 1e9f,
@@ -374,7 +408,9 @@ namespace ChessFight.RagdollLab
             f.air = Mathf.Max(0.3f, e.size);
             Vector3 from = u.by != null ? FloorUnder(u.by) : e.at;
             bool sword = NmSword(u);
-            if (sword) NmSwordLeap(u, from, e.dir);   // R1038: its E2 flash, dust, chips, hoof sparks
+            bool broke = Breaks(u) && f.broke != null;
+            if (broke) NmBreakLeap(u, f, from, e.dir, Params != null ? Params.nmStomp : 3f, Params != null ? Params.nmLock : 0.5f);
+            else if (sword) NmSwordLeap(u, from, e.dir);   // R1038: its E2 flash, dust, chips, hoof sparks
             else
             {
                 UltSquareWave(from, FamSquare * 0.5f, 6f, 0.45f, Teal, 3f);
@@ -401,7 +437,8 @@ namespace ChessFight.RagdollLab
             // (R1038, Sword Fight: no neon arrow - the fire off its hooves draws its way through the air, NmSwordAura.)
             if (!sword) UltArrow(() => take, () => u.by != null ? NmCellAt(u.by.PlanPoint) : take, ours ? Teal : Blood, 0.8f, true, air + 0.3f, Flying);
             // (R1038 ② 다듬기 2, Sword Fight: only over the board - cut at its edge, CutShape.)
-            Add(new CutShape(root, "Nm landing circle", matBrdRingRed, NmBoardZone)
+            // (2027-01-01: the same circle broken into the board, its edge red-hot - NmLandingBreak.)
+            if (!broke) Add(new CutShape(root, "Nm landing circle", matBrdRingRed, NmBoardZone)
             {
                 life = air + 0.25f, rotation = FlatOnFloor(),
                 animate = (s, t) =>
@@ -484,9 +521,11 @@ namespace ChessFight.RagdollLab
             if (e.target == null) return;
             BrdBuild();
             var target = e.target;
+            if (target.Piece == PieceKind.King && u.state is NmFx stomped) stomped.king = true;   // (told before the landing's moment)
             Vector3 head = HeadOf(target), floor = Ground(target.Hips.position);
             bool fork = e.size > 0.5f;
-            if (NmSword(u)) NmSwordStomp(u, target, head, e.dir);
+            if (Breaks(u)) NmBreakStomp(u, target, head, floor);
+            else if (NmSword(u)) NmSwordStomp(u, target, head, e.dir);
             else if (arc != null)
                 for (int i = 0; i < 3; i++)
                     arc.Strike(head, floor + Random.insideUnitSphere.normalized * 1.1f, HdrA(SwordNow(Electric), 2.4f), 0.07f, 0.08f, 1f, 0.3f, 1);   // (R1036)
@@ -528,12 +567,14 @@ namespace ChessFight.RagdollLab
             int hit = e.count;
             f.landings++;
             bool fork = hit >= 2, sword = NmSword(u);
-            UltMove(u, NmNota(u, f.landings, hit > 0, fork), NmCellAt(floor), hit <= 0);
+            UltMove(u, NmNota(u, f.landings, hit > 0, fork, e.at, f.king), NmCellAt(floor), hit <= 0);
+            f.king = false;
             if (hit <= 0)
             {
                 DustRing(floor, 10, 0.6f, 4f, new Color(0.55f, 0.55f, 0.57f), 0.7f, 0.7f);
                 var c = Cell(floor);
-                if (sword) NmSwordMiss(u, floor);
+                if (f.broke != null) NmBreakLand(u, f, floor, hit);
+                else if (sword) NmSwordMiss(u, floor);
                 else SquareMark(u, c, MissGreyTone, 0f, 0f, MissGreyTone, 1.2f, null, 0.5f, null, floor.y);
                 if (Viewer == u.by) UltPopWord(floor + Vector3.up * 1.4f, $"빈 칸 {(Params != null ? Params.nmRange0 : 40f):0} m", new Color(0.72f, 0.72f, 0.76f), 0.45f, 0.9f);
                 UltClip(UltClipId.Tock, 0.6f * UltAudience(u, floor), 0.7f);
@@ -546,7 +587,8 @@ namespace ChessFight.RagdollLab
             int level = Mathf.RoundToInt(e.size);
             if (sword)
             {
-                NmSwordBlow(u, floor, fork);   // R1038
+                if (f.broke != null) NmBreakLand(u, f, floor, hit);
+                else NmSwordBlow(u, floor, fork);   // R1038
                 // R1038 ③: its own slam, and over it a fork's scatter.
                 NkSound(NkSnd.Land, 0.95f * UltAudience(u, floor));
                 if (fork) NkSound(NkSnd.Fork, 0.9f * UltAudience(u, floor), 1f, 0.04f);

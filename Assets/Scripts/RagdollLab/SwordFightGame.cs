@@ -51,8 +51,6 @@ namespace ChessFight.RagdollLab
         public int Revision { get; private set; }
         /// <summary>The skill test's online panel is open (LabNetLink, R121): the mouse is free for its buttons.</summary>
         public bool UiWantsCursor { get; set; }
-        /// <summary>2026-12-29: F6 alone is the skill test bed's (the fixed version and 개편판); the sword's controls are Shift+F6.</summary>
-        public bool PlainF6Taken { get; set; }
         bool cursorWanted;
         Material white, black;
         SwordFightHud hud;
@@ -91,8 +89,7 @@ namespace ChessFight.RagdollLab
                 ClassicControls = true;   // spec §6: the click cut only (the drag stays in the code, switched off)
             }
             // R1026 (2026-12-08, the user: "스킬테스트 씬에 소드파이트 아레나 씬에도 궁극기나 베기 이런것들 넣어줘"): the skill
-            // test scenes start on the match's click cut too, so the locked rules' charged cut is there to try (F6 still
-            // switches to the drag sword there).
+            // test scenes start on the match's click cut too (F6 still switches to the drag sword there).
             else if (!Automated) ClassicControls = true;
         }
         void Start()
@@ -197,8 +194,7 @@ namespace ChessFight.RagdollLab
             if (GameMenu.IsOpen != MenuOpen) SetMenu(GameMenu.IsOpen);
             bool online = Networked || LeaveMatch != null;
             if (online != menuOnline) { menuOnline = online; GameMenu.Use(gameObject, Exit, online); }
-            if (Match == null && !Finished && !ChatBox.KeysHeld && Input.GetKeyDown(KeyCode.F6)
-                && (!PlainF6Taken || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))) ToggleControls();
+            if (Match == null && !Finished && !ChatBox.KeysHeld && Input.GetKeyDown(KeyCode.F6)) ToggleControls();
             if (sandbox && !Networked) SandboxKeys();
             if (!Networked && !Finished && Local != null) Local.SetInput(ReadLocalInput());
             if (Finished) RefreshCursor();
@@ -211,10 +207,8 @@ namespace ChessFight.RagdollLab
             float x = GameSettings.Move.x;
             float y = GameSettings.Move.y;
             Vector3 move = CameraRig.FlatRight * x + CameraRig.FlatForward * y;
-            // R1114 (user 12-18: "좌클릭을 꾹 누르면 베기가 나오는데 우클릭 꾹 누르기로 바꿔주고"): the charged cut is the right
-            // click held (GameKey.Grab, the settings' key), carried in grab; the left click only cuts. The right click's press
-            // still calls a skill's aim off (the match reads it as the cancel), and SwordFightPawn waits for a right click
-            // held through an aim or a skill to be let go before it charges.
+            // R1114: the right click held (GameKey.Grab, the settings' key) is carried in grab (an ultimate being driven reads
+            // it); its press is the right click's skill, or calls a skill's aim off (the match reads that itself).
             return new PawnInput { move = Vector3.ClampMagnitude(move, 1), aim = CameraRig.AimForward,
                 jump = GameSettings.Pressed(GameKey.Jump), sprint = GameSettings.Sprint, ability2 = ClassicControls,
                 shove = !waitForAttackRelease && GameSettings.Pressed(GameKey.Shove), shoveHeld = !waitForAttackRelease && GameSettings.Held(GameKey.Shove),

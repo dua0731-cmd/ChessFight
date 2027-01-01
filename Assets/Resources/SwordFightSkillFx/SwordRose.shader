@@ -16,6 +16,7 @@ Shader "ChessFight/Sword Rose"
         [HDR] _Edge ("Rose", Color) = (0.88, 0.2, 0.4, 1)
         [HDR] _Lip ("Pale", Color) = (1, 0.74, 0.82, 1)
         _Deep ("Deep", Color) = (0.36, 0.02, 0.1, 1)
+        _Leaf ("Gold leaf (a petal whose vertex green is twice its red)", Color) = (0.96, 0.74, 0.42, 1)
         _Alpha ("Alpha", Range(0, 1)) = 1
         _Heat ("Its own light", Float) = 0.2
         _Clock ("Clock (s)", Float) = 0
@@ -39,7 +40,7 @@ Shader "ChessFight/Sword Rose"
             #pragma multi_compile_local ROSE_PETAL ROSE_AURA ROSE_GLOW
             #include "UnityCG.cginc"
 
-            float4 _Edge, _Lip, _Deep;
+            float4 _Edge, _Lip, _Deep, _Leaf;
             float _Alpha, _Heat, _Clock;
             float4 _MainLightPosition;   // URP's
             half4 _MainLightColor;
@@ -107,7 +108,9 @@ Shader "ChessFight/Sword Rose"
                 // Dark at the foot, rose over most of it, pale along its lip; fine veins fanning out of the foot.
                 float vein = 0.5 + 0.5 * sin(x / max(wide, 0.05) * 21.0);
                 float3 body = lerp(_Deep.rgb, _Edge.rgb, smoothstep(0.02, 0.55, v)) * (0.93 + 0.07 * vein);
-                body = lerp(body, _Lip.rgb, 0.55 * exp(-max(d, 0.0) / 0.07) * smoothstep(0.35, 0.8, v)) * i.color.rgb;
+                body = lerp(body, _Lip.rgb, 0.55 * exp(-max(d, 0.0) / 0.07) * smoothstep(0.35, 0.8, v)) * i.color.r;
+                float leaf = step(i.color.r * 1.5, i.color.g);
+                body = lerp(body, _Leaf.rgb * lerp(0.35, 1.0, smoothstep(0.02, 0.55, v)) * (0.9 + 0.1 * vein) * i.color.r, leaf);
                 float ndl = dot(n, l);
                 float3 lit = _MainLightColor.rgb * (saturate(ndl * 0.65 + 0.35) + 0.45 * saturate(-ndl)) + max(ShadeSH9(float4(n, 1.0)), 0.08);
                 float sheen = pow(saturate(dot(n, normalize(l + e))), 18.0) * 0.18 + pow(1.0 - saturate(abs(dot(n, e))), 3.0) * 0.16;

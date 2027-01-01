@@ -57,6 +57,18 @@ namespace ChessFight.VFX
             Add(source, shift, lifeScale, opacityScale);
         }
 
+        /// <summary>
+        /// Leaves a copy already standing in its pose: <paramref name="posed"/>, a mesh of the caller's making in the world's own
+        /// directions and size round <paramref name="at"/> (it is this effect's from here on, and goes with the copy).
+        /// </summary>
+        public void Take(Mesh posed, Vector3 at, float lifeScale = 1f, float opacityScale = 1f)
+        {
+            taken = true;
+            if (posed == null) return;
+            if (material == null) { Destroy(posed); return; }
+            Put(posed, posed, at, Quaternion.identity, Vector3.one, lifeScale, opacityScale);
+        }
+
         void OnEnable()
         {
             age = 0f;
@@ -134,8 +146,18 @@ namespace ChessFight.VFX
             if (source is SkinnedMeshRenderer skin)
             {
                 baked = new Mesh { name = "VFX phantom", hideFlags = HideFlags.DontSave };
-                // Baked with the skin's own scale: the copy stands at scale 1.
+                // BakeMesh leaves the renderer's own scale out (PITFALLS 166), and the pieces' renderers are scaled 100 (a rig in
+                // centimetres): a copy was a hundredth of the piece, a speck nobody saw. Its size goes into the mesh, not into the
+                // copy's transform: scaled there, the last frame of the burning away flashed white.
                 skin.BakeMesh(baked, true);
+                Vector3 s = skin.transform.lossyScale;
+                if ((s - Vector3.one).sqrMagnitude > 1e-6f)
+                {
+                    var v = baked.vertices;
+                    for (int i = 0; i < v.Length; i++) v[i] = Vector3.Scale(v[i], s);
+                    baked.vertices = v;
+                    baked.RecalculateBounds();
+                }
                 mesh = baked;
             }
             else
@@ -145,10 +167,14 @@ namespace ChessFight.VFX
                 mesh = filter.sharedMesh;
                 scale = source.transform.lossyScale;
             }
+            Put(mesh, baked, source.transform.position + shift, source.transform.rotation, scale, lifeScale, opacityScale);
+        }
+
+        void Put(Mesh mesh, Mesh baked, Vector3 at, Quaternion turn, Vector3 scale, float lifeScale, float opacityScale)
+        {
             var go = new GameObject("Phantom copy", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);
-            var at = source.transform.position + shift;
-            go.transform.SetPositionAndRotation(at, source.transform.rotation);
+            go.transform.SetPositionAndRotation(at, turn);
             go.transform.localScale = scale;
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var view = go.GetComponent<MeshRenderer>();

@@ -808,6 +808,7 @@ namespace ChessFight.RagdollLab
             UpdateCheatFlight(dt);   // the development builds' flight cheat (F1, R529): carried by Fly, so before the dash step
             UpdateOuterDash(dt);   // a dash another mode's skill drives (the Sword Fight queen, R99)
             UpdateSkillLanding(dt);   // a skill that carried it lands it standing (10-11)
+            UltKeepStep(dt);   // Sword Fight: an ultimate's throw kept on the board stays on it (RagdollPawn.UltLimit.cs)
             UpdateHook(p, dt);
             Shove(p);
             UpdateStamina(p, dt);
@@ -1028,6 +1029,7 @@ namespace ChessFight.RagdollLab
             }
             Knockdowns++;
             LastKnockdownCause = cause;
+            KwFallOff();   // Sword Fight: out of a king's procession at its walking pace, before the blow's push
             RaiseKnockedDown(cause, by, what, Diving);   // R1116 (RagdollPawn.Record.cs)
             knockdownHold = hold;
             knockdownLying = 0f;
@@ -3606,7 +3608,10 @@ namespace ChessFight.RagdollLab
             if (other == null && dashing && Mathf.Abs(normal.y) < 0.6f) return;
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
             if (other == null && qdFlying) return;   // R1030 ② 다듬기 5: the queen's 여왕 강림 flight is placed, not thrown (a wall, a ledge)
+            if (other == null && CmPlaced) return;   // R1030: and her 체크메이트 일섬's cuts
             if (other == null && NmCarried) return;   // R1038: so are the knight's 나이트메어 leap and its stand on a head
+            // And a teammate carried along in a king's procession (Sword Fight, RagdollPawn.KingWalk.cs): neither side is floored.
+            if (KwRiding || other != null && other.KwRiding) return;
             if (Diving && other != null)
             {
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the

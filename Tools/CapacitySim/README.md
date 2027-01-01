@@ -24,6 +24,14 @@ powershell -ExecutionPolicy Bypass -File Tools/CapacitySim/Run-CapacitySim.ps1 -
 | `runs/many.txt` | 같은 방법을 한계 근처(10만 · 15만 · 20만 명)에서(`-Improved` 필요, 판마다 3 ~ 10분, 메모리 1 ~ 2 GB). 방 나눠 보기는 여기서만 효과가 보인다(2만 명에서는 방이 50개를 넘는 일이 드물어 할 일이 없음). `small`은 2만 명에서는 좋다가 15만 명에서 매칭을 무너뜨린 묶음이다. **매칭 코드를 고치면 적은 인원 · 2만 명 · 한계 근처를 모두 돌려 볼 것** |
 | `runs/mixes.txt` | 여느 날과 다른 날(`-Improved` 필요): 친구 파티가 아주 많은 날(2천 · 2만 명), 모두가 한 모드로 몰린 날. `roomy`는 친구 파티가 많은 날 지금보다 나빠진 고침이다 |
 | `runs/after.txt` | **게임에 들어간 고침(R1197)을 켠 채로** 도는 목록(`-Improved` 없이). 조건마다 넣기 전의 값과 넣은 뒤에 나와야 할 값이 적혀 있다. **매칭 코드를 고치면 이것부터 돌린다**(세 판씩 함께 돌려 7분쯤) |
+| `runs/reach.txt` | **매칭 거리(R1230)**: 세계 곳곳의 사람(`World.cs`)으로 넣기 전(`reach=0`)과 넣은 뒤(`reach=1`)를 견준다. 조건마다 나와야 할 값이 적혀 있다. 거리나 검색을 고치면 이것도 돌린다(세 판씩 함께 돌려 2분쯤) |
+
+**리눅스(클라우드 세션)에서는** `capacity.sh`를 쓴다. .NET SDK만 있으면 되고 Unity가 필요 없다. 고친 뒤에 확인하는 두 목록은 `after.txt`와 `reach.txt`다. 판마다 `이름.txt`(읽는 보고)와 `이름.jsonl`(숫자)이 `Temp/CapacitySim/out/<이름>/`에 남는다. `-Improved`에 해당하는 것은 없다.
+
+```bash
+bash Tools/CapacitySim/capacity.sh runs/reach.txt reach 3        # 목록, 결과 폴더 이름, 몇 개씩 함께
+bash Tools/CapacitySim/capacity.sh runs/reach.txt reach 3 west   # 'west'가 든 줄만
+```
 
 늘리는 방법(`Improve.cs`의 스위치)을 켜 보려면 `-Improved`를 붙인다. 게임 파일은 건드리지 않고 `Temp/CapacitySim/session`에 꺼낸 그때의 코드에만 `improve.patch`를 붙인다. 이쪽에서는 `fixes=`가 아무 일도 하지 않는다.
 
@@ -68,6 +76,11 @@ powershell -ExecutionPolicy Bypass -File Tools/CapacitySim/Test-Improve.ps1
 | `headcount=12` | 검색 답에 실려 온 사람 수가 어느 방이나 12로 틀린다고 놓음(꽉 찬 방 거르기의 안전장치 시험. `fullrooms=`를 켜고 끈 결과가 똑같아야 한다. `-Improved`에서는 `SeeFull`) |
 | `headseen=1` | `headcount`와 함께: 그 사람이 들어가 본 방의 수만 옳게 온다고 놓음. 여기에 `CountsKnown=1`(처음부터 그 수를 믿음, `-Improved`)을 더하면 가장 나쁜 때가 된다. 되돌아갈 길(`SeeBack=1`)이 없으면 경기가 거의 안 잡힌다 |
 | `regions=0.4,0.25,0.2,0.15` | 서로 안 보이는 지역과 사람의 몫 |
+| `world=west` | (R1230) `regions=` 대신 실제 지리로 나눈 사람들. 24곳마다 가장 가까운 중계 도시와 집까지의 핑이 있고(`World.cs`, 값은 해외 지연 연구의 표에서), 두 사람의 왕복은 집 + 중계 사이 + 집이다. `west`(유럽 53 · 북미 33 · 그 밖 14 %, 해외 먼저 낼 때), `europe`, `america`(남미 포함), `atlantic`(유럽과 북미 동부 반반), `asia`, `world`(연구의 "세계"). `world=table`은 곳마다의 왕복을 찍고 끝낸다. 보고서에 "거리" 줄 셋이 더 나온다 |
+| `steamnear=130 steamfar=230` | Steam의 Default와 Far 필터가 어디까지 보여 주는가(중계 사이 왕복, ms). **실제 값은 아무도 모른다.** `reach.txt`는 60과 130으로 나눠 돈다 |
+| `reach=1` | 매칭 거리(R1230)를 켬. 0이면 넣기 전. `MatchReach`에서 바꿀 수 있는 값은 이름으로 바로 준다: `standsstill=20`(다른 파티와 앉은 방도 20초 동안 그대로면 넓힘) |
+| `ask=1` | "먼 방도 찾기"가 나오면 누르는 파티장의 몫 |
+| `abroad=0.2` | 파티 친구가 다른 나라에 사는 몫 |
 | `fun=0.33` | 폰 러쉬를 고른 사람 가운데 개선판 줄에 서는 몫(0이면 줄이 둘) |
 | `mix=50,25,12,8,3,2` | 파티 크기 1 ~ 6명의 비율(%) |
 | `pr=0.6` | 폰 러쉬를 고르는 사람의 몫(0이면 모두 소드 파이트) |

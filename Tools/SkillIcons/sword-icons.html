@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Sword Fight's skill pictures (R1163, 2026-12-24): F, E and Q of the five pieces, for the match's skill slots, the kill feed
+  Sword Fight's skill pictures (R1163, 2026-12-24): F, E and Q of the five pieces (and, since 2026-12-31, 개편판's third skills T and the queen's own F and E), for the match's skill slots, the kill feed
   and the lobby's 기물 도감. The user picked the night arena with the skill's gold light out of four drafts ("B로 해주고 소드
   파이트 전체 교체 해"). Each picture shows what the skill does in the code (SwordFightSkills), with the game's own piece
   pictures (pieces.js) as the actors: ours bright, theirs dark with a warm rim, the skill itself the only gold.
@@ -188,6 +188,48 @@ def('SF_Queen_Q_QueenDescent', [66, 84], () => glow(64, 88, 64, 0.85) + lit([[15
 // He walks on, grown half as big again, and his crown throws wave after wave at whoever is in front.
 def('SF_King_Q_KingWalk', [50, 40], () => glow(48, 40, 66, 0.85) + rays(47, 34, 90, 14, 0.2) + crescent(30, 62, 62, -54, 46, 11) + crescent(30, 62, 84, -44, 38, 12) +
   P('Pawn', THEM, 96, 48, 40, 26) + P('Knight', THEM, 101, 113, 46, 18) + stars([[45, 17, 22]]) + P('King', US, 44, 121, 114, 2));
+
+// ---------------------------------------------------------------- 개편판 (R1229, 2026-12-31): the third skills (T), the queen's new F and E
+
+const chain = a => line(a, RIM, 10) + line(a, LIT, 5.4, 'stroke-dasharray="0.1 7.5"');
+const at8 = (cx, cy, r, d) => [cx + Math.sin(rad(d)) * r, cy - Math.cos(rad(d)) * r];
+
+// He strikes his sword into the floor: it splits all round him and whoever the splits reach lies flat.
+def('SF_King_T_Decree', [62, 92], () => glow(64, 96, 66, 0.85) +
+  cracks([[[66, 108], [82, 100], [90, 104], [122, 92]], [[66, 108], [84, 114], [94, 111], [124, 120]], [[66, 108], [50, 117], [38, 113], [8, 122]], [[66, 108], [76, 92], [88, 86], [98, 72]]], 4.2) +
+  P('Knight', THEM, 80, 104, 58, 72) + P('King', US, 38, 108, 96, -4) + burst(68, 109, 17, 9, 6) + sword(68, 60, 50, 180, 1.15));
+
+// Her sword comes apart into a chain and winds round the first enemy it meets.
+def('SF_Queen_T_RoseChain', [88, 56], () => glow(90, 58, 60, 0.8) + chain(q([46, 78], [66, 20], [78, 66])) + P('Rook', THEM, 94, 104, 66, 6) +
+  chain(q([72, 74], [96, 92], [118, 72])) + chain(q([72, 90], [96, 108], [118, 88])) + stars([[104, 24, 9], [118, 40, 5]]) +
+  P('Queen', US, 36, 114, 82, -4) + sword(44, 84, 26, 28, 0.95));
+
+// A sword as big as a tower goes round low in front of him and sweeps everyone aside.
+def('SF_Rook_T_KeepSword', [84, 70], () => glow(84, 72, 62, 0.8) + crescent(30, 84, 88, -62, 34, 26) + P('Pawn', THEM, 100, 42, 44, 28) +
+  sword(44, 92, 82, 74, 2.1) + P('Rook', US, 32, 114, 80, -4) + rubble([[104, 112, 3.4], [92, 118, 2.6], [114, 104, 2.4]]));
+
+// Out of a black pool in the board he shoots up under his enemy, cutting an X.
+def('SF_Bishop_T_Shade', [64, 84], () => glow(64, 84, 62, 0.85) + '<ellipse cx="64" cy="104" rx="46" ry="14" fill="#080504"/>' + hoop(64, 104, 46, 14, 4.5) +
+  P('Pawn', THEM, 28, 60, 46, -30) + P('Knight', THEM, 102, 60, 48, 28) +
+  lit([[24, 22], [68, 52], [108, 96], [60, 64]], 2.2) + lit([[104, 22], [60, 52], [20, 96], [68, 64]], 2.2) +
+  P('Bishop', US, 64, 104, 90) + `<path d="M18 104A46 14 0 0 0 110 104" fill="none" stroke="${RIM}" stroke-width="8.5"/><path d="M18 104A46 14 0 0 0 110 104" fill="none" stroke="${LIT}" stroke-width="4.5"/>`);
+
+// Three knight's moves under the moon, a flash at each; all he passed is cut at once.
+def('SF_Knight_T_MoonMoves', [90, 36], () => {
+  const way = [[16, 112], [16, 84], [40, 84], [40, 58], [66, 58], [66, 30]];
+  const moon = arc(98, 34, 24, 60, 300).concat(arc(108, 28, 20, 292, 76).slice(1, -1));
+  return glow(92, 38, 62, 0.8) + lit(moon, 2.4) + stars([[60, 14, 5], [20, 30, 6], [118, 66, 5]]) + line(way, RIM, 12) + line(way, LIT, 7) + line(way, '#fff', 2.2) +
+    P('Knight', [LIT, RIM], 22, 112, 46, -4, { op: 0.6 }) + P('Pawn', THEM, 40, 74, 38, -16) + P('Knight', US, 84, 112, 86, -4);
+});
+
+// Eight swords of light go round her and strike whoever comes near.
+def('SF_Queen_F_SwordCrown', [64, 62], () => glow(64, 62, 66, 0.9) + hoop(64, 64, 45, 45, 2.4) +
+  Array.from({ length: 8 }, (_, i) => { const [x, y] = at8(64, 64, 37, i * 45 + 22.5); return sword(x, y, 27, i * 45 + 22.5, 0.72); }).join('') + P('Queen', US, 64, 98, 74));
+
+// The dark comes down over an enemy: all it sees of her is two red eyes and the cut.
+def('SF_Queen_E_Blackout', [64, 66], () => '<rect width="128" height="128" fill="#060304"/>' + glow(72, 96, 46, 0.55) + hoop(64, 110, 52, 11, 3) +
+  P('Queen', ['#1B0D10', '#7E2026'], 50, 98, 104, -4) + `<g stroke="#4A0508" stroke-width="2"><path d="M35 48L49 54Q42 60 35 48Z" fill="#FF3B30"/><path d="M65 46L52 54Q60 60 65 46Z" fill="#FF3B30"/></g>` +
+  crescent(38, 74, 56, -56, 40, 16) + P('Pawn', THEM, 106, 112, 54, 10));
 
 // ---------------------------------------------------------------- the sheet
 

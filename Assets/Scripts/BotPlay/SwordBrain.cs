@@ -7,14 +7,14 @@ using PawnState = ChessFight.RagdollLab.PawnState;
 namespace ChessFight.BotPlay
 {
     // A Sword Fight bot's people layer. What it does each time it acts is the game's own offline dummy brain
-    // (RagdollLab/SwordReworkBot: target, walk, click cut, charge, F/E/Q by piece, keep off the edges), which plays through a
+    // (RagdollLab/SwordReworkBot: target, walk, click cut, F/E/Q by piece, keep off the edges), which plays through a
     // player's door only (SetInput and the skill keys). On top, how a person plays (JY's targets, docs/bot-status.md 0):
     // - React: a person looks, decides and presses about every React s (0.2 - 0.3 s), not every physics step. Between two
     //   looks the pawn keeps the last input (SetInput stores it; a click is taken only when given, so none repeats).
     // - Lapses: now and then a person looks away for a moment, more often the less skilled.
     // - Style (round 2): aggressive (cuts sooner, never pauses, seldom steps back), careful (steps back out of a cut it
-    //   sees coming, keeps the dummy's pauses), charger (rolls for a charged cut far more often), plain. The dummy brain's
-    //   own timers are nudged through reflection (its private cutIn, chargeIn, pauseLeft, target: the bot's own mind).
+    //   sees coming, keeps the dummy's pauses), charger (minds itself less; the name is the logs'), plain. The
+    //   dummy brain's own timers are nudged through reflection (its private cutIn, pauseLeft, target: the bot's own mind).
     // - Step back ("dodge": Final has no dodge key, so a person walks out of reach): when its target's cut has started
     //   within DodgeReach, by style and skill; never off the floor (a novice does not always look: a fall now and then).
     // - Whiffs: a click out of reach (2.0 - 2.9 m), a misjudged distance, mostly the novice's.
@@ -69,7 +69,6 @@ namespace ChessFight.BotPlay
 
         static readonly FieldInfo FTarget = typeof(SwordReworkBot).GetField("target", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FCutIn = typeof(SwordReworkBot).GetField("cutIn", BindingFlags.Instance | BindingFlags.NonPublic);
-        static readonly FieldInfo FChargeIn = typeof(SwordReworkBot).GetField("chargeIn", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FWobble = typeof(SwordReworkBot).GetField("wobble", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FWobbleIn = typeof(SwordReworkBot).GetField("wobbleIn", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FPauseLeft = typeof(SwordReworkBot).GetField("pauseLeft", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -131,7 +130,7 @@ namespace ChessFight.BotPlay
             float dist = to.magnitude;
             Vector3 way = dist > .05f ? to / dist : Vector3.forward;
             bool cutting = target.Attacking;
-            bool busy = Me.Attacking || Me.Charging || (Me.Skills != null && (Me.Skills.Stage != SfStage.None || Me.Skills.UltActive
+            bool busy = Me.Attacking || (Me.Skills != null && (Me.Skills.Stage != SfStage.None || Me.Skills.UltActive
                                                                              || Me.Skills.ThirdStage != SfThird.None));
             // a cut seen starting, in reach: step back out of it (once a cut)
             if (cutting && !foeWasCutting && dist < DodgeReach && !busy && Chance(DodgeChanceBase * Persona.Dodge))
@@ -173,7 +172,7 @@ namespace ChessFight.BotPlay
 
         bool Moves(SwordFightGame game, SwordFightPawn target, Vector3 way, float dist, bool busy)
         {
-            if (NoMoves || busy || Me.Charging || moveCool > 0f) return false;
+            if (NoMoves || busy || moveCool > 0f) return false;
             var hips = Me.Pawn.Hips.position;
             int foes = 0, friends = 0;
             Vector3 away = Vector3.zero;
@@ -274,7 +273,7 @@ namespace ChessFight.BotPlay
 
         bool TypeMoves(SwordFightGame game, SwordFightPawn target, Vector3 way, float dist, bool busy, bool cutEnded, bool foeCutEnded)
         {
-            if (NoMoves || busy || Me.Charging) return false;
+            if (NoMoves || busy) return false;
             var hips = Me.Pawn.Hips.position;
             int foes = 0, friends = 0, foesAlive = 0;
             Vector3 away = Vector3.zero, friendAt = Vector3.zero;
@@ -395,15 +394,9 @@ namespace ChessFight.BotPlay
                     if (FCutIn != null && FCutIn.GetValue(inner) is float c && c > .3f) FCutIn.SetValue(inner, c * .6f);
                     if (FPauseLeft != null) FPauseLeft.SetValue(inner, 0f);
                     break;
-                case "charger":
-                    if (FChargeIn != null && FChargeIn.GetValue(inner) is float ch && ch > .6f) FChargeIn.SetValue(inner, .6f);
-                    break;
                 case "rusher":
                     if (FCutIn != null && FCutIn.GetValue(inner) is float rc && rc > .3f) FCutIn.SetValue(inner, rc * .6f);
                     if (FPauseLeft != null) FPauseLeft.SetValue(inner, 0f);
-                    break;
-                case "showoff":
-                    if (FChargeIn != null && FChargeIn.GetValue(inner) is float sh && sh > .4f) FChargeIn.SetValue(inner, .4f);
                     break;
             }
         }

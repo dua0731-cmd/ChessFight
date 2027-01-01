@@ -47,7 +47,8 @@ if ($Improved)
     $sources += "$PSScriptRoot/Improve.cs"
 }
 $sources += Get-ChildItem -LiteralPath $session -Filter 'SteamSession*.cs' | ForEach-Object FullName
-$sources += "$PSScriptRoot/SteamWorld.cs", "$PSScriptRoot/CrowdSim.cs"
+if (-not $Improved) { $sources += "$session/SteamRegion.cs" }   # (R1230; the studied game had none)
+$sources += "$PSScriptRoot/SteamWorld.cs", "$PSScriptRoot/World.cs", "$PSScriptRoot/CrowdSim.cs"
 $lines = @('-nologo', '-langversion:latest', '-optimize+', '-target:exe', '-nowarn:1701,1702,8632,0649,0414,0169', "-out:`"$bin/CrowdSim.dll`"")
 foreach ($dll in Get-ChildItem $runtime.FullName -Filter '*.dll') { try { [void][Reflection.AssemblyName]::GetAssemblyName($dll.FullName); $lines += "-r:`"$($dll.FullName)`"" } catch { } }
 $lines += $sources | ForEach-Object { "`"$_`"" }

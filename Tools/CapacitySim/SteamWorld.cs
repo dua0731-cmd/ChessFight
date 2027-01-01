@@ -35,6 +35,8 @@ namespace UnityEngine
         public static Action<string> Sink;
         public static void Log(object message) { var sink = Sink; if (sink != null) sink(message?.ToString() ?? ""); }
         public static void LogWarning(object message) => Log(message);
+        public static int Exceptions;   // never quiet: a part that fell back to the old way would look like one that works
+        public static void LogException(Exception e) { if (Exceptions++ < 3) Console.Error.WriteLine(e); Log(e); }
         public static void LogFormat(LogType type, LogOption option, object context, string format, params object[] args) => Log(string.Format(format, args));
     }
     public enum LogType { Error, Assert, Warning, Log, Exception }
@@ -179,6 +181,7 @@ namespace Steamworks
         public float WroteUpTo = -100;             // when the last thing it wrote arrives
         public int In, MaxIn;                       // rooms of any kind it stands in at once
         public string Ping;
+        public int Place = -1; public double Home;     // where it lives (world=, World.cs); -1: nobody's Steam has measured anything
         // What it asked of Steam, and the most of it in any 10 / 60 seconds.
         public readonly Use Joins = new Use(), Searches = new Use(), Creates = new Use(), Writes = new Use(), Chats = new Use();
         public float LastSearch = -100; public List<Found> LastFound;
@@ -687,6 +690,7 @@ namespace Steamworks
         public static bool BLoggedOn() => !Steam.Me.LoggedOff;
     }
     public struct SteamNetworkPingLocation_t { public string Text; }
+    public struct SteamNetworkingPOPID { public uint m_SteamNetworkingPOPID; public SteamNetworkingPOPID(uint value) { m_SteamNetworkingPOPID = value; } }
     public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString = 1024; }
     public static class SteamNetworkingUtils
     {
@@ -695,7 +699,9 @@ namespace Steamworks
         { if (Steam.Me.Ping != null) { result = new SteamNetworkPingLocation_t { Text = Steam.Me.Ping }; return 1f; } result = default; return -1f; }
         public static void ConvertPingLocationToString(ref SteamNetworkPingLocation_t location, out string text, int size) => text = location.Text;
         public static bool ParsePingLocationString(string text, out SteamNetworkPingLocation_t result) { result = new SteamNetworkPingLocation_t { Text = text }; return !string.IsNullOrEmpty(text); }
-        public static int EstimatePingTimeBetweenTwoLocations(ref SteamNetworkPingLocation_t a, ref SteamNetworkPingLocation_t b) => -1;
+        public static int EstimatePingTimeBetweenTwoLocations(ref SteamNetworkPingLocation_t a, ref SteamNetworkPingLocation_t b) => World.Between(a.Text, b.Text);
+        public static int GetPingToDataCenter(SteamNetworkingPOPID city, out SteamNetworkingPOPID via) { via = city; return World.Ping(Steam.Me, city.m_SteamNetworkingPOPID); }
+        public static int GetDirectPingToPOP(SteamNetworkingPOPID city) => World.Ping(Steam.Me, city.m_SteamNetworkingPOPID);
     }
     public static class SteamUtils
     {
@@ -710,6 +716,7 @@ namespace Steamworks
         public static bool RequestUserInformation(CSteamID id, bool nameOnly) => false;
         public static string GetFriendPersonaName(CSteamID id) => "Player";
         public static void ActivateGameOverlayInviteDialog(CSteamID id) { }
+        public static bool HasFriend(CSteamID id, EFriendFlags flags) => false;
         public static int GetFriendCount(EFriendFlags flags) => 0;
         public static CSteamID GetFriendByIndex(int index, EFriendFlags flags) => new CSteamID(0);
         public static EPersonaState GetFriendPersonaState(CSteamID id) => EPersonaState.k_EPersonaStateOffline;
@@ -795,6 +802,9 @@ namespace Steamworks
             l.MemberWrites.Enqueue((Steam.User, key, value, at)); Steam.Track(l);
         }
         public static bool InviteUserToLobby(CSteamID lobby, CSteamID invitee) => true;
+        // (R1223: the public rooms' calls. Nobody in the simulation opens one.)
+        public static bool SetLobbyType(CSteamID id, ELobbyType type) => false;
+        public static bool SetLobbyMemberLimit(CSteamID id, int limit) => false;
         public static bool SetLobbyJoinable(CSteamID id, bool value) { var l = Steam.Get(id); if (l == null || l.Owner != Steam.User) return false; l.Joinable = value; if (Steam.DoorLag > 0) { l.DoorLog.Enqueue((Now + Steam.DoorLag, value)); Steam.Track(l); } return true; }
         public static bool RequestLobbyData(CSteamID id)
         {

@@ -296,6 +296,11 @@ namespace ChessFight.RagdollLab
                 "소드 파이트 비숍 궁극기 · Q = 바로 시작, 조작 없음 · 비숍이 천천히 떠오르고 빛의 사슬이 판 위 모든 적을 묶음 (부활 보호 중은 빼고)" + "\n" +
                 "사슬이 적을 판 가운데 네 칸 (d4 · e4 · d5 · e5)으로 끌고 와 붙잡음 · 하늘에 문이 열리고 비숍의 칼이 거대한 성검으로 내려옴" + "\n" +
                 "성검이 네 칸 사이에 꽂히면 묶인 적은 모두 대각선을 따라 판 밖으로 날아감 (장외는 비숍 팀 점수) · 약 7초 · 판정 !!~??"),
+            // R1030 (사용자 2027-01-01): Sword Fight's queen ultimate (RagdollPawn.CheckmateCut.cs); its board numbers are Sword Fight's.
+            Made(PawnRushSkillIds.CheckmateCut, "체크메이트 일섬 (Qh7#!!)", PieceKind.Queen, SkillOrigin.Kits, SkillTag.Block | SkillTag.Move,
+                "소드 파이트 퀸 궁극기 · Q = 몸을 낮춰 칼을 뒤로 당김 (0.9초), 그 뒤 세 번 벰" + "\n" +
+                "한 번: 보는 쪽으로 겨누고 좌클릭하면 (저절로 베지 않음. 세 번 겨누는 시간은 합쳐 9초, 다 쓰면 거기서 칼을 거둠) → 바닥에 홈이 그어지고 0.3초 뒤 홈 끝까지 베며 지나감 (길 위의 적마다 칼자국 하나)" + "\n" +
+                "세 번 베고 칼을 거두면 칼자국이 한꺼번에 터짐 · 칼자국이 많을수록 멀리 날아감 · 판정 !!~??"),
             // The set 3안-b's queen (11-22): her two skills without the 1.5x of her three.
             Made(PawnRushSkillIds.SeriesB, "연속 체크 (3안-b)", PieceKind.Queen, SkillOrigin.Kits, SkillTag.Block,
                 "3안-b세트의 수치 · 연속 체크와 같고 쿨 16초 (퀸 칸이 둘이라 1.5배를 풂)"),
@@ -594,6 +599,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.QueenDescent, "하늘을 날며 찍은 곳에 내리꽂는다. 마지막은 퀸을 던질 수도 있다" },
             { PawnRushSkillIds.KingWalk, "커진 킹이 레드카펫을 깔며 행진하고, 카펫을 밟은 팀원이 행렬이 된다" },
             { PawnRushSkillIds.HolyDescent, "빛의 사슬로 적을 판 가운데로 끌어오고, 하늘에서 내려온 거대한 성검으로 판 밖에 날린다" },
+            { PawnRushSkillIds.CheckmateCut, "세 번 베어 지나가고, 칼을 거두는 순간 칼자국이 한꺼번에 터져 날려 버린다" },
             { PawnRushSkillIds.SeriesB, "연속 체크, 3안-b의 쿨 16초" },
             { PawnRushSkillIds.EightB, "여덟 줄, 3안-b의 쿨 40초" },
             { PawnRushSkillIds.GreekGift, "상대 맨 앞을 갈고리로 끌어오고 비숍은 잡힌다" },

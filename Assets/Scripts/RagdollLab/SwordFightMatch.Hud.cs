@@ -30,14 +30,15 @@ namespace ChessFight.RagdollLab
         // R742: every fighter's falls caused and taken this match (by id), for the record's line-up.
         readonly Dictionary<ulong, int> recordBy = new Dictionary<ulong, int>(), recordOf = new Dictionary<ulong, int>();
 
-        // R742: this player's F and E uses, for the record's detail.
+        // R742: this player's skill uses, for the record's detail (R1229: the queen's F is 왕관 검진, and the third skill).
         void OnRecordSkill(SfFxEvent e)
         {
             var log = MatchRecords.Log;
             var me = game != null ? game.Local : null;
             if (log == null || e.by == null || me == null || me.Pawn == null || e.by.Pawn != me.Pawn) return;
-            if (e.kind == SfFxKind.Cast) log.SwordF++;
+            if (e.kind == SfFxKind.Cast || e.kind == SfFxKind.QueenCrownCast) log.SwordF++;
             else if (e.kind == SfFxKind.EdgeCast) log.SwordE++;
+            else if (e.kind == SfFxKind.ThirdCast) log.SwordT++;
         }
         AudioSource tick;
         int lastTickSecond = -1;
@@ -71,9 +72,9 @@ namespace ChessFight.RagdollLab
                 case SwordCause.Collapse: return "성벽 붕괴";
                 case SwordCause.Debug: return "F7";
                 // JY-sword-rework: the new versions' means (Classic never writes them).
-                case SwordCause.Charge: return "모아 베기";
                 case SwordCause.Ultimate: return "궁극기";
                 case SwordCause.Board: return "판";
+                case SwordCause.Third: return SwordFightSkills.ThirdName(piece);
                 default: return "";
             }
         }
@@ -108,7 +109,7 @@ namespace ChessFight.RagdollLab
         void StepFeed()
         {
             NoteRecord();
-            if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); feedRows.Clear(); ResultReset(); }   // a new round
+            if (view.FeedSeq < feedSeen) { recordKnockouts = recordFalls = 0; recordBy.Clear(); recordOf.Clear(); feedRows.Clear(); ResultReset(); KillClear(); }   // a new round
             CountTwos();   // JY-sword-rework (LateDouble): which of the new falls scored two (SwordFightMatch.ReworkHud.cs)
             foreach (var e in view.Feed)
             {
@@ -122,6 +123,7 @@ namespace ChessFight.RagdollLab
                 if (e.Credit != 0) recordBy[e.Credit] = (recordBy.TryGetValue(e.Credit, out int by) ? by : 0) + 1;
                 recordOf[e.Victim] = (recordOf.TryGetValue(e.Victim, out int of) ? of : 0) + 1;
                 ResultLine(e);   // R868
+                KillLog(e);      // 2027-01-01: test builds' Player.log (SwordFightMatch.KillLog.cs)
                 var me = game.Local;
                 MatchRecords.Log?.Score(new DetailFall
                 {
@@ -161,6 +163,7 @@ namespace ChessFight.RagdollLab
             if (view.Phase == SwordPhase.Result && !endStamped)
             {
                 endStamped = true;
+                KillSum("결과까지");
                 ResultBegin();   // R868: the result screen's numbers, from every line of the match
                 // JY-sword-rework: a time match has no target, and the clock ends a version's match at its own length.
                 string how = view.Phase == SwordPhase.Result && settings.Target > 0 && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target)
@@ -218,6 +221,10 @@ namespace ChessFight.RagdollLab
         {
             switch (e.kind)
             {
+                // (2026-12-31, 개편판: a skill stopped on his shield is no counter; told to the two it is between alone.)
+                case SfFxKind.KingParry when e.order == (int)SfBlock.Skill:
+                    if (game.Local != null && (e.by == game.Local.Skills || e.target == game.Local.Pawn)) Stamp(Loc.T("방어!"), Loc.T("방패로 스킬을 막아냄"), 0.7f);
+                    break;
                 case SfFxKind.KingParry: Stamp(Loc.T("반격!"), Loc.T("칼을 받아냄"), 0.9f); break;
                 case SfFxKind.KingStab: Stamp(Loc.T("귀환!"), Loc.T("칼을 박고 매달림"), 0.9f); break;
                 case SfFxKind.KnightFlip: Stamp(Loc.T("역전!"), Loc.T("나이트가 머리를 넘는다"), 0.9f); break;
@@ -343,7 +350,6 @@ namespace ChessFight.RagdollLab
                 return;
             }
             // R1008: the lobby-look glass (SwordFightMatch.Glass.cs) on the canvas's 1280 x 720; the name tags stay as they were.
-            DrawHitScreen(w, h);   // R1107: under the glass - a skill's blow on this PC's own piece (SwordFightMatch.HitScreen.cs)
             float s = HudScale(h);
             GlassScale(s);
             DrawShade(w, h, s, me);
@@ -541,7 +547,7 @@ namespace ChessFight.RagdollLab
             Text(new Rect(x, ly, iw, 32f * ui), waiting, bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleRight);
         }
 
-        // "F 꼬치 베기": the key as a small cap, then the skill's name.
+        // "F 왕관 검진": the key as a small cap, then the skill's name.
         void SkillLine(Rect r, string key, string name, bool hot, float ui)
         {
             // A rebound key with a longer name ("Shift", "좌클릭") widens the cap instead of spilling out of it.

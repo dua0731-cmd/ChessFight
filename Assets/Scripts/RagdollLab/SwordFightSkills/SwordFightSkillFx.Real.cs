@@ -842,6 +842,7 @@ namespace ChessFight.RagdollLab
             if (king == null) return;
             var kind = (SfBlock)e.order;
             var attacker = e.target;
+            if (kind == SfBlock.Skill) { KingShieldStops(e); return; }   // 2026-12-31: his shield alone, no answer
             if (kind == SfBlock.Bishop)
             {
                 var bishop = attacker != null ? attacker.GetComponent<SwordFightSkills>() : null;
@@ -956,7 +957,7 @@ namespace ChessFight.RagdollLab
             var quad = kit.meshQuad;
             var particles = Shader.Find(LitMaterials.ParticlesUnlitName);
 
-            // Design A's ink kit (the charge's kit is one of the same make, SwordFightPawn.ChargeFx.cs).
+            // Design A's ink kit.
             foreach (var m in new[] { kit.matTile, kit.matInk, kit.matLine, kit.matBand, kit.matToon })
                 foreach (var mesh in new[] { kit.meshQuad, kit.meshPuff, kit.meshBall, kit.meshTorus })
                     Pair(m, mesh);
@@ -967,7 +968,9 @@ namespace ChessFight.RagdollLab
             WarmDecree(Pair);              // 2026-12-31: the king's splits, circle, crown and light (SwordFightSkillFx.KingDecree.cs)
             WarmKeep(Pair);                // 2026-12-31: the rook's castle sword (SwordFightSkillFx.RookKeep.cs)
             WarmShade(Pair);               // 2026-12-31: the bishop's shadow and night vision (SwordFightSkillFx.ShadeBishop.cs)
+            WarmMoon(Pair);                // 2026-12-31: the knight's moonlit path (SwordFightSkillFx.KnightMoon.cs)
             WarmDark(Pair);                // 2026-12-31: the queen's dark, and the black screen of who is in it (SwordFightSkillFx.QueenDark.cs)
+            hitView.Warm(Pair);            // 2027-01-01: the struck player's own screen (SwordHitView.cs)
             WarmCrown(Pair);               // 2026-12-31: the queen's crown of swords (SwordFightSkillFx.QueenCrown.cs)
             WarmCounter(Pair);             // 2026-12-31: the king's seal, shield and answering cut (SwordFightSkillFx.KingCounter.cs)
             Pair(ShieldMaterial(), ShieldMesh());

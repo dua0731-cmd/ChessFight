@@ -84,6 +84,7 @@ namespace ChessFight.RagdollLab
             if (BedAwake()) return;   // R1039: the skill test bed's HUD only (SwordFightMatch.BedHud.cs)
             game = GetComponent<SwordFightGame>();
             if (GetComponent<SwordFightSkillFx>() == null) gameObject.AddComponent<SwordFightSkillFx>();
+            SetUpHitScreen();   // R1107: a skill on this PC's own piece, on this screen (SwordFightMatch.HitScreen.cs)
             if (GetComponent<SwordFightSkillSfx>() == null) gameObject.AddComponent<SwordFightSkillSfx>();
             // R813: the click cut's feel, one block in Player.log when the match ends (what this PC saw).
             if (GetComponent<SwordFightFeelLog>() == null) gameObject.AddComponent<SwordFightFeelLog>();
@@ -139,6 +140,7 @@ namespace ChessFight.RagdollLab
             DestroyBoardPictures();
             DropGlass();   // R1008: the HUD's baked glass (SwordFightMatch.Glass.cs)
             DestroyBoxPictures();   // 2026-12-06: the ultimate's boxes (SwordFightMatch.Box.cs)
+            KillSum("결과 전에 나감");   // 2027-01-01: nothing after a result (SwordFightMatch.KillLog.cs)
             DropRush();             // ...and the Pawn Rush ultimates' numbers and hooks (SwordFightMatch.Rush.cs)
             ReworkDestroy();   // JY-sword-rework: SwordReworkNow outlives the scene
         }
@@ -278,7 +280,7 @@ namespace ChessFight.RagdollLab
                     // R674: F is the settings' 기물 스킬 key (GameKey.Use), as in Pawn Rush.
                     if (GameSettings.Pressed(GameKey.Use)) me.Skills.PressKey();
                     if (GameSettings.Pressed(GameKey.Grab)) me.Skills.CancelAim();
-                    if (GameSettings.Pressed(GameKey.Skill)) me.Skills.PressEdge();
+                    if (GameSettings.Pressed(GameKey.Skill)) me.Skills.PressE();   // (개편판: the king's E is his third skill)
                     // JY-sword-rework: Q is the new versions' ultimate (a client's Q goes to the host: LabNetLink.Sword.cs).
                     if (SwordReworkNow.Has(SwordFeature.Ultimate) && (Input.GetKeyDown(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate))) me.Skills.PressUlt();
                 }
@@ -482,7 +484,6 @@ namespace ChessFight.RagdollLab
         {
             // Every screen: the demo's named stamps, the shake, the pawn's capture ring.
             ShakeFor(e.kind);
-            HitScreenSkill(e);   // R1107: a skill on this PC's own piece reddens this screen (SwordFightMatch.HitScreen.cs)
             NamedStamp(e);
             if (e.kind == SfFxKind.PawnHit && e.target != null) Ring(e.target.Hips.position, 1f, "#ffffff");
             // R808: a cut stopped on a protected piece's shell - its bubble flares (SwordFightMatch.Board, Bubble).
@@ -505,7 +506,7 @@ namespace ChessFight.RagdollLab
                 case SfFxKind.PawnHit: case SfFxKind.PawnBounce:
                     cause = SwordCause.PawnStep; break;
                 default:
-                    // JY-sword-rework: a charged cut's or an ultimate's hit (moments Classic never raises).
+                    // JY-sword-rework: an ultimate's hit, a third skill's (moments Classic never raises).
                     if (!ReworkCause(e.kind, out cause)) return;
                     break;
             }

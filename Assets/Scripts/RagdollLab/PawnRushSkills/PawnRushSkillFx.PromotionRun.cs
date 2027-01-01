@@ -579,6 +579,49 @@ namespace ChessFight.RagdollLab
             public KickPose kick;
             public bool kicking;
             public KickSkin kickSkin;
+            // R1028 (2027-01-01, the king's walk in Sword Fight: PawnRushSkillFx.UltBreak.King.cs; asked again every frame): the
+            // light in his seams, and his sword arm.
+            public bool seams, armed;
+            public float seamHeat, seamClimb, seamGlow;
+            public KwArm arm;
+            // R1030 (the queen's 체크메이트 일섬: PawnRushSkillFx.UltBreak.Queen.cs): the seams' own light (none: the king's gold) and
+            // only the crown's; not drawn at all while she cuts (asked again every frame); how it was drawn last.
+            public BreakInk seamInk;
+            public bool seamCrown, away;
+            public Matrix4x4 last;
+            public Vector3 lastFeet;
+            public bool lastSet;
+        }
+
+        /// <summary>This frame <paramref name="p"/> is not drawn, nor the sword in its drawn hand.</summary>
+        void WantGone(RagdollPawn p)
+        {
+            if (p == null || p.skin == null) return;
+            if (!giants.TryGetValue(p, out var g)) giants[p] = g = new Giant { p = p };
+            g.away = true;
+        }
+
+        /// <summary>A copy of <paramref name="p"/> as it was last drawn - its pose, its size, the sword in its hand - as one mesh in the
+        /// world's directions round <paramref name="feet"/>, or null when it is not drawn by UltGiants.</summary>
+        Mesh GiantCopy(RagdollPawn p, out Vector3 feet)
+        {
+            feet = p != null ? FloorUnder(p) : Vector3.zero;
+            if (p == null || !giants.TryGetValue(p, out var g) || g.baked == null || !g.lastSet) return null;
+            feet = g.lastFeet;
+            var home = Matrix4x4.Translate(-feet);
+            var parts = new List<CombineInstance>();
+            for (int i = 0; i < g.baked.subMeshCount; i++) parts.Add(new CombineInstance { mesh = g.baked, subMeshIndex = i, transform = home * g.last });
+            if (g.arm != null && g.arm.drawn && g.arm.sword != null)
+                foreach (var f in g.arm.sword.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var m = f.sharedMesh;
+                    if (m == null || !m.isReadable) continue;
+                    for (int i = 0; i < m.subMeshCount; i++) parts.Add(new CombineInstance { mesh = m, subMeshIndex = i, transform = home * f.transform.localToWorldMatrix });
+                }
+            var copy = new Mesh { name = "Giant copy", hideFlags = HideFlags.HideAndDontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            copy.CombineMeshes(parts.ToArray(), true, true, false);
+            copy.RecalculateBounds();
+            return copy;
         }
 
         /// <summary>R1034: this frame <paramref name="p"/> is drawn <paramref name="k"/> times smaller from its feet (쪼꼬미),
@@ -690,6 +733,18 @@ namespace ChessFight.RagdollLab
                 g.pivotSet = false;
                 bool kicking = g.kicking;
                 g.kicking = false;
+                bool seams = g.seams;
+                g.seams = false;
+                var arm = g.armed ? g.arm : null;
+                g.armed = false;
+                if (g.away)
+                {
+                    // (as it stood is kept for what it leaves behind: GiantCopy)
+                    g.away = false;
+                    skin.forceRenderingOff = true;
+                    if (g.arm != null && g.arm.sword != null && g.arm.sword.gameObject.activeSelf) g.arm.sword.gameObject.SetActive(false);
+                    continue;
+                }
                 if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && !kicking && outline == null)
                 {
                     skin.forceRenderingOff = false;
@@ -702,7 +757,9 @@ namespace ChessFight.RagdollLab
                 // this drawing goes with it.
                 if (!skin.enabled) continue;
                 if (g.baked == null) g.baked = new Mesh { name = "Giant look", hideFlags = HideFlags.HideAndDontSave };
+                arm?.Pose();
                 BakeSkin(skin, g.baked);
+                arm?.Restore();
                 Vector3 feet = pivotSet ? g.pivot : FloorUnder(g.p);
                 Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
                 if (kicking)
@@ -717,6 +774,10 @@ namespace ChessFight.RagdollLab
                     Vector3 pivot = g.poseAtHips ? g.p.Hips.position : feet;
                     big = Matrix4x4.Translate(pivot) * Matrix4x4.Rotate(g.pose) * Matrix4x4.Translate(-pivot) * big;
                 }
+                arm?.Place(big * world.inverse, drawn, feet.y);
+                g.last = big;
+                g.lastFeet = feet;
+                g.lastSet = true;
                 var mats = skin.sharedMaterials;
                 var bounds = new Bounds(feet + Vector3.up * 3f * drawn, Vector3.one * 8f * drawn);
                 for (int i = 0; i < g.baked.subMeshCount && mats.Length > 0; i++)
@@ -746,6 +807,8 @@ namespace ChessFight.RagdollLab
                         Graphics.RenderMesh(ro, g.baked, i, Matrix4x4.Translate(hips) * Matrix4x4.Scale(Vector3.one * 1.06f) * Matrix4x4.Translate(-hips) * big);
                     }
                 }
+                if (seams) BreakSeams(g, big, feet, drawn, bounds);
+                if (arm != null && arm.drawn && arm.glow > 0.01f) BreakBlade(arm, bounds);
             }
             foreach (var p in giantsGone) giants.Remove(p);
         }
