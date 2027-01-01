@@ -292,55 +292,52 @@ COURT_1 = {
         frame="a carved oak beam on two white stone brackets shaped as knights' heads, carrying a big spoked gold pulley wheel, under a small blue slate roof with a gold ridge"), ""),
 }
 
-# --- the one game to be made first (dy, 2027-01-01): I, the sleeping king, in the manner of the royal wardrobe ----------
-# I1 and I2, by candle light in the evening, were painted from commit 2963aaf6. dy's standing word is that it is always
-# morning in the courses and that the dark mood belongs to the wardrobe alone, so I3 and I4 are the same room by day.
+# --- the one place to be made first: the court at the end of 1-1, the royal water garden -----------------------------
+# dy, 2027-01-01: every map has a mini-game place of its own and one of the mini-games comes up in it at random, so "미니게임에
+# 맞춰서 디자인을 생각하면 안 되지". The place belongs to its map; only the machines change with the game. (The sleeping king's
+# rooms I1 to I4 before this are dropped: commits 2963aaf6 and 8a79008d.)
+# First the place with the game it was photographed with (C), then the same finished picture with the other games put in.
 
-LOOK_W = """THE LOOK IS THAT OF IMAGE 2: two paintings, one above the other, of the ROYAL WARDROBE, the best loved place of this game. The new picture must look as if the same team had built this room right after it. Take from Image 2 its SHAPES AND MATERIALS: thick, simple, slightly toy-like shapes with soft round edges; few details, and each of them big; deep red-brown polished mahogany with fat turned posts and round knobs; heavy soft claret velvet, tufted with buttons or trimmed with cream fur and gold embroidery; warm brushed gold; cream stone with a faint grain; a polished floor with soft reflections; rich, clean colours. But Image 2 is a closed store room at night, and this room has tall windows and lies in the MORNING SUN: take NOTHING of its darkness. Do not copy its maids, clothes, irons, jewel cases, tiaras or hoops.
+LOOK_G = """THE LOOK IS THAT OF IMAGE 2: three in-game views of the finished ROYAL WATER GARDEN, out of which the players have just run. The courtyard of Image 1 is the last place of that same garden, before the closed gate of the palace, and must look as if the same hands had built it: rose-beige stone in thick blocks with soft worn edges, no two of quite the same tone; round towers with pointed royal blue roofs, gold rims and gold balls; round-topped green trees with thick twisting trunks, full of pink and white blossom; climbing roses; white stone balusters and stone vases overflowing with roses; royal blue silk with a gold crown; inlays of royal blue and white stone with gold; deep blue water; a purple and gold gondola. Do not copy the birds, the black iron fence, the stepping pads in the water or the thin pale blue line.
 
-KEEP IT SIMPLE. The number of small lines stays LOW: big calm surfaces, a few thick mouldings, no thin filigree, no busy marble veins, no rows of tiny ornaments. It must never look like a photograph or a sales picture of a real luxury interior; it is a charming room for little chess pieces in a funny game.
+THIS PLACE SERVES MANY GAMES: different mini-games come up in the same courtyard, and their machines are carried in and out. So the courtyard itself is a GARDEN COURT BEFORE THE PALACE. Its walls, floor, plants and water tell of the garden and the palace, never of the game that happens to stand in it.
+
+KEEP IT SIMPLE: thick, slightly toy-like shapes with soft round edges, few details and each of them big, real materials (stone, silk, painted wood, brushed gold, wet water). Big calm surfaces, no thin filigree, no rows of tiny ornaments. It must never look like a photograph or a sales picture of a real palace; it is a charming place for little chess pieces in a funny game.
 """
 
-LIGHT_W = """THE LIGHT: A BRIGHT LATE MORNING. It is always morning in this game; the king simply sleeps in. Clear fresh daylight floods in through the tall windows between the opened curtains, lays long pale sun patches with the shadow of the window bars on the floor and fills the whole room: walls, floor and ceiling are clearly LIT, at least as bright as in Image 1. The candles still burn, but only as small warm sparkles, and hardly colour the room. Shadows are soft and lilac-blue, never brown, never black. White is white and cream is cream: no orange or yellow cast, no evening, no night, no room lit by lamps alone.
+LIGHT_G = """THE LIGHT: a clear, sunny morning, deep blue sky with a few big white clouds, warm sun on the stone, soft lilac-blue shadows, fresh clean colours. No yellow or brown cast, no grey haze.
 """
 
-ROOM_W = """THE ROOM: the king's bedchamber. Its walls, columns, arches, windows and ceiling beams stand where they stand in Image 1.
-- Walls, now bare cream blocks with drawn joints: {walls}.
-- Columns, cornices, door frames and window frames: polished mahogany, thick and rounded, with plain gold capitals.
-- Windows (left wall x 7 to 17, y 25 to 51, and x 36 to 40, y 28 to 48; right edge x 88 to 100, y 12 to 61): heavy claret velvet curtains, tied well back to both sides with gold cords; behind the panes a bright pale-blue morning sky with small white clouds.
-- Royal door (x 52 to 58, y 42 to 61): ink-blue with a simple gold sunburst in its arch, closed; above it the half-round window with a few thick gold rays (x 49 to 63, y 20 to 38). The two team arches: the small one on the left (x 40 to 45, y 45 to 56) with a teal door, the large one on the right (x 69 to 81, y 50 to 70) with an orange door with two big gold rings; over them the teal banner (x 41 to 44, y 27 to 36) and the orange banner (x 72 to 80, y 19 to 34) with a white pawn.
-- Left wall: the banners with gold chess pieces, the fireplace with a small fire (x 24 to 33, y 45 to 56), over it one big simple picture of a crown asleep on a cushion, the sideboard with two candelabra and three plates (x 7 to 20, y 50 to 61).
-- Ceiling (y 0 to 20): the deep mahogany beams of Image 1, simple and thick, with WHITE coffers between them, bright with daylight.
-- Two gold chandeliers with candles (x 53 to 64, y 0 to 38, and x 24 to 30, y 10 to 38), the round simple kind of Image 2.
-- The long carpet from the lower left corner to the royal door: {carpet}. Beside it cream stone with one dark band, as now.
-"""
+ROOM_G = """THE COURTYARD
+- The palace front (x 28 to 100, y 0 to 75) keeps its towers, battlements, windows, balcony and doors at their places. Finished: every stone block a little different in tone, soft worn edges, white corner stones; roofs of thick round royal blue slates with gold rims; navy window panes that mirror a little sky; ivy and climbing roses growing up the feet of the towers.
+- Royal door (x 52 to 59, y 42 to 59), closed: dark oak with gold bands under a white stone arch, and on the arch the big gold crown crest of the garden gate in Image 2. Above it the balcony with its three arched windows (x 50 to 59, y 29 to 39), roses hanging over its edge. The orange banner (x 72 to 79, y 14 to 22) and the teal banner (x 40 to 42, y 25 to 29): silk with a gold fringe and a white pawn.
+- Left: the garden wall with its arcade of round arches and white balusters (x 0 to 36, y 44 to 62). Climbing roses on its piers, stone vases with roses on top. Through the arches one looks out on the garden: blue water, a purple and gold gondola, cypresses and blossoming trees on the far bank. Over the wall rise a few blossoming trees.
+- The royal blue carpet with a gold border runs from the lower left to the two low stone posts with a gold crown (x 38 to 45, y 63 to 69).
+- The free floor: large pale rose and cream stone slabs with soft edges, neatly laid in a calm pattern, each a little different in tone; along the foot of the walls one broad border of royal blue and white stone with a thin gold line. No other ornament in the floor, because any game may stand on it.
+{rich}"""
 
-I_FIRST = """THE GAME OF THIS ROOM: GUARD THE SLEEPING KING. On each of the two boards a little king sleeps in his bed in the middle of the squares. Chess pieces of the other side threaten him along the lines of the board, and the pawns roll shields into these lines so that he can sleep on.
-- The boards (right: x 25 to 100, y 60 to 100; left: x 13 to 49, y 53 to 73): the same number and size of squares, {squares}, close to each other in brightness so that the pieces stand out; every square one smooth slab with soft edges; flush with the floor. The brown squares stay where they are and become walnut; the dark bars on them become flat brass rails let into the floor.
-- The two BEDS (right x 64-72 y 55-74, left x 37-42 y 48-58), the stars of the picture: a short plump four-poster on a round mahogany base with one broad gold ring; four fat turned posts with gold balls; a soft domed canopy of claret velvet with a gold fringe and one gold crown on top; a fat cream pillow and a tufted claret quilt with a cream fur edge. The same size and place. In it, tucked in up to the collar, a little turned chess KING lies on his back, his eyes closed in two happy little curves; he wears a floppy nightcap with one round white pompom, pulled over his small gold crown so that its gold points peep out below; no fur on the cap. Right: an ebony king with an orange cap; left: an ivory king with a teal cap. Both are fast asleep.
-- The six SHIELD CARTS, which look like purple armchairs now (right: x 47-52 y 66-76, x 56-59 y 58-65, x 94-100 y 76-88; left: x 32-35 y 57-64, x 46-49 y 54-60, x 32-35 y 51-56): a low mahogany cart on four fat brass wheels that stand on the rail; upright on it one big broad SHIELD, as tall as a pawn, round at the shoulders and softly pointed at the foot: tufted claret velvet in a thick rounded gold rim with one big gold crown in the middle. It is a shield, not a chair: no seat, no arms, no push bar. Behind it on the cart stands one small plain chess piece of the bed's own colour, its head showing over the shield. The same size and places.
-- The ATTACKERS, new in the picture, big glossy chess pieces, half again as tall as a pawn, plain turned shapes with a grim little frown. Right board, ivory: a rook (x 38, y 83), a bishop (x 60, y 90) and a knight (x 82, y 88). Left board, ebony: a rook (x 18, y 63) and a bishop (x 22, y 58).
-- There are exactly THREE soft red beams of light, low over the squares, each a straight line. First: from the ivory rook to the nearest shield (x 49, y 73), where it ENDS on the velvet with a few sparks; behind the shield there is no beam. Second: from the ivory bishop up to the foot of the right bed (x 66, y 73), a line that is still open. Third: from the ebony rook to the nearest shield (x 33, y 61), where it ends in the same way. The knight and the ebony bishop send no beam.
-- At play: a charcoal pawn leans with all its weight against the side of the front cart on the right (x 49, y 73) and rolls it along its rail; another charcoal pawn has its arms round the foot of the ivory knight and drags it away; on the left one cream pawn pushes the cart at x 33, y 61, another tiptoes past the bed with a mitten before its face."""
+RICH_G = {
+    "a": "- HOW RICH: the calm version. Architecture and floor stay quiet; flowers only on the arcade, the balcony and the feet of the towers.\n",
+    "b": "- HOW RICH: the garden in full bloom. Also: under the tall windows of the palace front stone window boxes overflowing with pink and white roses; on the two big round towers one long royal blue silk banner with a gold crown each; in front of the piers of the left arcade, tight against the wall, clipped box trees in the shape of chess pieces in white stone tubs; garlands of small royal blue and gold pennants high between the battlements. Still clear and tidy, and nothing new on the walkable floor.\n",
+}
+
+MACHINES_C = C_GAME.format(
+    bridge="thick oak planks in a rounded frame of royal blue painted wood with gold rivets, and in the middle one big gold crown",
+    winch="a sturdy oak drum with brass cogs and a crank between two thick cheeks of white stone, each topped like a chess rook")
 
 
-def first(walls, carpet, squares):
+def garden(version):
     return "\n".join([
-        HEAD.format(**INDOORS), LOOK_W, LIGHT_W, ROOM_W.format(walls=walls, carpet=carpet),
-        I_FIRST.format(squares=squares), "", PAWNS.replace("like those in Image 2, ", "as in Image 2, "), "",
-        NOT.format(stone="bare block walls; evening or night; ").replace("a yellow or brown cast", "a yellow, orange or brown cast"),
+        HEAD.format(**OUTDOORS), LOOK_G, LIGHT_G, ROOM_G.format(rich=RICH_G[version]), MACHINES_C, "",
+        PAWNS.replace("like those in Image 2, ", ""), "", NOT.format(stone="") + " No arrows.",
     ])
 
 
-FIRST = {
-    "I3": first(
-        "smooth warm white panels, each in one thick mahogany frame with a single gold line, over a plain mahogany wainscot",
-        "emerald green velvet pile with a few small gold crowns and a gold border",
-        "cream stone and soft sage-green stone"),
-    "I4": first(
-        "royal blue lacquered panels with thick rounded edges and a single gold line, the colour of the cupboards in Image 2 but seen in full daylight, over a plain mahogany wainscot",
-        "claret velvet pile with a few small gold crowns and a gold border",
-        "cream stone and soft slate-blue stone"),
+NOW_C = "ref/Early_MG_C_MoatDrawbridge.jpg"
+# name -> (order, pictures); every name is painted twice (x = the second take)
+GARDEN = {
+    "W1": (garden("a"), [NOW_C, "ref/look11.jpg"]),
+    "W2": (garden("b"), [NOW_C, "ref/look11.jpg"]),
 }
 
 # --- the list --------------------------------------------------------------------------------------------------------
@@ -352,21 +349,24 @@ NOW = {
     "E": "Mid_MG_E_RoyalLibrary", "G": "Late_MG_G_RoyalProcession", "I": "Late_MG_I_KingsBedchamber", "J": "Mid_MG_J_PalaceLaundry",
 }
 LOOK = {**dict.fromkeys("BFH", "look21"), **dict.fromkeys("EGIJ", "look24"), **dict.fromkeys("ACD", "look11")}
-ORDERS = {**FIRST, **COURT_21, **COURT_24, **COURT_1}
+ORDERS = {**COURT_21, **COURT_24, **COURT_1}
 
 
 def main():
     os.makedirs(os.path.join(HERE, "prompts"), exist_ok=True)
     jobs = {}
-    for name, text in ORDERS.items():
+
+    def write(name, text):
         with open(os.path.join(HERE, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text.strip() + "\n")
-        look = "look_wardrobe" if name in FIRST else LOOK[name[0]]
-        job = {"prompt": f"prompts/{name}.txt", "refs": [f"ref/{NOW[name[0]]}.jpg", f"ref/{look}.jpg"], "shape": SHAPE}
-        jobs[name] = job
-        if name in FIRST:  # two takes, the better one is shown
-            jobs[name + "x"] = job
         print(name, len(text))
+
+    for name, (text, refs) in GARDEN.items():
+        write(name, text)
+        jobs[name] = jobs[name + "x"] = {"prompt": f"prompts/{name}.txt", "refs": refs, "shape": SHAPE}
+    for name, text in ORDERS.items():
+        write(name, text)
+        jobs[name] = {"prompt": f"prompts/{name}.txt", "refs": [f"ref/{NOW[name[0]]}.jpg", f"ref/{LOOK[name[0]]}.jpg"], "shape": SHAPE}
     with open(os.path.join(HERE, "jobs.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(jobs, f, indent=1)
         f.write("\n")
