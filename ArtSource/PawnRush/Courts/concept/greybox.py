@@ -349,7 +349,7 @@ def shoot(view, out, width=1536, height=1024, samples=32):
     cam.rotation_euler = (Vector((target[0], target[2], target[1])) - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.sensor_fit = "VERTICAL"
     cam.data.angle = math.radians(fov)
-    cam.data.clip_end = 500.
+    cam.data.clip_end = 5000.
     s.camera = cam
     s.cycles.samples = samples
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = width, height, 100
