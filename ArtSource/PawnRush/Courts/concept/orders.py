@@ -12,6 +12,7 @@ python orders.py        writes prompts/<name>.txt and jobs.json beside this file
 import json
 import os
 
+from castle import CASTLES
 from places import PLACES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -402,7 +403,7 @@ def main():
             f.write(text.strip() + "\n")
         print(name, len(text))
 
-    for name, (text, refs) in PLACES.items():  # the places from their grey boxes: two takes each
+    for name, (text, refs) in {**PLACES, **CASTLES}.items():  # the places from their grey boxes, the new castles: two takes each
         write(name, text)
         jobs[name] = jobs[name + "x"] = {"prompt": f"prompts/{name}.txt", "refs": refs, "shape": SHAPE}
     for name, (text, refs) in GARDEN.items():
