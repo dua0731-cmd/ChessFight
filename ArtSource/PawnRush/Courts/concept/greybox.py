@@ -102,7 +102,18 @@ class Grey(K.Kit):
     def doors(self, F, hole, wood, iron, thick=.14, planks=5, straps=3, w=0., ring=None, boss=None, split=True):
         super().doors(F, hole, wood, iron, thick, 1, 0, w, None, None, split)
 
+    def ashlar(self, F, u0, u1, v0, v1, mat, course=.65, block=1.25, depth=.05, r=.045, jitter=.012, holes=(), **k):
+        super().ashlar(F, u0, u1, v0, v1, mat, course, block, depth, r, jitter, [h for h in holes if not self.little(h)], **k)
+
+    @staticmethod
+    def little(hole):
+        """A light too small for the plain wall to be cut for: its pane lies on the wall."""
+        return hole.half < .6 and hole.v0 > 3.
+
     def window(self, F, hole, frame, glass, ring=.2, front=.08, deep=.35, **k):
+        if self.little(hole):
+            self.arch(F, hole, ring, frame, front=front + .1, reveal=-.06)
+            return self.pane(F, hole, glass, .065)
         self.arch(F, hole, ring, frame, front=front, reveal=deep)
         self.pane(F, hole, glass, -deep)
 
@@ -158,7 +169,7 @@ def plain_front():
 
 def floor(q, raised=True):
     """What every mini-game stands on: the section's floor, the two teams' floors 40 cm over it with a ramp each, the strip
-    between them."""
+    between them with its runner to the king's gate."""
     q.part("Floor")
     q.panel(facing("up", 0.), -22., 22., 0., 4., "floor")
     q.panel(facing("up", 0.), -2., 2., 4., 24.3, "floor")
@@ -169,6 +180,8 @@ def floor(q, raised=True):
         q.faces([[(r0, 0, 2.2), (r1, 0, 2.2), (r1, .4, 4.), (r0, .4, 4.)]], "floor", out=(0, 1, 0))
         for x in (r0, r1):
             q.faces([[(x, 0, 2.2), (x, .4, 4.), (x, 0, 4.)]], "floor")
+    q.part("Runner")
+    q.box(-1.3, 1.3, 0., .03, -6., 24.3, "runner")
 
 
 def pawn(q, x, z, y, h=1.5):
@@ -180,7 +193,7 @@ def pawn(q, x, z, y, h=1.5):
 
 def players(q):
     q.part("Players")
-    for x, z in ((-1.1, 5.2), (.7, 8.6), (-8.6, 12.5), (-13.4, 9.4), (-11.2, 19.), (9.4, 14.6), (13.2, 18.4)):
+    for x, z in ((-.6, 11.8), (.6, 15.), (-8.6, 12.5), (-13.4, 9.4), (-11.2, 19.), (4.6, 16.4), (13.2, 18.4)):
         pawn(q, x, z, 0. if abs(x) < 2. else .4)
 
 
@@ -230,6 +243,34 @@ def extras(q, place):
                 q.part("Boats")
                 q.faces([[(side * x - .7, -2.9, z - 2.2), (side * x + .7, -2.9, z - 2.2), (side * x + .7, -2.9, z + 2.2), (side * x - .7, -2.9, z + 2.2)]], "boat", out=(0, 1, 0))
                 q.box(side * x - .7, side * x + .7, -3.5, -2.9, z - 2.2, z + 2.2, "boat")
+    if place == "1-2":
+        for side in (-1, 1):
+            x = side * 22.09
+            q.part("Coaches")
+            for z in (2.95, 11.95, 20.95):                                  # a coach in every other arch, its nose to the court
+                near, far = sorted((x + side * 2.1, x + side * 4.5))
+                q.box(near, far, .75, 1.75, z - .72, z + .72, "coach")
+                q.box(near + .1, far - .1, 1.75, 2.25, z - .62, z + .62, "coach")
+                q.box(*sorted((x + side * 1.3, x + side * 2.1)), .75, 1.25, z - .5, z + .5, "coach")
+            q.part("Horses")
+            for z in (6.5, 8.4):
+                def part(d0, d1, y0, y1, w):
+                    q.box(*sorted((x + side * d0, x + side * d1)), y0, y1, z - w, z + w, "horse")
+                part(1.3, 2.7, .95, 1.6, .3)
+                part(.95, 1.4, 1.3, 2.25, .17)
+                part(.45, 1.15, 1.95, 2.3, .15)
+                for d in (1.4, 2.5):
+                    for dz in (-.2, .2):
+                        q.box(*sorted((x + side * d, x + side * (d + .18))), 0., 1., z + dz - .08, z + dz + .08, "horse")
+    if place == "1-5":
+        x, z, y = -22.72, 12.4, 8.15                                        # the giant rook on its stand (the other side's knight is out of both views)
+        q.part("Statue")
+        q.lathe(x, z, [(1.15, 0), (1.15, .5), (.95, .7), (.78, 1.2), (.66, 2.6), (.74, 3.2), (.98, 3.45), (.98, 4.1)], "statue", y=y, n=30, crease=30)
+        q.round_merlons(x, z, .98, y + 4.1, "statue", n=6, high=.55, thick=.35)
+        q.part("Banners")
+        for side in (-1, 1):
+            F = facing("w" if side > 0 else "e", side * 21.96)
+            q.faces([[F.at(z + a, v) for a, v in ((-.75, 5.9), (.75, 5.9), (.75, 2.9), (0., 2.4), (-.75, 2.9))]], "banner", out=F.w)
 
 
 # eye, target (x, y up, z forward), vertical field of view
@@ -238,6 +279,7 @@ VIEWS = {
     "place": ((19.6, 9., 1.), (-4.4, 6., 26.3), 60.),          # the same corner, with the towers' tops: the concept's picture
     "near": ((16., 7.8, .8), (-6.5, 5.8, 24.), 62.),
     "front": ((0., 5.4, .6), (0., 8.6, 24.), 64.),
+    "side": ((6.4, 6.7, 2.3), (-12.8, 5.7, 20.4), 62.),         # nearer, so that the map's own side fills half of it: the orders' picture
 }
 
 
@@ -250,13 +292,15 @@ def light():
     b.inputs["Base Color"].default_value = (.56, .56, .53, 1)
     b.inputs["Roughness"].default_value = 1.
     b.inputs["Specular IOR Level"].default_value = 0.
+    strip = clay.copy()                                                       # the runner to the king's gate, a shade darker
+    strip.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.16, .16, .16, 1)
     for o in s.objects:
         if o.type == "MESH":
-            for i in range(len(o.data.materials)):
-                o.data.materials[i] = clay
+            for i, m in enumerate(o.data.materials):
+                o.data.materials[i] = strip if m and "runner" in m.name.lower() else clay
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.data.energy, sun.data.angle = 3.5, math.radians(1.)
-    sun.rotation_euler = (math.radians(42), 0, math.radians(60))             # morning, over the players' right shoulder: on the front and the far side
+    sun.rotation_euler = (math.radians(34), 0, math.radians(60))             # morning, over the players' right shoulder: on the front and the far side
     s.collection.objects.link(sun)
     w = bpy.data.worlds.new("World")
     s.world = w
