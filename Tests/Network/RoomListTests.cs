@@ -60,9 +60,9 @@ public static partial class SessionFlowTests
             // R1260: of the mode asked for, whatever the lobby's card shows - or of the card's other version, when it is that one's.
             Lobby(2);var y=clients[0];As(y,()=>y.QuickMatch(GameModes.SwordFight.Key,true));Step(20);
             Check(y.MatchMode==GameModes.SwordFight&&y.RoomSize==4&&y.PartyMode==GameModes.KingRush&&y.RoomListed,"not of the mode asked for: "+y.MatchMode?.Key+" "+y.RoomSize);
-            bool fun=GameModes.FunOffered;GameModes.FunOffered=true;
-            try{Lobby(2);var z=clients[0];As(z,()=>z.SetMode(GameModes.PawnRushFun.Key));As(z,()=>z.QuickMatch(GameModes.KingRush.Key,true));Step(20);
-                Check(z.MatchMode==GameModes.PawnRushFun,"the card's other version was left for the first: "+z.MatchMode?.Key);}finally{GameModes.FunOffered=fun;}});
+            bool fun=GameModes.PlusOffered;GameModes.PlusOffered=true;
+            try{Lobby(2);var z=clients[0];As(z,()=>z.SetMode(GameModes.PawnRushPlus.Key));As(z,()=>z.QuickMatch(GameModes.KingRush.Key,true));Step(20);
+                Check(z.MatchMode==GameModes.PawnRushPlus,"the card's other version was left for the first: "+z.MatchMode?.Key);}finally{GameModes.PlusOffered=fun;}});
         Test("R1223: two who press 빠른 입장 at the same time meet in one room, and one who has touched its room stays",()=>{
             Lobby(3);SteamSession a=clients[0],b=clients[1],c=clients[2];
             As(a,()=>a.QuickMatch(GameModes.KingRush.Key));As(b,()=>b.QuickMatch(GameModes.KingRush.Key));for(int i=0;i<30&&(a.Match==0||b.Match==0);i++)Step(1);

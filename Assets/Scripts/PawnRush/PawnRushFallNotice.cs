@@ -47,8 +47,19 @@ namespace ChessFight.PawnRush
         Cause backCause;
         Texture2D vignette;
 
+        static PawnRushFallNotice live;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => live = null;
+
+        /// <summary>R1237: a fall of this pawn is under way (from the rule that caught it until it is back): the standings keep
+        /// its place meanwhile. A push back out of the other team's zone is none.</summary>
+        public static bool Falling(ICharacterDriver who) =>
+            live != null && who != null && live.drops.TryGetValue(who, out var drop) && drop.Cause != Cause.Zone;
+
         void OnEnable()
         {
+            live = this;
             KillVolume.Entered += OnKill;
             WaterZone.Entered += OnWater;
             FallDistanceRespawn.Fell += OnFell;
@@ -62,6 +73,7 @@ namespace ChessFight.PawnRush
             FallDistanceRespawn.Fell -= OnFell;
             TeamZone.Intruded -= OnIntruded;
             drops.Clear();
+            if (live == this) live = null;
             MineShowing = false;
         }
 

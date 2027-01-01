@@ -1,7 +1,7 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [ValidateSet('', 'yard', 'courses')][string]$Only = ''
+    [ValidateSet('', 'yard', 'courses', 'rails')][string]$Only = ''
 )
 # R1127 6: is the followed pawn's silhouette (CameraSilhouette, the camera cutoff) really on the screen? On a copy of this
 # project, so the Editor can keep the original open (Run-CourseEagle.ps1's way). Brings the copy up to date with this

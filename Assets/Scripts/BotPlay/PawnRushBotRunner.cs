@@ -380,7 +380,7 @@ namespace ChessFight.BotPlay
             }
             finish = round.Finish;
             // (a section pilot decides no winner: the crown's On still counts for first_on, EYES_SPEC.md)
-            if (finish != null) finish.Authority = !config.SectionPilot;
+            if (finish != null) finish.Authority = !config.SectionPilot || ThroneRace && !ThroneOpen;
             foreach (var s in round.Sections) sectionNames.Add(s != null ? s.DisplayName : "?");
 
             string file = Path.Combine(config.Out, $"pr_{seed}_{DateTime.Now:yyyyMMdd_HHmmss}.jsonl");
@@ -670,6 +670,7 @@ namespace ChessFight.BotPlay
                    .B("course_skills", course != null).I("slot0", first != null ? first.SlotSkill(0) : -1).I("slot1", first != null ? first.SlotSkill(1) : -1)
                    .B("slot0_locked", first != null && first.SlotLocked(0)).B("slot1_locked", first != null && first.SlotLocked(1)).End();
                 RaceStartSeatAndRecord();
+                ThronePiecesOut();   // (-botThroneRace)
                 return;
             }
             float clock = RaceClock;
@@ -687,6 +688,7 @@ namespace ChessFight.BotPlay
             {
                 var b = bots[(bi + turn) % nBots];
                 if (b.Pawn == null) continue;
+                if (ThroneWaits(b, clock, now)) continue;   // (-botThroneRace)
                 if (RlBody != null && !b.IsSeat && world != null && world.Garden != null && RlBody.TakeSend(b.Index, out var rlAt))
                 {
                     // Training: back to the west landing through the runner's own respawn path, this frame.
@@ -716,6 +718,7 @@ namespace ChessFight.BotPlay
                 UnstickStep(b, now, dt, ref input);   // (R1156: pinned or lost: .Unstick.cs)
                 HopOffTheCloth(b, ref input);         // (R1156: the banquet's cloth as it is pulled: .Cloth.cs)
                 if (!b.IsSeat) HumanStill(b, dt, input);
+                if (!b.IsSeat) b.Pawn.RunHome(ref input);   // (R1259, 폰 러쉬 추가판: on the 7th rank)
                 if (b.IsSeat || Recording) NoteInput(b, input);
                 b.Pawn.SetInput(input);
                 WatchState(b, clock);
@@ -741,6 +744,7 @@ namespace ChessFight.BotPlay
                 if (all) EndMatch("pilot_done", PawnRushFinish.None, clock);
                 else if (clock > config.PilotSeconds) EndMatch("pilot_timeout", PawnRushFinish.None, clock);
             }
+            else if (ThroneRace && pilotIdx >= 0) ThroneRaceEnd(clock);
             else if (pilotIdx >= 0)
             {
                 // The section pilot is over when every bot is past its section (the last one: on the crown).

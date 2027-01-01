@@ -138,6 +138,9 @@ namespace ChessFight.RagdollLab
         /// <summary>JY-skill-lab 11-22: the Pawn Rush support key (G) and the skill key (F) held (the lab input's held bits 16
         /// and 32; latched until sent like interact, so a tap shorter than a send still reaches the host).</summary>
         public bool supportHeld, skillHeld;
+        /// <summary>R1251: the second and third slot's keys (E, R) held, the lab input's bits 64 and 128 (a prayer lasts as long as
+        /// its key is down).</summary>
+        public bool abilityHeld, ability3Held;
 
         /// <summary>The held part of a pawn's input (the presses are counted separately).</summary>
         public void Hold(PawnInput input)
@@ -149,13 +152,15 @@ namespace ChessFight.RagdollLab
             aim = input.aim;
             supportHeld = input.supportHeld;
             skillHeld = input.skillHeld;
+            abilityHeld = input.abilityHeld;
+            ability3Held = input.ability3Held;
         }
 
         /// <summary>The held part as a pawn's input; the host adds the presses as edges, one per physics step.</summary>
         public PawnInput Held() => new PawnInput
         {
             move = new Vector3(move.x, 0f, move.y), grab = grab, sprint = sprint, interact = interact, aim = aim, shoveHeld = shoveHeld,
-            supportHeld = supportHeld, skillHeld = skillHeld,
+            supportHeld = supportHeld, skillHeld = skillHeld, abilityHeld = abilityHeld, ability3Held = ability3Held,
         };
 
         /// <summary>R306 [2]: whether this input should go now rather than on its next slot (InputSendGate): a press counted,
@@ -165,7 +170,7 @@ namespace ChessFight.RagdollLab
             jumps != sent.jumps || shoves != sent.shoves || abilities != sent.abilities || abilities2 != sent.abilities2 || skills != sent.skills
             || abilities3 != sent.abilities3
             || grab != sent.grab || sprint != sent.sprint || shoveHeld != sent.shoveHeld || interact != sent.interact || edgeHeld != sent.edgeHeld
-            || supportHeld != sent.supportHeld || skillHeld != sent.skillHeld
+            || supportHeld != sent.supportHeld || skillHeld != sent.skillHeld || abilityHeld != sent.abilityHeld || ability3Held != sent.ability3Held
             || pieceSeq != sent.pieceSeq || emoteSeq != sent.emoteSeq
             || InputChange.Moved(sent.move.x, sent.move.y, move.x, move.y);
     }
@@ -248,8 +253,11 @@ namespace ChessFight.RagdollLab
         // mini-games each team has cleared (team 0's in bits 0-1, team 1's in bits 2-3: they open the slots the timing keeps
         // closed).
         public const byte TypeLoadout = 13;   // (12 on the skill lab; main's 12 is the unstuck ask)
-        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows;   // 48 (six rows since the king has one, four slots since the queen has R)
+        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows + PawnRushLoadout.PrayOutParts + 2;   // 54 (R1251: + the prayer's options) (six rows since the king has one, four slots since the queen has R)
         public const byte TypeLoadoutAsk = 14;
+        // R1251: what the bishop's prayers have left in the match and what each bishop has drawn (PrayerThings.Write's list), the
+        // host's to everyone: about fifteen times a second while there is anything, a few times more once all is gone.
+        public const byte TypePrayer = 15;
         public const int LoadoutAskBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1;   // 17
         public const int HeaderBytes = 4 + 1 + 8;
         public const int MatchHeaderBytes = 4 + 1 + 8 + 2;
@@ -362,7 +370,8 @@ namespace ChessFight.RagdollLab
             // R1114: a Sword Fight packet's bit 32 is the right click held; the lab's is the skill key held.
             w.Write((byte)(((sword ? input.edgeHeld : input.grab) ? 1 : 0) | (input.sprint ? 2 : 0) | (input.interact ? 4 : 0)
                            | (input.shoveHeld ? 8 : 0) | (sword && input.aimPointSet ? 16 : 0)
-                           | (!sword && input.supportHeld ? 16 : 0) | ((sword ? input.grab : input.skillHeld) ? 32 : 0)));
+                           | (!sword && input.supportHeld ? 16 : 0) | ((sword ? input.grab : input.skillHeld) ? 32 : 0)
+                           | (!sword && input.abilityHeld ? 64 : 0) | (!sword && input.ability3Held ? 128 : 0)));
             Vector3 aim = input.aim.sqrMagnitude > 1e-6f ? input.aim.normalized : Vector3.zero;
             w.Write(Signed(aim.x));
             w.Write(Signed(aim.y));
@@ -405,7 +414,7 @@ namespace ChessFight.RagdollLab
             clientTimeMs = r.ReadUInt32();
             input.move = new Vector2(r.ReadSByte() / 127f, r.ReadSByte() / 127f);
             byte held = r.ReadByte();
-            if (held > 63) return false;
+            if (sword && held > 63) return false;
             input.grab = sword ? (held & 32) != 0 : (held & 1) != 0;
             input.edgeHeld = sword && (held & 1) != 0;
             input.sprint = (held & 2) != 0;
@@ -414,6 +423,8 @@ namespace ChessFight.RagdollLab
             input.aimPointSet = sword && (held & 16) != 0;
             input.supportHeld = !sword && (held & 16) != 0;
             input.skillHeld = !sword && (held & 32) != 0;
+            input.abilityHeld = !sword && (held & 64) != 0;
+            input.ability3Held = !sword && (held & 128) != 0;
             if (input.move.sqrMagnitude > 1.05f) input.move = input.move.normalized;
             var aim = new Vector3(r.ReadSByte() / 127f, r.ReadSByte() / 127f, r.ReadSByte() / 127f);
             float length = aim.magnitude;
@@ -594,6 +605,75 @@ namespace ChessFight.RagdollLab
             return seq != 0;
         }
 
+        // 팀원 방해 막기 (폰 러쉬 추가판): the way the sender picked for its own pawn (TeamGuardSetting), client to host.
+        public const byte TypeTeamGuard = 22;
+        public const int TeamGuardBytes = 4 + 1 + 8 + 1;   // 14
+
+        public static byte[] TeamGuard(ulong session, int mode)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeTeamGuard);
+            w.Write(session);
+            w.Write((byte)mode);
+            return streams.Finish();
+        }
+
+        public static bool ReadTeamGuard(byte[] bytes, ulong session, out int mode)
+        {
+            mode = 0;
+            if (bytes == null || bytes.Length != TeamGuardBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeTeamGuard || r.ReadUInt64() != session) return false;
+            mode = r.ReadByte();
+            return mode <= 2;
+        }
+
+        // R1260, the rook's stone blocks (RookBlocks): the whole list, the host's to everyone; one ask of a client's own rook (what, the
+        // cell, the block's number, its PC's own number for a new one), counted up with every ask.
+        public const byte TypeRookBlocks = 23, TypeRookAsk = 24;
+        public const int RookAskBytes = 4 + 1 + 8 + 1 + 1 + 2 + 4 + 2 + 2 + 1;   // 26
+
+        public static byte[] RookBlocks(ulong session, byte[] list) => ListOf(TypeRookBlocks, session, list);
+
+        /// <summary>The list of a <see cref="TypeRookBlocks"/> packet (null: not one, or another match's).</summary>
+        public static byte[] ReadRookBlocks(byte[] bytes, ulong session) => ReadListOf(TypeRookBlocks, bytes, session);
+
+        public static byte[] RookAsk(ulong session, byte seq, byte what, int x, float y, int z, ushort uid, byte tag)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeRookAsk);
+            w.Write(session);
+            w.Write(seq);
+            w.Write(what);
+            w.Write((short)Mathf.Clamp(x, short.MinValue, short.MaxValue));
+            w.Write(y);
+            w.Write((short)Mathf.Clamp(z, short.MinValue, short.MaxValue));
+            w.Write(uid);
+            w.Write(tag);
+            return streams.Finish();
+        }
+
+        public static bool ReadRookAsk(byte[] bytes, ulong session, out byte seq, out byte what, out int x, out float y, out int z, out ushort uid, out byte tag)
+        {
+            seq = what = tag = 0;
+            x = z = 0;
+            y = 0f;
+            uid = 0;
+            if (bytes == null || bytes.Length != RookAskBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeRookAsk || r.ReadUInt64() != session) return false;
+            seq = r.ReadByte();
+            what = r.ReadByte();
+            x = r.ReadInt16();
+            y = r.ReadSingle();
+            z = r.ReadInt16();
+            uid = r.ReadUInt16();
+            tag = r.ReadByte();
+            return seq != 0 && what >= 1 && what <= 4 && !float.IsNaN(y) && Mathf.Abs(y) < 5000f;
+        }
+
         // JY-skill-lab: the loadout, the host's to everyone (TypeLoadout); with the teams' mini-games cleared (0..3 each).
         public static byte[] Loadout(ulong session, byte rev, PawnRushLoadout loadout, int games0 = 0, int games1 = 0)
         {
@@ -611,7 +691,34 @@ namespace ChessFight.RagdollLab
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
                     w.Write((byte)Mathf.Clamp(loadout.Raw(row, slot), 0, 255));
             for (int row = 0; row < PawnRushLoadout.Rows; row++) w.Write((byte)Mathf.Clamp(loadout.stages[row], 1, 3));
+            // R1251, the prayer: the results out of the draw (a bit each), the one always given, whose list and how he prays.
+            for (int i = 0; i < PawnRushLoadout.PrayOutParts; i++) w.Write((byte)((loadout.prayOut >> (8 * i)) & 0xFF));
+            w.Write((byte)(PawnRushPrayer.IndexOf(loadout.prayAlways) + 1));
+            w.Write((byte)(Mathf.Clamp(loadout.praySide, PawnRushPrayer.SideAuto, PawnRushPrayer.SideAhead) | (loadout.prayCrawl ? 4 : 0) | (Mathf.Clamp(loadout.prayWay, 0, PawnRushLoadout.PickAtOnce) << 3)));
             return streams.Finish();
+        }
+
+        public static byte[] Prayer(ulong session, byte[] list) => ListOf(TypePrayer, session, list);
+
+        static byte[] ListOf(byte type, ulong session, byte[] list)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(type);
+            w.Write(session);
+            w.Write(list);
+            return streams.Finish();
+        }
+
+        /// <summary>The list of a <see cref="TypePrayer"/> packet (null: not one, or another match's).</summary>
+        public static byte[] ReadPrayer(byte[] bytes, ulong session) => ReadListOf(TypePrayer, bytes, session);
+
+        static byte[] ReadListOf(byte type, byte[] bytes, ulong session)
+        {
+            if (bytes == null || bytes.Length <= HeaderBytes || bytes.Length > MaxBytes || TypeOf(bytes) != type || BitConverter.ToUInt64(bytes, 5) != session) return null;
+            var list = new byte[bytes.Length - HeaderBytes];
+            Buffer.BlockCopy(bytes, HeaderBytes, list, 0, list.Length);
+            return list;
         }
 
         public static bool ReadLoadout(byte[] bytes, ulong session, out byte rev, PawnRushLoadout into) =>
@@ -649,6 +756,13 @@ namespace ChessFight.RagdollLab
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
                     into.Set(row, slot, r.ReadByte());
             for (int row = 0; row < PawnRushLoadout.Rows; row++) into.SetStage(row, r.ReadByte());
+            int prayOut = r.ReadByte() | (r.ReadByte() << 8) | (r.ReadByte() << 16) | (r.ReadByte() << 24), always = r.ReadByte(), pray = r.ReadByte();
+            if (always > PawnRushPrayer.Count || (pray & ~31) != 0 || (pray >> 3) > PawnRushLoadout.PickAtOnce || (pray & 3) > PawnRushPrayer.SideAhead) return false;
+            into.prayOut = prayOut & ((1 << PawnRushPrayer.Count) - 1);
+            into.prayAlways = PawnRushPrayer.IdOf(always - 1);
+            into.praySide = pray & 3;
+            into.prayCrawl = (pray & 4) != 0;
+            into.prayWay = pray >> 3;
             return true;
         }
 

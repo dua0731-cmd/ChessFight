@@ -249,6 +249,7 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Pit: return PawnRushSkillIds.Pit;
                 case SkillFxKind.S4Brick: return PawnRushSkillIds.Brick;
                 case SkillFxKind.S4Trip: return PawnRushSkillIds.Trip4;
+                case SkillFxKind.KnightRush: return PawnRushSkillIds.KnightRage;   // (its back kick; the leap is under way itself)
                 default: return 0;
             }
         }
@@ -291,6 +292,7 @@ namespace ChessFight.RagdollLab
             switch (kind)
             {
                 case SkillFxKind.BishopRopeHook: return count == 0;
+                case SkillFxKind.RopeTie: return count == 3;     // R1250: the bishop's end tied round another
                 case SkillFxKind.BishopTrip: return true;
                 case SkillFxKind.JyRope: return count == 4;
                 case SkillFxKind.JyStrong: return count == 2;

@@ -23,6 +23,10 @@ namespace ChessFight.Network
         // 화면 좀 더 길게 해"): 3 -> 5 s.
         public const double FoundSeconds = 5.0, PickSeconds = 15.0;
         public const double CloseAt = FoundSeconds + PickSeconds;
+        // R1236 (the 12-29 test film: a bishop was marked, the time ran out and the draw gave a queen): a player who has not
+        // confirmed gets the piece their screen shows marked, sent this long before the close so that every PC has it by then.
+        public const double AutoConfirmSeconds = 1.0;
+        public static bool AutoConfirms(double sinceBegun) => sinceBegun >= CloseAt - AutoConfirmSeconds && sinceBegun < CloseAt;
         // A pick written this long before the match began is left over from an earlier round in the same room.
         public const double Stale = 1.0;
 

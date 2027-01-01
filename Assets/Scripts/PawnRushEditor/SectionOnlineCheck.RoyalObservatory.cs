@@ -8,14 +8,14 @@ using UnityEngine;
 namespace ChessFight.PawnRush.Editor
 {
     // The royal observatory (R711): a pawn where the next meteor lands, one on a folding petal, one on a planet that goes round,
-    // one on the rolling planet, one on the globe's floor in the flare, one on a star gear, one between the iris's leaves and one
-    // after the focus beam's spot.
+    // one on the rolling planet, one on the globe's floor in the flare, one on a star gear, one between the iris's leaves, one
+    // after the focus beam's spot and one that stands on the telescope cover's star pads in turn (R1233).
     public static partial class SectionOnlineCheck
     {
         static Plan RoyalObservatory()
         {
             MeteorShower[] showers = null; StarPetal[] petals = null; RollingPlanet ball = null; SolarFlare flare = null; IrisLeaf[] leaves = null; FocusBeam[] beams = null;
-            ObstacleMotion[] motions = null; RoyalObservatoryVfxBeamHit[] strikes = null;
+            ObstacleMotion[] motions = null; TelescopeCover cover = null; RoyalObservatoryVfxBeamHit[] strikes = null;
             Vector3 Here(Vector3 world) => frame.InverseTransformPoint(world);
 
             // put back every so often, or as soon as it has fallen a few metres
@@ -43,6 +43,10 @@ namespace ChessFight.PawnRush.Editor
             Vector3 Iris() { var west = leaves[0]; var east = leaves.First(l => l != west && l.transform.parent == west.transform.parent); return Here((west.transform.position + east.transform.position) * .5f + Vector3.up * .3f); }
             var lit = At("in the beam", 6f, _ => Floor(Here(beams[0].transform.TransformPoint(beams[0].SpotAt(ObstacleClock.Now))), 2f));
             lit.command = (r, t) => { var way = Vector3.ProjectOnPlane(Here(beams[0].transform.TransformPoint(beams[0].SpotAt(ObstacleClock.Now))) - r.Feet, Vector3.up); return way.magnitude < .3f ? default : Go(way.normalized); };
+
+            // seven pads at 4.5 s each: every one read, the false ones throwing it, and the cover open before the end
+            Vector3 Star(float t) => Floor(Here(cover.PadAt(Mathf.FloorToInt(t / 4.5f) % cover.Count)), 1.5f);
+            var stars = At("on the star pads", 4.5f, Star);
 
             // A limb pulled out of its joint on the host cannot be told to a client (a snapshot is the hips' place and every part's turn). So the
             // pawn in the iris is also held against the host's own pose put together from those turns, the way a client draws it: what is left
@@ -78,13 +82,13 @@ namespace ChessFight.PawnRush.Editor
             return Jointed(new Plan
             {
                 prefab = "Assets/Prefabs/PawnRushSections/Late_3-2_RoyalObservatory.prefab", seconds = 44f,
-                runners = new List<Runner> { under, petal, orbit, gear, roll, burned, squeezed, lit },
+                runners = new List<Runner> { under, petal, orbit, gear, roll, burned, squeezed, lit, stars },
                 ready = s =>
                 {
                     foreach (var (r, at) in new (Runner, Func<Vector3>)[] { (under, () => Falls(0f)), (petal, () => Floor(Here(petals[0].transform.TransformPoint(new Vector3(0f, 0f, 1.6f))), 1.5f)),
                         (orbit, () => Floor(Here(Deck("Device_OrbitRing", "Planet deck").bounds.center), 1.5f)), (gear, () => Floor(Here(Deck("Device_StarGear", "Rim").bounds.center), 1.5f)),
                         (roll, () => Here(ball.transform.position) + Vector3.up * (ball.Radius + .08f)), (burned, () => Floor(Here(flare.transform.TransformPoint(new Vector3(5f, 0f, 3f))), 2f)),
-                        (squeezed, () => Floor(Iris(), 1f)), (lit, () => Floor(Here(beams[0].transform.TransformPoint(beams[0].SpotAt(ObstacleClock.Now))), 2f)) }) r.from = at();
+                        (squeezed, () => Floor(Iris(), 1f)), (lit, () => Floor(Here(beams[0].transform.TransformPoint(beams[0].SpotAt(ObstacleClock.Now))), 2f)), (stars, () => Star(0f)) }) r.from = at();
                     Log("      pawns " + string.Join(", ", runners.Select(r => r.name + " " + F(r.from))));
                 },
                 watch = s =>
@@ -92,6 +96,7 @@ namespace ChessFight.PawnRush.Editor
                     SameRound(s); GivenBackAtOnce();
                     showers = s.GetComponentsInChildren<MeteorShower>(); petals = s.GetComponentsInChildren<StarPetal>(); ball = s.GetComponentInChildren<RollingPlanet>(); flare = s.GetComponentInChildren<SolarFlare>();
                     leaves = s.GetComponentsInChildren<IrisLeaf>(); beams = s.GetComponentsInChildren<FocusBeam>(); motions = s.GetComponentsInChildren<ObstacleMotion>();
+                    cover = s.GetComponentInChildren<TelescopeCover>();
                     strikes = null;
                     var list = new List<Watch>();
                     for (int i = 0; i < showers.Length; i++)
@@ -106,6 +111,7 @@ namespace ChessFight.PawnRush.Editor
                         list.Add(new Watch { name = "the shelter of planet " + (i + 1), state = () => "", grip = () => flare.ShadowEllipse(k, out var centre, out _, out _, out _) ? new Vector3(centre.x, 0f, centre.y) : Vector3.zero, holds = () => true });
                     }
                     for (int i = 0; i < beams.Length; i++) { var beam = beams[i]; list.Add(new Watch { name = "the beam's spot " + (i + 1), state = () => "", grip = () => beam.SpotAt(ObstacleClock.Now), holds = () => true }); }
+                    list.Add(new Watch { name = "the telescope's cover", state = () => string.Concat(Enumerable.Range(0, cover.Count).Select(i => cover.Lit(i) ? "*" : cover.IsRead(i) ? "x" : i == cover.Reading ? "?" : ".")) + (cover.Open ? " open" : " shut") + (cover.Blocks ? ", holds" : "") });
                     return list;
                 },
                 eachFrame = (s, t) => Told(t),
@@ -117,7 +123,7 @@ namespace ChessFight.PawnRush.Editor
                         Log("      in the iris, " + toldFrames + " frames with every snapshot there: farthest from the host's own limb " + F(ownOff * 100f) + " cm (" + ownSaid + "), and there " + F(thenOff * 100f)
                             + " cm from the host's pose put together from its turns; from that pose never more than " + F(drawnOff * 100f) + " cm (" + drawnSaid + ")");
                     }
-                    return new Dictionary<string, int> { ["the flare threw"] = s.GetComponentsInChildren<SolarFlare>().Sum(k => k.Burned), ["the beams threw"] = s.GetComponentsInChildren<FocusBeam>().Sum(k => k.Thrown),
+                    return new Dictionary<string, int> { ["the flare threw"] = s.GetComponentsInChildren<SolarFlare>().Sum(k => k.Burned), ["the beams threw"] = s.GetComponentsInChildren<FocusBeam>().Sum(k => k.Thrown), ["the cover's false stars threw"] = cover.Thrown,
                         ["the meteors hit"] = s.GetComponentsInChildren<MeteorShower>().Sum(k => k.Hits) };
                 },
                 pictures = s => new Dictionary<string, float> { ["meteors landed"] = s.GetComponentsInChildren<MeteorShower>().Sum(k => k.Landed), ["pawns seen struck by a beam"] = s.GetComponentsInChildren<RoyalObservatoryVfxBeamHit>().Sum(k => k.Shown) },

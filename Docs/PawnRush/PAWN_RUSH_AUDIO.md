@@ -615,3 +615,15 @@ v8에서 없앤 것: 끓는 촛농 · 흐르는 촛농(촛농 물결과 함께),
 ## 23. 룩 성벽길 장치 소리 (R1153, 2026-12-25)
 
 장치 여섯의 예고와 움직임, 발밑과 잡는 면, 바탕 소리를 합쳐 36가지가 나는 코드(`RookRampartSound.cs`)가 main에 있다(12-26에 합침, 승규 님 확인 전. 12-25에 게임이 내는 소리를 영상으로 담아 때와 크기를 쟀고, 사람이 들은 답은 아직 없음). 제 파일이 없는 동안은 다른 맵의 소리를 빌려 쓴다. dy의 말대로 최종은 팀원이 유료 도구로 만들고, 그 전까지는 무료 로컬 AI로 뽑은 임시 소리를 넣는다. **이름이 같은 파일을 `Assets/Resources/RookRampartSfx/`에 넣기만 하면 바뀐다**: 크기와 부딪히는 순간은 게임이 파일을 불러올 때 재서 맞춘다. 이름 · 때 · 크기 · 주문 글: [룩 성벽길 소리](PAWN_RUSH_ROOK_RAMPART_SFX.md).
+
+## 24. 3 · 2 · 1과 "출발!" · "시작!" (R1234, 2026-12-30)
+
+사용자(12-30) "폰 러쉬 소드 파이트  3 2 1 출발! 시작! 사운드 없음". 화면에 숫자를 띄우는 `Game/MatchCount.cs`가 두 모드 모두에서 낸다(2D, 효과음 크기, 네트워크로 보내지 않음).
+
+| 때 | 파일 (`Assets/Resources/…`) | 크기 |
+|---|---|---|
+| 3 · 2 · 1 | `Loading/CourseReveal/Sound/RevealCount.wav`(쇠 소리, R594에서 사용자가 고른 D 세트) | `TickGain` .9 |
+| "출발!" · "시작!" | `Loading/CourseReveal/Sound/RevealCountLast.wav`(깊은 쿵, 같은 세트) + `PawnRushMiniGameSfx/sfx_start_go.wav`(나팔, 20절) | `BoomGain` .8 · `HornGain` 1 |
+
+- 숫자나 말이 뜬 지 0.25초가 넘어 처음 보이면(긴 멈춤, 막 닫은 설정 창) 그 소리는 내지 않는다.
+- 숫자를 띄우지 않는 시작에서는 전처럼 `PawnRushRaceSounds`가 나팔만 낸다(`MatchCount.Counting`으로 겹침을 막음).

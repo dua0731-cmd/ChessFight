@@ -55,7 +55,7 @@ namespace ChessFight.RagdollLab
         /// <summary>No skill may take this piece as its target now: on its way in to a king (R146), just respawned, on a
         /// spot the course rules out (the finish pad, the other team's section), or a ghost (the opposite-coloured bishop,
         /// RagdollPawn.BookSkills.cs: its own team's skills do not take on it either).</summary>
-        public bool SkillUntargetable => KingCallShielded || skillGuardLeft > 0f || ghostLeft > 0f || (SkillUntouchable != null && SkillUntouchable(this));
+        public bool SkillUntargetable => KingCallShielded || GiantSturdy || skillGuardLeft > 0f || ghostLeft > 0f || (SkillUntouchable != null && SkillUntouchable(this));
 
         public ChainPhase RookChainPhase => chainPhase;
         public Vector3 RookChainTip => chainTip;

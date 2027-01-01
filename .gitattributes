@@ -195,3 +195,49 @@ Assets/Resources/Fonts/Pretendard-SemiBold.ttf !filter binary
 # R1185: the two pictures of the mode screen and the menus' two walnut backdrops (0.6 MB), for the same reason.
 Assets/Resources/ModeCards/*.jpg !filter binary
 Assets/Resources/Backdrops/*.jpg !filter binary
+# R1252: the queen's own calls (0.5 MB), for the same reason.
+Assets/Resources/QueenBladeSfx/*.wav !filter binary
+# 팀원 방해 막기's jelly: its five sounds (0.05 MB), for the same reason.
+Assets/Resources/JellySfx/*.wav !filter binary
+# R1251: the pictures of the bishop's prayer and its 27 results (1.1 MB together), for the same reason.
+Assets/Resources/PawnRushSkillIcons/AngelFeather.png !filter binary
+Assets/Resources/PawnRushSkillIcons/BackBell.png !filter binary
+Assets/Resources/PawnRushSkillIcons/BitingSkull.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Choir.png !filter binary
+Assets/Resources/PawnRushSkillIcons/ChurchGate.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Confession.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Congrats.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Doves.png !filter binary
+Assets/Resources/PawnRushSkillIcons/FakeHeaven.png !filter binary
+Assets/Resources/PawnRushSkillIcons/FatePin.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Flock.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Genesis.png !filter binary
+Assets/Resources/PawnRushSkillIcons/GreatBell.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Greed.png !filter binary
+Assets/Resources/PawnRushSkillIcons/HandBell.png !filter binary
+Assets/Resources/PawnRushSkillIcons/HeavenKey.png !filter binary
+Assets/Resources/PawnRushSkillIcons/HolyOil.png !filter binary
+Assets/Resources/PawnRushSkillIcons/LastCandles.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Organ.png !filter binary
+Assets/Resources/PawnRushSkillIcons/OwnPawns.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Pole.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Prayer.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Reliquary.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SaintFinger.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SaintSandals.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SinWeight.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Skewer.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Tithe.png !filter binary
+# R1251 (2026-12-31): the bishop's alms, his wheel and two more results (0.2 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/Ban.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Roulette.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Stake.png !filter binary
+Assets/Resources/PawnRushSkillIcons/TitheWalk.png !filter binary
+# R1253: the pictures of the knight's two new skills (0.3 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/KnightLeap.png !filter binary
+Assets/Resources/PawnRushSkillIcons/KnightRage.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/KnightLeap.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/KnightRage.png !filter binary
+# R1250: the picture of the bishop's stole (0.15 MB), for the same reason.
+Assets/Resources/PawnRushSkillIcons/BishopStole.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Black/BishopStole.png !filter binary

@@ -37,7 +37,7 @@ namespace ChessFight.Game
             switch (mode != null ? mode.Key : "")
             {
                 case "kingrush":
-                case "pawnrush_fun":   // R1017: 폰 러쉬 개선판, the same round
+                case "pawnrush_plus":   // R1257: 폰 러쉬 추가판, the same round
                     return new LoadingContent
                     {
                         CourseModel = true,

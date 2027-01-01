@@ -13,7 +13,7 @@ namespace ChessFight.PawnRush
         // R679: the briefing card, from the moment this PC's pawn walks into the room
         const float BriefSeconds = 9f, BriefAgain = 20f;
         float briefAt = -100f, lastInside = -100f;
-        bool teamGateOpen;
+        bool teamThrough;    // this team's game is cleared or its gate open: the card and the rule go
 
         // Left and right refer to the view from the entrance. In A both teams play the same board.
         public string DirectionHint(int team, Vector3 world)
@@ -25,6 +25,8 @@ namespace ChessFight.PawnRush
             if (station == null || station.Team != team) return null;
             bool left = transform.InverseTransformPoint(station.transform.position).x < 0f;
             if (station.Gate != null && station.Gate.IsOpen) return Loc.T(left ? "입구 기준 왼쪽 출구가 열렸습니다" : "입구 기준 오른쪽 출구가 열렸습니다");
+            // R1236: cleared, its gate still waiting for the team on the gold pad: nothing more to do in the game (RulesLine says where to go).
+            if (station.Game != null && station.Game.Completed) return null;
             if (game == PawnRushMissions.Paint)
                 return Loc.T(team == Teams.White ? "중앙 공용 판에서 밝은 칸을 칠하세요" : "중앙 공용 판에서 어두운 칸을 칠하세요");
             if (p.z < 5.5f || Mathf.Abs(p.x) < 2f)
@@ -59,10 +61,10 @@ namespace ChessFight.PawnRush
                 if (Time.time - lastInside > BriefAgain) briefAt = Time.time;
                 lastInside = Time.time;
             }
-            teamGateOpen = false;
+            teamThrough = false;
             if (inside && stations != null)
                 foreach (var station in stations)
-                    if (station != null && station.Team == hintTeam && station.Gate != null && station.Gate.IsOpen) teamGateOpen = true;
+                    if (station != null && station.Team == hintTeam && ((station.Gate != null && station.Gate.IsOpen) || (station.Game != null && station.Game.Completed))) teamThrough = true;
             showBrief = inside;
         }
 
@@ -84,7 +86,7 @@ namespace ChessFight.PawnRush
             if (Event.current.type != EventType.Repaint || LoadingScreenView.Showing) return;
             float s = HudGlass.Scale;
             var previous = GUI.color;
-            if (showBrief && !teamGateOpen) Briefing(s);
+            if (showBrief && !teamThrough) Briefing(s);
             GUI.color = Color.white;
             if (visibleHint != null) WayLine(s);
             // R703: the flow rules' line (the other team is through: this gate opens by itself in so many seconds).
@@ -132,7 +134,7 @@ namespace ChessFight.PawnRush
         // hints were course 01's). For BriefSeconds from walking in: a card at the top with the room, the game, what
         // to do (PawnRushMissions.HowTo) and which side is whose - white's lane and colour, black's lane and colour,
         // this player's own marked "우리 팀". After that the rule stays as one small line under the top edge until
-        // the team's gate opens.
+        // the team's game is cleared (R1236; until then to its gate's opening).
         // R682: under the standings strip when it is on screen (it takes the top middle). R1174: HudRows places it, and what
         // comes up meanwhile (the eagles' line, a skill's warning) stands under it.
         void Briefing(float s)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ChessFight.VFX
@@ -42,11 +43,22 @@ namespace ChessFight.VFX
                  + "negative = never.")]
         public float strikeAt = -1f;
 
+        /// <summary>Every warning there is, shown or not (the grand stair hall's floor asks where one glows on it: Look3Contact).</summary>
+        public static readonly List<VfxGroundWarn> All = new List<VfxGroundWarn>();
+        /// <summary>How much of it is there now: 0 not shown .. 1 whole.</summary>
+        public float Shown { get; private set; }
+
         MeshRenderer view;
         MaterialPropertyBlock block;
         float age;
 
-        void Awake() => Ready();
+        void Awake()
+        {
+            Ready();
+            All.Add(this);
+        }
+
+        void OnDestroy() => All.Remove(this);
 
         // Also after the scripts are reloaded in Play mode, which keeps the renderer but loses the block.
         void Ready()
@@ -79,12 +91,14 @@ namespace ChessFight.VFX
         {
             Ready();
             view.enabled = age >= 0f && age < lead + outTime;
+            Shown = 0f;
             if (!view.enabled) return;
             float side = 2f * radius * margin;
             transform.localScale = new Vector3(side, height, side);
             transform.localPosition = new Vector3(transform.localPosition.x, height * .5f - sink, transform.localPosition.z);
             float run = Mathf.Clamp01(age / lead);
             float fade = Mathf.Clamp01(age / fadeIn) * (age < lead ? 1f : 1f - Mathf.Clamp01((age - lead) / outTime));
+            Shown = fade;
             view.GetPropertyBlock(block);
             block.SetFloat(FillId, Mathf.Pow(run, fillCurve));
             block.SetFloat(SweepId, run);

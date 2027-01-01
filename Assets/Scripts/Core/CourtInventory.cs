@@ -12,7 +12,7 @@ namespace ChessFight.Network
         static readonly PieceKind[] fighters =
             { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight };
         public const int Pages = 5, Buttons = EmoteSlots.PerPiece, Goals = 4;   // a key for each of a piece's emotes
-        const int Welcome = 3, Gone = -1;
+        const int Gone = -1;
         static readonly int[] family = { Gone, Gone, Gone, Gone, Ride, Ride, Spray, Emote, Ride, Spray, Spray };
         static readonly int[] prizes = { 10, 37, 9, 39 };
         static readonly int[] targets = { 1, 5, 10, 3 };
@@ -27,7 +27,10 @@ namespace ChessFight.Network
         readonly byte[] keys = FreshKeys();
         readonly int[] progress = new int[4];
         ulong unlocked = Starter;
-        int earned;
+        // R1262: the crowns come from the road (왕관 길), and what was paid stays paid, whatever a thing costs later.
+        CrownRoad road = new CrownRoad();
+        int spent;
+        public CrownRoad Road => road;
         public int Version { get; private set; }
 
         static byte[] FreshKeys()
@@ -48,15 +51,19 @@ namespace ChessFight.Network
         public static int Page(int item) => Index(item) < 0 ? -1 : Index(item) / EmoteSlots.PerPiece;
         public static PieceKind Performer(int item) => Page(item) < 0 ? PieceKind.King : performers[Page(item)];
         public static int Native(int item) => Index(item) < 0 ? 0 : 1 + Index(item) % EmoteSlots.PerPiece;
+        /// <summary>In crowns, 0 for what is not for sale (the prices: CrownRules).</summary>
         public static int Cost(int id)
         {
             switch (Kind(id))
             {
-                case Emote: return Native(id) == 1 ? 0 : 1;
-                case Blade: return GoalFor(id) >= 0 ? 0 : 3 + Set(id);
-                default: return id == 5 ? 3 : id == 8 ? 5 : 0;
+                case Emote: return Native(id) == 1 ? 0 : CrownRules.Emote;
+                case Blade: return GoalFor(id) >= 0 ? 0 : CrownRules.Sword(Set(id));
+                default: return CrownRules.Ride(id);
             }
         }
+        // What was paid before R1262, when every finished match gave a crown (Read, for a save from then).
+        const int FirstWelcome = 3;
+        static int FirstCost(int id) => Cost(id) == 0 ? 0 : Kind(id) == Emote ? 1 : Kind(id) == Blade ? 3 + Set(id) : id == 5 ? 3 : id == 8 ? 5 : 0;
 
         /// <summary>The piece a sword skin belongs to (the king for anything else).</summary>
         public static PieceKind Fighter(int item) => Kind(item) == Blade ? fighters[(item - Swords) % SwordPieces] : PieceKind.King;
@@ -116,10 +123,7 @@ namespace ChessFight.Network
         public CourtInventory TestCopy()
         {
             var copy = Read(Encode());
-            int extra = 0;
-            for (int i = 0; i < Count; i++)
-                if (Kind(i) >= 0 && !copy.Owned(i)) { copy.unlocked |= 1UL << i; extra += Cost(i); }
-            copy.earned += extra;
+            for (int i = 0; i < Count; i++) if (Kind(i) >= 0) copy.unlocked |= 1UL << i;
             return copy;
         }
 
@@ -135,14 +139,15 @@ namespace ChessFight.Network
             int kind = Kind(id);
             return kind == Emote ? BoundTo(id) != 0 : kind == Blade ? swords[(id - Swords) % SwordPieces] == id : kind >= 0 && worn[kind] == id;
         }
-        public int Balance
+        public int Balance => Math.Max(0, road.Crowns - spent);
+
+        /// <summary>R1262: a match that has just gone into the book: the pawn walks (CrownRoad.Walk), the challenges come on.</summary>
+        public CrownWalk Finish(RecordBook book, MatchRecord match, bool idle = false)
         {
-            get
-            {
-                int n = Welcome + earned;
-                for (int i = 0; i < Count; i++) if (Owned(i)) n -= Cost(i);
-                return Math.Max(0, n);
-            }
+            var walk = road.Walk(book, match, idle);
+            Version++;
+            Reconcile(book);
+            return walk;
         }
 
         // Read lifetime totals, never the bounded list of recent matches. A held/leaver
@@ -154,12 +159,12 @@ namespace ChessFight.Network
             var b = book.CustomAll;
             int complete = Math.Max(0, a.Games - a.Left + b.Games - b.Left);
             int wins = 0;
-            // Every version of 폰 러쉬, those this build does not offer too (R1197: 개선판 is only in the team's test builds, and
+            // Every version of 폰 러쉬, those this build does not offer too (R1197: 추가판 is only in the team's test builds, and
             // what was won in it stays won).
             foreach (var v in GameModes.PawnRushVersions) wins += book.Mode(v.Key).Wins + book.CustomMode(v.Key).Wins;
             int ko = book.Mode(GameModes.SwordFight.Key).Knockouts + book.CustomMode(GameModes.SwordFight.Key).Knockouts;
             var old = Version;
-            if (earned < complete) { earned = complete; Version++; }
+            if (road.Settle(book)) Version++;
             for (int i = 0; i < prizes.Length; i++)
             {
                 int n = i == 2 ? wins : i == 3 ? ko : complete;
@@ -184,6 +189,7 @@ namespace ChessFight.Network
             int amount = Cost(id);
             if (amount <= 0 || Owned(id) || Balance < amount) return false;
             unlocked |= 1UL << id;
+            spent += amount;
             Version++;
             return true;
         }
@@ -237,7 +243,7 @@ namespace ChessFight.Network
             // A piece whose keys the player emptied says so (9 is no slot): nothing but zeros is a save from before the free one
             // had a key, and gets it.
             for (int page = 0; page < Pages; page++) if (Bare(page)) map[page * Buttons] = Emptied;
-            return FormattableString.Invariant($"4:{earned}:{unlocked}:{Look}:{progress[2]}:{progress[3]}:{new string(map)}");
+            return FormattableString.Invariant($"5:{spent}:{unlocked}:{Look}:{progress[2]}:{progress[3]}:{new string(map)}:{progress[1]}:{road.Encode()}");
         }
 
         const char Emptied = '9';
@@ -253,22 +259,42 @@ namespace ChessFight.Network
             var inv = new CourtInventory();
             if (string.IsNullOrEmpty(data)) return inv;
             string[] f = data.Split(':');
-            bool current = f.Length == 7 && (f[0] == "4" || f[0] == "3");
+            // 5 (R1262): the crowns paid, the things, the look, the challenges' wins and knockouts, the keys, the matches of theirs,
+            // the road. Before it the first number was the matches finished, which were the crowns earned.
+            bool walks = f.Length == 9 && f[0] == "5";
+            bool current = walks || f.Length == 7 && (f[0] == "4" || f[0] == "3");
             bool legacy = f.Length == 6 && (f[0] == "1" || f[0] == "2");
+            CrownRoad road = null;
+            int matches = 0;
             if ((!current && !legacy) || !int.TryParse(f[1], out int n) || n < 0 || n > 100000000
-                || !ulong.TryParse(f[2], out ulong owned) || owned >= 1UL << Count
+                || !ulong.TryParse(f[2], out ulong owned) || (!walks && owned >= 1UL << Count)
                 || !int.TryParse(f[3], out int look) || !Sane(look)
-                || !int.TryParse(f[4], out int wins) || !int.TryParse(f[5], out int ko)) return inv;
-            inv.earned = n;
-            inv.progress[0] = Math.Min(n, Target(0));
-            inv.progress[1] = Math.Min(n, Target(1));
+                || !int.TryParse(f[4], out int wins) || !int.TryParse(f[5], out int ko)
+                || (walks && (!int.TryParse(f[7], out matches) || matches < 0 || (road = CrownRoad.Read(f[8])) == null))) return inv;
+            if (!walks) matches = n;
+            inv.road = road ?? CrownRoad.From(FirstWelcome + n);
+            inv.progress[0] = Math.Min(matches, Target(0));
+            inv.progress[1] = Math.Min(matches, Target(1));
             inv.progress[2] = Math.Min(Target(2), Math.Max(0, wins));
             inv.progress[3] = Math.Min(Target(3), Math.Max(0, ko));
             for (int i = 0; i < prizes.Length; i++) if (inv.progress[i] == Target(i)) inv.unlocked |= 1UL << prizes[i];
-            for (int i = 0; i < Count; i++)
-                if ((owned & (1UL << i)) != 0 && Cost(i) > 0 && (current || Kind(i) != Emote)) inv.Take(i);
+            if (walks)
+            {
+                inv.spent = n;
+                // Everything bought, what a newer build sells too (not shown here, and not lost): a prize goes by its challenge.
+                foreach (int prize in prizes) owned &= ~(1UL << prize);
+                inv.unlocked |= owned;
+            }
+            else
+                for (int i = 0; i < Count; i++)
+                {
+                    int paid = FirstCost(i);
+                    if ((owned & (1UL << i)) == 0 || paid <= 0 || (legacy && Kind(i) == Emote) || inv.Balance < paid) continue;
+                    inv.unlocked |= 1UL << i;
+                    inv.spent += paid;
+                }
             // Before 4 a look began with the one sword every piece held.
-            if (f[0] != "4") look >>= 4;
+            if (!walks && f[0] != "4") look >>= 4;
             for (int k = Ride; k <= Spray; k++) inv.worn[k] = inv.Owned(Choice(look, k)) ? Choice(look, k) : -1;
             for (int p = 0; p < SwordPieces; p++) inv.swords[p] = inv.Owned(SwordOf(look, fighters[p])) ? SwordOf(look, fighters[p]) : -1;
             int row = current ? f[6].Length / Pages : 0;   // four keys a piece in JY-steam's saves

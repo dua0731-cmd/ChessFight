@@ -28,6 +28,12 @@ namespace ChessFight.RagdollLab
             other != null && other != this && (PawnRushPhysics != null || ChessFight.Gameplay.CourseSkills.PawnRush)
             && !ChessFight.Gameplay.Teams.AreEnemies(team, other.team);
 
+        /// <summary>
+        /// R1235 (user 12-30: "팀원은 다이빙으로 안 넘어지게 하는게 나을듯(트롤방지)"): a dive never floors a Pawn Rush teammate. In the
+        /// practice yard nobody has a team - the colours there are looks, and most stand in the same one - so dives floor there as ever.
+        /// </summary>
+        bool DiveSpares(RagdollPawn other) => PawnRushTeammate(other) && PracticeYardCourse.Current == null;
+
         Vector3 Palm(int slot) =>
             bodies[(int)(slot == 0 ? BodyId.HandL : BodyId.HandR)].transform.TransformPoint(palmLocal[slot]);
 

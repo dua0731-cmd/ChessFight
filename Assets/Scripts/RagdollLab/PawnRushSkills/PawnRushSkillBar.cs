@@ -149,6 +149,8 @@ namespace ChessFight.RagdollLab
                 }
                 DrawSlot(me, k, r, key, scale, now);
                 if (me.ActiveSlot == k) runs = key;
+                if (me.PrayerGiftSlot == k) PawnRushSkillPrompts.GiftKey = key;
+                if (k == 0) PawnRushSkillPrompts.FirstKey = key;
             }
             var row = new Rect(x0, y0, right - x0, box);
             // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs). It counts in the old slots' unit, eight tenths of the canvas's.
@@ -171,6 +173,9 @@ namespace ChessFight.RagdollLab
         static void DrawSlot(RagdollPawn me, int k, Rect r, string key, float scale, float now)
         {
             int id = me.SlotSkill(k);
+            // R1251: a prayer's slot is what he has drawn until it is used: its picture and name, the seconds he may keep it.
+            int gift = !PawnRushSkillIds.GivesGift(id) ? 0 : me.PrayerInUse != 0 ? me.PrayerInUse : me.PrayerGiftSlot == k ? me.PrayerGift : 0;
+            if (gift != 0) id = gift;
             var entry = id != 0 ? PawnRushSkillBook.Find(id) : null;
             bool locked = me.SlotLocked(k), running = me.ActiveSlot == k;
             bool gauge = me.UltOnGauge(k);
@@ -189,6 +194,11 @@ namespace ChessFight.RagdollLab
             coolingWas[k] = cooling;
             if (charges > 1 && have > chargesWas[k] && chargesWas[k] >= 0) readyAt[k] = now;
             chargesWas[k] = charges > 1 ? have : -1;
+            if (gift != 0 && !running && me.PrayerGiftLeft > 0f)
+            {
+                charges = 2;   // (the number on the corner: how long he may keep it)
+                have = Mathf.CeilToInt(me.PrayerGiftLeft);
+            }
 
             float left = 0f;
             if (cooling && total > 0f) left = Mathf.Clamp01(cd / total);

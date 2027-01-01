@@ -40,6 +40,7 @@ namespace ChessFight.RagdollLab.Net
         void FakeLineKeys()
         {
             if (fakeOut == null || fakeBroken || !LegacyKeys.Down(FakeLineKey) || ChatBox.KeysHeld) return;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) return;   // 폰 러쉬 추가판's 7th rank (LateHelpRule)
             bool worse = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);   // (the old input is there: LegacyKeys.Down heard it)
             SetFakeLine(worse ? fakeProfile.Worse() : fakeProfile.Farther());
         }

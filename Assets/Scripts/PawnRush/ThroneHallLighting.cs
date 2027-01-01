@@ -153,10 +153,34 @@ namespace ChessFight.PawnRush
         // TH_EndWall.fbx): the rectangle it covers on the tracery's plane, metres about the middle of the sill.
         static readonly Rect MaskRect = new Rect(-6.4f, -2.2f, 12.8f, 25.6f);
         // What stands in the window's beam (the shafts work it out, ThroneHallShafts.shader): the throne's back,
-        // half its width, its top and how far its front stands before the window.
-        const float ThroneBackHalf = 1.4f, ThroneBackTop = 11.4f, ThroneBackBefore = 1.2f;
+        // half its width, its top over its foot and how far its front stands before the window.
+        const float ThroneBackHalf = 1.4f, ThroneBackTop = 6.2f, ThroneBackBefore = 1.2f;
+
+        /// <summary>The hall under this light: hall E, or one that stands in hall E's walls with a throne and floors of its own
+        /// (R1215, ThroneRoomSection).</summary>
+        public struct Place
+        {
+            /// <summary>The walls and the great window drawn this much wider and longer than hall E's, about the entry.</summary>
+            public float Across, Along;
+            /// <summary>The middle of the throne's foot (the key light's aim).</summary>
+            public Vector3 Throne;
+            /// <summary>The throne stands before the great window and a platform as wide as hall E's under it: what they keep
+            /// of the sun is worked out past the shadow map's reach too. Without: the shadow map's alone.</summary>
+            public bool Backlit, Platform;
+            /// <summary>How far down the light is the hall's (a hall with a drop: under it).</summary>
+            public float Low;
+        }
+
+        public static readonly Place HallE = new Place
+        {
+            Across = 1f, Along = 1f, Backlit = true, Platform = true, Low = -4f,
+            Throne = new Vector3(0f, ThroneHallSection.Top, ThroneHallSection.ArtZ + ThroneHallSection.ThroneZ),
+        };
+        Place place = HallE;
+
+        float Window => WindowZ * place.Along;
         // The hall's box and a little of what is before its door.
-        static readonly Bounds Area = new Bounds(new Vector3(0f, 14f, 25f), new Vector3(26f, 36f, 54f));
+        Bounds Area => new Bounds(new Vector3(0f, (32f + place.Low) * .5f, 25f * place.Along), new Vector3(26f * place.Across, 32f - place.Low, 54f * place.Along));
 
         static readonly int SunId = Shader.PropertyToID("_ThroneHallSun"), BounceId = Shader.PropertyToID("_ThroneHallBounce"),
                             GlowId = Shader.PropertyToID("_ThroneHallGlow"), TopId = Shader.PropertyToID("_ThroneHallTop"),
@@ -186,10 +210,13 @@ namespace ChessFight.PawnRush
         ReflectionProbe hallProbe;
         float probeAt = float.MaxValue;
 
-        public static ThroneHallLighting AddTo(GameObject content)
+        public static ThroneHallLighting AddTo(GameObject content) => AddTo(content, HallE);
+
+        public static ThroneHallLighting AddTo(GameObject content, Place place)
         {
             var light = content.GetComponent<ThroneHallLighting>();
             if (light == null) light = content.AddComponent<ThroneHallLighting>();
+            light.place = place;
             // The baked light's colours from the first frame on (and outside Play, where nothing else of this runs).
             light.Push();
             return light;
@@ -304,10 +331,11 @@ namespace ChessFight.PawnRush
             // light: heights at that plane, over the sill, of the light that just clears the platform's edge and
             // the throne's back (the light climbs `rise` a metre back toward the window).
             var travel = Travel();
-            Vector3 sill = transform.TransformPoint(new Vector3(0f, Sill, WindowZ));
+            Vector3 sill = transform.TransformPoint(new Vector3(0f, Sill, Window));
             float rise = SunTravel.y / SunTravel.z;
-            float edge = WindowZ - (ThroneHallSection.ArtZ + ThroneHallSection.StairTop);
-            var platform = new Vector4(ThroneHallSection.Top - Sill + edge * rise, ThroneHallSection.Top - Sill, 0f, 0f);
+            float edge = Window - (ThroneHallSection.ArtZ + ThroneHallSection.StairTop);
+            var platform = place.Platform ? new Vector4(ThroneHallSection.Top - Sill + edge * rise, ThroneHallSection.Top - Sill, 0f, 0f) : new Vector4(0f, -1000f, 0f, 0f);
+            float wide = place.Across;
             if (!maskLooked)
             {
                 maskLooked = true;
@@ -320,13 +348,13 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(WinRightId, transform.right);
             Shader.SetGlobalVector(WinUpId, transform.up);
             Shader.SetGlobalVector(WinNormalId, -transform.forward);
-            Shader.SetGlobalVector(MaskRectId, new Vector4(MaskRect.x, MaskRect.y, 1f / MaskRect.width, 1f / MaskRect.height));
-            Shader.SetGlobalVector(MaskInfoId, new Vector4(mask != null ? mask.width / MaskRect.width : 0f, patternSoft, patternSpread, masked ? 1f : 0f));
+            Shader.SetGlobalVector(MaskRectId, new Vector4(MaskRect.x * wide, MaskRect.y, 1f / (MaskRect.width * wide), 1f / MaskRect.height));
+            Shader.SetGlobalVector(MaskInfoId, new Vector4(mask != null ? mask.width / (MaskRect.width * wide) : 0f, patternSoft, patternSpread, masked ? 1f : 0f));
             Shader.SetGlobalVector(PlatformId, platform);
-            var throne = new Vector4(ThroneBackHalf, ThroneBackTop - Sill + ThroneBackBefore * rise, ThroneBackBefore, 0f);
+            var throne = place.Backlit ? new Vector4(ThroneBackHalf, place.Throne.y + ThroneBackTop - Sill + ThroneBackBefore * rise, ThroneBackBefore, 0f) : new Vector4(-1000f, -1000f, 0f, 0f);
             Shader.SetGlobalVector(ThroneId, throne);
             // the hall's inside from the window's plane: to the door wall's inner face, wall to wall, up to the vault
-            Shader.SetGlobalVector(InsideId, new Vector4(WindowZ - ThroneHallSection.ArtZ + .05f, ThroneHallSection.Outer - .2f, ThroneHallSection.Height - Sill + .9f, 0f));
+            Shader.SetGlobalVector(InsideId, new Vector4(Window - ThroneHallSection.ArtZ * place.Along + .05f, (ThroneHallSection.Outer - .2f) * wide, ThroneHallSection.Height - Sill + .9f, 0f));
 
             var paneBase = new Vector4(sill.x, sill.y, sill.z, Apex - Sill);
             Sky(ThroneHallSection.EndSky, transform, windowLow, windowMid, windowHigh, windowStop, true, windowClouds, windowCore, paneBase,
@@ -336,7 +364,7 @@ namespace ChessFight.PawnRush
             if (shaftMaterial != null)
             {
                 shaftMaterial.SetVector("_HaloColor", glowAir);
-                Vector3 middle = transform.TransformPoint(new Vector3(0f, Sill + glowHeight, WindowZ - glowBefore));
+                Vector3 middle = transform.TransformPoint(new Vector3(0f, Sill + glowHeight, Window - glowBefore));
                 shaftMaterial.SetVector("_HaloAt", new Vector4(middle.x, middle.y, middle.z, Mathf.Max(glowRadius, .1f)));
                 Vector3 up = transform.up;
                 shaftMaterial.SetVector("_HaloUp", new Vector4(up.x, up.y, up.z, Mathf.Clamp(glowSqueeze, .05f, 4f)));
@@ -354,8 +382,10 @@ namespace ChessFight.PawnRush
                 shaftMaterial.SetVector("_WinUp", transform.up);
                 shaftMaterial.SetVector("_WinNormal", -transform.forward);
                 shaftMaterial.SetVector("_SunDir", travel);
-                shaftMaterial.SetVector("_WinShape", new Vector4(WindowShape.x, WindowShape.y, WindowShape.z, shaftSpread));
-                shaftMaterial.SetVector("_WinBars", WindowBars);
+                // Drawn wider, the pointed arch keeps its height over the spring: its two arcs' radius follows.
+                float half = WindowShape.x * wide, arch = 2f * WindowShape.z * WindowShape.x - WindowShape.x * WindowShape.x;
+                shaftMaterial.SetVector("_WinShape", new Vector4(half, WindowShape.y, wide == 1f ? WindowShape.z : (arch + half * half) / (2f * half), shaftSpread));
+                shaftMaterial.SetVector("_WinBars", new Vector4(WindowBars.x * wide, WindowBars.y, WindowBars.z, WindowBars.w));
                 shaftMaterial.SetVector("_Platform", platform);
                 shaftMaterial.SetVector("_Throne", throne);
                 if (beam != null) shaftMaterial.SetMatrix("_BeamBox", beam.worldToLocalMatrix);
@@ -433,8 +463,8 @@ namespace ChessFight.PawnRush
         {
             key = new GameObject("Throne key").AddComponent<Light>();
             key.transform.SetParent(rig, false);
-            var at = new Vector3(0f, 17f, ThroneHallSection.ArtZ + 27f);
-            var target = new Vector3(0f, ThroneHallSection.Top + 2.2f, ThroneHallSection.ArtZ + ThroneHallSection.ThroneZ);
+            var target = place.Throne + Vector3.up * 2.2f;
+            var at = new Vector3(0f, target.y + 9.6f, target.z - 18.02f);
             key.transform.localPosition = at;
             key.transform.localRotation = Quaternion.LookRotation(target - at, Vector3.up);
             key.type = LightType.Spot;
@@ -475,18 +505,18 @@ namespace ChessFight.PawnRush
             made.Add(mesh);
             // From 7 m before the window's middle (its apex starts the beam that far up the light) to the floor at
             // the door, 58 m on; across: the window seen along the light, and a margin.
-            const float before = 7f, length = 58f;
-            var mid = new Vector3(0f, (Sill + Apex) * .5f, WindowZ);
+            float before = 7f, length = 58f * place.Along;
+            var mid = new Vector3(0f, (Sill + Apex) * .5f, Window);
             beam = new GameObject("Sun beam (box)").transform;
             beam.SetParent(rig, false);
             beam.localPosition = mid + SunTravel.normalized * (length * .5f - before);
             beam.localRotation = Quaternion.LookRotation(SunTravel, Vector3.up);
-            beam.localScale = new Vector3(12.6f, 19.8f, length);
+            beam.localScale = new Vector3(12.6f * place.Across, 19.8f, length);
             // The hall's inside, door to glass, wall to wall, floor to vault.
             var go = new GameObject("Light in the air");
             go.transform.SetParent(rig, false);
-            go.transform.localPosition = new Vector3(0f, ThroneHallSection.Height * .5f + .5f, ThroneHallSection.ArtZ + 24f);
-            go.transform.localScale = new Vector3(ThroneHallSection.Outer * 2f, ThroneHallSection.Height + 1.5f, 49f);
+            go.transform.localPosition = new Vector3(0f, ThroneHallSection.Height * .5f + .5f, (ThroneHallSection.ArtZ + 24f) * place.Along);
+            go.transform.localScale = new Vector3(ThroneHallSection.Outer * 2f * place.Across, ThroneHallSection.Height + 1.5f, 49f * place.Along);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = shaftMaterial;
@@ -520,9 +550,9 @@ namespace ChessFight.PawnRush
         {
             var go = new GameObject("Hall probe");
             go.transform.SetParent(rig, false);
-            go.transform.SetPositionAndRotation(transform.TransformPoint(new Vector3(0f, 7f, ThroneHallSection.ArtZ + 20f)), Quaternion.identity);
-            var half = new Vector3(ThroneHallSection.HalfWidth, ThroneHallSection.Height * .5f, ThroneHallSection.Length * .5f);
-            var middle = new Vector3(0f, half.y, ThroneHallSection.ArtZ + half.z);
+            go.transform.SetPositionAndRotation(transform.TransformPoint(new Vector3(0f, 7f, (ThroneHallSection.ArtZ + 20f) * place.Along)), Quaternion.identity);
+            var half = new Vector3(ThroneHallSection.HalfWidth * place.Across, ThroneHallSection.Height * .5f, ThroneHallSection.Length * .5f * place.Along);
+            var middle = new Vector3(0f, half.y, ThroneHallSection.ArtZ * place.Along + half.z);
             var box = new Bounds(transform.TransformPoint(middle), Vector3.zero);
             for (int i = 0; i < 8; i++)
                 box.Encapsulate(transform.TransformPoint(middle + Vector3.Scale(half, new Vector3((i & 1) * 2 - 1, ((i >> 1) & 1) * 2 - 1, ((i >> 2) & 1) * 2 - 1))));

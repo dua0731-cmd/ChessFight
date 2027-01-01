@@ -48,6 +48,39 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>
+        /// R1235 (user 12-30: "팀원은 다이빙으로 안 넘어지게 하는게 나을듯(트롤방지)"): in Pawn Rush a dive into a teammate floors neither;
+        /// into the other team it floors as before.
+        /// Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly TeamDive
+        /// </summary>
+        IEnumerator TeamDive()
+        {
+            foreach (bool mate in new[] { true, false })
+            {
+                var a = SpawnRush(new Vector3(-12f, 0f, 3f), Vector3.right, "diver");
+                var b = SpawnRush(new Vector3(-9.6f, 0f, 3f), Vector3.left, "target");
+                a.Team = Teams.White;
+                b.Team = mate ? Teams.White : Teams.Black;
+                yield return Sim(1f);
+                Drive(a, Vector3.right);
+                yield return Sim(0.45f);
+                Drive(a, Vector3.right, shove: true);
+                bool dove = false;
+                float nearest = float.MaxValue;
+                yield return Sim(2.5f, () =>
+                {
+                    Drive(a, Vector3.right);
+                    dove |= a.Diving;
+                    nearest = Mathf.Min(nearest, Flat(a.Hips.position - b.Hips.position).magnitude);
+                });
+                Report(mate ? "폰 러쉬 같은 팀은 다이빙에 안 넘어짐" : "폰 러쉬 상대 팀은 다이빙에 넘어짐",
+                    dove && nearest < 1.2f && (b.Knockdowns > 0) != mate && a.Knockdowns == 0,
+                    $"다이빙 {dove}, 가장 가까이 {nearest:F2} m, 맞은 쪽 넘어짐 {b.Knockdowns} ({b.LastKnockdownCause}), 다이빙한 쪽 넘어짐 {a.Knockdowns}, 태클 {a.Tackles}");
+                Drive(a, Vector3.zero);
+                yield return Clear();
+            }
+        }
+
+        /// <summary>
         /// R1006 (사용자 12-04 "먼저 잡은 사람만"): a grab is one way. Two Pawn Rush pawns of opposite teams, face to face:
         ///   first grab wins      A takes hold of B; 0.6 s later B reaches for A too - B never holds A, A keeps B
         ///   both at once         both reach from the start - they clash (both bounce), and at no step do both hold each other

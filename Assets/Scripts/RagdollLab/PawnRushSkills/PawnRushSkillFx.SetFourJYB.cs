@@ -701,6 +701,7 @@ namespace ChessFight.RagdollLab
         {
             var who = look.who;
             if (who == null) return;
+            if (look.by != null && look.by.QueenBladeStep > 0) return;   // R1252: held in the queen's silence, they stay as they were
             var grey = JyGreyMaterial();
             var edge = JyOutlineMaterial();
             var barL = CmProp(JyPauseBar(), CmWhite, "Pause bar", 0.012f);

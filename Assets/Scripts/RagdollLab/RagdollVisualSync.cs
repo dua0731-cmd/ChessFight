@@ -71,6 +71,7 @@ namespace ChessFight.RagdollLab
         readonly Quaternion[] armDrawn = new Quaternion[2];   // this frame's drawn arm, left and right
         float rightShare;                                     // how free the drawn sword arm is (RightArmFree, eased off)
         float reachShare;                                     // and both arms, reaching for something (ArmsReach, eased both ways)
+        float prayLeft, prayRight;                            // and each arm that a prayer's pose moves (R1251: PrayerArms, eased both ways)
 
         void Awake() => Setup();
 
@@ -236,6 +237,9 @@ namespace ChessFight.RagdollLab
             reachShare = pawn.ArmsStretched || pawn.PoseOverride != null ? reachNow : Mathf.MoveTowards(reachShare, reachNow, Time.deltaTime / PieceReachEase);
             // The sword arm is drawn free at once (the sword is in its hand) and calmed again over a moment.
             rightShare = pawn.RightArmFree ? 1f : Mathf.MoveTowards(rightShare, 0f, Time.deltaTime / 0.12f);
+            pawn.PrayerArms(out bool prayL, out bool prayR);
+            prayLeft = Mathf.MoveTowards(prayLeft, prayL ? 1f : 0f, Time.deltaTime / 0.15f);
+            prayRight = Mathf.MoveTowards(prayRight, prayR ? 1f : 0f, Time.deltaTime / 0.15f);
             for (int i = 0; i < entries.Length; i++)
             {
                 Entry e = entries[i];
@@ -268,7 +272,7 @@ namespace ChessFight.RagdollLab
                             // 10-25 (승규 님: "이 모션이랑 팔 각도를 자연스럽게"): a sword arm goes all the way with its cut.
                             // 10-26: and a skill's free arm with its pose (LeftArmShare); each eases back to calm, so the
                             // arm does not pop down when a skill lets it go.
-                            float share = Mathf.Max(reachShare, e.driverA == (int)BodyId.ArmR ? rightShare : pawn.LeftArmShare);
+                            float share = Mathf.Max(reachShare, e.driverA == (int)BodyId.ArmR ? Mathf.Max(rightShare, prayRight) : Mathf.Max(pawn.LeftArmShare, prayLeft));
                             if (share < 1f)
                             {
                                 Quaternion swing = Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(armRest[i]) * inChest, PieceArmSwing);

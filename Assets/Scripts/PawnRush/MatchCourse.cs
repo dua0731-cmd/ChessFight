@@ -123,6 +123,14 @@ namespace ChessFight.PawnRush
                 state.PadChooser[k] = pad.ChooserSeat;
             }
             var block = new NetBlock(state.Parts, 0, PawnRushNetState.MaxPartBytes);
+            // R1257: the second pads before the sections' own bytes, only in a round that has them (every PC knows from the room's rules).
+            if (PawnRushPlus.PadsEach > 1)
+                foreach (var station in stations)
+                {
+                    var pad = station != null ? station.SecondPromotion : null;
+                    block.U8(pad != null && pad.Used ? 1 : 0);
+                    block.U8(pad != null ? pad.ChooserSeat : PawnRushNetState.NoChooser);
+                }
             foreach (var part in parts)
             {
                 if (!Fits(block, part.NetBytes)) break;
@@ -148,6 +156,15 @@ namespace ChessFight.PawnRush
                 pad.ApplyRemote(pad.Piece, (state.PadsUsed & (1 << k)) != 0, who);
             }
             var block = new NetBlock(state.Parts, 0, Mathf.Min(state.PartsLength, PawnRushNetState.MaxPartBytes));
+            if (PawnRushPlus.PadsEach > 1 && block.Left(stations.Count * 2))
+                foreach (var station in stations)
+                {
+                    bool spent = block.ReadU8() != 0;
+                    byte seat = (byte)block.ReadU8();
+                    var pad = station != null ? station.SecondPromotion : null;
+                    if (pad == null) continue;
+                    pad.ApplyRemote(pad.Piece, spent, seat != PawnRushNetState.NoChooser && MiniGameBase.DriverOf != null ? MiniGameBase.DriverOf(seat) : null);
+                }
             foreach (var part in parts)
             {
                 if (!block.Left(part.NetBytes)) break;

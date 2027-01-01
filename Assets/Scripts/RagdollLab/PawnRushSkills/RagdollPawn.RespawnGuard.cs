@@ -53,7 +53,7 @@ namespace ChessFight.RagdollLab
                 seconds = NewSkillCooldown(activeSkill, s);
             }
             else if (chainPhase != ChainPhase.None) seconds = ChainCooldown(s);
-            else if (skillStage != SkillStage.None && !Aiming && lassoPhase == LassoPhase.None) seconds = PieceCooldown(s);
+            else if (skillStage != SkillStage.None && !Aiming && lassoPhase == LassoPhase.None && cordPhase == CordPhase.None) seconds = PieceCooldown(s);
             else return;
             Log($"{DisplayName}: {PawnRushSkillBook.Name(activeSkill)} 끊김 (되살아남)");
             StartCooldown(seconds);

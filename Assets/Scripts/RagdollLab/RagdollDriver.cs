@@ -24,6 +24,7 @@ namespace ChessFight.RagdollLab
             sprint = command.Sprint, ability = command.Ability, ability2 = command.Ability2, ability3 = command.Ability3,
             interact = command.Interact, aim = command.Aim, shoveHeld = command.ShoveHeld,
             skill = command.Skill, emote = command.Emote, reel = command.Reel,
+            skillHeld = command.SkillHeld, abilityHeld = command.AbilityHeld, ability3Held = command.Ability3Held,
         });
 
         public Transform FollowTarget => Pawn.Hips.transform;

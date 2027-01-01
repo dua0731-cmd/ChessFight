@@ -489,9 +489,32 @@ namespace ChessFight.Network
         // v127 (R1122, 2026-12-30): the royal alchemy lab came in from seoungtest with its level of 12-29 and 12-30 (the open
         //      flask, the exit spout, the fire wall, the froth's reach) and its models. No packet changed, but every PC builds
         //      the course and runs its devices for itself: an older one would show another lab than the host's.
-        // v128 (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
+        // v128 on main (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
         //      0 means the pad now: an older PC reads it as a gate that opens on the clear. The jewel workshop's falls also wait
         //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
+        // v128 on develop (R1235, 2026-12-30): main's v127 and develop's v126 joined, the capstan's speed and turns, and the gather pad
+        //      that waits for the whole team. No packet changed, but every PC counts the pad and the turns for itself.
+        // v129 on develop (R1233, 2026-12-30): the royal observatory's telescope has a cover, two bytes more in the course state.
+        // v130 (2026-12-31): main's v128 and develop's v129 joined. Nothing else changed, but neither side's builds have both.
+        // v129 (R1250): the bishop's rope is a real rope. v130 (R1251): the bishop's prayer. v131 (R1253, R1215): the knight's two new
+        //      skills; the throne rooms. v132 (R1252): the queen's greatsword. Each was one work branch's own number.
+        // v140 (R1257, 2026-12-30): 폰 러쉬 추가판 with all of those together, and what came after them: a room's mode "pawnrush_plus" and
+        //      its "plus", the loadout's packet longer, new packets and new moments. Kept well clear of the branches' own numbers, so
+        //      a build of one of them and this one never meet.
+        // v141 (R1259, 2026-12-31): what the room does for a pawn far behind (bits 17-18 of its rules number) and the moment it is
+        //      fetched to the throne room (SkillFxKind.SeventhRank with a count of 2).
+        // v142 (R1259, 2026-12-31): two sizes of help for those behind: SeventhRank's count 3 is the small one, GiantPawn's count 30 what a
+        //      pawn on the 7th rank ran over or shrugged off. The room's bits 17-18 mean something else now (0: it runs by itself).
+        // v143 (R1260, 2026-12-31): the rook's blocks are 1.2 m wide (their cells mean other places) and carry one bit more: their rook has
+        //      given them their weight.
+        // v144 (R1251, 2026-12-31): the bishop's alms, wheel, stake and ban: skill numbers 211 to 214 in a loadout, and their things and
+        //      moments in the prayer's packets.
+        // v145 (R1252, 2026-12-31): the queen's greatsword combo planned anew: its moments mean other things (QueenBladeFx, Chain).
+        // v146 (R1257, 2026-12-31): this branch's v145 and main's v130 joined. Nothing else changed, but neither side's builds have both.
+        // v147 (R1252, 2026-12-31): the queen's combo has five blows (the great crown between the clap and the last one), and other times.
+        //      In it too, before any build had this number (R1257, 2027-01-01): 팀원 방해 막기's jelly, whose slip (S3Slip) has a count of 8 for
+        //      a push on foot, 7 for a dive; the knight's low vault and quick dance (R1253: KnightRush counts 40 to 47); and main's
+        //      35fe2db8e (the camera, the emote wheel's look).
         // v129 on seoungtest only (R1229, 2026-12-30): main's v128 joined with the branch's own v126 (2026-12-29, another build than
         //      main's v126): Sword Fight's reworked version (SwordVariant.Trio, a developer's switch) sends each piece's third
         //      skill after the collapsed floor of its state packet (SwordWire: the sixth header byte's bit 2) and raises
@@ -510,13 +533,15 @@ namespace ChessFight.Network
         //      packet changed, but the bishop's raises a moment an older build has no picture for (the holes his chains come out
         //      of), the king's takes teammates along (an older build would lay his road without their places on it), and
         //      the numbers every PC works out for itself are others. When this joins main, take a number main has not used.
-        // v133 on seoungtest only (2027-01-01, R1030): Sword Fight's queen has another ultimate, 체크메이트 일섬 (skill 183, in
+        // v133 on seoungtest only (2027-01-01, R1030): Sword Fight's queen has another ultimate, 체크메이트 일섬 (skill 183 then, in
         //      place of 여왕 강림, 123). No packet changed, but an older build knows no such skill. When this joins main, take a
         //      number main has not used.
         // v134 on seoungtest only (2027-01-01): Sword Fight's match text can name a third skill as what made a fall (SwordCause.Third,
         //      10). An older build refuses such a text and would stop following the match. When this joins main, take a number main
         //      has not used.
-        public const string Protocol = "chessfight.dua0731.network.v134";
+        // v148 on seoungtest (2027-01-01): the meeting's v147 (main's v130 and 폰 러쉬 추가판) and seoungtest's v134 joined. 체크메이트 일섬 is
+        //      skill 231 now: 183 is the bishop's prayer. The v129 to v134 above are other builds than main's and the branches' own.
+        public const string Protocol = "chessfight.dua0731.network.v148";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -587,8 +612,11 @@ namespace ChessFight.Network
         // Or the room is on its way to a new host for longer than a moment (Steam is slow to move it).
         public bool RoomHeld => Match != 0 && !Started && (ghost != 0 || (ownerAwaySince >= 0 && Time.realtimeSinceStartup - ownerAwaySince >= RoomHeldAfter));
         public const float RoomHeldAfter = 3f;
-        public static string RoomHeldMessage => SteamEdition.TellsHost ? "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요."
-                                                                       : "방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
+        public const string RoomHeldMessage = "방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
+        // R1235 (user 12-30: "방에서 물리담당 표시 없애기(제출판은 표시 없음)"): a room says nothing of which PC runs the physics, in any
+        // build; a running match of the team's builds still does.
+        public bool TellsHost => SteamEdition.TellsHost && Started;
+        string hostNote = "";   // the last line of a match that told it: Note keeps it out of the room before and after that match
         // R644: the waiting room's host number (every change of its host raises it), for tests and the log.
         public int WaitingEpoch => wepoch;
         // R1048: and nobody in a room opened again still on the last match's result (EveryoneBack).
@@ -678,14 +706,13 @@ namespace ChessFight.Network
         // start. Every PC reads them from the room when the match begins; a room found by random matching has none.
         // R1183: read only there, too: the owner of a random room writes its data, and could pick the course and rules of a ranked match.
         public int RoomRules => Match == 0 || !privateRoom ? 0 : PawnRushRules.Decode(ParseInt(Data(Match, "rules"))).Encode();
-        // 12-05 fun test review (PawnRushFunTest): the room's switch - its maker's, written as the room was made (room data
-        // "funTest") - so every PC of the match plays the same test (SteamPawnRushLink sets it as the match loads): 1 on,
-        // 0 off, -1 the room says nothing.
-        public int RoomFunTest
+        // R1257: the room's word on 폰 러쉬 추가판 (PawnRushPlus), written with its mode (room data "plus"), so every PC of the
+        // match plays the same (SteamPawnRushLink sets it as the match loads): 1 on, 0 off, -1 the room says nothing.
+        public int RoomPlus
         {
             get
             {
-                string v = Match == 0 ? "" : Data(Match, "funTest");
+                string v = Match == 0 ? "" : Data(Match, "plus");
                 return v == "1" ? 1 : v == "0" ? 0 : -1;
             }
         }
@@ -694,6 +721,9 @@ namespace ChessFight.Network
         // the manager's ask "course"), set with the rules before the start; every PC pins them into the round's draw.
         // A room found by random matching has none: every slot drawn from the seed.
         public int RoomCourse => Match == 0 || !privateRoom ? 0 : PawnRushCoursePicks.Clean(ParseInt(Data(Match, "course")));
+        // R1257: what the started round plays, on every PC and its entrance screen alike: in 폰 러쉬 추가판 an ending nobody picked is
+        // one of the new throne rooms, drawn from the round's seed.
+        public int PlayedCourse => GameModes.PawnRushPlusMode(MatchMode?.Key) ? PawnRushPlus.DrawnEnding(RoomCourse, PawnRushSections.MatchSeed(Match, RoomRound)) : RoomCourse;
         public void SetCourse(int packed)
         {
             if (!CanSetRules) return;
@@ -751,7 +781,7 @@ namespace ChessFight.Network
             // A bot's type is a number that means another type in the other game; its level means the same.
             if (GameModes.Sword(key) != GameModes.Sword(before)) SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, BotSeatPicks.AllSeats, false, BotSeatPicks.Random));
             Set(Match, "mode", key);
-            SetChanged("funTest", GameModes.PawnRushFunMode(key) ? "1" : "0");
+            SetChanged("plus", GameModes.PawnRushPlusMode(key) ? "1" : "0");
             Diagnose($"방 모드 바뀜: {before} → {key}");
         }
         public bool CanSetRoomSize(int size)
@@ -966,7 +996,12 @@ namespace ChessFight.Network
         // Raised while in a match when the host changes: (previous, next).
         public event Action<ulong, ulong> HostChanged;
         // A few seconds of news in the status line: a new host, a filled seat.
-        public string Note { get; private set; } = "";
+        public string Note
+        {
+            get => !TellsHost && noteText == hostNote ? "" : noteText;
+            private set => noteText = value;
+        }
+        string noteText = "";
         // How long a host may be silent before its successor steps in, and how
         // long after any start or handover that rule stays off: a scene load
         // freezes every PC for a few seconds and must not look like a dead host.
@@ -1635,7 +1670,7 @@ namespace ChessFight.Network
                 string theirs = Data(lobby, "build");
                 return Loc.F("게임 버전이 다릅니다. (내 버전 {0}, 상대 {1}) 같은 빌드로 맞춘 뒤 다시 시도하세요.", Show(Build), Show(theirs));
             }
-            // R1197: nor a room that plays what this build does not know (a test build's 폰 러쉬 개선판, GameModes.FunOffered): it
+            // R1197: nor a room that plays what this build does not know (a test build's 폰 러쉬 추가판, GameModes.PlusOffered): it
             // would read as 폰 러쉬 here, and two PCs would play one match by different rules. The build tag keeps such builds apart
             // already; this holds whatever it says, and with the matching's fixes off too.
             if (kind == "match" && !KnownMode(lobby))
@@ -2025,9 +2060,8 @@ namespace ChessFight.Network
                     if (!reservations.Reserve(Self, PartyMark, ticket, queuedMembers, Time.realtimeSinceStartup, out _) && privateRoom)
                         SeatApart(Self, new Request { kind = "reserve", ticket = ticket, party = PartyMark, members = queuedMembers }, Time.realtimeSinceStartup);
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
-                    // (12-05 fun test review: the room's switch, RoomFunTest.) R1017: it is the room's mode's - on only for
-                    // 폰 러쉬 개선판 (GameModes.PawnRushFun), whatever the maker's own switch says.
-                    Set(Match, "funTest", GameModes.PawnRushFunMode(queuedMode) ? "1" : "0");
+                    // R1257: the room's mode's word on 폰 러쉬 추가판 (RoomPlus), whatever the maker's own switch says.
+                    Set(Match, "plus", GameModes.PawnRushPlusMode(queuedMode) ? "1" : "0");
                     Set(Match, "size", MatchFormat.Format(reservations.Size));
                     // R644: the waiting room's hosts are numbered from 1, and each says which number it holds.
                     wepoch = ownWClaim = 1; Set(Match, "wepoch", "1");
@@ -2938,11 +2972,11 @@ namespace ChessFight.Network
             SendAsk(now);
             int away = Away;
             Status = Leaving ? Loc.T(LeavingMessage)
-                   : now < noteUntil ? Note
+                   : NoteShowing ? Note
                    : Started ? (away > 0 ? Loc.F("경기 중입니다. 자리를 비운 {0}명은 경기가 끝나기 전에 돌아올 수 있습니다.", away) : Loc.T("경기 시작! WASD 이동, Space 점프."))
                    : live ? Loc.T("나갔던 경기로 돌아가는 중...")
                    : RoomHeld ? Loc.T(RoomHeldMessage)
-                   : startWanted ? (SteamEdition.TellsHost ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...") : Loc.T("경기 시작 준비 중..."))
+                   : startWanted ? Loc.T("경기 시작 준비 중...")
                    // R1037 (gap N): of the room's own seats - Sword Fight's four a side seat 8, Pawn Rush three a side 6;
                    // it used to read "/12명" whatever the size.
                    : Loc.F("매칭 중 ({1}명 중 {0}명)", Roster.Count, 2 * RoomSize);
@@ -3196,7 +3230,7 @@ namespace ChessFight.Network
             // R536: whoever hosts now weighs the room afresh from the players it finds (ElectLive).
             liveElectorate = null; liveSeen = "";
             // R1226 (44): the submission says nothing of it, and leaves the line that shows (a new manager's) as it is.
-            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
+            if (TellsHost) { Note = hostNote = note; noteUntil = now + 6; }
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);
@@ -3469,8 +3503,7 @@ namespace ChessFight.Network
             publishedResv = "";
             waitingHandedTo = 0;
             lastHandoff = now;
-            nextSuccessors = 0;
-            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
+            nextSuccessors = 0;   // (the note is the log's: a room does not say it, R1235)
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);

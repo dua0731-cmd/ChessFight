@@ -12,8 +12,8 @@ namespace ChessFight.PawnRush
     //       seconds later the other team's gate opens as well, cleared or not (MiniGameBase.CompleteLate, on the PC
     //       that judges the games - offline or the host; the others hear it as that game's done). The team still at
     //       it sees the seconds count down.
-    //   Option 3 (After = AfterGather)  R704: a cleared game does not open its gate; the gate opens when most of
-    //       the team's players stand together on the gold pad before it (GatherPad - the win's own majority). The
+    //   Option 3 (After = AfterGather)  R704: a cleared game does not open its gate; the gate opens when all of
+    //       the team's players stand together on the gold pad before it (GatherPad; R1235 - most of them until then). The
     //       PC that judges the games opens it; the others hear it with the course state's gate flag. The team
     //       sees how many are on the pad and how many it takes, wherever on the course its players are.
     //   Options 1 and 2 (Relief)        once one team (ReliefFirst) or both (ReliefBoth; a gate opened late counts)
@@ -30,6 +30,14 @@ namespace ChessFight.PawnRush
         // R1025: when this PC gives the section before this room its relief - SectionRelief.WarnSeconds after it saw it
         // earned, the notice counting down meanwhile (below 0: not yet earned).
         double reliefAt = -1;
+        // R1237 (the user 12-31, the test film's report: the eagles were called though nobody was left behind): the relief is
+        // called only while somebody is in that section (Straggler), looked for again every LookEvery s until then.
+        const float LookEvery = .25f;
+        // A client gives it by itself only this long after the host should have (its eagles say so sooner, CourseEagles.Read).
+        const double ClientGrace = 2;
+        PawnRushSection sectionBefore;
+        PawnRushRound roundOf;
+        float nextLook;
         // For this PC's team: seconds until its gate opens by itself (option 4), below 0 for no such wait.
         float gateOpensIn = -1f;
         // R704, option 3: the pads before the two gates, and for this PC's team how many of its players stand on its
@@ -53,6 +61,7 @@ namespace ChessFight.PawnRush
                 firstTeam = -1;
                 relieved = false;
                 reliefAt = -1;
+                sectionBefore = null;
                 gateOpensIn = -1f;
                 return;
             }
@@ -78,8 +87,14 @@ namespace ChessFight.PawnRush
 
             if (!relieved && rules.Relief != PawnRushRules.ReliefOff && (rules.Relief == PawnRushRules.ReliefFirst || (doneA && doneB)))
             {
-                // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): said on every screen first, then given.
-                var before = SectionBefore();
+                // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): said first (R1237: to who is in that section), then given.
+                if (sectionBefore == null) sectionBefore = SectionBefore();
+                var before = sectionBefore;
+                if (before == null)
+                {
+                    relieved = true;
+                    return;
+                }
                 // R1138: given already, by the host's eagles there (CourseEagles.Read: this PC came late): no "in 5 seconds".
                 if (SectionRelief.Given(before))
                 {
@@ -88,16 +103,45 @@ namespace ChessFight.PawnRush
                 }
                 if (reliefAt < 0)
                 {
+                    if (Time.unscaledTime < nextLook) return;
+                    nextLook = Time.unscaledTime + LookEvery;
+                    if (!Straggler(before)) return;
                     reliefAt = ObstacleClock.Now + SectionRelief.WarnSeconds;
-                    SectionReliefNotice.Warn(before != null ? before.DisplayName : "", reliefAt);
+                    SectionReliefNotice.Warn(before, reliefAt);
                     CourseEagles.Prepare(before);   // R1131 (7): its model walls made in the 5 s
                 }
-                if (ObstacleClock.Now >= reliefAt)
+                // A client waits a little for the host's word: whether somebody was still there may look different here.
+                if (ObstacleClock.Now >= reliefAt + (MiniGameBase.Remote && CourseEagles.On ? ClientGrace : 0))
                 {
+                    if (!Straggler(before))
+                    {
+                        // The last one got through while it was being said: not called, and looked for again.
+                        reliefAt = -1;
+                        SectionReliefNotice.Cancel(before);
+                        return;
+                    }
                     relieved = true;
                     SectionRelief.Apply(before);
                 }
             }
+        }
+
+        // Is a racer (a person or a bot) in that section, or fallen out of it and not back yet? One still in a section before
+        // it is not: the relief is called when it comes in. Without the finish's list of racers (a test scene): yes.
+        bool Straggler(PawnRushSection section)
+        {
+            var finish = CrownFinish.Current;
+            if (finish == null || finish.Runners.Count == 0 || roundOf == null) return true;
+            foreach (var runner in finish.Runners)
+            {
+                var target = runner == null || runner.Driver is Object o && o == null ? null : runner.Driver?.FollowTarget;
+                if (target == null) continue;
+                Vector3 at = target.position;
+                var now = roundOf.SectionAt(at, out _);
+                if (now == section) return true;
+                if (now == null && !roundOf.InCorridor(at) && PawnRushStandingsHud.LastSection(runner) == section) return true;
+            }
+            return false;
         }
 
         // Option 3: the pads' pictures on every PC, the gates' opening where the games are judged.
@@ -140,6 +184,7 @@ namespace ChessFight.PawnRush
             var own = GetComponent<PawnRushSection>();
             var round = GetComponentInParent<PawnRushRound>();
             if (round == null) round = FindFirstObjectByType<PawnRushRound>();
+            roundOf = round;
             if (own == null || round == null) return null;
             foreach (var section in round.Sections)
                 if (section != null && section.Slot == own.Slot - 1 && section.Kind == PawnRushSection.SlotKind.Obstacle) return section;

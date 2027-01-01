@@ -61,7 +61,7 @@ namespace ChessFight.PawnRush
     // more is sent; a thing switched off is its object made inactive.
     public static class SectionRelief
     {
-        // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): how long every screen is told before the easy way opens
+        // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): how long who is in the section (R1237; it was every screen) is told before the easy way opens
         // (MiniGameSection.Rules, SectionReliefNotice.Warn) - time to step off where a deck will lie.
         public const float WarnSeconds = 5f;
 
@@ -130,6 +130,9 @@ namespace ChessFight.PawnRush
             foreach (var gate in section.GetComponentsInChildren<PushGate>(true))
                 if (!gate.IsOpen && gate.GetComponent<ReliefOpen>() == null) { gate.gameObject.AddComponent<ReliefOpen>(); off++; }
 
+            // R1233: the observatory's telescope stands open, for the eagles as for a walk.
+            foreach (var cover in section.GetComponentsInChildren<TelescopeCover>(true)) if (!cover.Open) { cover.Relieve(); off++; }
+
             // R1131 (the user 12-21: "쉬운길 코스 대신 ... 독수리"): eagles come instead of the easy way (CourseEagles). The easy
             // ways below stay built for the checks that still look at them (EasyWays) and for going back.
             if (CourseEagles.On)
@@ -166,7 +169,7 @@ namespace ChessFight.PawnRush
             string what = $"{section.DisplayName}: {(CourseEagles.On ? "독수리 · " : "")}쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
             Debug.Log("[PawnRush] 낙오자 구제 - " + what);
             SectionPlaytest.Mark("낙오자 구제");   // R1052: for a stop's "[끊김]" line
-            if (off + ways > 0) SectionReliefNotice.Show(section.DisplayName);
+            if (off + ways > 0) SectionReliefNotice.Show(section);
             return what;
         }
 
@@ -179,14 +182,27 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // Says so on every screen for a few seconds: "○○ - 쉬운 길이 열렸습니다".
+    // Says so for a few seconds: "○○ - 쉬운 길이 열렸습니다".
+    // R1237 (the user 12-31: "자세한 안내는 그 구간에 있는 사람에게만 보이게 해줘"): only to a player whose own pawn is in that
+    // section, for as long as it is there. One that comes into it later is told then, once.
     public sealed class SectionReliefNotice : MonoBehaviour
     {
         const float Seconds = 8f;   // R1131: 6 -> 8 s, the eagles' line is longer
+        const float Look = .15f;    // s between two looks at where this PC's pawn is
+        const float Away = 1.5f;    // s that a pawn may be out of the section's rooms (a jump, a fall) and still count as in it
+        const double Late = 3;      // s past the time said that the countdown still waits (a client, for the host's word)
         static SectionReliefNotice current;
-        string line = "", warnName = "";
-        float until = -1f;
-        double warnAt = -1;
+
+        sealed class Entry
+        {
+            public PawnRushSection Section;
+            public double WarnAt = -1;          // coming, at this time of the obstacle clock (below 0: here already)
+            public float Seen = -100f;          // when this PC's pawn was last in it
+            public float Until = -1f;           // the line's end, once it has begun
+        }
+
+        readonly List<Entry> entries = new List<Entry>();
+        float nextLook;
 
         static SectionReliefNotice Current()
         {
@@ -198,38 +214,84 @@ namespace ChessFight.PawnRush
             return current;
         }
 
-        public static void Show(string sectionName)
+        static Entry Of(PawnRushSection section)
         {
             var c = Current();
-            c.warnAt = -1;
-            // R1131: the eagles (CourseEagles) - what to do with them.
-            c.line = CourseEagles.On ? Loc.F("{0}에 독수리가 데리러 옵니다. 머리 위 독수리의 다리를 잡으면 구간 끝까지 데려다줍니다", PawnRushSections.Words(Loc.T(sectionName)))
-                                     : Loc.F("{0}에 쉬운 길이 열리고 장애물이 꺼졌습니다", PawnRushSections.Words(Loc.T(sectionName)));
-            c.until = Time.unscaledTime + Seconds;
+            c.entries.RemoveAll(e => e.Section == null);    // of a round long gone
+            var found = c.entries.Find(e => e.Section == section);
+            if (found == null) c.entries.Add(found = new Entry { Section = section });
+            c.nextLook = 0f;
+            return found;
+        }
+
+        // It is given: what to do with it.
+        public static void Show(PawnRushSection section)
+        {
+            if (section == null) return;
+            var e = Of(section);
+            e.WarnAt = -1;
+            e.Until = -1f;
         }
 
         // R1025: before it opens - "N초 뒤 쉬운 길이 열립니다" counting down to `at` on the obstacle clock (Show takes over).
-        public static void Warn(string sectionName, double at)
+        public static void Warn(PawnRushSection section, double at)
         {
-            var c = Current();
-            c.warnName = sectionName;
-            c.warnAt = at;
-            c.until = Time.unscaledTime + (float)System.Math.Max(0.0, at - ObstacleClock.Now) + 1f;
+            if (section != null) Of(section).WarnAt = at;
+        }
+
+        // R1237: not coming after all (nobody is left there).
+        public static void Cancel(PawnRushSection section)
+        {
+            if (current != null) current.entries.RemoveAll(e => e.Section == section);
+        }
+
+        void Update()
+        {
+            if (entries.Count == 0 || Time.unscaledTime < nextLook) return;
+            nextLook = Time.unscaledTime + Look;
+            var me = MiniGameBase.LocalDriver;
+            var target = me == null || me is Object o && o == null ? null : me.FollowTarget;
+            if (target == null || LoadingScreenView.Showing) return;
+            foreach (var e in entries)
+            {
+                if (e.Section == null || e.Section.BeatAt(target.position) == null) continue;
+                e.Seen = Time.unscaledTime;
+                if (e.WarnAt < 0 && e.Until < 0f) e.Until = Time.unscaledTime + Seconds;
+            }
+        }
+
+        // The line for this PC now, or null.
+        string Line(out float alpha)
+        {
+            alpha = 1f;
+            foreach (var e in entries)
+            {
+                if (e.Section == null || Time.unscaledTime - e.Seen > Away) continue;
+                string name = PawnRushSections.Words(Loc.T(e.Section.DisplayName));
+                if (e.WarnAt >= 0)
+                {
+                    double left = e.WarnAt - ObstacleClock.Now;
+                    if (left < -Late) continue;
+                    int seconds = Mathf.Max(1, Mathf.CeilToInt((float)left));
+                    return CourseEagles.On ? Loc.F("{1}초 뒤 {0}에 독수리가 데리러 옵니다", name, seconds) : Loc.F("{1}초 뒤 {0}에 쉬운 길이 열립니다", name, seconds);
+                }
+                if (Time.unscaledTime > e.Until) continue;
+                float rest = e.Until - Time.unscaledTime;
+                alpha = Mathf.Clamp01(rest / .6f) * Mathf.Clamp01((Seconds - rest) / .3f);
+                // R1131: the eagles (CourseEagles) - what to do with them.
+                return CourseEagles.On ? Loc.F("{0}에 독수리가 데리러 옵니다. 머리 위 독수리의 다리를 잡으면 구간 끝까지 데려다줍니다", name)
+                                       : Loc.F("{0}에 쉬운 길이 열리고 장애물이 꺼졌습니다", name);
+            }
+            return null;
         }
 
         // R1185: the other notices' look (HudGlass.Notice), under the course's row: what comes, and what to do with it.
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || Time.unscaledTime > until || LoadingScreenView.Showing) return;
+            if (Event.current.type != EventType.Repaint || entries.Count == 0 || LoadingScreenView.Showing) return;
+            string line = Line(out float alpha);
+            if (line == null) return;
             float s = HudGlass.Scale;
-            float left = until - Time.unscaledTime, alpha = Mathf.Clamp01(left / .6f) * Mathf.Clamp01((Seconds - left) / .3f);
-            if (warnAt >= 0)
-            {
-                int seconds = Mathf.Max(1, Mathf.CeilToInt((float)(warnAt - ObstacleClock.Now)));
-                line = CourseEagles.On ? Loc.F("{1}초 뒤 {0}에 독수리가 데리러 옵니다", PawnRushSections.Words(Loc.T(warnName)), seconds)
-                                       : Loc.F("{1}초 뒤 {0}에 쉬운 길이 열립니다", PawnRushSections.Words(Loc.T(warnName)), seconds);
-                alpha = 1f;
-            }
             // R1174: under the mini-game's card or rule while one is up (it was drawn over the rule), clear of the ranking list
             var said = new HudGlass.Said { Mark = CourseEagles.On ? HudGlass.Mark.Eagle : HudGlass.Mark.Flag };
             if (HudGlass.Split(line, out string first, out string second)) { said.Title = first; said.Line = second; }

@@ -24,7 +24,8 @@ namespace ChessFight.PawnRush
     //
     // R516: every palace mini-game section's two stations have one as well (the section round, the mini-game prefab
     // test), in the same station-local place - the outer side of the entry strip, on the dais every game lays from u 0
-    // across the station's full width - so a round has six: one a team in each of its three mini-games. Online the
+    // across the station's full width - so a round has four: one a team in each of its two mini-games
+    // (PawnRushSections.Kind; eight in 폰 러쉬 추가판 with two a section, R1257). Online the
     // section round sends their spent bits and choosers in the course state (MatchCourse's RoundMatch).
     public sealed class StationPromotion : MonoBehaviour
     {
@@ -122,11 +123,12 @@ namespace ChessFight.PawnRush
         // Black's station is the mirror of white's: the pad on the outer side of both.
         public static Vector3 LocalMiddle(bool mirrored) => new Vector3((mirrored ? 1f : -1f) * VOuter, Arena.DaisHeight, U);
 
-        public static StationPromotion Make(MissionStation station)
+        // R1257 (폰 러쉬 추가판, two pads a section): `inner` = the second one, across the entry strip from the first.
+        public static StationPromotion Make(MissionStation station, bool inner = false)
         {
-            var go = new GameObject("Promotion pad (single use)");
+            var go = new GameObject(inner ? "Promotion pad 2 (single use)" : "Promotion pad (single use)");
             go.transform.SetParent(station.transform, false);
-            go.transform.localPosition = LocalMiddle(station.Mirrored);
+            go.transform.localPosition = LocalMiddle(station.Mirrored != inner);
             var pad = go.AddComponent<StationPromotion>();
             pad.station = station;
             pad.Build();

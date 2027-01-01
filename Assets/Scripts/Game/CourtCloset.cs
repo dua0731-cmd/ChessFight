@@ -33,7 +33,9 @@ namespace ChessFight.Game
         static int[] Sorted(int kind) => Enumerable.Range(0, CourtInventory.Count).Where(i => CourtInventory.Kind(i) == kind)
             .OrderBy(i => kind == CourtInventory.Blade ? (i - CourtInventory.Swords) % CourtInventory.SwordPieces * 100 + i : kind == CourtInventory.Emote ? CourtInventory.Index(i) : i).ToArray();
         public const int Count = CourtInventory.Count, KindCount = CourtInventory.Kinds;
-        static readonly string Prefix = SteamEdition.SavedKey("ChessFight.Closet.v1.");
+        // v1 is a collection from before 왕관 길 (R1262): read once, for a player who has no newer one, and left as it is for a build of
+        // then on the same PC.
+        static readonly string Prefix = SteamEdition.SavedKey("ChessFight.Closet.v2."), FirstPrefix = SteamEdition.SavedKey("ChessFight.Closet.v1.");
         static string owner;
         static bool preview;
         static RecordBook capture;
@@ -61,9 +63,9 @@ namespace ChessFight.Game
         static CourtInventory Active { get { var real = Current; return sandbox ?? real; } }
         static int generation;
         static int earnedInSession;
-        static int lastEarned;
-        static float lastEarnedAt = -1000f;
-        const float EarnedStays = 90f;
+        static CrownWalk lastWalk;
+        static float lastWalkAt = -1000f;
+        const float WalkStays = 90f;
         static string receiptOwner;
         // R1142: what the matches did for the challenges, until the lobby has told it, and which of those reached have not been looked
         // at since (a bit each; kept, so the menu's dot is there the next day too).
@@ -77,8 +79,8 @@ namespace ChessFight.Game
             inventory = sandbox = null;
             generation = 0;
             receiptOwner = null;
-            earnedInSession = lastEarned = 0;
-            lastEarnedAt = -1000f;
+            earnedInSession = 0;
+            lastWalkAt = -1000f;
             news.Clear();
             unseen = 0;
             owner = null;
@@ -96,21 +98,21 @@ namespace ChessFight.Game
         }
 
         // Called only after a record is accepted. A rematch may finish before the player visits the lobby again.
-        public static void OnMatchSaved()
+        // R1262: the pawn walks for it (CourtInventory.Finish); `idle`: this player sat through it (MatchRecords).
+        public static void OnMatchSaved(MatchRecord record, bool idle = false)
         {
             var inv = Current;
-            int before = inv.Balance;
             var was = GoalNews.Read(inv);
-            Refresh();
+            lastWalk = inv.Finish(MatchRecords.Book, record, idle);
+            lastWalkAt = Time.realtimeSinceStartup;
+            Save();
             if (receiptOwner != owner)
             {
                 earnedInSession = 0;
                 news.Clear();
                 receiptOwner = owner;
             }
-            lastEarned = Mathf.Max(0, inv.Balance - before);
-            lastEarnedAt = Time.realtimeSinceStartup;
-            earnedInSession += lastEarned;
+            earnedInSession += lastWalk.Crowns;
             news.Note(was, inv);
             int fresh = unseen;
             for (int i = 0; i < CourtInventory.Goals; i++)
@@ -118,8 +120,10 @@ namespace ChessFight.Game
             SetUnseen(fresh);
         }
 
-        /// <summary>The crowns the match that has just ended brought (0: none, or it was a while ago), for its result screen.</summary>
-        public static int EarnedNow => Time.realtimeSinceStartup - lastEarnedAt < EarnedStays ? lastEarned : 0;
+        /// <summary>R1262: what the match that has just ended did on the road (null: it was a while ago), for its result screen.</summary>
+        public static CrownWalk? WalkNow => Time.realtimeSinceStartup - lastWalkAt < WalkStays ? lastWalk : (CrownWalk?)null;
+        /// <summary>Where the pawn stands on it (왕관 길).</summary>
+        public static CrownRoad Road => Current.Road;
 
         /// <summary>What the lobby has yet to tell of the challenges (NetworkHudView.GoalShow.cs); null: nothing.</summary>
         public static GoalNews News => receiptOwner != null && receiptOwner == MatchRecords.Owner ? news : null;
@@ -163,7 +167,7 @@ namespace ChessFight.Game
                 preview = MatchRecords.Previewing;
                 capture = preview ? MatchRecords.Book : null;
                 sandbox = null;
-                inventory = CourtInventory.Read(preview ? "" : PlayerPrefs.GetString(Prefix + owner, ""));
+                inventory = CourtInventory.Read(preview ? "" : PlayerPrefs.GetString(Prefix + owner, PlayerPrefs.GetString(FirstPrefix + owner, "")));
                 unseen = preview ? 0 : PlayerPrefs.GetInt(UnseenPrefix + owner, 0);
                 generation++;
             }

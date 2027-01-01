@@ -155,6 +155,7 @@ namespace ChessFight.BotPlay
             Bowl = Planets.Find(round.Sections[section]);
             Orrery = Globe.Find(round.Sections[section]);
             Train = Gears.Find(round.Sections[section], dangers);
+            Lid = round.Sections[section].GetComponentInChildren<TelescopeCover>();
             Dipper = Handle.Find(round.Sections[section], dangers);
             Lights = Crowns.Find(round.Sections[section]);
             Hay = Bales.Find(round.Sections[section]);

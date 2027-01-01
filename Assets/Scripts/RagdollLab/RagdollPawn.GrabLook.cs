@@ -26,7 +26,7 @@ namespace ChessFight.RagdollLab
                 if (!NetworkPuppet) return Grabbing || reachPosed;
                 if (netGrabbing) return true;
                 return State == PawnState.Active && hookPhase <= HookPhase.Held && SkillStage == SkillStage.None && !PlanBusy
-                       && lassoPhase == LassoPhase.None && chainPhase == ChainPhase.None && !SkillBound
+                       && lassoPhase == LassoPhase.None && cordPhase == CordPhase.None && chainPhase == ChainPhase.None && !SkillBound
                        && ReachesAhead(BodyId.ArmL, -1f) && ReachesAhead(BodyId.ArmR, 1f);
             }
         }

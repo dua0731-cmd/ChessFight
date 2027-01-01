@@ -62,7 +62,8 @@ namespace ChessFight.Game
         {
             Shade(MatchDim);
             if (confirm) { DrawLeave(); return; }
-            const float h = 251f;
+            bool guard = TeamGuardSetting.Shown;   // 팀원 방해 막기, 폰 러쉬 추가판 only
+            float h = guard ? 251f + GuardTall : 251f;
             Begin(PageWide, h);
             Panel(PageWide, h);
             float iw = PageWide - Side * 2f;
@@ -77,9 +78,28 @@ namespace ChessFight.Game
             y += Main + Gap + 1f;
             if (Button("settings", Side, y, iw, Plain, Loc.T("설정"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
             y += Plain + 10f;
+            if (guard) y = DrawTeamGuard(y, iw);
             Line(Side, y, iw);
             if (Button("leave", Side, y + 11f, iw, Plain, Loc.T("게임 나가기"), HudGlass.Wood.Red, 13.4f, MenuSound.Kind.None)) Ask(true);
         }
+
+        const float GuardTall = 91f;
+
+        // 팀원 방해 막기 (dy, 2026-12-30: on or off, and which way, both picked here): three chips and what the picked one does. A prototype: Korean only.
+        float DrawTeamGuard(float y, float iw)
+        {
+            Line(Side, y, iw);
+            Say("팀원 방해 막기", Place(Side, y + 8f, iw, 18f), 12.6f, FontStyle.Bold, White, TextAnchor.MiddleLeft);
+            int mode = TeamGuardSetting.Mode;
+            float wide = (iw - 16f) / 3f;
+            for (int i = 0; i < GuardNames.Length; i++)
+                if (SizeChip("guard " + i, Side + i * (wide + 8f), y + 30f, wide, 32f, GuardNames[i], i == mode, true)) TeamGuardSetting.Mode = i;
+            Say(GuardSays[mode], Place(Side, y + 67f, iw, 16f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleLeft);
+            return y + GuardTall;
+        }
+
+        static readonly string[] GuardNames = { "끄기", "딱딱하게", "말랑하게" };
+        static readonly string[] GuardSays = { "팀원이 부딪히면 나도 밀립니다", "팀원이 부딪혀도 나는 꿈쩍도 하지 않습니다", "나를 민 팀원이 흐물흐물 옆으로 미끄러집니다" };
 
         static (string mode, string size) HeadOf()
         {

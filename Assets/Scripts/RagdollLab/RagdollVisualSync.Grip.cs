@@ -96,12 +96,20 @@ namespace ChessFight.RagdollLab
         {
             if (drawnIn == Time.frameCount || !isActiveAndEnabled) return;
             // A per-screen hit stop (R111, online): the picture holds still while the bodies go on.
-            if (pawn.VisualHeld) return;
+            if (pawn.VisualHeld)
+            {
+                // R1237: a cut piece is knocked back in the held picture already (RagdollVisualSync.Flinch.cs)
+                if (!DrawFlinch(true)) return;
+                drawnIn = Time.frameCount;
+                Posed?.Invoke();
+                return;
+            }
             drawnIn = Time.frameCount;
             ReadyGrips();
             Pose();
             DrawAsked();
             DrawGrip();
+            DrawFlinch(false);
             Posed?.Invoke();
         }
 

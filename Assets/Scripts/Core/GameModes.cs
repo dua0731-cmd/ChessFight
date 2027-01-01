@@ -52,21 +52,22 @@ namespace ChessFight.Network
             "swordfight", "소드 파이트", "대난투",   // 10-27 (승규 님): was "3 VS 3 · 떨어뜨리고 빼앗기"
             "상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리", "SF", "SwordFight");   // R640: the steal sentence gone
 
-        // R1017 (2026-12-07, the user: "따로 빼줘"; JY 12-06: "기존 게임모드는 그대로 놔두고 게임모드 목록에서 이 3개를
-        // 추가하는거야"): Pawn Rush's first fun test (PawnRushFunTest, branch JY-pawnrush-fun-test) as a version of 폰 러쉬
-        // beside it, as Sword Fight's are: its own key, so matchmaking pairs only parties that picked it and the room says
-        // it plays it (SteamSession writes "funTest" from it, SteamPawnRushLink turns the switch on for the match); picked on
-        // 폰 러쉬's card. The same round scene. Its matches are never ranked and are recorded as 폰 러쉬's.
-        public static readonly GameModeInfo PawnRushFun = new GameModeInfo(
-            "pawnrush_fun", "폰 러쉬 개선판", "팀 레이스",
-            "스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬", "PR", "PawnRush_Round");
-        // 폰 러쉬's versions: 기본, 개선판.
-        public static readonly GameModeInfo[] PawnRushVersions = { KingRush, PawnRushFun };
-        // R1197 (2026-12-27, the user: "폰러쉬는 모드 1개만 출시를 할거야", then "기본판으로 출시를 할 거고"): 개선판 is only in the
+        // R1257 (2026-12-30, dy: "기존의 방장 설정 중에 폴러시 개선판이라는 게 있어서 ... 그 위치에 폴러시 추가판이라는 걸 추가해가지고 내가 지금 만들고
+        // 있는 거를 다 그걸로 하면 쓸 수 있게"; "우리 최신 기본 폴러시에서 추가적인 패치들인 거예요"): 폰 러쉬 with dy's prototypes on
+        // (PawnRushPlus), a version of 폰 러쉬 of its own key, so matchmaking pairs only parties that picked it and every PC of its room
+        // plays it (SteamPawnRushLink). Picked on 폰 러쉬's card and among a room's modes. The same round scene. Its matches are never
+        // ranked and are recorded as 폰 러쉬's. It stands where 폰 러쉬 개선판 stood (R1017, "pawnrush_fun", dropped by dy); that one's
+        // code (PawnRushFunTest) is still there, for a command line and the editor's menu alone.
+        public static readonly GameModeInfo PawnRushPlus = new GameModeInfo(
+            "pawnrush_plus", "폰 러쉬 추가판", "팀 레이스",
+            "폰 러쉬에 새 스킬과 새 알현실, 거인 폰을 더해 시험하는 판", "PR", "PawnRush_Round");
+        // 폰 러쉬's versions: 기본, 추가판.
+        public static readonly GameModeInfo[] PawnRushVersions = { KingRush, PawnRushPlus };
+        // R1197 (2026-12-27, the user: "폰러쉬는 모드 1개만 출시를 할거야", then "기본판으로 출시를 할 거고"): the second version is only in the
         // team's test builds (TestSwitch.TeamBuild). A released build does not know its key (Find): the card has no versions
         // to pick, a pick kept from a test build reads as 폰 러쉬, and nobody waits in a queue that hardly anyone is in - as when
         // Sword Fight's versions went (R1025). Records of its matches stay 폰 러쉬's (PawnRush, CardKey). Set once, at the start.
-        public static bool FunOffered = TestSwitch.TeamBuild(false);
+        public static bool PlusOffered = TestSwitch.TeamBuild(false);
 
         // (JY-skill-test-mode's third mode, 폰 러쉬-스킬 테스트 "rushskilltest", never came into main: R965 merged its skill
         // system into 폰 러쉬 itself - the team's 1st confirmed skills, the skill tree for a room's manager.)
@@ -75,10 +76,10 @@ namespace ChessFight.Network
         // A mode whose match is the 폰 러쉬 round, in any version.
         public static bool PawnRush(string key) => PawnRushVersion(key) >= 0;
 
-        // R1017: whether a key is 폰 러쉬's fun test version (its match plays with PawnRushFunTest on).
-        public static bool PawnRushFunMode(string key) => string.Equals(key, PawnRushFun.Key, StringComparison.Ordinal);
+        // Whether a key is 폰 러쉬 추가판's (its match plays with PawnRushPlus on).
+        public static bool PawnRushPlusMode(string key) => string.Equals(key, PawnRushPlus.Key, StringComparison.Ordinal);
 
-        // Which version of 폰 러쉬 a key is (0 기본, 1 개선판), -1 for another mode.
+        // Which version of 폰 러쉬 a key is (0 기본, 1 추가판), -1 for another mode.
         public static int PawnRushVersion(string key)
         {
             for (int i = 0; i < PawnRushVersions.Length; i++)
@@ -88,13 +89,13 @@ namespace ChessFight.Network
 
         // R1017: a card's versions (폰 러쉬's; R1025: Sword Fight has none any more), null for a card without; a key's place
         // among its card's versions (-1 for none); and a version's short words on the card's buttons.
-        // R1197: none where 개선판 is not offered.
-        public static GameModeInfo[] Versions(string key) => FunOffered && PawnRush(key) ? PawnRushVersions : null;
+        // R1197: none where 추가판 is not offered.
+        public static GameModeInfo[] Versions(string key) => PlusOffered && PawnRush(key) ? PawnRushVersions : null;
 
         public static int VersionOf(string key) => PawnRushVersion(key);
 
         public static string VersionName(string key) =>
-            PawnRush(key) ? (PawnRushFunMode(key) ? "개선판" : "기본") : "";
+            PawnRush(key) ? (PawnRushPlusMode(key) ? "추가판" : "기본") : "";
 
         // A mode whose match is Sword Fight (R1025: only "swordfight").
         public static bool Sword(string key) => string.Equals(key, SwordFight.Key, StringComparison.Ordinal);
@@ -107,7 +108,7 @@ namespace ChessFight.Network
 
         // R1214: the modes a room a player made can be switched to on its own screen, in the order they stand there. The
         // manager's ask names one by its place here, so the places never depend on what a build offers (Find says that).
-        public static readonly GameModeInfo[] RoomModes = { KingRush, PawnRushFun, SwordFight };
+        public static readonly GameModeInfo[] RoomModes = { KingRush, PawnRushPlus, SwordFight };
 
         // What a fresh party queues for.
         public static GameModeInfo Default => KingRush;
@@ -117,7 +118,7 @@ namespace ChessFight.Network
         {
             foreach (var mode in All) if (string.Equals(mode.Key, key, StringComparison.Ordinal)) return mode;
             int version = PawnRushVersion(key);
-            return version >= 0 && FunOffered ? PawnRushVersions[version] : null;
+            return version >= 0 && PlusOffered ? PawnRushVersions[version] : null;
         }
 
         // Lobby data can be empty for a moment after a lobby is created; the party

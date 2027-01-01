@@ -58,6 +58,8 @@ namespace ChessFight.PawnRush
         Vector3 middle;
         float radius = PawnRushFinish.Radius;
         bool found;
+        IFinishGate gate;   // R1215: what keeps the circle shut for a while (the trial's crown); null on every other ending
+        LateHelpRule late;  // R1259 (폰 러쉬 추가판; it does nothing while that is off): those left behind
         float raceStart;
         float decidedAt = -1f;
         bool shown;
@@ -121,6 +123,7 @@ namespace ChessFight.PawnRush
             builtAt = Time.time;
             // R742: this player's sections, falls, checkpoints and promotions for the match record (online matches only).
             if (GetComponent<PawnRushMatchLog>() == null) gameObject.AddComponent<PawnRushMatchLog>();
+            if (!TryGetComponent(out late)) late = gameObject.AddComponent<LateHelpRule>();
         }
 
         void OnDestroy()
@@ -138,6 +141,7 @@ namespace ChessFight.PawnRush
         public void Bind(Transform within)
         {
             found = false;
+            gate = within != null ? within.GetComponentInChildren<IFinishGate>(true) : null;
             if (within != null)
                 foreach (var zone in within.GetComponentsInChildren<FinishZone>(true))
                 {
@@ -230,6 +234,8 @@ namespace ChessFight.PawnRush
             shown = false;
             holdTeam = PawnRushFinish.None;
             holdTime = 0f;
+            gate?.Rearm();
+            late.Restart();
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
             selfOnHeard = false;
         }
@@ -255,6 +261,7 @@ namespace ChessFight.PawnRush
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
             if (!Authority || Winner != PawnRushFinish.None) return;
+            if (gate != null && !gate.Open || late.CrownWaits > 0f) { holdTeam = PawnRushFinish.None; holdTime = 0f; return; }
             int winner = PawnRushFinish.Winner(whiteOn, whitePlayers, blackOn, blackPlayers);
             // JY-skill-lab (X-판17, the room's rule): the majority must hold the platform HoldSeconds, so one ultimate that
             // brings a team onto it, or throws the other off it, does not end the round at once.
@@ -364,7 +371,10 @@ namespace ChessFight.PawnRush
                     FinishSeconds = r.FirstOn >= 0f ? r.FirstOn : -1,
                 };
                 var hips = r.Driver != null ? r.Driver.FollowTarget : null;
-                if (!player.Finished && course != null && hips != null)
+                // R1236: a section round has no single course, so nobody's distance was known and the result listed the others
+                // by name. The distance is the live standings' own now: the result keeps the order the screen showed.
+                if (!player.Finished && hips != null && PawnRushStandingsHud.MetresLeft(r, hips.position, out float left)) player.MetersLeft = left;
+                else if (!player.Finished && course != null && hips != null)
                 {
                     int team = Mathf.Max(0, r.Team);
                     float total = ProgressPath.Length(course.Path(team));
@@ -396,7 +406,8 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (!found) return;
-            if (Event.current.type != EventType.Repaint) return;
+            // R1236: nothing of it over the loading screen (the strip waits for it as well, so this box stood in its place there).
+            if (Event.current.type != EventType.Repaint || LoadingScreenView.Showing) return;
             float s = HudGlass.Scale;
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;

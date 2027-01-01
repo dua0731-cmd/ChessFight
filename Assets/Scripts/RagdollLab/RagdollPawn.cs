@@ -48,6 +48,8 @@ namespace ChessFight.RagdollLab
         public bool supportHeld;
         /// <summary>Held: the skill key (F) - a teammate carried by a support keeps its grip with it (the horse, the drone).</summary>
         public bool skillHeld;
+        /// <summary>Held: the second and the third slot's keys (E, R) - R1251, the bishop prays as long as his key is down.</summary>
+        public bool abilityHeld, ability3Held;
     }
 
     /// <summary>
@@ -553,6 +555,7 @@ namespace ChessFight.RagdollLab
             TeamBodies.Remove(this);
             if (landingMarker != null) Destroy(landingMarker.gameObject);
             DropSkillSolids();   // R1134
+            LeaveTeamGuard();
             foreach (var c in own)
                 if (c != null && ColliderOwner.TryGetValue(c, out var o) && o == this) ColliderOwner.Remove(c);
             if (ownFootMaterial != null) Destroy(ownFootMaterial);
@@ -611,9 +614,24 @@ namespace ChessFight.RagdollLab
         /// <summary>The left button held as last given (SetInput), whatever a skill did to input's this step.</summary>
         bool rawShoveHeld;
 
+        /// <summary>The grab and the run as last given (SetInput), beside givenMove and rawShoveHeld.</summary>
+        bool givenGrab, givenSprint;
+
+        /// <summary>R1257, 폰 러쉬 추가판 only: the held keys as given, for every physics step. This PC's own pawn gets its keys once a frame
+        /// while a frame has two steps and more (120 a second), and a skill clears the keys it takes in the first: the steps after
+        /// it saw none (the giant walked at half speed and dropped what it held, a held click counted as a new one).</summary>
+        void GiveHeldKeys()
+        {
+            input.move = givenMove;
+            input.grab = givenGrab;
+            input.sprint = givenSprint;
+            input.shoveHeld = rawShoveHeld;
+        }
+
         public void SetInput(PawnInput next)
         {
             RaiseInputGiven(next);   // R1116: the play recorder hears the input as given (RagdollPawn.Record.cs)
+            if (IsSelf) RookBuildLocal(next);   // R1260: the rook's builder looks and clicks (RagdollPawn.RookBuild.cs)
             // A mini-game holding this pawn still (J's pad winding up), or taking its jump press instead.
             if (Time.time < holdStillUntil)
             {
@@ -628,8 +646,8 @@ namespace ChessFight.RagdollLab
             }
             input.move = next.move;
             givenMove = next.move;
-            input.grab = next.grab;
-            input.sprint = next.sprint;
+            input.grab = givenGrab = next.grab;
+            input.sprint = givenSprint = next.sprint;
             input.jump |= next.jump;
             input.shove |= next.shove;
             input.ability |= next.ability;
@@ -644,6 +662,8 @@ namespace ChessFight.RagdollLab
             // steps is kept for the next one.
             input.supportHeld = next.supportHeld;
             input.skillHeld = next.skillHeld;
+            input.abilityHeld = next.abilityHeld;
+            input.ability3Held = next.ability3Held;
             if (next.supportHeld) supTap = true;
             if (next.skill) skillPressed = true;   // the skill key, kept until the next physics step reads it
             if (next.reel != 0f) AddSkillWheel(next.reel);   // the wheel's notches, kept until the next physics step
@@ -767,6 +787,8 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet) return;
             if (FrozenStep(Time.fixedDeltaTime)) return;   // 핀!'s 멈춤: held exactly as it was hit (RagdollPawn.Cc.cs)
+            if (ChessFight.Network.PawnRushPlus.On) GiveHeldKeys();
+            TeamGuardStep(Time.fixedDeltaTime);   // 팀원 방해 막기, 폰 러쉬 추가판 only (RagdollPawn.TeamGuard.cs)
             var p = P;
             float dt = Time.fixedDeltaTime;
             if (stamina < 0f) stamina = p.climbStaminaMax;
@@ -885,7 +907,7 @@ namespace ChessFight.RagdollLab
             bool feet = FootTouches(footL) || FootTouches(footR);
             // The hips ride up to runLift + stepBob above standing height on purpose; counting that as
             // "off the ground" flickered Grounded on every stride, and each flicker let the body fly.
-            float ride = standHeight + Mathf.Max(P.runLift + P.stepBob, P.sprintLift + P.sprintBob) + 0.1f;
+            float ride = standHeight + Mathf.Max(P.runLift + P.stepBob, P.sprintLift + P.sprintBob) + 0.1f + (PrayerFloats ? 0.45f : 0f);   // (R1251: over his mat)
             bool near = groundFound && bodies[0].position.y - groundY < ride;
             Grounded = State != PawnState.Ragdoll && airTimer <= 0f && (feet || near);
             SlopeAngle = groundFound ? Vector3.Angle(groundNormal, Vector3.up) : 0f;
@@ -1012,6 +1034,7 @@ namespace ChessFight.RagdollLab
             knockBy = null;
             knockWhat = null;
             if (Floating) return;   // the water catches it
+            if (GiantSturdy || SeventhShrugs()) return;   // R1259: too big; a pawn on the 7th rank ploughs on
             if (KingCallShielded) return;   // on its way in to its king (R146)
             if (WardCatchesKnockdown(cause)) return;   // JY-skill-lab: under a close guard (근접 호위): a stagger instead
             DropHook();
@@ -1319,7 +1342,7 @@ namespace ChessFight.RagdollLab
                     facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
                 }
             }
-            else if (moving && !Grabbing && hookPhase != HookPhase.Charging && !LassoFacesTarget)   // swinging the hook, it faces the aim; holding the bishop's rope, the piece on it
+            else if (moving && !Grabbing && hookPhase != HookPhase.Charging && !LassoFacesTarget && !CordFacesTarget)   // swinging the hook, it faces the aim; holding the bishop's rope, the piece on it
             {
                 float current = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
                 float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
@@ -1327,7 +1350,7 @@ namespace ChessFight.RagdollLab
                 // A body at speed cannot pivot on the spot; cap how fast the facing may swing. Measured
                 // against the sprint, so the slower run turns more sharply than the sprint does.
                 float fastN = Mathf.Clamp01(ownSpeed / Mathf.Max(0.1f, SprintTop(p)));
-                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt;
+                float maxStep = Mathf.Lerp(1080f, p.turnRateTopSpeed, fastN) * dt * KrFaceScale;
                 float delta = Mathf.Clamp(Mathf.DeltaAngle(current, wanted), -maxStep, maxStep);
                 float yaw = (current + delta) * Mathf.Deg2Rad;
                 facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
@@ -1340,7 +1363,7 @@ namespace ChessFight.RagdollLab
             Vector3 ownAnchor = anchorVel - frame;
             upSettle = Mathf.Max(0f, upSettle - dt);
             float accel = (moving ? p.acceleration * RiseFactor() : StopDeceleration(p)) * (planted ? 1f : p.airControl)
-                          * Mathf.Min(CcAccelScale, FloorSlipAccelScale);   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs), a slippery floor (RagdollPawn.FloorSlip.cs)
+                          * Mathf.Min(CcAccelScale, FloorSlipAccelScale) * SeventhAccelScale;   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs), a slippery floor (RagdollPawn.FloorSlip.cs)
             // Push off in steps instead of gliding: thrust peaks as each foot takes weight.
             if (p.stanceThrust > 0f && planted && moving)
             {
@@ -1359,15 +1382,16 @@ namespace ChessFight.RagdollLab
                 ownAnchor = dir * Mathf.Max(targetVel.magnitude, speedNow - p.overspeedDecay * dt);
             }
             else ownAnchor = Vector3.MoveTowards(ownAnchor, targetVel, accel * dt);
+            bool nimble = KdNimble(targetVel, frame, planted, moving, dt, ref ownAnchor);   // R1253: the knight in its dance starts, stops and turns at once
             anchorVel = ownAnchor + frame;
 
-            Vector3 next = anchorPos + anchorVel * dt;
+            Vector3 next = (nimble ? hp : anchorPos) + anchorVel * dt;
             if (HoldGlides(planted))   // R1155 (RagdollPawn.GrabHold.cs)
             {
                 anchorVel = ownVel + frame;
                 next = hp + anchorVel * dt;
             }
-            if (!moving && shoveTimer <= 0f)
+            if (!moving && shoveTimer <= 0f && !nimble)
             {
                 // Idle pawns settle where they are; when shoved or tangled they stay where physics put
                 // them instead of springing back to the old spot.
@@ -1463,7 +1487,7 @@ namespace ChessFight.RagdollLab
             float bob = Gait(runBob, p.sprintBob * sprintWave) * speedN;
             // A skill's stance (Sword Fight): the hips come down by what its split legs lose, eased (down faster than back
             // up, so a stance let go never pops the hips); its legs are not the gait's, so the gait's bob is left out.
-            float stanceWant = planted && groundFound ? Mathf.Clamp(SkillStance, 0f, 0.12f) : 0f;
+            float stanceWant = !planted || !groundFound ? 0f : PrayStance(out float pray) ? pray : Mathf.Clamp(SkillStance, 0f, 0.12f);   // (R1251: a bishop on his knees)
             stanceNow = Mathf.MoveTowards(stanceNow, stanceWant, (stanceWant > stanceNow ? 0.5f : 0.3f) * dt);
             float gaitShare = 1f - Mathf.Clamp01(stanceNow / 0.01f);
             // On a lift the floor will have moved by the end of this step; aim for where it will be.
@@ -1489,13 +1513,13 @@ namespace ChessFight.RagdollLab
             float lean = (Posture(p.runLean, p.sprintLean) * speedN + drive) * leanAlign;
             if (shoveTimer > 0f) lean += p.shoveLean;
             else if (input.grab && !Grabbing) lean += p.grabLean;
-            lean -= LassoLeanBack;   // 10-26: the Pawn Rush bishop hauling on its rope leans back (RagdollPawn.BishopLasso.cs)
+            lean -= LassoLeanBack + CordLeanBack;   // 10-26: the Pawn Rush bishop hauling on its rope leans back (RagdollPawn.BishopLasso.cs)
             lean += PawnRushSlopeLean(planted);   // Pawn Rush only: into a climb, back from a descent
             // Rolling toward the stance leg reads as weight when the legs alternate. With both legs
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
-            anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
-                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll));
+            anchor.MoveRotation(ReelLean() * StoleLean(dt) * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn + CordTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
+                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f) + PrayLean, 0f, roll + CordRoll));   // (PrayLean: a bishop's deep bow, R1251)
             ClampOverspeed(p, dt);
         }
 
@@ -1781,7 +1805,9 @@ namespace ChessFight.RagdollLab
         /// <summary>Every stamina cost goes through here: climbing, sprinting, thrashing, diving.</summary>
         void UseStamina(RagdollParams p, float amount)
         {
+            amount *= SeventhStaminaScale;   // R1259
             if (amount <= 0f) return;
+            amount *= KrStaminaCost;   // R1253: the knight's rage hardly tires (RagdollPawn.KnightRush.cs)
             stamina = Mathf.Max(0f, stamina - amount);
             staminaIdle = 0f;
             if (stamina <= 0f) Exhausted = true;
@@ -1972,7 +1998,7 @@ namespace ChessFight.RagdollLab
             input.shove = false;            // this tap is a struggle, not a dive
             float since = sinceStruggleTap;
             sinceStruggleTap = 0f;
-            UseStamina(p, p.struggleStamina);
+            UseStamina(p, ClickCosts(p));
             struggleTimer = p.struggleBurst;
             struggleFlip = -struggleFlip;
             struggleRush = Mathf.Min(1f, struggleRush + ChessFight.Network.StruggleMeter.RushPerClick);
@@ -1981,7 +2007,7 @@ namespace ChessFight.RagdollLab
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
             // Out of stamina it still works, at half the rate: being stuck for good is no fun. (Not where it costs none: struggleStamina.)
-            bool tired = p.struggleStamina > 0f && stamina <= 0f;
+            bool tired = ClickCosts(p) > 0f && stamina <= 0f;
             if (!byForce)
             {
                 float gain = ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, tired);
@@ -1998,7 +2024,7 @@ namespace ChessFight.RagdollLab
                 // What the body is thrown with is what counts, no more and no less.
                 float slant = Mathf.Sqrt(1f + rise * rise);
                 float thrown = ChessFight.Network.StruggleMeter.Throw(punch * slant * (tired ? 0.5f : 1f), since, p.struggleWindUp,
-                    p.struggleThrowMost, OneBears(p), holder == null ? TalonsFastest : p.struggleFastest);
+                    p.struggleThrowMost, OneBears(p), Fastest(p));
                 TiresCaptors(p, ChessFight.Network.StruggleMeter.Tires(thrown, p.holdDrainThrow, captors));
                 struggleBuilt += thrown;
                 escapeProgress = struggleBuilt / bears;
@@ -2036,7 +2062,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>What one captor bears of the clicks' repulsion (N s). The yard's eagle (no holder) has it in its talons, not in a hand: getting out of
         /// those takes as long as it always did.</summary>
-        float OneBears(RagdollParams p) => holder == null ? TalonsBear : p.struggleGripForce;
+        float OneBears(RagdollParams p) => holder == null ? TalonsBear : EndlessHold ? EndlessBears : p.struggleGripForce;
 
         const float TalonsBear = 1700f, TalonsFastest = 3f;   // N s; s (struggleGripForce and struggleFastest until 12-28)
 
@@ -3231,6 +3257,7 @@ namespace ChessFight.RagdollLab
             StatusPose(ref armL, ref armR, ref chest, ref head);
             ReelPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR);   // a machine's landing
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
+            GiantPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // R1259 (RagdollPawn.Giant.cs)
             reachPosed = reached && armL == reachL && armR == reachR;   // R1155: the arms reach (and nothing above has taken them over)
 
             SetPuppet(BodyId.Chest, chest);
@@ -3578,6 +3605,7 @@ namespace ChessFight.RagdollLab
             if (NetworkPuppet) return;
             ColliderOwner.TryGetValue(c.collider, out RagdollPawn other);
             if (other == this) return;
+            if (other != null && TeamGuardTouch(other, enter)) return;   // 팀원 방해 막기 (RagdollPawn.TeamGuard.cs; nothing outside 폰 러쉬 추가판)
             var p = P;
             if (other != null)
             {
@@ -3604,9 +3632,11 @@ namespace ChessFight.RagdollLab
             // A Pawn Rush skill moving a pawn into others decides what that contact does (a push or a
             // knockdown by its own rules); a wall ends a dash without flooring the dasher.
             if (other != null && (SkillShielded || other.SkillShielded)) return;
+            if (other != null && (KrFlying || other.KrFlying) && !Diving && !other.Diving) return;   // R1253: the knight's leap goes over heads, a bump on the way floors neither (a dive still does)
             if (other != null && (NmStomped(other) || other.NmStomped(this))) return;   // R1038: the knight and a piece its 나이트메어 stomped
             if (other == null && dashing && Mathf.Abs(normal.y) < 0.6f) return;
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
+            if (other == null && KrFlying && KdStill(c)) return;   // R1253: a step's edge or a wall does not trip the knight in its vault or its dance (what swings at it still floors it)
             if (other == null && qdFlying) return;   // R1030 ② 다듬기 5: the queen's 여왕 강림 flight is placed, not thrown (a wall, a ledge)
             if (other == null && CmPlaced) return;   // R1030: and her 체크메이트 일섬's cuts
             if (other == null && NmCarried) return;   // R1038: so are the knight's 나이트메어 leap and its stand on a head
@@ -3617,6 +3647,8 @@ namespace ChessFight.RagdollLab
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the
                 // pawn it hits; the pawn it hits goes over from far less than an ordinary bump.
                 // (R1049, ultNoBump - Sword Fight only: not a piece driving its ultimate, UltBumpProof.)
+                // R1235 (user 12-30: "팀원은 다이빙으로 안 넘어지게 하는게 나을듯(트롤방지)"): nor a Pawn Rush teammate - no tackle, no push.
+                if (DiveSpares(other)) return;
                 if (impact >= p.diveTackleImpact && other.State != PawnState.Ragdoll && !other.NetworkPuppet && !other.UltBumpProof)
                 {
                     other.KnockCause(this, null);   // R1116: the record's "by" (RagdollPawn.Record.cs)
@@ -3649,7 +3681,11 @@ namespace ChessFight.RagdollLab
             // is not floored by a hard bump with another piece's body (UltBumpProof, RagdollPawn.PawnRushSkills.cs) - it is
             // jostled as by a lighter one (below), and the other piece's side of the bump is its own, as it was. A floor or a
             // wall it hits (other == null) floors it as ever: a fall is a fall.
-            if (impact >= p.knockdownImpulseThreshold && !(other != null && UltBumpProof))
+            // R1252: nor is the queen at her greatsword, by a body she has thrown about or a piece in her way (QueenBladeBumpProof); a
+            // dive tackle floors her (above), and so does a fall.
+            // R1235: nor by a teammate's dive, however hard it comes in (Pawn Rush): this side of the contact is judged here.
+            if (impact >= p.knockdownImpulseThreshold &&
+                !(other != null ? UltBumpProof || QueenBladeBumpProof || other.Diving && DiveSpares(other) : QueenChainSteady))
             {
                 KnockCause(other, c.collider);   // R1116: the pawn bumped into, or what the body hit
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");
@@ -3657,7 +3693,7 @@ namespace ChessFight.RagdollLab
             }
             bool support = Mathf.Abs(normal.y) > 0.6f &&
                            (part.id == BodyId.FootL || part.id == BodyId.FootR || part.id == BodyId.Hips);
-            if (!support && impact >= p.hitImpactThreshold && State == PawnState.Active)
+            if (!support && impact >= p.hitImpactThreshold && State == PawnState.Active && !SeventhPloughs /* R1259 */)
             {
                 hitTimer = p.hitRecoveryTime;
                 if (other != null && shoveTimer <= 0f && bumpCooldown <= 0f && !Grabbing && !BeingHeld && !Climbing)
@@ -3701,6 +3737,7 @@ namespace ChessFight.RagdollLab
         public void TakeHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool drop)
         {
             if (NetworkPuppet) return;
+            if (GiantSturdy) return;   // R1259: too big
             if (KingCallShielded) return;   // on its way in to its king (R146)
             var p = P;
             if (stamina < 0f) stamina = p.climbStaminaMax;
@@ -3778,6 +3815,7 @@ namespace ChessFight.RagdollLab
             squashTimer = squashImmune = staggerTimer = 0f;
             ClearAbilities();
             ClearSkills();
+            ClearTeamGuard();
             surfaceVel = climbSurfaceVel = Vector3.zero;
             groundCollider = climbCollider = null;
             groundSurface = climbSurface = null;
@@ -3796,6 +3834,7 @@ namespace ChessFight.RagdollLab
 
         public void Teleport(Vector3 hipsPosition, Vector3 faceDirection)
         {
+            DropCordTies("순간이동 (되살아남 등)");
             DropLassoTies("순간이동 (되살아남 등)");   // R965: no bishop's rope goes with a respawn
             SpendCutSkill();   // R1234: a skill a respawn cuts short has been used (RagdollPawn.RespawnGuard.cs)
             ClearActions();

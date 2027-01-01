@@ -65,7 +65,7 @@ Shader "ChessFight/Look3 Glass"
                     half3 n = normalize(i.normalOS);
                     n = dot(n, v) < 0 ? -n : n;
                     c = lerp(c, Look3Room(i.positionOS, reflect(-v, n), 0.12), Look3PaneMirror(saturate(dot(n, v)), _Solid) * _Mirrors);
-                    c = Look3Hazed(c, far, _Haze, _HazeColor.rgb);
+                    c = Look3HazedSky(c, far, _Haze, _HazeColor.rgb);
                 }
                 return half4(Look3Screen(c, _Exposure, _Curve), 1);
             }

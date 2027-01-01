@@ -124,10 +124,10 @@ namespace ChessFight.Game
 
             Controls = MoveInputSources.Create();
             Controls.Enable();
-            // R1197, before the session: what only the team's builds have. 폰 러쉬 개선판 on the mode card (the user 12-27: "기본판으로
+            // R1197, before the session: what only the team's builds have. 폰 러쉬 추가판 on the mode card (R1257; the user 12-27: "기본판으로
             // 출시를 할 거고"), and random matching's fixes until they have been seen over Steam - a test build started with
             // -oldMatching plays without them, to compare.
-            GameModes.FunOffered = TeamBuild;
+            GameModes.PlusOffered = TeamBuild;
             MatchFixes.On = TeamBuild ? Array.IndexOf(Environment.GetCommandLineArgs(), MatchFixes.OffArgument) < 0 : MatchFixes.Shipped;
             Debug.Log($"[ChessFight] 매칭 고침(R1197): {(MatchFixes.On ? "켜짐" : "꺼짐")}");
             // R1230: and how far away an opponent random matching brings: on in the team's builds until it has been seen over Steam.
@@ -414,6 +414,9 @@ namespace ChessFight.Game
             // (its own simulation or not), hidden on the title and under the
             // entrance screen (matchmaking and loading).
             if (chat != null)
+            {
+                string shown = SceneManager.GetActiveScene().name;
+                chat.OverFoot = shown == SceneNames.PawnRushVictory || shown == SceneNames.PawnRushLose;
                 // R698: over a room's waiting room too (the entrance screen in its room layout).
                 chat.Where = !loading && loader.RoomUp ? ChatBox.Layout.Room
                     : loading || loader.Covering ? ChatBox.Layout.Hidden
@@ -421,6 +424,7 @@ namespace ChessFight.Game
                     : SceneManager.GetActiveScene().name == SceneNames.Lobby ? ChatBox.Layout.Lobby
                     : SceneManager.GetActiveScene().name == SceneNames.PracticeYard ? ChatBox.Layout.Match   // R870: the yard plays like a match scene
                     : ChatBox.Layout.Hidden;
+            }
             // The voice HUD the same way: talkers and the sheet in a match; the lobby shows voice on
             // its nameplates. Sword Fight keeps its team badge in the corner, so the list starts below it.
             if (voiceHud != null)
@@ -708,7 +712,7 @@ namespace ChessFight.Game
         // Shared by the lobby and the match HUD.
         public static string MatchRoster(SteamSession session) =>
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
-                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(SteamEdition.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
+                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(session.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
 
         // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
         // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams

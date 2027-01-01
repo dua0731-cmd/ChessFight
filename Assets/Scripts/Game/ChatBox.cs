@@ -108,6 +108,9 @@ namespace ChessFight.Game
 
         bool HoldsKeys => open || submitFrame >= 0 || Time.frameCount - releasedFrame <= 1;
 
+        /// <summary>R1236: a result scene is up: its foot (the crowns this match brought) is where the match's chat stands, so it stands over it.</summary>
+        public bool OverFoot { get; set; }
+
         bool InLobby => Where == Layout.Lobby;
         // R1185: the panel stands there all the time, in the lobby and in a room (elsewhere it opens with the key).
         bool Docked => InLobby || Where == Layout.Room;
@@ -285,6 +288,7 @@ namespace ChessFight.Game
             box.EnableInClassList("chat-dock", Docked);
             box.EnableInClassList("chat-lobby", InLobby);
             box.EnableInClassList("chat-match", Where == Layout.Match);
+            box.EnableInClassList("chat-result", Where == Layout.Match && OverFoot);
             box.EnableInClassList("chat-room", Where == Layout.Room);
             StandInRoom(Where == Layout.Room);
             Show(box, true);

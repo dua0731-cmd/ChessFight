@@ -74,6 +74,12 @@ namespace ChessFight.PawnRush
         readonly AudioSource[] voices = new AudioSource[Voices];
         int nextVoice;
 
+        // R1233: the telescope's cover, by its state (what pawns did, not the clock). Its sounds are the hall's own takes.
+        TelescopeCover cover;
+        int coverReading = -1;
+        bool coverOpen, coverKnown;
+        readonly bool[] coverRead = new bool[ChessFight.Network.TelescopeCoverRules.Pads];
+
         RollingPlanet planet;
         AudioSource roll, hum, hall, balcony;
         Vector3 rollLast;
@@ -102,6 +108,7 @@ namespace ChessFight.PawnRush
             GetComponentsInChildren(true, showers);
             GetComponentsInChildren(true, flares);
             GetComponentsInChildren(true, beams);
+            cover = GetComponentInChildren<TelescopeCover>(true);
 
             foreach (var leaf in GetComponentsInChildren<IrisLeaf>(true))
             {
@@ -262,8 +269,31 @@ namespace ChessFight.PawnRush
                 Planet(step);
             }
             if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
+            Cover();
             Hum(now);
             Rooms();
+        }
+
+        // A tick as a pad begins to be read, a rising whirr for a real star, a clack for a false one, the scrape and the clang
+        // of the cover. What had happened before this PC first saw it is not played.
+        void Cover()
+        {
+            if (cover == null || !cover.isActiveAndEnabled) return;
+            for (int i = 0; i < coverRead.Length && i < cover.Count; i++)
+            {
+                bool read = cover.IsRead(i);
+                if (read && !coverRead[i] && coverKnown) Play(cover.Lit(i) ? "RoPetalRise" : "RoPetalFold", cover.PadAt(i) + Vector3.up * .5f, 4f, 28f);
+                coverRead[i] = read;
+            }
+            if (cover.Reading != coverReading && cover.Reading >= 0 && coverKnown) Play("RoIrisWarn", cover.PadAt(cover.Reading) + Vector3.up * .5f, 3f, 22f, .8f);
+            coverReading = cover.Reading;
+            if (cover.Open && !coverOpen && coverKnown)
+            {
+                Play("RoIrisScrape", cover.LidAt, 5f, 45f);
+                Play("RoIrisClash", cover.LidAt, 5f, 45f, .8f);
+            }
+            coverOpen = cover.Open;
+            coverKnown = true;
         }
 
         void Meteors(double from, double to)

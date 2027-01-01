@@ -419,6 +419,14 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 국왕 알현실 C · 원형 돔	Throne Room C: Rotunda	国王谒见厅 C：圆顶大厅	Тронный зал C: Ротонда
 국왕 알현실 D · 거인의 왕좌	Throne Room D: Giant's Throne	国王谒见厅 D：巨人王座	Тронный зал D: Трон великана
 국왕 알현실 E · 왕좌 계단	Throne Room E: Throne Stair	国王谒见厅 E：王座阶梯	Тронный зал E: Тронная лестница
+국왕 알현실 1 · 곧은 길	Throne Room 1: Straight Way	国王谒见厅 1：笔直之路	Тронный зал 1: Прямой путь
+국왕 알현실 2 · 두 갈래 길	Throne Room 2: Two Ways	国王谒见厅 2：两条路	Тронный зал 2: Два пути
+국왕 알현실 3 · 징검다리	Throne Room 3: Stepping Stones	国王谒见厅 3：踏脚石	Тронный зал 3: Камни над пропастью
+국왕 알현실 4 · 다리 넷	Throne Room 4: Four Bridges	国王谒见厅 4：四座桥	Тронный зал 4: Четыре моста
+국왕 알현실 5 · 높은 계단	Throne Room 5: High Stair	国王谒见厅 5：高阶梯	Тронный зал 5: Высокая лестница
+국왕 알현실 6 · 쉬는 층 계단	Throne Room 6: Stair with a Landing	国王谒见厅 6：带平台的阶梯	Тронный зал 6: Лестница с площадкой
+국왕 알현실 7 · 사방 계단 산	Throne Room 7: Stair Mountain	国王谒见厅 7：四面阶梯山	Тронный зал 7: Гора ступеней
+국왕 알현실 8 · 허공 계단	Throne Room 8: Stair in the Air	国王谒见厅 8：空中阶梯	Тронный зал 8: Лестница в воздухе
 후반 장애물 (임시 바닥)	Late Obstacles (temp floor)	后段障碍（临时地面）	Поздние препятствия (временный пол)
 # --- the courts at the ends of the sections, where the mini-games stand (SectionCourt, R1178)
 성문 앞 물의 정원	Water Garden at the Gate	城门前的水之庭园	Водный сад у ворот
@@ -501,7 +509,6 @@ Steam 검색 실패. 다시 시도합니다...	Steam search failed. Retrying...	
 예약이 해제되었거나 파티원 연결이 끊겼습니다.	The reservation was released or a party member disconnected.	预留已解除，或有队友断开连接。	Бронь снята или участник группы отключился.
 경기 중입니다. 자리를 비운 {0}명은 경기가 끝나기 전에 돌아올 수 있습니다.	In a match. {0} away; they can come back before it ends.	比赛中。{0} 人离开，比赛结束前可以回来。	Идёт матч. Отошли: {0}. Они могут вернуться до конца матча.
 경기 시작! WASD 이동, Space 점프.	Match started! WASD to move, Space to jump.	比赛开始！WASD 移动，Space 跳跃。	Матч начался! WASD для движения, Space для прыжка.
-경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...	Getting ready: picking the PC that runs the physics...	比赛准备中：正在选择负责物理计算的电脑...	Подготовка: выбираем ПК для расчёта физики...
 매칭 중 ({1}명 중 {0}명)	Matchmaking ({0} of {1})	匹配中（{1} 人中 {0} 人）	Поиск матча ({0} из {1})
 방이 닫혔습니다. 파티로 돌아갑니다.	The room closed. Returning to your party.	房间已关闭。返回小队。	Комната закрыта. Возвращаемся в группу.
 매칭을 다시 찾는 중...	Searching for a new match...	正在重新寻找匹配...	Ищем новый матч...
@@ -534,7 +541,6 @@ PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡았습니다.	{0} has the
 경기 도중 나가 탈주 {0}회째예요. 매칭이 {1:0}분 동안 정지됩니다.	You left mid-match: leave {0}. Matchmaking is blocked for {1:0} min.	比赛中途离开，第 {0} 次逃跑。匹配将被禁止 {1:0} 分钟。	Вы вышли посреди матча: {0}-й выход. Подбор заблокирован на {1:0} мин.
 경기 도중 나가 탈주 {0}회로 기록됐어요. 24시간 안에 {1}회부터 매칭이 정지됩니다.	You left mid-match: recorded as leave {0}. Matchmaking is blocked from leave {1} within 24 hours.	比赛中途离开，记为第 {0} 次逃跑。24 小时内达到 {1} 次起将禁止匹配。	Вы вышли посреди матча: засчитан {0}-й выход. Подбор блокируется с {1}-го выхода за 24 часа.
 파티로 돌아왔습니다.	Back with your party.	已回到小队。	Вы снова в группе.
-방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.	Moving the room to a new physics host. Starting and joining are on hold.	正在将房间移至新的物理主机。请稍后再开始或加入。	Комната переезжает к новому хосту физики. Старт и вход временно недоступны.
 파티원이 아직 경기 중입니다. 경기가 끝나고 돌아오면 다시 시작하세요.	A party member is still in a match. Start again once they're back.	队友仍在比赛中。等他们回来后再开始。	Участник группы ещё в матче. Начните снова, когда он вернётся.
 진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.	You have a match in progress. Go back to it, or wait for it to end, before playing another.	你有进行中的比赛。返回该比赛或等它结束前，无法进行其他比赛。	У вас есть незавершённый матч. Вернитесь в него или дождитесь его конца, прежде чем играть другой.
 봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 방 생성을 이용하세요.	A party with bots can't join public matchmaking. Remove the bots or make your own room.	含机器人的小队无法进入公开匹配。请移除机器人或自行创建房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте свою комнату.
@@ -576,9 +582,7 @@ F, E, 우클릭에 기물의 스킬이 하나씩 있어요. 조준이 보이면 
 성능 {0}	Perf {0}	性能 {0}	Мощность {0}
 {1}명 중 {0}명 입장	{0} of {1} in	{1} 人中 {0} 人已进入	Вошли: {0} из {1}
 {1}명 중 {0}명 준비	{0} of {1} ready	{1} 人中 {0} 人已准备	Готовы: {0} из {1}
-방장, 물리 담당	Host, physics	房主，物理主机	Хост, физика
 방장	Host	房主	Хост
-물리 담당	Physics host	物理主机	Хост физики
 양도	Give host	转让	Передать хост
 강퇴	Kick	踢出	Выгнать
 확인	Sure?	确定？	Точно?
@@ -595,7 +599,7 @@ F, E, 우클릭에 기물의 스킬이 하나씩 있어요. 조준이 보이면 
 두 팀이 모두 깨면 쉬운 길이 열립니다	An easy path opens when both teams clear	两队都完成后开启捷径	Лёгкий путь, когда прошли обе команды
 쉬운 길이 열리지 않습니다	No easy path opens	不开启捷径	Лёгкий путь не открывается
 깬 팀의 문이 바로 열립니다	The clearing team's gate opens at once	完成的队伍立即开门	Ворота победителей открываются сразу
-팀원 과반이 문 앞 발판에 모이면 열립니다	Opens when most of the team is on the pad	过半队员站上踏板后开门	Нужно больше половины команды
+팀원이 모두 문 앞 발판에 모이면 열립니다	Opens when the whole team is on the pad	全体队员站上踏板后开门	Нужна вся команда на плите
 20초 뒤 상대 팀의 문도 열립니다	The other team's gate opens 20 s later	20 秒后对方的门也打开	Ворота соперника откроются через 20 с
 제작 중	In progress	制作中	В работе
 초반	Early	前段	Начало
@@ -724,7 +728,6 @@ Steam P2P 연결이 끊겨 다시 연결하는 중입니다.	Steam P2P connectio
 물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.	The physics host stopped responding. You're back in your party.	物理主机无响应，已返回小队。	Хост физики перестал отвечать. Вы снова в группе.
 물리 담당 PC와의 연결이 불안정합니다...	Unstable connection to the physics host...	与物理主机的连接不稳定...	Нестабильная связь с хостом физики...
 물리 담당 PC가 응답하지 않아 멈췄습니다. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)	The physics host isn't responding, so the match is paused. Handing over to the next PC... (back to your party in {0}s if that fails)	物理主机无响应，比赛已暂停。正在交给下一台电脑...（{0} 秒内未成功则返回小队）	Хост физики не отвечает, матч на паузе. Передаём следующему ПК... (если не выйдет за {0} с, вернётесь в группу)
-물리 담당 PC의 신호를 기다리는 중	Waiting for the physics host	正在等待物理主机的信号	Ждём сигнала от хоста физики
 Steam으로 연결됨	Connected via Steam	已通过 Steam 连接	Подключено через Steam
 Steam 전송 오류: {0}	Steam send error: {0}	Steam 发送错误：{0}	Ошибка отправки Steam: {0}
 물리 담당 PC가 바뀌었습니다.	The physics host changed.	物理主机已更换。	Хост физики сменился.
@@ -1175,8 +1178,43 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 꺾기	Turn	转向	Повернуть
 끝내기	Finish	结束	Закончить
 밧줄 길이	Rope length	绳长	Длина верёвки
+왼쪽 패대기	Slam left	向左摔	Швырнуть влево
+오른쪽 패대기	Slam right	向右摔	Швырнуть вправо
+낚아채기 (길게: 묶기)	Yank (hold: tie)	猛拽（长按：绑住）	Рвануть (держать: привязать)
+여기 묶기	Tie here	绑在这里	Привязать здесь
+거두기	Take back	收回	Смотать
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
+# (R1251: the bishop's prayer and its results: the marks beside the piece, the key's hint, the skills' names)
+막기	Block	挡住	Преградить
+때리기	Strike	敲打	Ударить
+쏟기	Dump out	倒出	Вывалить
+{0} 누르기: 기도	Hold {0}: pray	按住 {0}：祈祷	Удерживать {0}: молитва
+기도	Prayer	祈祷	Молитва
+비둘기 떼	Doves	鸽群	Стая голубей
+제 편에 막힌 비숍	Bishop's own pawns	自家小兵挡路	Свои пешки на пути
+성자의 샌들	Saint's sandals	圣人的凉鞋	Сандалии святого
+죄의 무게	Weight of sin	罪的重量	Тяжесть греха
+핀	Pin	牵制	Связка
+등 뒤의 종	Bell on the back	背后的钟	Колокол за спиной
+성자의 손가락뼈	Saint's finger bone	圣人的指骨	Палец святого
+욕심의 벌	Price of greed	贪心的惩罚	Кара за жадность
+대종 굴리기	Rolling bell	滚动的大钟	Катящийся колокол
+성당 문	Cathedral gate	大教堂的门	Врата собора
+축하합니다!	Congratulations!	恭喜！	Поздравляем!
+스큐어	Skewer	串击	Вертел
+물어뜯는 해골	Biting skull	咬人的骷髅	Кусачий череп
+봉	Staff	长棍	Шест
+성유	Holy oil	圣油	Святое масло
+천사의 깃털	Angel's feather	天使的羽毛	Перо ангела
+고해성사책	Confession book	告解书	Книга исповеди
+마지막 촛불	Last candle	最后的蜡烛	Последняя свеча
+양 떼	Sheep	羊群	Стадо овец
+천국의 열쇠	Key to heaven	天国的钥匙	Ключ от рая
+가짜 천국문	False gate of heaven	假的天国之门	Ложные врата рая
+성가대	Choir	唱诗班	Хор
+파이프 오르간	Pipe organ	管风琴	Орган
+성물함	Reliquary	圣物盒	Ларец с мощами
 다리 잡기	Grab leg	抓住腿	Схватить лапу
 넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
@@ -1217,8 +1255,12 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 흑팀 관전 중	Watching Black team	正在观看黑队	Смотрите за чёрными
 실시간 순위	Live standings	实时排名	Текущие места
 위	th	名	-е
+조준 (좌클릭으로 크게 휘둘러 던지기, 누르고 있으면 계속 돌림, 우클릭이나 F로 취소)	Aim (left click swings wide and throws, hold it to keep swinging, right click or F cancels)	瞄准（左键抡一大圈扔出，按住则继续抡，右键或 F 取消）	Прицел (ЛКМ: широкий взмах и бросок, держите, чтобы крутить дальше, ПКМ или F отменяет)
+밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)	Swinging the rope (let go to throw, right click cancels)	抡动绳索（松开扔出，右键取消）	Раскрутка верёвки (отпустите для броска, ПКМ отменяет)
 조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)	Aim (mouse sets the direction, left click throws the rope, right click or F cancels)	瞄准（鼠标定方向，左键扔绳，右键或 F 取消）	Прицел (мышью направление, ЛКМ бросает верёвку, ПКМ или F отменяет)
 밧줄이 날아감	Rope flying	绳索飞出	Верёвка летит
+밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절	Rope caught! Left click slams them left, right click slams them right, F yanks, hold F to tie your end, wheel sets the length	绳索套住！左键向左摔，右键向右摔，F 猛拽，长按 F 绑住自己这头，滚轮调长度	Верёвка зацепила! ЛКМ швыряет влево, ПКМ вправо, F рвёт к себе, держите F, чтобы привязать свой конец, колесо меняет длину
+지형에 걸림! 좌클릭이나 F로 내 쪽 끝도 여기 묶고, 우클릭으로 거두기	Hooked on the scenery! Left click or F ties your end here too, right click takes it back	挂在地形上了！左键或 F 把自己这头也绑在这里，右键收回	Зацепилась! ЛКМ или F привязывает здесь и ваш конец, ПКМ сматывает
 밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기	Rope caught! Drag them with WASD, wheel up slackens, wheel down tightens, F or right click lets go	绳索套住！用 WASD 拖着走，滚轮向上放松，向下拉紧，F 或右键松开	Верёвка зацепила! Тащите на WASD, колесо вверх ослабляет, вниз натягивает, F или ПКМ отпускает
 밧줄 거둠	Rope pulled back	收回绳索	Верёвка смотана
 밧줄 끊어짐	Rope snapped	绳索断了	Верёвка порвалась
@@ -1589,10 +1631,10 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 {0}, 모두 보냄 ({1})	{0}, all sent ({1})	{0}，已全部发送（{1}）	{0}, всё отправлено ({1})
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명, {1}	{0} players, {1}	{0}人，{1}	Игроков: {0}, {1}
-# --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
-개선판	Fun Test	改进版	Тест
-폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	Пешечный рывок (тест)
-스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬	A Pawn Rush for testing new skill cooldowns and charges, passives, promotion counts and taunts	测试新的技能冷却与充能、被动、升变次数和嘲讽的兵卒冲锋	Пешечный рывок для проверки новой перезарядки навыков, пассивных умений, счёта превращений и насмешек
+# --- R1257: 폰 러쉬 추가판 as a mode of its own (GameModes.PawnRushPlus, NetworkHudView.ModeSelect.cs; R1017's 개선판 before it)
+추가판	Prototype	追加版	Прототип
+폰 러쉬 추가판	Pawn Rush Prototype	兵卒冲锋追加版	Пешечный рывок (прототип)
+폰 러쉬에 새 스킬과 새 알현실, 거인 폰을 더해 시험하는 판	Pawn Rush plus new skills, new throne rooms and the giant pawn, to try out	在兵卒冲锋中加入新技能、新觐见厅和巨人兵的试玩版	Пешечный рывок с новыми навыками, новыми тронными залами и пешкой-великаном для пробы
 # --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
 건너뛰기	Skip	跳过	Пропустить
 이전	Back	上一步	Назад
@@ -1784,7 +1826,7 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 빈칸	Empty	空位	Пусто
 왕관 1개	1 crown	1 个王冠	1 корона
 왕관 {0}개	{0} crowns	{0} 个王冠	Корон: {0}
-왕관이 부족합니다. 경기를 끝까지 하면 왕관 1개를 받습니다.	Not enough crowns. You earn 1 for every match you finish.	王冠不足。每打完一场对局可获得 1 个王冠。	Не хватает корон. За каждый доигранный матч даётся 1 корона.
+왕관이 {0}개 부족합니다	Crowns still needed: {0}	还差 {0} 个王冠	Не хватает корон: {0}
 구매 후 남는 왕관 {0}개	Crowns left after this: {0}	购买后剩余 {0} 个王冠	Останется корон: {0}
 구매하면 빈 단축키에 바로 지정됩니다	Goes straight onto a free key once bought	购买后自动设到空的快捷键	После покупки встанет на свободную клавишу
 소드 파이트에서 {0}의 칼에 적용됩니다	Used on the {0}'s sword in Sword Fight	在剑斗中用于{0}的剑	Для меча фигуры «{0}» в Бою на мечах
@@ -1803,7 +1845,12 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 상대 팀이 우리 팀을 {0}번 떨어뜨렸습니다	Falls they caused: {0}	对方击落我方{0}次	Соперники сбросили наших: {0}
 {1}명 중 {0}번째	{0} of {1} to win	共{1}人中第{0}人	{0} из {1}
 지원	Assist	支援	Помощь
-왕관 {0}개를 받았습니다	Crowns earned: {0}	获得王冠：{0}	Получено корон: {0}
++{0}칸	Squares +{0}	前进 {0} 格	Клетки +{0}
+왕관 +{0}	Crowns +{0}	王冠 +{0}	Короны +{0}
+경기 {0}칸	Match {0}	对局 {0} 格	Матч {0}
+승리 {0}칸	Win {0}	获胜 {0} 格	Победа {0}
+움직이지 않은 경기는 칸이 없습니다	No squares for a match you sat out	没有操作的对局不前进	Матч без действий клеток не даёт
+왕관까지 {0}칸	Squares to the next crown: {0}	距离下一个王冠还有 {0} 格	Клеток до короны: {0}
 경기 보상으로 왕관 {0}개를 받았어요	Match reward: Crowns +{0}	对局奖励：王冠 +{0}	Награда за матч: короны +{0}
 개발자 체험 중 (전체 해금)	Test mode on (all unlocked)	测试模式中（全部解锁）	Тест включён (всё открыто)
 개발자 체험으로 전체 해금	Unlock all in test mode	以测试模式解锁全部	Открыть всё для теста
@@ -1971,6 +2018,17 @@ Q 다시	Q again	再按 Q	Q ещё раз
 행차 → {0} 돌돌 말기!	Royal Procession → {0} rolled up!	驾到 → {0} 被卷起！	Выход королевы → {0} в рулоне!
 나이트 밟기! 바닥 편자를 피하세요	Knight stomp! Get off the horseshoe	骑士践踏！避开地上的马蹄铁	Топот коня! Уйдите с подковы
 잡혔습니다!  {0}초	Caught!  {0}s	被抓住了！  {0} 秒	Вас схватили!  {0} с
+# --- R1253: the knight's leap and rage (RagdollPawn.KnightRush.cs, PawnRushPlanMarks.KnightRush.cs, PawnRushSkillPrompts.cs)
+껑충 콱!	Hop & Squash!	一跃踩扁！	Прыг и хрясь!
+두 칸 뛰고, 공중에서 한 번 더 누르면 한 칸 꺾어 콱! 밟힌 적은 납작이	Leaps two squares. Press again in the air to bend one square and stomp. Whoever is under it goes flat	跃出两格，空中再按一次可转向一格踩下，被踩的敌人变扁	Прыгает на две клетки. Ещё нажатие в воздухе: поворот на клетку и топот. Кто под копытами, тот в лепёшку
+고삐 풀린 망아지	Runaway Colt	脱缰的小马	Жеребец без узды
+15초 동안 지치지 않고 날뛴다. 끝나면 뻗어 버린다	Runs wild for 15 seconds without tiring, then drops flat out	15 秒内不知疲倦地狂奔，结束后瘫倒在地	15 секунд носится без устали, а потом валится с ног
+방향	Direction	方向	Куда
+고삐 풀림	Running wild	脱缰中	Без узды
+힘 빠지기 전에 빠져나와!	Get out before you tire!	趁还有力气快撤！	Уходите, пока есть силы!
+헥헥… 힘이 다 빠졌다	Huff, puff… no strength left	呼哧呼哧……没力气了	Уф, уф… сил больше нет
+공중에서 한 번 더 누르면 표시한 곳을 밟습니다	Press again in the air to stomp the mark	空中再按一次，踩向标记处	Нажмите ещё раз в воздухе, чтобы ударить по метке
+쿵!	Thud!	咚！	Бум!
 # --- R1174: Sword Fight lines that had no row (SwordFightMatch.Box.cs, .Hud.cs, .Moves.cs, .ReworkHud.cs)
 상자가 열렸어요!	The box is open!	箱子打开了！	Сундук открыт!
 빛나는 아이템을 먼저 밟으면 궁극기	First to step on the glowing item gets the ultimate	先踩到发光道具的人获得终极技能	Кто первым наступит на светящийся предмет, получит ультимейт
@@ -2007,6 +2065,18 @@ Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 �
 시점	Camera	视角	Камера
 누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.	Hold to open the emote wheel. Pick with the right stick and release to play, or press RT to repeat.	按住打开表情轮盘。用右摇杆选择，松开按键即可使用，按 RT 可连续使用。	Удерживайте, чтобы открыть колесо эмоций. Выберите правым стиком и отпустите кнопку; RT повторяет эмоцию.
 비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone roped, press up to loosen the rope and down to tighten it.	主教套住目标时，按上放松绳索，按下收紧绳索。	Когда слон поймал кого-то верёвкой: вверх ослабляет её, вниз натягивает.
+영대	Bishop's Stole	圣带	Епитрахиль
+목에 두른 영대로 적을 감아 끌고 패대기친다. 지형에 묶으면 걸려 넘어지는 줄이 된다	Wraps an enemy in the stole off his neck, drags and slams them. Tied to the scenery it trips whoever runs into it	用脖子上的圣带缠住敌人，拖着走、摔打。绑在地形上就成了绊人的带子	Обматывает врага епитрахилью со своей шеи, тащит и швыряет. Привязанная к препятствию, сбивает бегущих с ног
+영대를 휘두름 (떼면 던지기, 우클릭으로 취소)	Swinging the stole (let go to throw, right click cancels)	抡动圣带（松开扔出，右键取消）	Раскрутка епитрахили (отпустите для броска, ПКМ отменяет)
+영대가 날아감	Stole flying	圣带飞出	Епитрахиль летит
+영대로 감음! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절	Wrapped up! Left click slams them left, right click slams them right, F yanks, hold F to tie your end, wheel sets the length	缠住了！左键向左摔，右键向右摔，F 猛拽，长按 F 绑住自己这头，滚轮调长度	Обмотан! ЛКМ швыряет влево, ПКМ вправо, F рвёт к себе, держите F, чтобы привязать свой конец, колесо меняет длину
+끌려감! F로 영대 놓기	Being dragged! F lets go of the stole	被拖走了！按 F 松开圣带	Тащит! F отпустит епитрахиль
+영대 거둠	Stole pulled back	收回圣带	Епитрахиль смотана
+영대가 풀림	The stole came off	圣带松开了	Епитрахиль соскользнула
+영대 길이	Stole length	圣带长度	Длина епитрахили
+비숍이 영대로 적을 감았을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone in the stole, press up to loosen it and down to tighten it.	主教用圣带缠住目标时，按上放松圣带，按下收紧圣带。	Когда слон обмотал кого-то епитрахилью: вверх ослабляет её, вниз натягивает.
+비숍이 영대로 적을 감았을 때 누르면 왼쪽으로 패대기칩니다.	While a bishop has someone in the stole, press to slam them to the left.	主教用圣带缠住目标时，按下可将其向左摔。	Когда слон обмотал кого-то епитрахилью: швыряет его влево.
+비숍이 영대로 적을 감았을 때 누르면 오른쪽으로 패대기칩니다.	While a bishop has someone in the stole, press to slam them to the right.	主教用圣带缠住目标时，按下可将其向右摔。	Когда слон обмотал кого-то епитрахилью: швыряет его вправо.
 연습장에서 출발점으로 돌아갑니다.	Returns you to the start in the practice yard.	在练习场中返回起点。	Возвращает к старту на тренировочной площадке.
 메뉴를 엽니다.	Opens the menu.	打开菜单。	Открывает меню.
 선택	Select	选择	Выбор

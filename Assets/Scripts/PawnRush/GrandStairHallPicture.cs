@@ -242,7 +242,10 @@ namespace ChessFight.PawnRush
                 if (!m.name.StartsWith(start, System.StringComparison.Ordinal)) continue;
                 var made = Resources.Load<Material>("PawnRushGrandStairHall/Look3/Hall3_" + own);
                 if (made == null) { Debug.LogError("[대계단 홀] 움직이는 물건의 재질(Hall3_" + own + ")을 불러오지 못했습니다. 게임의 재질로 둡니다."); return null; }
-                return new Material(made) { name = m.name + " (hall picture)", renderQueue = m.renderQueue };
+                var copy = new Material(made) { name = m.name + " (hall picture)", renderQueue = m.renderQueue };
+                // The mini game's court behind the exit is not this hall: its stone keeps the polish it had when the walls lost theirs.
+                if (m.name.Contains(" (court)")) { copy.SetFloat("_Rough", .07f); copy.SetFloat("_RoughDrift", .05f); copy.SetFloat("_F0", .16f); }
+                return copy;
             }
             return null;
         }

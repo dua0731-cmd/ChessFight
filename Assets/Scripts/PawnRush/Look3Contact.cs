@@ -2,6 +2,7 @@
 // The picture's light is baked without them; the sun's shadow they have from the shadow map, but in the shade they seemed to float.
 using System.Collections.Generic;
 using ChessFight.Gameplay;
+using ChessFight.VFX;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -27,6 +28,11 @@ namespace ChessFight.PawnRush
         static readonly int AtId = Shader.PropertyToID("_Look3WhoAt"), AxisId = Shader.PropertyToID("_Look3WhoAxis"), CountId = Shader.PropertyToID("_Look3WhoCount");
         static readonly Vector4[] at = new Vector4[Most], axis = new Vector4[Most];
 
+        // Where a warning glows on the floor: orange light on the blue of the shade (GrandStairHallLight.SkyBlue) was pink.
+        const int Warned = 6;                                                  // LOOK3_WARNED in Look3Light.hlsl
+        static readonly int WarnId = Shader.PropertyToID("_Look3WarnAt"), WarnCountId = Shader.PropertyToID("_Look3WarnCount");
+        static readonly Vector4[] warned = new Vector4[Warned];
+
         struct Ball { public Vector3 middle, way; public float half, round, far; }
 
         readonly List<Ball> balls = new List<Ball>();
@@ -50,6 +56,7 @@ namespace ChessFight.PawnRush
         {
             RenderPipelineManager.beginCameraRendering -= Begin;
             Shader.SetGlobalFloat(CountId, 0f);
+            Shader.SetGlobalFloat(WarnCountId, 0f);
         }
 
         // Who is there, now and then, and only while someone looks at this hall.
@@ -79,6 +86,7 @@ namespace ChessFight.PawnRush
         {
             balls.Clear();
             Vector3 eye = camera.transform.position;
+            Warnings(eye);
             if (On && camera.cameraType != CameraType.Reflection && camera.cameraType != CameraType.Preview && room.Contains(eye))
             {
                 visited = Time.unscaledTime;
@@ -101,6 +109,22 @@ namespace ChessFight.PawnRush
             }
             if (count > 0) { Shader.SetGlobalVectorArray(AtId, at); Shader.SetGlobalVectorArray(AxisId, axis); }
             Shader.SetGlobalFloat(CountId, count);
+        }
+
+        void Warnings(Vector3 eye)
+        {
+            int count = 0;
+            if (room.Contains(eye))
+                foreach (var warning in VfxGroundWarn.All)
+                {
+                    if (count == Warned) break;                                // (the hall never has as many at a time)
+                    if (warning.Shown <= 0f || !warning.gameObject.activeInHierarchy) continue;
+                    Vector3 middle = warning.transform.position;
+                    if (!room.Contains(middle)) continue;
+                    warned[count++] = new Vector4(middle.x, middle.y, middle.z, warning.radius * warning.Shown);
+                }
+            if (count > 0) Shader.SetGlobalVectorArray(WarnId, warned);
+            Shader.SetGlobalFloat(WarnCountId, count);
         }
 
         // Any other thing: its own box, along its longest side.

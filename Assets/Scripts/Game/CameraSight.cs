@@ -80,6 +80,10 @@ namespace ChessFight.Game
         static readonly Vector2[] Marks = { new Vector2(0f, .45f), new Vector2(0f, .25f), new Vector2(0f, .05f), new Vector2(0f, -.17f),
                                             new Vector2(-.2f, .25f), new Vector2(.2f, .25f) };
 
+        // R1258: how big the piece is drawn (CameraBody; OrbitCamera sets it every frame): the marks and the floor line go with it.
+        internal static float Size = 1f;
+        static Vector2 At(Vector2 mark) => Size == 1f ? mark : new Vector2(mark.x * Size, CameraBody.Up(mark.y, Size));
+
         // How a sight line is covered: in plain view, behind obstacles only (the piece shows - as its silhouette), hidden.
         public enum Cover { Clear, Behind, Blocked }
 
@@ -99,6 +103,7 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             Enabled = true;
+            Size = 1f;
             walls.Clear();
         }
 
@@ -197,12 +202,65 @@ namespace ChessFight.Game
         public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own, float within)
         {
             var p = PieceAt(body, own);
-            foreach (var m in Marks)
+            foreach (var mark in Marks)
             {
+                var m = At(mark);
                 var to = body + right * m.x + Vector3.up * m.y;
                 if (Line(Vector3.MoveTowards(to, eye, within), to, p) != Cover.Clear) return true;
             }
             return false;
+        }
+
+        // R1238: where the six lines from `eye` enter an obstacle - what CameraFade may draw see-through. Walls, the floor and the
+        // other pieces are none.
+        public struct Entry { public int line; public Vector3 point; public Collider by; }
+
+        public static void Obstacles(Vector3 eye, Vector3 body, Vector3 right, Transform own, List<Entry> into)
+        {
+            var p = PieceAt(body, own);
+            for (int k = 0; k < Marks.Length; k++)
+            {
+                Vector3 d = body + right * Marks[k].x + Vector3.up * Marks[k].y - eye;
+                float length = d.magnitude;
+                if (length <= .05f) continue;
+                d /= length;
+                length -= .05f;
+                int n = Physics.RaycastNonAlloc(eye, d, lineMet, length, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = lineMet[i].collider;
+                    if (!Ignored(c, own) && Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p) == Cover.Behind
+                        || (lineMet[i].point.y >= p.floorLine && Rail(c, lineMet[i].point, p.floorLine)))
+                        into.Add(new Entry { line = k, point = lineMet[i].point, by = c });
+                }
+                int m = CameraSolids.All(eye, d, length, shellMet);
+                for (int i = 0; i < m; i++)
+                {
+                    var model = CameraSolids.SourceOf(shellMet[i].collider);
+                    if (model != null && (CameraSolids.IsPart(shellMet[i].collider) || Hit(model, null, shellMet[i].point, false, p) == Cover.Behind))
+                        into.Add(new Entry { line = k, point = shellMet[i].point });
+                }
+            }
+        }
+
+        // R1240: a wall by its box that is the railing of the floor the piece is on: thin, upright, its box reaching far down (the
+        // water garden's ramp rails: 4 m tall, 1 m of it over the ramp). The camera goes on taking it for a wall (Hit); it may only
+        // be drawn see-through, its uppermost RailTall metres.
+        public const float RailTall = 1.3f, RailThick = .6f;
+
+        static bool Rail(Collider c, Vector3 point, float floorLine)
+        {
+            if (!(c is BoxCollider box)) return false;
+            var t = box.transform;
+            var scale = t.lossyScale;
+            var up = Quaternion.Inverse(t.rotation) * Vector3.up;
+            int axis = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? (Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : 2) : Mathf.Abs(up.y) > Mathf.Abs(up.z) ? 1 : 2;
+            if (Mathf.Abs(up[axis]) < .8f) return false;
+            bool thin = false;
+            for (int i = 0; i < 3; i++) thin |= i != axis && box.size[i] * Mathf.Abs(scale[i]) <= RailThick;
+            if (!thin) return false;
+            float over = box.size[axis] * .5f - Mathf.Sign(up[axis]) * (t.InverseTransformPoint(point)[axis] - box.center[axis]);
+            return point.y + over * Mathf.Abs(scale[axis]) / Mathf.Abs(up[axis]) <= floorLine - FloorUp + RailTall;
         }
 
         // The six points' lines from `eye`, counted until `enough` are shown or can no longer be (`any`: until one is
@@ -210,8 +268,9 @@ namespace ChessFight.Game
         static int Count(Vector3 eye, Vector3 body, Vector3 right, in Piece p, int enough, bool any)
         {
             int seen = 0, left = Marks.Length;
-            foreach (var m in Marks)
+            foreach (var mark in Marks)
             {
+                var m = At(mark);
                 if (Line(eye, body + right * m.x + Vector3.up * m.y, p) != Cover.Blocked) seen++;
                 left--;
                 if (seen >= enough || (seen + left < enough && (!any || seen > 0))) break;
@@ -220,7 +279,7 @@ namespace ChessFight.Game
         }
 
         // R1127 ⑤: the piece at `body`.
-        static Piece PieceAt(Vector3 body, Transform own) => new Piece { own = own, floorLine = body.y - FeetBelow + FloorUp };
+        static Piece PieceAt(Vector3 body, Transform own) => new Piece { own = own, floorLine = body.y - FeetBelow + FloorUp * Mathf.Min(1f, Size) };
 
         // R1127 ⑤: how the line from `from` to `to` is covered.
         static Cover Line(Vector3 from, Vector3 to, in Piece p)

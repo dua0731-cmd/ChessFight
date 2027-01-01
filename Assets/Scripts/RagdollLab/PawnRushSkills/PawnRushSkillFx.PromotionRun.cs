@@ -578,6 +578,8 @@ namespace ChessFight.RagdollLab
             // R1227: the knight's kick (PawnRushSkillFx.KickPose.cs; asked again every frame).
             public KickPose kick;
             public bool kicking;
+            // R1259: drawn glowing (Skill Nano with these values in place of its own materials; asked again every frame).
+            public MaterialPropertyBlock glow;
             public KickSkin kickSkin;
             // R1028 (2027-01-01, the king's walk in Sword Fight: PawnRushSkillFx.UltBreak.King.cs; asked again every frame): the
             // light in his seams, and his sword arm.
@@ -678,6 +680,13 @@ namespace ChessFight.RagdollLab
             g.paint = paint;   // (11-26: the 4판's 무거움 draws it cast iron, at its own size)
         }
 
+        /// <summary>R1259: this frame <paramref name="p"/>, bigger than itself (WantGiant), glows as the king's call has it (its materials stay
+        /// its own: nothing to give back).</summary>
+        void WantGlow(RagdollPawn p, MaterialPropertyBlock glow)
+        {
+            if (p != null && giants.TryGetValue(p, out var g)) g.glow = glow;
+        }
+
         /// <summary>R1030 ② 다듬기 7: this frame <paramref name="p"/>'s giant grows round <paramref name="feet"/> (a flier's own
         /// feet) instead of the floor under it.</summary>
         void WantGiantFeet(RagdollPawn p, Vector3 feet)
@@ -729,6 +738,8 @@ namespace ChessFight.RagdollLab
                 g.stretched = false;
                 var outline = g.outline;
                 g.outline = null;
+                var glow = nanoShader != null ? g.glow : null;
+                g.glow = null;
                 bool pivotSet = g.pivotSet;
                 g.pivotSet = false;
                 bool kicking = g.kicking;
@@ -747,18 +758,19 @@ namespace ChessFight.RagdollLab
                 }
                 if (Mathf.Abs(g.scale - 1f) <= 0.01f && Mathf.Abs(g.tiny - 1f) <= 0.01f && paint == null && !posed && !stretched && !kicking && outline == null)
                 {
-                    skin.forceRenderingOff = false;
+                    skin.forceRenderingOff = QcDraws(g.p);
                     if (g.baked != null) Destroy(g.baked);
                     giantsGone.Add(kv.Key);
                     continue;
                 }
                 skin.forceRenderingOff = true;
+                if (QcDraws(g.p)) continue;   // (R1252: a queen at her combo is drawn by her own figure, at this size)
                 // R1034 (D6, the respawn's blink: PawnRushSkillFx.RespawnBlink.cs turns the skin off on an enemy's screen):
                 // this drawing goes with it.
                 if (!skin.enabled) continue;
                 if (g.baked == null) g.baked = new Mesh { name = "Giant look", hideFlags = HideFlags.HideAndDontSave };
                 arm?.Pose();
-                BakeSkin(skin, g.baked);
+                BakeSkin(DrawnSkin(g.p), g.baked);   // (R1260: a pressed body's own shape, PawnRushSkillFx.RookPress.cs)
                 arm?.Restore();
                 Vector3 feet = pivotSet ? g.pivot : FloorUnder(g.p);
                 Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
@@ -784,8 +796,10 @@ namespace ChessFight.RagdollLab
                 {
                     var m = paint != null ? paint : mats[Mathf.Min(i, mats.Length - 1)];
                     if (m == null) continue;
+                    if (glow != null) m = NanoFor(m);
                     var rp = new RenderParams(m)
                     {
+                        matProps = glow,
                         shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On,
                         receiveShadows = true,
                         layer = skin.gameObject.layer,

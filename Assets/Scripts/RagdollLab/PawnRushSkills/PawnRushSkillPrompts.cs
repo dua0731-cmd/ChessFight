@@ -12,32 +12,42 @@ namespace ChessFight.RagdollLab
     ///   힘세지기     left click 던지기 · right click 잡기 (the one that does nothing now is dim)
     ///   성벽 짓기    the move keys 꺾기, the turns left under it · the skill's key 끝내기
     ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
+    ///                (폰 러쉬 추가판, R1250) swinging: right click 취소; an enemy on it, two rows: left and right click 패대기, the skill's key
+    ///                낚아채기 (held 묶기; over a drop 놓기) · the wheel 밧줄 길이; on the course: left click 묶기 · right click 거두기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
+    ///   뜀틀 콱!     ready and an enemy before it: its key over his head; in the air: the skill's key 밟기 (R1253)
+    ///   나이트댄스   only while there is something for them: F's key over the head it would hop off, left click 벽차기 by a wall, right
+    ///                click 뒷발차기 with an enemy behind it (R1253)
+    ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
+    ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
+    ///   기도의 성물함 left click 쏟기 (R1251)
+    ///   건축 모드    left click 쌓기 · right click 모두 떨어뜨리기, the skill's key 끝내기 (R1260)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
     static class PawnRushSkillPrompts
     {
         // The drafts' canvas, 1280 x 720: how far from the piece, the marks' top (of the screen's height), the sizes.
-        const float Side = 240f, Top = .486f, Tall = 63f, Cap = 58f, Small = 36f, Apart = 3f, WordAt = 73f, WordSize = 26f, Pip = 16f, PipStep = 22f;
+        const float Side = 240f, Top = .486f, Tall = 63f, Cap = 58f, Small = 36f, Apart = 3f, WordAt = 73f, WordSize = 26f, Pip = 16f, PipStep = 22f, RowStep = 128f;
         /// <summary>The marks and words against the drafts' (the user, 12-29, on seeing them: "살짝만 작게 하면 좋을 듯", then "좀 더 작게"); as far from the piece as before.</summary>
         const float Size = .7f;
         const float Dim = .42f, FadeSeconds = .12f;
 
         static int shownCase;
-        static float shownAt, drawnAt = -10f, middle;
+        static float shownAt, drawnAt = -10f, middle, wallAt = -10f, kickAt = -10f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear()
         {
             shownCase = 0;
-            drawnAt = -10f;
+            drawnAt = wallAt = kickAt = -10f;
         }
 
         /// <summary>From OnGUI's repaint. <paramref name="slotKey"/>: the key of the slot whose skill runs.</summary>
         public static void Draw(RagdollPawn me, string slotKey, PawnRushSkillParams s)
         {
+            VaultMark(me);
             int now = Case(me);
             if (now == 0 || GameMenu.IsOpen || !InMiddle(me, out float at))
             {
@@ -85,6 +95,33 @@ namespace ChessFight.RagdollLab
                     Wheel(left, Loc.T("밧줄 길이"));
                     Control(right, GameKey.Grab, false, Loc.T("놓기"), true);
                     break;
+                case RopeSwing:
+                    Control(right, GameKey.Grab, false, Loc.T("취소"), true);
+                    break;
+                case CordHeld:
+                {
+                    // Only while nothing is under way with it can the next be asked for (a slam: the next click is kept).
+                    bool free = me.BishopCordPhase == CordPhase.Hold, over = me.RopeOverDrop;
+                    Control(left, GameKey.Shove, false, Loc.T("왼쪽 패대기"), true);
+                    Control(right, GameKey.Grab, false, Loc.T("오른쪽 패대기"), true);
+                    y += RowStep * u;
+                    Key(left, slotKey, over ? Loc.T("놓기") : Loc.T("낚아채기 (길게: 묶기)"), free || over);
+                    float share = me.RopeTieShare;
+                    if (share > 0f)
+                    {
+                        // F held: how soon he ties his end.
+                        var bar = new Rect(left - 60f * u, y + 112f * u, 120f * u, 9f * u);
+                        Fade(true);
+                        HudGlass.Round(bar, HudGlass.Hex(0x2A180E), 4f * u);
+                        HudGlass.Round(new Rect(bar.x + 2f * u, bar.y + 2f * u, (bar.width - 4f * u) * share, bar.height - 4f * u), HudGlass.Gold, 2.6f * u);
+                    }
+                    Wheel(right, Loc.T(s.ropeStole ? "영대 길이" : "밧줄 길이"), free);
+                    break;
+                }
+                case RopeAnchored:
+                    Control(left, GameKey.Shove, false, Loc.T("여기 묶기"), true);
+                    Control(right, GameKey.Grab, false, Loc.T("거두기"), true);
+                    break;
                 case Stomp:
                     Key(right, slotKey, Loc.T("밟기"));
                     break;
@@ -92,19 +129,110 @@ namespace ChessFight.RagdollLab
                     Control(left, GameKey.Shove, true, Loc.T("던지기"), true);
                     Key(right, slotKey, Loc.T("넣기"));
                     break;
+                case Leap:
+                    Key(right, slotKey, Loc.T("밟기"));
+                    break;
+                case Rage:
+                    // (Once shown each stays a moment: a chase goes past walls and enemies in no time.)
+                    if (me.State == PawnState.Active && (!me.Grounded || me.Hips.linearVelocity.sqrMagnitude < 2f) && me.KdWallBy(out _)) wallAt = time;
+                    if (me.State == PawnState.Active && me.KrBehind) kickAt = time;
+                    if (time - wallAt < .3f) Control(left, GameKey.Shove, false, Loc.T("벽차기"), true);
+                    if (time - kickAt < .3f) Control(right, GameKey.Grab, false, Loc.T("뒷발차기"), true);
+                    break;
+                case Blade:
+                    Key(right, slotKey, QueenBladeNext(me.QueenBladeStep));
+                    break;
+                case PrayerPole:
+                    Key(left, slotKey, Loc.T("막기"));
+                    Control(right, GameKey.Shove, false, Loc.T("때리기"), true);
+                    break;
+                case PrayerBox:
+                    Control(right, GameKey.Shove, false, Loc.T("쏟기"), true);
+                    break;
+                case Build:
+                    Control(left, GameKey.Shove, false, Loc.T("쌓기"), me.RookBuildBlocks > 0);
+                    Control(right, GameKey.Grab, false, Loc.T("모두 떨어뜨리기"), me.RookHangs > 0);
+                    y += RowStep * u;
+                    Key(left, slotKey, Loc.T("끝내기"));
+                    break;
+                case PrayerBell:
+                    Control(right, GameKey.Shove, false, $"{Loc.T("종 울리기")} ({me.HandBellOut?.count ?? 0})", true);
+                    break;
+            }
+            // The bishop's hand bell goes on ringing with the prayer's own key while he has the rope (RagdollPawn.RingByKey).
+            if ((now == RopeAim || now == RopeHeld || now == CordHeld || now == RopeAnchored) && me.HandBellOut != null)
+            {
+                y += RowStep * u;
+                Key(right, GiftKey, $"{Loc.T("종 울리기")} ({me.HandBellOut.count})");
+            }
+            // And his wheel turns while he has somebody on the stole; what it gave him makes him let go (RagdollPawn.WheelByKey).
+            else if ((now == RopeAim || now == CordHeld || now == RopeAnchored) && (me.WheelToTurn > 0 || (me.PrayerGift != 0 && me.HasSkill(PawnRushSkillIds.Roulette))))
+            {
+                y += RowStep * u;
+                int wheel = me.WheelToTurn;
+                Key(right, PrayerSky.KeyOf(me, PawnRushSkillIds.Roulette), wheel > 0 ? $"{(wheel == 3 ? "금" : wheel == 2 ? "은" : "동")} 룰렛 돌리기" : (me.PrayerGift == PawnRushSkillIds.HandBell ? "" : "놓고 ") + PawnRushSkillBook.Name(me.PrayerGift));
             }
             GUI.color = was;
         }
 
-        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6;
+        /// <summary>The key of the slot that holds what the bishop's prayer has given him (PawnRushSkillBar).</summary>
+        public static string GiftKey = "E";
+        /// <summary>The first slot's key: the knight's F, and while it dances its steps, whatever stands there (PawnRushSkillBar).</summary>
+        public static string FirstKey = "F";
+
+        /// <summary>R1253 (dy 2026-12-31: "더 쉽고 초보자들도 쓸수있지만 적이 앞에있어야"): over the head of the enemy the knight would vault now,
+        /// or hop off in its dance, its key.</summary>
+        static void VaultMark(RagdollPawn me)
+        {
+            if (me.SkillRunning || me.SpentSeen || me.State != PawnState.Active || GameMenu.IsOpen) return;
+            if (!me.RageSeen && (PawnRushSkillIds.BaseOf(me.SlotSkill(0)) != PawnRushSkillIds.KnightLeap || me.SlotCooldown(0) > 0f)) return;
+            var cam = Camera.main;
+            var who = cam == null ? null : me.RageSeen ? me.KdHead(me.Hips.linearVelocity.sqrMagnitude > 2f ? me.Hips.linearVelocity : cam.transform.forward) : me.KvAhead(cam.transform.forward);
+            if (who == null) return;
+            var at = cam.WorldToScreenPoint(who.CameraPoint + Vector3.up * .5f);
+            if (at.z <= 0f) return;
+            var was = GUI.color;
+            alpha = was.a;
+            u = HudGlass.Scale * Size;
+            Fade(true);
+            float tall = Cap * .8f * u;
+            OneCap(at.x, Screen.height - at.y - tall - 3f * u * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), tall, FirstKey);
+            GUI.color = was;
+        }
+
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9, PrayerPole = 10, PrayerBox = 11,
+            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16;
+
+        /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
+        static string QueenBladeNext(int step) =>
+            QueenChainTuning.On ? QueenChainTuning.Names[Mathf.Clamp(step, 0, QueenChainTuning.Steps - 1)] : step == 1 ? Loc.T("캡처") : step == 2 ? Loc.T("퍼페추얼 체크") : step == 3 ? Loc.T("퀸 희생") : Loc.T("체크메이트");
 
         static int Case(RagdollPawn me)
         {
+            if (me.RookBuilding) return Build;
             if (me.JyStrongNow) return Strong;
             if (me.JyBuilding) return Wall;
             if (me.JyRopeOut) return PawnRope;
             if (me.JyCanStomp) return Stomp;
+            if (me.KrCanStomp) return Leap;
+            if (me.RageSeen) return Rage;
+            if (me.QueenBladeReady) return Blade;
+            if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
+            if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;
+            if (!me.SkillRunning && me.HandBellOut != null) return PrayerBell;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
+            if (RagdollPawn.CordOn)   // R1250
+            {
+                if (me.BishopAiming) return RopeAim;
+                switch (me.BishopCordPhase)
+                {
+                    case CordPhase.Swing: return RopeSwing;
+                    case CordPhase.Hold:
+                    case CordPhase.Slam: return CordHeld;
+                    case CordPhase.Anchor: return RopeAnchored;
+                    default: return 0;
+                }
+            }
             return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
         }
 
@@ -163,10 +291,10 @@ namespace ChessFight.RagdollLab
             Word(x, word);
         }
 
-        static void Wheel(float x, string word)
+        static void Wheel(float x, string word, bool on = true)
         {
-            if (GamePad.Showing) { Key(x, GamePad.ReelName, word); return; }
-            Fade(true);
+            if (GamePad.Showing) { Key(x, GamePad.ReelName, word, on); return; }
+            Fade(on);
             float tall = Tall * u, wide = tall * 32f / 26f;
             HudGlass.Image(new Rect(Mathf.Round(x - tall * 9f / 26f), y, wide, tall), HudGlass.WheelMouse(tall), 1f, 1f, 0f, ScaleMode.StretchToFill);
             Word(x, word);

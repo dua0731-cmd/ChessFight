@@ -23,8 +23,9 @@ namespace ChessFight.PawnRush
         static readonly HashSet<int> looked = new HashSet<int>();
         // seoungtest V10 (12-01): the royal vault keeps its own light too (RoyalVaultLighting) - tell JY before main.
         // JY-ending-throne-hall (12-06): so does the throne hall, ending E (ThroneHallLighting over its baked light).
+        // R1215 (12-30): and the throne rooms that stand in its walls (ThroneRoomSection).
         // seoungtest G9 (pg-floor 12-13, the user: "그렇게 해"): the royal portrait gallery too (PortraitGalleryLighting) - tell JY before main.
-        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault", "AudienceHall_E_ThroneStair", "2-6_PortraitGallery" };
+        static readonly string[] OwnLight = { "3-1_RoyalLibrary", "3-2_RoyalObservatory", "3-3_RoyalVault", "AudienceHall_E_ThroneStair", "Final_ThroneRoom", "2-6_PortraitGallery" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -59,7 +60,7 @@ namespace ChessFight.PawnRush
                 foreach (var n in OwnLight) own |= section.name.Contains(n);
                 // The throne hall lights itself only over its baked light; its plain form (the shader or the baked
                 // models missing) keeps the course's indoor look, as before it had a light of its own.
-                if (own && section.name.Contains("AudienceHall_E_ThroneStair")) own = section.GetComponentInChildren<ThroneHallLighting>(true) != null;
+                if (own && (section.name.Contains("AudienceHall_E_ThroneStair") || section.name.Contains("Final_ThroneRoom"))) own = section.GetComponentInChildren<ThroneHallLighting>(true) != null;
                 // A section that lights itself is dressed only when its map says what to add (GfxMapLights.Map.OwnLook:
                 // its light plan and its bake, never a look over its own).
                 // R1118: one section's failure (the 12-18 build test's out-of-memory in the kitchen's lid) no longer stops

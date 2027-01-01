@@ -139,6 +139,10 @@ namespace ChessFight.Game
     {
         public const string Own = "SwordFightSwords/";
         readonly Dictionary<string, ResourceRequest> asked = new Dictionary<string, ResourceRequest>();
+        // R1236: behind a held scene (EntranceAhead) nothing comes in the background; one still missing after this long is loaded at once.
+        const float Patience = .8f;
+        readonly Dictionary<string, float> askedAt = new Dictionary<string, float>();
+        readonly Dictionary<string, GameObject> atOnce = new Dictionary<string, GameObject>();
 
         public static string Path(PieceKind kind, int skin)
         {
@@ -152,13 +156,24 @@ namespace ChessFight.Game
             model = null;
             if (kind == PieceKind.Pawn) return true;
             string path = Path(kind, skin);
-            if (!asked.TryGetValue(path, out var request)) asked[path] = request = Resources.LoadAsync<GameObject>(path);
-            if (!request.isDone && !wait) return false;
+            if (atOnce.TryGetValue(path, out model)) return true;
+            if (!asked.TryGetValue(path, out var request))
+            {
+                if (!EntranceAhead.TryGet(path, out request)) request = Resources.LoadAsync<GameObject>(path);
+                asked[path] = request;
+                askedAt[path] = Time.realtimeSinceStartup;
+            }
+            if (!request.isDone && !wait)
+            {
+                if (Time.realtimeSinceStartup - askedAt[path] < Patience) return false;
+                atOnce[path] = model = Resources.Load<GameObject>(path);
+                return true;
+            }
             model = request.asset as GameObject;
             return true;
         }
 
-        public void Clear() => asked.Clear();
+        public void Clear() { asked.Clear(); askedAt.Clear(); atOnce.Clear(); }
     }
 
     // The light the pieces of Sword Fight's screens stand in, wherever their stage is: a warm key from the front, a soft fill, a warm rim

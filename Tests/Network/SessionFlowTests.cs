@@ -14,7 +14,8 @@ public static partial class SessionFlowTests
     {
         for(int t=0;t<ticks;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;foreach(var c in clients.ToArray())As(c,c.Tick);}
         // R1226 (44): the submission never tells a player which PC runs the physics, whatever happened before this step.
-        if(!SteamEdition.TellsHost)foreach(var c in clients)Check(!(c.Note+c.Status+c.Error).Contains("물리"),"the submission speaks of the physics host: "+c.Note+" / "+c.Status+" / "+c.Error);
+        // R1235: nor does a room, in any build.
+        foreach(var c in clients)if(!c.TellsHost)Check(!(c.Note+c.Status+c.Error).Contains("물리"),"a room, or the submission, speaks of the physics host: "+c.Note+" / "+c.Status+" / "+c.Error);
     }
     static void Setup(int count,Func<int,SteamSession> make=null)
     {FakeSteam.Reset();clients=new List<SteamSession>();for(int i=1;i<=count;i++){FakeSteam.User=(ulong)i;var c=make!=null?make(i):new SteamSession();c.DefaultMatchSize=TeamReservations.TeamSize;c.Initialize();clients.Add(c);}Step();}
@@ -236,8 +237,8 @@ public static partial class SessionFlowTests
     public static int Main()
     {
         // R1197: "-oldMatching" plays the whole suite without random matching's fixes, as a build without the test switch does.
-        // Neither this nor 폰 러쉬 개선판 goes by this build's own switches (TestSwitch): the build to ship runs the same tests.
-        MatchFixes.On=!Environment.GetCommandLineArgs().Contains(MatchFixes.OffArgument);GameModes.FunOffered=true;
+        // Neither this nor 폰 러쉬 추가판 goes by this build's own switches (TestSwitch): the build to ship runs the same tests.
+        MatchFixes.On=!Environment.GetCommandLineArgs().Contains(MatchFixes.OffArgument);GameModes.PlusOffered=true;
         // R1230: nor by how far a room is, which such a build leaves out too (MatchReach.Shipped).
         MatchReach.On=MatchFixes.On;
         try
@@ -368,22 +369,22 @@ public static partial class SessionFlowTests
                 As(c,c.FillRoomWithBots); Step(); As(c,c.StartGame); Step();
                 Check(c.Started&&c.MatchMode.Scene=="SwordFight"&&c.SwordPicking,"start / pick: started "+c.Started+" picking "+c.SwordPicking);
                 As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode==GameModes.SwordFight,"return party");});
-            Test("R1017: a 폰 러쉬 개선판 room carries its key and says the fun test is on; a 폰 러쉬 room says it is off",()=>{
+            Test("R1017: a 폰 러쉬 추가판 room carries its key and says so (plus 1); a 폰 러쉬 room says it is off",()=>{
                 Setup(1); var c=clients[0]; ulong party=c.Party; bool changed=false;
-                As(c,()=>changed=c.SetMode("pawnrush_fun")); Step();
-                Check(changed&&c.PartyMode.Key=="pawnrush_fun","version mode refused");
+                As(c,()=>changed=c.SetMode("pawnrush_plus")); Step();
+                Check(changed&&c.PartyMode.Key=="pawnrush_plus","version mode refused");
                 As(c,()=>c.FindMatch(true)); Step(20);
-                Check(c.Match!=0&&c.MatchMode.Key=="pawnrush_fun"&&RoomData(c,"funTest")=="1"&&c.RoomFunTest==1,"the fun room: mode "+c.MatchMode?.Key+" funTest "+RoomData(c,"funTest"));
+                Check(c.Match!=0&&c.MatchMode.Key=="pawnrush_plus"&&RoomData(c,"plus")=="1"&&c.RoomPlus==1,"the fun room: mode "+c.MatchMode?.Key+" plus "+RoomData(c,"plus"));
                 Check(c.SpectatingAllowed&&c.MatchMode.Scene=="PawnRush_Round","the same round");
-                As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode.Key=="pawnrush_fun","return party");
+                As(c,c.Cancel); Step(); Check(c.Match==0&&c.Party==party&&c.PartyMode.Key=="pawnrush_plus","return party");
                 As(c,()=>c.SetMode("kingrush")); Step(); As(c,()=>c.FindMatch(true)); Step(20);
-                Check(c.Match!=0&&c.MatchMode==GameModes.KingRush&&RoomData(c,"funTest")=="0"&&c.RoomFunTest==0,"the plain room: funTest "+RoomData(c,"funTest"));});
-            Test("R1017: public search pairs 폰 러쉬 개선판 only with 폰 러쉬 개선판",()=>{
-                Setup(3);As(clients[0],()=>clients[0].SetMode("pawnrush_fun"));As(clients[1],()=>clients[1].SetMode("kingrush"));As(clients[2],()=>clients[2].SetMode("pawnrush_fun"));Step();
+                Check(c.Match!=0&&c.MatchMode==GameModes.KingRush&&RoomData(c,"plus")=="0"&&c.RoomPlus==0,"the plain room: plus "+RoomData(c,"plus"));});
+            Test("R1017: public search pairs 폰 러쉬 추가판 only with 폰 러쉬 추가판",()=>{
+                Setup(3);As(clients[0],()=>clients[0].SetMode("pawnrush_plus"));As(clients[1],()=>clients[1].SetMode("kingrush"));As(clients[2],()=>clients[2].SetMode("pawnrush_plus"));Step();
                 foreach(var c in clients)As(c,()=>c.FindMatch());Step(80);
                 Check(clients.All(c=>c.Match!=0),"someone never got a room");
                 Check(clients[0].Match==clients[2].Match&&clients[1].Match!=clients[0].Match,"versions shared a room");
-                Check(clients[0].MatchMode.Key=="pawnrush_fun"&&clients[1].MatchMode==GameModes.KingRush&&clients[0].EarlyStartMode,"room modes");});
+                Check(clients[0].MatchMode.Key=="pawnrush_plus"&&clients[1].MatchMode==GameModes.KingRush&&clients[0].EarlyStartMode,"room modes");});
             Test("Solo Sword Fight starts immediately with one chosen enemy dummy",()=>{
                 Setup(1);var c=clients[0];ulong party=c.Party;
                 As(c,()=>c.SetMode("swordfight"));As(c,()=>c.FindMatch(true));Step();

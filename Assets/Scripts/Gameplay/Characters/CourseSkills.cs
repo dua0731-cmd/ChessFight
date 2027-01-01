@@ -31,6 +31,12 @@ namespace ChessFight.Gameplay
         // the second.
         public static System.Action<int> MiniGameDone;
 
+        // R1251 (the bishop's prayer): the race as the course knows it, for one team - how far along it a point is (m), the way it
+        // goes there (flat), and the number of the section it is in (-1: none). Null: the skills go by +Z and the runners' own way.
+        public static System.Func<Vector3, int, float> RaceMetres;
+        public static System.Func<Vector3, int, Vector3> RaceWay;
+        public static System.Func<Vector3, int> SectionOf;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -38,6 +44,9 @@ namespace ChessFight.Gameplay
             SkillTree = false;
             MatchKit = false;
             MiniGameDone = null;
+            RaceMetres = null;
+            RaceWay = null;
+            SectionOf = null;
         }
     }
 }

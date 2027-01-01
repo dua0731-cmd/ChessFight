@@ -132,6 +132,13 @@ public static class NetworkCoreTests
             X = 1, Y = 2, Z = 3, Dx = 0, Dy = 0, Dz = -1, Ux = -5, Uy = 0, Uz = 5, Count = 3, Size = 6.5f, Source = 9 });
         p.Events.Add(new SkillWireEvent { Seq = 65532, TimeMs = 123010, Mode = SkillWire.ModeSwordFight, Kind = 36, By = SkillWire.Ref(0, 2), Target = SkillWire.Ref(1, 0),
             X = 6.5f, Y = 0.4f, Z = -1, Dx = 1, Count = 1, Size = 3.5f });
+        var held = p.NewRope();   // R1250: one rope in the bishop's hands, one tied to a wall and bent round a corner
+        held.Id = 3; held.Owner = held.Near = SkillWire.Ref(0, 1); held.Far = SkillWire.Ref(1, 3); held.Rest = 3.25f; held.Turns = 1.5f;
+        p.Ropes.Add(held);
+        var tied = p.NewRope();
+        tied.Id = 4; tied.Owner = SkillWire.Ref(0, 1); tied.Flags = SkillWireRope.Tied; tied.Far = SkillWire.Ref(1, 0); tied.NearX = 4.5f; tied.NearY = 0.25f; tied.NearZ = -7;
+        tied.NearUx = -1; tied.Rest = 2.5f; tied.Left = 4.5f; tied.Trips = 1; tied.Bends = 1; tied.Bend[0] = 5; tied.Bend[1] = 0.5f; tied.Bend[2] = -6;
+        p.Ropes.Add(tied);
         return p;
     }
     static SwordWirePacket GoldenSword()
@@ -204,8 +211,11 @@ public static class NetworkCoreTests
     // runtime and as ff0482567a48188d with another.
     // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
     // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
-                          + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
+    // R1250: the two skills packets (the eighth and the ninth) are CFRF's - three more bytes in the header, the bishops' ropes
+    // before the moments, two of them in the busy one (27e6017943dc857c 0a5aaf2e798a59b6 before).
+    // The two ragdoll snapshots (the first two) carry the same magic (5692cf432cb34ea9 1bc69825b8c5743e before).
+    const string Golden = "17bee6bd89f7870a 26aeaff669f36b75 a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
+                          + "fb0b9e8e1cde363c 137967e03fa68092 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
     static RoamingFleet YardFleet(double start, uint seed) => RoamingFleet.Yard(seed, start);
@@ -548,16 +558,21 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
-        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
-        GameModes.FunOffered = true;
+        // (R1197: what these say of 폰 러쉬 추가판 does not go by this build's switches, TestSwitch.)
+        GameModes.PlusOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
+            // R1262: a collection with that many crowns in its purse and nothing bought (the prices and the road's numbers: CrownRules).
+            Func<int, CourtInventory> purse = crowns => CourtInventory.Read("5:0:80:" + new CourtInventory().Look + ":0:0:" + new string('0', 25) + ":0:" + crowns + ",0,0,0,0");
             Test("R1135 꾸미기's collection: crowns, no wrong slot, worn and saved", () => {
                 var bag = CourtInventory.Read(null);
-                Check(bag.Balance == 3 && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
+                Check(bag.Balance == CrownRules.Welcome && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
                 Check(!bag.Equip(-1) && !bag.Purchase(200) && !bag.Purchase(2) && !bag.Equip(2) && !bag.Equip(35) && !bag.Equip(5), "no such item (0-3 are gone), or not owned");
-                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == 3, "a prize is not for sale; too dear");
+                int dear = CourtInventory.Cost(8);
+                bag = purse(dear - 1);
+                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == dear - 1, "a prize is not for sale; one crown short");
+                bag = purse(CourtInventory.Cost(36));
                 Check(bag.Purchase(36) && bag.Balance == 0 && !bag.Purchase(36), "bought once");
                 Check(!bag.Purchase(5) && bag.Equip(36) && bag.Equip(4) && !bag.Equip(7), "a sword and a ride worn; an emote needs a key");
                 var read = CourtInventory.Read(bag.Encode());
@@ -636,36 +651,41 @@ public static class NetworkCoreTests
                 var book = new RecordBook();
                 var pr = GameModes.KingRush.Key;
                 var sf = GameModes.SwordFight.Key;
+                // R1262: the crowns are the road's: so many squares walked, this much paid.
+                Func<CourtInventory, int, int, bool> walked = (b, squares, paid) =>
+                    b.Balance == CrownRules.Welcome + squares / CrownRules.Steps - paid && b.Road.Step == squares % CrownRules.Steps;
+                int won = CrownRules.PawnRush + CrownRules.Win;
                 var hold = RecordBuild.Left(pr, PieceKind.Pawn, 3, 3); hold.Match = 1;
-                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && bag.Balance == 3, "nothing for leaving");
+                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && walked(bag, 0, 0), "nothing for leaving");
                 var first = new MatchRecord { Match = 1, Mode = pr, Result = RecordResult.Win };
-                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && bag.Balance == 4, "the match finished after all");
+                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && walked(bag, won, 0), "the match finished after all");
                 Check(!book.Add(first) && !bag.Reconcile(book) && !CourtInventory.Read(bag.Encode()).Reconcile(RecordBook.Decode(book.Encode())), "never paid twice");
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
-                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
-                bool offered = GameModes.FunOffered;
+                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && walked(bag, 10 * won, 0), "the three goals of 폰 러쉬");
+                bool offered = GameModes.PlusOffered;
                 try
                 {
-                    GameModes.FunOffered = false;
+                    GameModes.PlusOffered = false;
                     var released = new CourtInventory();
-                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 추가판's wins count in a build that does not offer it");
                 }
-                finally { GameModes.FunOffered = offered; }
+                finally { GameModes.PlusOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
-                Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
+                int squares = 10 * won + 2 * CrownRules.SwordFight, at = 100;
+                // matches lost until the three things can be paid
+                for (; bag.Balance < CourtInventory.Cost(35) + CourtInventory.Cost(5) + CourtInventory.Cost(8); squares += CrownRules.PawnRush)
+                    Check(book.Add(new MatchRecord { Match = (ulong)++at, Mode = pr, Result = RecordResult.Loss }) && bag.Reconcile(book), "one more match");
+                int paid = CourtInventory.Cost(35) + CourtInventory.Cost(5) + CourtInventory.Cost(8);
+                Check(walked(bag, squares, 0) && bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && walked(bag, squares, paid), "all three bought");
                 foreach (int i in new[] { 4, 5, 6, 8, 9, 10, 35, 37, 39 })
                     Check(CourtInventory.Read(bag.Encode()).Owned(i), "all of it kept");
-                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
+                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(1000 + i), Mode = sf, Result = RecordResult.Loss });
                 var reload = CourtInventory.Read(bag.Encode());
-                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && reload.Balance == 4 + RecordBook.Kept && !reload.Reconcile(book), "matches the list no longer keeps count"); });
+                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && walked(reload, squares + RecordBook.Kept * CrownRules.SwordFight, paid) && !reload.Reconcile(book), "matches the list no longer keeps count"); });
             Test("R1135 emote keys: the free one on Ctrl+1, a bought one on the first empty key, swapped, cleared and kept", () => {
-                var bag = new CourtInventory();
-                var book = new RecordBook();
-                for (int i = 0; i < 35; i++) book.Add(new MatchRecord { Match = (ulong)(i + 1), Mode = GameModes.KingRush.Key, Result = RecordResult.Loss });
-                bag.Reconcile(book);
-                int opening = bag.Balance;
+                var bag = purse(20 * CrownRules.Emote + 1);
                 for (int page = 0; page < CourtInventory.Pages; page++)
                 {
                     int free = CourtInventory.Show(page, 1);
@@ -686,12 +706,11 @@ public static class NetworkCoreTests
                     Check(bag.Assign(last, 1) && !bag.Wearing(free), "one that had no key takes a key over");
                     Check(!bag.Assign(last, 6) && !bag.Assign(last, 1), "no sixth key; already there");
                 }
-                Check(bag.Balance == opening - 20 && bag.NativeKey(PieceKind.King, 1) == 0, "one crown each");
+                Check(bag.Balance == 1 && bag.NativeKey(PieceKind.King, 1) == 0, "an emote's price each");
                 var pawn = PieceKind.Pawn;
                 for (int n = 1; n <= 5; n++) bag.Assign(CourtInventory.Show(0, n), 0);
                 Check(bag.NativeKey(pawn, 1) == 0 && CourtInventory.Read(bag.Encode()).NativeKey(pawn, 1) == 0, "all of them emptied stay empty");
-                string old = new CourtInventory().Encode();
-                old = old.Substring(0, old.LastIndexOf(':') + 1);
+                string old = "4:0:80:" + new CourtInventory().Look + ":0:0:";
                 Check(CourtInventory.Read(old + new string('0', 20)).NativeKey(pawn, 1) == 1, "a save from before: the free one on its key");
                 var four = CourtInventory.Read(old + "0100" + new string('0', 16));
                 Check(four.NativeKey(pawn, 1) == 0 && four.NativeKey(pawn, 2) == 1 && four.NativeKey(PieceKind.Rook, 1) == 1, "a save with four keys a piece");
@@ -699,6 +718,95 @@ public static class NetworkCoreTests
                 var copy = bare.TestCopy();
                 for (int i = 0; i < CourtInventory.Count; ++i) Check(copy.Owned(i) == CourtInventory.Kind(i) >= 0, "all open to try");
                 Check(!bare.Owned(11) && !bare.Owned(8) && copy.Balance == bare.Balance && copy.NativeKey(pawn, 1) == 1, "the real one untouched"); });
+            // R1262 왕관 길 (CrownRoad): every number is read from CrownRules, so a price or a rule may change without these.
+            Func<int, string, RecordResult, bool, MatchRecord> ended = (match, mode, result, room) => new MatchRecord { Match = (ulong)match, Mode = mode, Result = result, Custom = room, Ours = 5, Theirs = 5 };
+            Test("R1262 왕관 길: squares by the mode and the win; the crown on the last square, the rest carried on; none for a match sat through, nor later", () => {
+                string pr = GameModes.KingRush.Key, sf = GameModes.SwordFight.Key;
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                int match = 0, walked = 0;
+                CrownWalk Play(string mode, RecordResult result, bool room = false, bool idle = false)
+                {
+                    var record = ended(++match, mode, result, room);
+                    Check(!bag.Reconcile(book) && book.Add(record), "into the book");
+                    int before = bag.Balance;
+                    var w = bag.Finish(book, record, idle);
+                    Check(w.From == CrownRules.FirstSquare + walked % CrownRules.Steps, "from where it stood");
+                    walked += w.Steps;
+                    Check(w.To == CrownRules.FirstSquare + walked % CrownRules.Steps && w.To == bag.Road.Square && bag.Road.Left == CrownRules.LastSquare - w.To, "to where it stands");
+                    Check(bag.Balance == before + w.Crowns && bag.Balance == CrownRules.Welcome + walked / CrownRules.Steps, "a crown for each time it reached the end");
+                    Check(!bag.Reconcile(book), "and never again for the same match");
+                    bag = CourtInventory.Read(bag.Encode());
+                    return w;
+                }
+                Check(bag.Road.Square == CrownRules.FirstSquare && bag.Road.Left == CrownRules.Steps, "it sets out from the pawns' own square");
+                var a = Play(pr, RecordResult.Win);
+                Check(a.Finish == CrownRules.PawnRush && a.Win == CrownRules.Win && a.Steps == a.Finish + a.Win, "a race won");
+                var b = Play(pr, RecordResult.Loss, true);
+                Check(b.Steps == CrownRules.PawnRush && b.Win == 0, "one lost, in a room");
+                Check(Play(sf, RecordResult.Win).Steps == CrownRules.SwordFight + CrownRules.Win && Play(sf, RecordResult.Draw).Steps == CrownRules.SwordFight, "소드 파이트; a draw is no win");
+                var idle = Play(pr, RecordResult.Win, false, true);
+                Check(idle.Idle && idle.Steps == 0 && idle.Crowns == 0 && idle.From == idle.To, "sat through");
+                for (int i = 0; i < 40; i++) Play(i % 3 == 0 ? sf : GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, (RecordResult)(i % 2), i % 5 == 0, i % 7 == 0);
+                Check(bag.Balance > CrownRules.Welcome && bag.Progress(0) == CourtInventory.Target(0), "crowns came"); });
+            Test("R1262 왕관 길: Steam's totals on a new PC walk once; a lost book costs nothing and pays nothing twice", () => {
+                string pr = GameModes.KingRush.Key, sf = GameModes.SwordFight.Key;
+                var book = new RecordBook();
+                for (int i = 1; i <= 30; i++) book.Add(ended(i, i % 2 == 0 ? pr : sf, i % 3 == 0 ? RecordResult.Win : RecordResult.Loss, false));
+                int squares = 15 * CrownRules.PawnRush + 15 * CrownRules.SwordFight + 10 * CrownRules.Win;
+                var bag = new CourtInventory();
+                Check(bag.Reconcile(book) && !bag.Reconcile(book) && bag.Balance == CrownRules.Welcome + squares / CrownRules.Steps && bag.Road.Step == squares % CrownRules.Steps, "all of them, once");
+                int crowns = bag.Balance, step = bag.Road.Step;
+                var empty = new RecordBook();
+                Check(!bag.Reconcile(empty) && bag.Balance == crowns, "the book lost");
+                var next = ended(31, sf, RecordResult.Loss, false);
+                empty.Add(next);
+                Check(bag.Finish(empty, next).Steps == CrownRules.SwordFight && !bag.Reconcile(empty), "a match after it still walks");
+                book.Add(next);
+                Check(!bag.Reconcile(book) && bag.Balance * CrownRules.Steps + bag.Road.Step == crowns * CrownRules.Steps + step + CrownRules.SwordFight, "the old ones given back are not walked again"); });
+            Test("R1262 왕관 길: a collection from before it keeps its crowns, its things and its keys; a price raised later takes nothing back", () => {
+                var book = new RecordBook();
+                for (int i = 1; i <= 40; i++) book.Add(ended(i, GameModes.KingRush.Key, RecordResult.Loss, false));
+                // 40 matches, a crown each: 3 + 40; bought the king's first sword (3), the duck (3) and three of the pawn's emotes (1 each)
+                ulong things = 1UL << 4 | 1UL << 6 | 1UL << 35 | 1UL << 5 | 1UL << 11 | 1UL << 12 | 1UL << 13;
+                var old = CourtInventory.Read("4:40:" + things + ":" + (6 | 7 << 4 | 1 << 8) + ":0:0:2314010000100001000010000");
+                Check(old.Balance == 3 + 40 - 3 - 3 - 3, "what was in the purse is in it still");
+                Check(old.Owned(35) && old.Wearing(35) && old.Wearing(5) && old.Owned(11) && old.Owned(13) && !old.Owned(14) && old.Owned(37) && !old.Owned(9), "everything bought and won");
+                Check(old.NativeKey(PieceKind.Pawn, 1) == 2 && old.NativeKey(PieceKind.Pawn, 2) == 3 && old.NativeKey(PieceKind.Pawn, 4) == 4, "the keys");
+                int had = old.Balance;
+                Check(old.Reconcile(book) && old.Balance == had && old.Road.Step == 0 && !old.Reconcile(book), "its matches gave their crowns then, and do not walk now");
+                var match = ended(41, GameModes.KingRush.Key, RecordResult.Loss, false);
+                book.Add(match);
+                Check(old.Finish(book, match).Steps == CrownRules.PawnRush && old.Road.Step == CrownRules.PawnRush % CrownRules.Steps, "the next one does");
+                Check(old.Purchase(36) && old.Balance == had - CourtInventory.Cost(36), "bought at today's price");
+                var kept = CourtInventory.Read(old.Encode());
+                Check(kept.Balance == old.Balance && kept.Look == old.Look && kept.Owned(36) && kept.Owned(5) && kept.Progress(1) == old.Progress(1) && kept.Road.Encode() == old.Road.Encode() && kept.Encode() == old.Encode(), "all of it kept"); });
+            Test("R1262 왕관 길: what a newer build sells is not lost in this one; nonsense is a new collection", () => {
+                string plain = new CourtInventory().Encode();
+                var f = plain.Split(':');
+                f[2] = (ulong.Parse(f[2]) | 1UL << 60).ToString();
+                f[1] = "4";
+                var newer = CourtInventory.Read(string.Join(":", f));
+                Check(!newer.Owned(60) && newer.Encode() == string.Join(":", f), "an item this build does not know, and what was paid for it");
+                foreach (string road in new[] { "", "1,2,3", "3,0,0,0,-1", "3,x,0,0,0", "99999999999,0,0,0,0" })
+                {
+                    f = plain.Split(':');
+                    f[8] = road;
+                    Check(CourtInventory.Read(string.Join(":", f)).Encode() == plain, "a broken road: " + road);
+                }
+                Check(CrownRoad.Read("3,99,0,0,0").Left > 0, "never past the last square"); });
+            Test("R1262 shop: everything not free or a prize has its price, a later set is dearer, and it all costs more than the first crowns", () => {
+                int all = 0, things = 0;
+                for (int i = 0; i < CourtInventory.Count; i++)
+                {
+                    int cost = CourtInventory.Cost(i);
+                    bool sold = CourtInventory.Kind(i) >= 0 && CourtInventory.GoalFor(i) < 0 && CourtInventory.Native(i) != 1 && i != 4 && CourtInventory.Kind(i) != CourtInventory.Spray;
+                    Check(cost > 0 == sold, "for sale or not: " + i);
+                    if (CourtInventory.Set(i) > 0 && CourtInventory.GoalFor(i) < 0) Check(cost > CrownRules.Sword(CourtInventory.Set(i) - 1), "a later set is dearer: " + i);
+                    all += cost;
+                    if (cost > 0) things++;
+                }
+                Check(things == 35 && all > CrownRules.Welcome, "thirty-five things"); });
             Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
                 var r = new MatchResult { Sword = true, WinningTeam = 1 };
                 r.Score[0] = 3; r.Score[1] = 11;
@@ -902,6 +1010,29 @@ public static class NetworkCoreTests
                 Check(TestSwitch.TeamBuild(false) != SteamEdition.On && TestSwitch.Allowed(true) && TestSwitch.Allowed(false) != SteamEdition.On, "the tests' tools too");
                 Check(SteamEdition.SavedKey("a") == (SteamEdition.On ? "Steam1.a" : "a") && SteamEdition.KeepsCount(480, 480) != SteamEdition.On && SteamEdition.KeepsCount(5, 480), "a fresh start, and the test boards left alone");
                 Check(PawnRushCourseTable.Parse(written, SteamEdition.Offers).Count == (SteamEdition.On ? ours.Count : whole.Count), "what this build plays"); });
+            // R1215 (dy, 2026-12-30: "아른실 맵 6개 제작해가지고 게임에 넣어달라고 해줘. 방장 설정에서 조절할 수 있게", and two more).
+            Test("R1215 the throne rooms a room may pick: the game's own hall when nothing is, each of the eight alike for every seed", () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Loading", "PawnRushCourse.txt");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Resources/Loading/PawnRushCourse.txt not found");
+                var table = PawnRushCourseTable.Parse(System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8));
+                int ending = PawnRushSections.SlotCount - 1;
+                var keys = table.Keys(ending);
+                Check(table.Drawn(ending) == 1 && keys[0] == "Final_AudienceHall_E_ThroneStair", "one ending is drawn: " + string.Join(", ", keys));
+                Check(keys.Count == 9 && keys.Count <= PawnRushCoursePicks.MaxChoice, "eight rooms after it: " + keys.Count);
+                for (int n = 1; n < keys.Count; n++) Check(keys[n].StartsWith("Final_ThroneRoom" + n + "_", StringComparison.Ordinal) && table.Names(ending)[n].StartsWith("국왕 알현실 " + n + " · ", StringComparison.Ordinal), "room " + n + ": " + keys[n]);
+                for (int pick = 0; pick <= keys.Count; pick++)
+                    for (int seed = 0; seed < 60; seed++)
+                    {
+                        var picks = table.Picks(seed, 0, PawnRushCoursePicks.With(0, ending, pick));
+                        var plain = table.Picks(seed);
+                        Check(picks[ending] == Math.Max(0, pick - 1), "pick " + pick + " plays " + picks[ending]);
+                        for (int s = 0; s < ending; s++) Check(picks[s] == plain[s], "the ending's pick changes no other slot");
+                    } });
             Test("Pawn Rush course table (R548): read as written, the round's own draw by name", () => {
                 var rows = new List<PawnRushCourseTable.Row>
                 {
@@ -5502,6 +5633,7 @@ public static class NetworkCoreTests
                 var picked=new PawnRushRules().With(0,PawnRushRules.ReliefBoth).With(1,PawnRushRules.AfterDelay);
                 Check(picked.Relief==0&&picked.After==0&&picked.EndingMap==0&&picked.Of(0)==0&&picked.Of(1)==0&&picked.Of(2)==0&&picked.Encode()==0,"With and Of: a settled rule is not picked");
                 Check(PawnRushRules.Settings.Length==3&&PawnRushRules.Choices.Length==3&&PawnRushRules.Choices[0].Length==PawnRushRules.ReliefLast+1&&PawnRushRules.Choices[1].Length==PawnRushRules.AfterLast+1&&PawnRushRules.MapSetting==2&&PawnRushRules.Choices[PawnRushRules.MapSetting].Length==PawnRushRules.MapLast+1,"the panel's names");
+                Check(Enumerable.Range(0,7).All(n=>PawnRushRules.GatherNeeded(n)==n),"R1235: the gold pad waits for every player of the team in the match, and for nobody when there is none");
                 Check(PawnRushRules.Ready(1,PawnRushRules.AfterGather)&&PawnRushRules.Ready(0,2)&&PawnRushRules.Ready(1,PawnRushRules.AfterDelay),"what is built so far");
                 // JY-skill-lab (X-판17): the crown platform held 1.5 s, its own bit (not on main's room panel); and the hold's count.
                 var held=PawnRushRules.Decode(new PawnRushRules{Skills=2,Hold=PawnRushRules.HoldOn}.Encode());
@@ -5519,11 +5651,11 @@ public static class NetworkCoreTests
                 Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==5&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==5,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
                 // R1009, R1141: the lobby's mode screen - Pawn Rush offers 5 a side (3 or 6 before R1141, 5 or 6 before R1147: PawnRushSix), Sword Fight plays 4 a side (never fewer than the party)
-                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushFun.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushPlus.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
                 Check(MatchFormat.Queue(GameModes.KingRush.Key,5,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,5)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,6)==5&&MatchFormat.Queue(GameModes.KingRush.Key,3,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==5
-                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
+                      &&MatchFormat.Queue(GameModes.PawnRushPlus.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -5569,7 +5701,7 @@ public static class NetworkCoreTests
                 Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
                       &&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
                 // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): Pawn Rush's takes five at most for now.
-                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushFun.Key,6)&&MatchFormat.Allowed(6,false)
+                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushPlus.Key,6)&&MatchFormat.Allowed(6,false)
                       &&string.Format(MatchFormat.TooBigMessage(GameModes.KingRush.Key),MatchFormat.MostParty(GameModes.KingRush.Key))=="폰 러쉬 매칭은 5명까지인 파티만 할 수 있습니다."
                       &&MatchFormat.TooBigMessage(GameModes.SwordFight.Key)==MatchFormat.FixedSizeMessage&&MatchFormat.MostParty(GameModes.SwordFight.Key)==4,"what Pawn Rush's random matching takes");
                 Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
@@ -5600,6 +5732,32 @@ public static class NetworkCoreTests
                 for (int seed=0; seed<40; seed++)
                     for (int map=1; map<=4; map++)
                         Check(hallTable.PickNames(seed,map)[5]==hallTable.Names(5)[map-1]&&hallTable.PickNames(seed,map)[0]==hallTable.PickNames(seed)[0],"the course table pins the same hall: seed "+seed+" map "+map); });
+            Test("R1251: the bishop's prayer - 29 results in six cells, the steps by time, the draw even and by the skill tree's switches, and its options in a loadout's text", () => {
+                var all=new HashSet<int>(); int[] want={3,6,8,3,5,4};
+                for (int c=0; c<6; c++) { var cell=PawnRushPrayer.Cell(c>=3,c%3+1); Check(cell.Length==want[c],"a cell's results: "+c);
+                    foreach (int id in cell) Check(all.Add(id)&&PawnRushPrayer.IsGift(id)&&PawnRushPrayer.StepOf(id)==c%3+1&&PawnRushPrayer.ForAhead(id)==(c>=3)&&PawnRushPrayer.IdOf(PawnRushPrayer.IndexOf(id))==id&&PawnRushSkillIds.OfPrayer(id),"a result in one cell only: "+id); }
+                Check(all.Count==29&&PawnRushPrayer.Count==29&&PawnRushSkillIds.Prayer==183&&PawnRushPrayer.First==184&&PawnRushPrayer.Last==212&&!PawnRushPrayer.IsGift(PawnRushSkillIds.Prayer)&&PawnRushPrayer.IndexOf(PawnRushSkillIds.CrossRope)==-1&&PawnRushPrayer.IdOf(-1)==0&&PawnRushPrayer.IdOf(29)==0,"twenty-nine results, their numbers");
+                for (int w=0; w<6; w++) { var wheel=PawnRushPrayer.Wheel(w%3+1,w>=3); Check(wheel.Length==PawnRushPrayer.Wedges&&wheel.All(id=>id==0||PawnRushPrayer.IsGift(id))&&(w%3<2||wheel.All(id=>id!=0)),"the coins' wheel: eight wedges, results or nothing; nothing empty on the gold one: "+w); }
+                Check(!PawnRushPrayer.IsGift(PawnRushSkillIds.TitheWalk)&&!PawnRushPrayer.IsGift(PawnRushSkillIds.Roulette)&&PawnRushSkillIds.OfPrayer(PawnRushSkillIds.Roulette)&&!PawnRushSkillIds.OfPrayer(PawnRushSkillIds.QueenBlade)&&PawnRushSkillIds.GivesGift(PawnRushSkillIds.Roulette)&&!PawnRushSkillIds.GivesGift(PawnRushSkillIds.TitheWalk),"the wheel's two skills are no results themselves");
+                Check(all.Count(PawnRushPrayer.IsRelic)==6,"six of them holy relics");
+                Check(PawnRushPrayer.StepAt(1.49f,1.5f,3f,5f)==0&&PawnRushPrayer.StepAt(1.5f,1.5f,3f,5f)==1&&PawnRushPrayer.StepAt(4.9f,1.5f,3f,5f)==2&&PawnRushPrayer.StepAt(60f,1.5f,3f,5f)==3,"how long he prayed is the step");
+                var rules=new PawnRushLoadout(); var seen=new Dictionary<int,int>();
+                for (uint roll=0; roll<800; roll++) { int id=PawnRushPrayer.Draw(rules,false,3,roll); seen.TryGetValue(id,out int n); seen[id]=n+1; }
+                Check(seen.Count==8&&seen.Values.All(n=>n==100)&&PawnRushPrayer.Draw(rules,false,0,7)==0,"every result of the cell as likely; nothing before the first step");
+                Check(rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(PawnRushSkillIds.Greed))&&!rules.PrayIn(PawnRushSkillIds.Greed)&&!rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(PawnRushSkillIds.Greed)),"a result taken out of the draw, once");
+                for (uint roll=0; roll<60; roll++) Check(PawnRushPrayer.Draw(rules,false,3,roll)!=PawnRushSkillIds.Greed,"what is out never comes");
+                foreach (int id in PawnRushPrayer.Cell(false,3)) rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(id));
+                Check(PawnRushPrayer.StepOf(PawnRushPrayer.Draw(rules,false,3,4))==3,"a cell all taken out still gives one of it");
+                Check(rules.Apply(PawnRushLoadout.OpPrayAlways,1+PawnRushPrayer.IndexOf(PawnRushSkillIds.Choir))&&PawnRushPrayer.Draw(rules,false,1,5)==PawnRushSkillIds.Choir&&rules.Apply(PawnRushLoadout.OpPrayAlways,0)&&rules.prayAlways==0&&!rules.Apply(PawnRushLoadout.OpPrayAlways,30),"one result whatever is prayed for");
+                Check(PawnRushPrayer.Ahead(rules,2,4)&&!PawnRushPrayer.Ahead(rules,1,4)&&PawnRushPrayer.Ahead(rules,0,0),"ahead with half of the enemies behind him");
+                Check(rules.Apply(PawnRushLoadout.OpPraySide,PawnRushPrayer.SideBehind)&&!PawnRushPrayer.Ahead(rules,4,4)&&rules.Apply(PawnRushLoadout.OpPraySide,PawnRushPrayer.SideAhead)&&PawnRushPrayer.Ahead(rules,0,4)&&!rules.Apply(PawnRushLoadout.OpPraySide,3),"or held to one side");
+                Check(rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&rules.prayCrawl&&!rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&!rules.Apply(PawnRushLoadout.OpPrayIn,29)&&!rules.Apply(PawnRushLoadout.OpPrayIn,-1),"how he prays; no such result");
+                var read=PawnRushLoadout.Decode(rules.Encode());
+                Check(read.Same(rules)&&read.prayOut==rules.prayOut&&read.praySide==PawnRushPrayer.SideAhead&&read.prayCrawl,"the options go into the text and back");
+                var other=new PawnRushLoadout(); for (int i=0; i<PawnRushLoadout.PrayOutParts; i++) other.Apply(PawnRushLoadout.PrayOutOp(i),(rules.prayOut>>(8*i))&255);
+                Check(other.prayOut==rules.prayOut&&!other.Same(rules),"the switches eight at a time; another crawl or side is another loadout");
+                string old=rules.Encode(); old=old.Substring(0,old.LastIndexOf('|'));
+                Check(PawnRushLoadout.Decode(old).prayOut==0&&PawnRushLoadout.Decode(old).Skill(PieceKind.Pawn,0)==rules.Skill(PieceKind.Pawn,0),"a text from before the prayer still reads"); });
             Test("JY-skill-lab: the skill loadout - the game's own is one old skill a piece, any skill sits in any slot, and it goes into a text and back", () => {
                 var now=PawnRushLoadout.Preset(0);
                 Check(now.system==PawnRushLoadout.One&&now.Plays(0)&&!now.Plays(1)&&!now.Plays(2)&&now.Plays(PawnRushLoadout.UltSlot)&&now.NormalSlots==1&&now.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.TwoSteps&&now.Skill(PieceKind.Knight,0)==PawnRushSkillIds.TurnLeap&&now.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.CrossRope&&now.Skill(PieceKind.Rook,0)==PawnRushSkillIds.ChainPull&&now.Skill(PieceKind.Queen,0)==PawnRushSkillIds.RingShove,"the skills as they are");
@@ -5753,8 +5911,8 @@ public static class NetworkCoreTests
                 // The meeting's list (2026-11-30), each piece's in the skill tree's order; the pawn's diagonal hit its own skill.
                 Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
                       &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
-                // R1030 (2027-01-01): Sword Fight's queen has 체크메이트 일섬 (183), an ultimate like the bishop's 182; Pawn Rush keeps 123.
-                Check(PawnRushSkillIds.CheckmateCut==183&&PawnRushSkillIds.Driven(183)&&PawnRushSkillIds.Driven(182)&&!PawnRushSkillIds.SetFour(183)&&!PawnRushSkillIds.FinalCandidate(183)&&!PawnRushSkillIds.FirstConfirmed(183)&&PawnRushSkillIds.QueenDescent==123,"the queen's 체크메이트 일섬: Sword Fight's own ultimate, in none of Pawn Rush's sets");
+                // R1030 (2027-01-01): Sword Fight's queen has 체크메이트 일섬 (231), an ultimate like the bishop's 182; Pawn Rush keeps 123.
+                Check(PawnRushSkillIds.CheckmateCut==231&&PawnRushSkillIds.Driven(231)&&PawnRushSkillIds.Driven(182)&&!PawnRushSkillIds.SetFour(231)&&!PawnRushSkillIds.FinalCandidate(231)&&!PawnRushSkillIds.FirstConfirmed(231)&&PawnRushSkillIds.QueenDescent==123,"the queen's 체크메이트 일섬: Sword Fight's own ultimate, in none of Pawn Rush's sets");
                 int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
                       bishop={PawnRushSkillIds.CrossRope,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.PinBeam}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
                       queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.RingShove,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
@@ -6509,6 +6667,71 @@ public static class NetworkCoreTests
                           && again.Situations.Zip(l.Situations, (x, y) => x.From.Is(y.From.File, y.From.Rank) && x.Kind == y.Kind).All(ok => ok), "same seed, seed " + seed);
                 }
                 Check(doubles > 50 && knights > 100 && pawns > 50, "every kind comes up: double " + doubles + ", knight " + knights + ", pawn " + pawns); });
+            Test("R1233 telescope cover: three real stars of seven, one read at a time, open for good; two bytes tell it", () => {
+                int n = TelescopeCoverRules.Pads;
+                const float dt = .02f;
+                var often = new int[n];
+                for (uint seed = 1; seed <= 2000; seed++)
+                {
+                    var a = new TelescopeCoverRules(); var b = new TelescopeCoverRules();
+                    a.Begin(seed); b.Begin(seed);
+                    int real = 0;
+                    for (int i = 0; i < n; i++) { Check(a.IsReal(i) == b.IsReal(i), "the same seed, the same stars"); if (a.IsReal(i)) { real++; often[i]++; } }
+                    Check(real == TelescopeCoverRules.Real && !a.Open && a.Found == 0 && a.Reading == -1, "three real, shut, seed " + seed);
+                }
+                Check(often.All(k => k > 750 && k < 970), "every pad as often real as another: " + string.Join(" ", often));
+
+                // One pawn on every pad at once: still one after another, and never sooner than three readings.
+                float least = 99f, most = 0f, sum = 0f;
+                for (uint seed = 1; seed <= 300; seed++)
+                {
+                    var r = new TelescopeCoverRules(); r.Begin(seed);
+                    var on = Enumerable.Repeat(true, n).ToArray();
+                    float t = 0f; int last = -1, reads = 0;
+                    while (!r.Open && t < 60f)
+                    {
+                        int done = r.Step(dt, on); t += dt;
+                        if (done >= 0) { Check(done != last && r.IsRead(done) && r.Lit(done) == r.IsReal(done) && r.Dark(done) != r.IsReal(done), "read once"); last = done; reads++; }
+                    }
+                    Check(r.Open && r.Found == 3 && r.Step(dt, on) == -1, "it opens and stays, seed " + seed);
+                    Check(reads >= 3 && reads <= n && t >= reads * TelescopeCoverRules.ReadSeconds - .1f, reads + " readings in " + t);
+                    least = Math.Min(least, t); most = Math.Max(most, t); sum += t;
+                }
+                Check(least > 8.9f && most < 25f && sum / 300f > 17f && sum / 300f < 23f, "a team's time: " + least + " .. " + most + ", mean " + sum / 300f);
+
+                // Shoved off, it starts again; a hop does not.
+                var s = new TelescopeCoverRules(); s.Begin(5);
+                var one = new bool[n]; one[2] = true;
+                for (int i = 0; i < 100; i++) s.Step(dt, one);
+                float had = s.Progress;
+                one[2] = false; for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == 2 && s.Progress == had, "a hop keeps it");
+                for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == -1 && s.Progress == 0f && !s.IsRead(2), "shoved off, it is lost");
+                // Who came first is read first, and an empty stage reads nothing.
+                one[4] = true; s.Step(dt, one); one[1] = true; s.Step(dt, one);
+                Check(s.Reading == 4, "the first there");
+                one[4] = false; for (int i = 0; i < 20; i++) s.Step(dt, one);
+                Check(s.Reading == 1, "then the next");
+
+                // The state across, half way through a reading, after one, open and relieved.
+                var buffer = new byte[TelescopeCoverRules.NetBytes];
+                var host = new TelescopeCoverRules(); var other = new TelescopeCoverRules(); host.Begin(77); other.Begin(77);
+                var all = Enumerable.Repeat(true, n).ToArray();
+                for (int step = 0; step < 1500; step++)
+                {
+                    host.Step(dt, all);
+                    var w = new NetBlock(buffer, 0, buffer.Length); host.Write(ref w);
+                    var back = new NetBlock(buffer, 0, buffer.Length); other.Read(ref back);
+                    Check(w.Written == TelescopeCoverRules.NetBytes && other.Reading == host.Reading && other.Open == host.Open && other.Found == host.Found
+                          && Math.Abs(other.Progress - host.Progress) < .02f, "the same there, step " + step);
+                    for (int i = 0; i < n; i++) Check(other.Lit(i) == host.Lit(i) && other.Dark(i) == host.Dark(i), "pad " + i);
+                }
+                Check(host.Open, "open by then");
+                var given = new TelescopeCoverRules(); given.Begin(9); given.Relieve();
+                var g = new NetBlock(buffer, 0, buffer.Length); given.Write(ref g);
+                other.Begin(9); Check(!other.Open, "a new round shuts it"); var h = new NetBlock(buffer, 0, buffer.Length); other.Read(ref h);
+                Check(given.Open && given.Found == 0 && other.Open, "relieved, it is open everywhere"); });
             Test("R543 scale: three to six a side, the baseline five; one or two a side play the smallest", () => {
                 Check(MiniGameScale.Clamp(1) == 3 && MiniGameScale.Clamp(2) == 3 && MiniGameScale.Clamp(5) == 5 && MiniGameScale.Clamp(9) == 6, "clamp");
                 Check(MiniGameScale.Workers(3) == 4 && MiniGameScale.Workers(5) == PawnRushMissions.WorkerCap && MiniGameScale.Workers(6) == 5, "who counts at once");
@@ -6590,16 +6813,30 @@ public static class NetworkCoreTests
                 Check(six.Rows == 6 && Math.Abs(six.Row - 10f / 6f) < 1e-5f && six.PreLaid == 0 && Math.Abs(six.SlotZ(11) - (16f - 5f / 6f)) < 1e-4f && six.Snap(1f, 6.2f, 0) == 1
                       && six.OverChasm(0f, 15.9f, 0x3FF) && !six.OverChasm(0f, 15.9f, 0xFFF), "six a side: six rows of 1.67 m");
                 Check(PlankBoard.MaxBytes == 31 && PlankBoard.MaxBytes <= PawnRushNetState.BlockBytes, "the block fits"); });
-            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars turn at 70 %", () => {
+            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars never outrun a pawn", () => {
                 Check(Math.Abs(DrawbridgeRope.Speed(3, 0, MiniGameScale.RopeForce(3)) - DrawbridgeRope.Speed(5, 0)) < 1e-4f, "three of three pull as five did");
                 Check(DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(6)) < DrawbridgeRope.Speed(4, 0) && DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(4)) > DrawbridgeRope.Speed(4, 0), "heavier at six, lighter at four");
                 Check(DrawbridgeRope.Speed(9, 0, MiniGameScale.RopeForce(3)) <= DrawbridgeRope.MaxSpeed + 1e-6f, "never faster than the rope runs");
                 Check(Math.Abs(DrawbridgeRope.Speed(1, 5, MiniGameScale.RopeForce(6)) - DrawbridgeRope.MinSpeed) < 1e-6f && DrawbridgeRope.Speed(0, 0, 2f) == 0f, "one puller always gets somewhere");
-                Check(Math.Abs(MiniGameScale.CapstanTurnRate - .091f) < 1e-5f && MiniGameScale.CapstanSpeedPushers == 4, "70 % of 0.13 turns a second a pusher");
                 for (int n = 3; n <= 6; n++) Check(MiniGameScale.CapstanBars(n) == n, "a bar a player at " + n);
-                // Five a side: six turns at the new top speed take about what eight took at the old one.
-                float before = 8f / (4 * .13f), now = MiniGameScale.CapstanTurns(5) / (MiniGameScale.CapstanSpeedPushers * MiniGameScale.CapstanTurnRate);
-                Check(Math.Abs(now - before) < 2f, "the baseline's time: " + before + " s -> " + now + " s"); });
+                // R1235: every pusher of the team adds to the speed, and with all of them the bars' tips (3 m out) go no faster than a pawn runs (2.5 m/s).
+                for (int n = 3; n <= 6; n++)
+                {
+                    Check(MiniGameScale.CapstanRate(0, n) == 0f && Math.Abs(MiniGameScale.CapstanRate(1, n) - .05f) < 1e-6f, "nobody, one at " + n);
+                    for (int k = 2; k <= n; k++) Check(MiniGameScale.CapstanRate(k, n) > MiniGameScale.CapstanRate(k - 1, n) + .01f, "one more pusher adds: " + k + " of " + n);
+                    Check(MiniGameScale.CapstanRate(9, n) == MiniGameScale.CapstanRate(n, n) && 2 * Math.PI * 3 * MiniGameScale.CapstanRate(n, n) < 2.5, "a run keeps up at " + n);
+                    float alone = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(1, n), all = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(n, n);
+                    Check(alone >= 40f && alone <= 80f && all > 15f && all < 31f, "the time it takes at " + n + ": alone " + alone + " s, all " + all + " s");
+                }
+                // The governor: pushes that add their own speed after the cap (as the physics does) still end at the limit.
+                foreach (float extra in new[] { 0f, 4f, 12f })
+                {
+                    var governor = new TurnGovernor(); float went = 0f, gone = 0f; const float step = .02f, limit = 18f;
+                    for (int i = 0; i < 500; i++) { gone = (governor.Cap(limit, gone, step) + extra) * step; went += gone; }
+                    Check(Math.Abs(went / 10f - limit) < .6f, "held at 18 a second with " + extra + " added: " + went / 10f);
+                }
+                var idle = new TurnGovernor(); idle.Cap(18f, 5f, .02f);
+                Check(idle.Cap(0f, 0f, .02f) == 0f && idle.Cap(18f, 0f, .02f) == 18f, "nobody at the bars: they stand, and nothing is held against the next"); });
             Test("R543 E bell towers: a 9 m tower a player, every top out of a dive's reach of every other, clear of the room's gallery and chandeliers", () => {
                 Check(BellTowers.DiveReach(0f) > 5f && BellTowers.DiveReach(0f) < BellTowers.MinGap - .5f, "a dive's reach on the level: " + BellTowers.DiveReach(0f));
                 Check(BellTowers.DiveReach(1.5f) > BellTowers.MinGap, "a top 1.5 m lower would be in reach: " + BellTowers.DiveReach(1.5f));
@@ -7071,6 +7308,51 @@ public static class NetworkCoreTests
                 var badStage=(byte[])b.Clone(); badStage[SkillWire.HeaderBytes+1]=9;
                 Check(!SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(badStage)),badStage.Length,q),"stage out of range");
                 SkillWire.Place(SkillWire.Ref(1,5),out int team,out int slot); Check(team==1&&slot==5&&SkillWire.Ref(2,0)==SkillWire.None,"roster places"); });
+            Test("Skills packet (R1250): a bishop's ropes - held, a leash round two corners, a trip rope between pegs - come back whole; bad ones are refused", () => {
+                var p=new SkillWirePacket{HostTimeMs=5000,FirstSeq=7};
+                p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(0,2),Stage=2,Target=SkillWire.Ref(1,1),Other=SkillWire.None,D=4});
+                var held=p.NewRope(); held.Id=1; held.Owner=held.Near=SkillWire.Ref(0,2); held.Far=SkillWire.Ref(1,1); held.Rest=3.456f; held.Turns=-1.875f; p.Ropes.Add(held);
+                var leash=p.NewRope(); leash.Id=2; leash.Owner=SkillWire.Ref(0,2); leash.Flags=SkillWireRope.Tied; leash.Far=SkillWire.Ref(1,3); leash.NearX=-12.5f; leash.NearY=7.25f; leash.NearZ=566.75f; leash.NearUx=1f;
+                leash.Rest=5.02f; leash.Left=4.4f; leash.Bends=2; for(int i=0;i<6;i++) leash.Bend[i]=i*1.5f; p.Ropes.Add(leash);
+                var trip=p.NewRope(); trip.Id=65535; trip.Owner=SkillWire.None; trip.Flags=SkillWireRope.Tied|SkillWireRope.NearPeg|SkillWireRope.FarPeg; trip.NearX=1; trip.FarX=-3; trip.FarY=0.25f; trip.FarZ=9;
+                trip.NearUy=trip.FarUy=1f; trip.Rest=4f; trip.Left=12f; trip.Trips=2; p.Ropes.Add(trip);
+                p.Events.Add(new SkillWireEvent{Seq=7,TimeMs=4990,Kind=3,By=SkillWire.Ref(0,2),Target=SkillWire.None});
+                Check(SkillWire.RopeSize(held)==13&&SkillWire.RopeSize(leash)==13+11+16&&SkillWire.RopeSize(trip)==35&&SkillWire.RopesSize(p)==88,"sizes as documented");
+                byte[] b=Through(w=>SkillWire.Write(w,p));
+                Check(b.Length==SkillWire.Size(1,0,0,1,88),"length "+b.Length);
+                var q=new SkillWirePacket(); q.Ropes.Add(q.NewRope());   // (a packet used before)
+                Func<byte[],bool> reads=x=>SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(x)),x.Length,q);
+                Check(reads(b)&&q.Ropes.Count==3&&q.Events.Count==1&&q.Events[0].Seq==7,"read, and what comes after the ropes");
+                var h=q.Ropes[0]; var l=q.Ropes[1]; var t=q.Ropes[2];
+                Check(h.Id==1&&h.Near==SkillWire.Ref(0,2)&&h.Far==SkillWire.Ref(1,1)&&h.Flags==0&&h.Bends==0&&Math.Abs(h.Rest-3.46f)<0.001f&&Math.Abs(h.Turns+1.875f)<0.0011f,"held");
+                Check(l.Id==2&&l.Near==SkillWire.None&&l.Far==SkillWire.Ref(1,3)&&l.Flags==SkillWireRope.Tied&&Math.Abs(l.NearZ-566.75f)<0.0011f&&Math.Abs(l.NearUx-1f)<0.01f&&Math.Abs(l.Left-4.4f)<0.051f,"leash");
+                Check(l.Bends==2&&Math.Abs(l.Bend[1]-1.5f)<0.006f&&Math.Abs(l.Bend[3]-4.5f)<0.0011f&&Math.Abs(l.Bend[5]-7.5f)<0.0011f,"its corners");
+                Check(t.Id==65535&&t.Owner==SkillWire.None&&t.Flags==7&&t.Trips==2&&Math.Abs(t.FarX+3f)<0.0011f&&Math.Abs(t.FarUy-1f)<0.01f&&Math.Abs(t.Left-12f)<0.051f,"trip rope");
+                int first=SkillWire.HeaderBytes+SkillWire.StateBytes;
+                var bad=(byte[])b.Clone(); bad[first]=bad[first+1]=0; Check(!reads(bad),"a rope without a number");
+                bad=(byte[])b.Clone(); bad[first+12]=13; Check(!reads(bad),"thirteen bends");
+                bad=(byte[])b.Clone(); bad[first+12]=1; Check(!reads(bad),"a bend that is not there");
+                bad=(byte[])b.Clone(); bad[first+4]=SkillWire.None; Check(!reads(bad),"a place that is not there");
+                bad=(byte[])b.Clone(); bad[10]=2; Check(!reads(bad),"one rope fewer than its bytes");
+                bad=(byte[])b.Clone(); bad[10]=4; Check(!reads(bad),"one rope more");
+                Check(reads(b)&&q.Ropes.Count==3,"and a good one after them"); });
+            Test("Skills packet (R1250): however many ropes there are, twelve busy pieces and three moments still go into 1024 bytes", () => {
+                const int budget=1024-(4+1+8);
+                var p=new SkillWirePacket(); for(int i=0;i<12;i++) p.States.Add(new SkillWireState{Pawn=(byte)i,Target=SkillWire.None,Other=SkillWire.None});
+                int refused=0;
+                for(int i=0;i<24;i++)
+                {
+                    var o=p.NewRope(); o.Id=(ushort)(i+1); o.Bends=i%4;   // twelve bishops, one rope in hand and one laid each
+                    if(i%2==0) o.Near=o.Far=1;
+                    if(!SkillWire.RopeFits(budget,p,o)) { p.GiveBack(o); refused++; continue; }
+                    p.Ropes.Add(o);
+                }
+                int ropes=SkillWire.RopesSize(p), fit=SkillWire.EventsThatFit(budget,12,0,0,99,ropes);
+                Check(fit>=SkillWire.EventsBesideRopes&&SkillWire.Size(12,0,0,fit,ropes)<=budget,"moments beside "+p.Ropes.Count+" ropes: "+fit);
+                Check(p.Ropes.Count>=10&&p.Ropes.Count+refused==24,"ropes that went in: "+p.Ropes.Count);
+                for(int i=0;i<fit;i++) p.Events.Add(new SkillWireEvent{Seq=(ushort)(i+1),By=SkillWire.None,Target=SkillWire.None});
+                byte[] b=Through(w=>SkillWire.Write(w,p)); var q=new SkillWirePacket();
+                Check(b.Length<=budget&&SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,q)&&q.Ropes.Count==p.Ropes.Count,"reads back"); });
             Test("Skills packet (R541): points far down a seven-section round come back to the millimetre (pinned at 320 m before)", () => {
                 var p=new SkillWirePacket{HostTimeMs=1,FirstSeq=1};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(1,3),Stage=2,Px=-2000.25f,Py=15.2f,Pz=580.125f,Qx=12,Qy=-0.5f,Qz=-579.5f,Target=SkillWire.None,Other=SkillWire.None});
@@ -9632,17 +9914,17 @@ public static class NetworkCoreTests
                 Check(!SwordMatchWire.Decode(string.Join("|", cut), b => (ulong)b, out none), "version 3 is refused"); });
             // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
             // versions are, and the switch is off unless a match of that mode turns it on.
-            Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
-                Check(GameModes.Find("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Resolve("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Find("kingrush") == GameModes.KingRush, "found");
-                Check(GameModes.PawnRush("pawnrush_fun") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_fun"), "the 폰 러쉬 family");
-                Check(GameModes.PawnRushFunMode("pawnrush_fun") && !GameModes.PawnRushFunMode("kingrush") && !GameModes.PawnRushFunMode(null), "the fun one");
-                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
-                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
-                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
-                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
-                Check(GameModes.PawnRushFun.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_fun", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_fun") == 0, "the same round, the same sizes");
-                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushFun) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
-                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 개선판 turns it on"); });
+            Test("R1017: 폰 러쉬 추가판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
+                Check(GameModes.Find("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Resolve("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Find("kingrush") == GameModes.KingRush, "found");
+                Check(GameModes.PawnRush("pawnrush_plus") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_plus"), "the 폰 러쉬 family");
+                Check(GameModes.PawnRushPlusMode("pawnrush_plus") && !GameModes.PawnRushPlusMode("kingrush") && !GameModes.PawnRushPlusMode(null), "the fun one");
+                Check(GameModes.CardKey("pawnrush_plus") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
+                Check(GameModes.Versions("pawnrush_plus") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
+                Check(GameModes.VersionOf("pawnrush_plus") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
+                Check(GameModes.VersionName("pawnrush_plus") == "추가판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
+                Check(GameModes.PawnRushPlus.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_plus", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_plus") == 0, "the same round, the same sizes");
+                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushPlus) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
+                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 추가판 turns it on"); });
             Test("Sword rework: the board's chess moves - one every 20 s from 0:20, no pedestal square, a rook rolls a whole line, a diagonal never cuts the board or the respawn squares, same seed same moves, only the queen's rim for good", () => {
                 var t = SwordRework.Tune(SwordVariant.Retouch);
                 var ghosts = SwordMoves.Ghosts(180, t);
@@ -10199,6 +10481,37 @@ public static class NetworkCoreTests
                 // Two turrets take turns, one fires every time.
                 for (long n = -20; n < 20; n++)
                     Check(TurretVolleys.Turret(3, n, 2) != TurretVolleys.Turret(3, n + 1, 2) && TurretVolleys.Turret(3, n, 1) == 0, "two take turns"); });
+            Test("R1237 Pawn Rush standings: a racer that falls keeps the place it had until it stands again", () => {
+                var fall = new PawnRushStandings.FallHold();
+                double at = 0, y = 20;
+                bool Step(double down, bool dropped = false) { at += .1; y -= down; return fall.Step(y, at, dropped); }
+                Check(!Step(0, true), "nothing known yet: nothing to keep");
+                fall.Found(2, .6);
+                Check(!Step(.05) && !Step(.1), "walking down a slope is no fall");
+                fall.Found(2, .62);
+                // Off the edge: 1 m/s, 2 m/s ... each tenth of a second; the place under it is another beat's.
+                bool held = false;
+                for (int i = 1; i <= 8; i++)
+                {
+                    if (Step(.1 * i)) held = true;
+                    else fall.Found(2, i <= 2 ? .62 : .1);
+                }
+                Check(held && fall.Falling && fall.Section == 2 && Math.Abs(fall.Through - .62) < 1e-9, "the place from before the fall: " + fall.Section + " " + fall.Through);
+                // On the water (the course's rule has it): still kept, though it hardly goes down.
+                Check(Step(0, true) && Step(.02, true) && !fall.Falling, "kept while the rule has it");
+                // Put back at the checkpoint, up there: at once its own place again.
+                Check(!Step(-9), "back: no longer kept");
+                fall.Found(2, .5);
+                Check(fall.Through == .5, "and a new place taken");
+                // A fall no rule catches (down to a lower floor) ends where it lands.
+                for (int i = 1; i <= 7; i++) Step(.1 * i);
+                Check(fall.Falling && !Step(.05) && !fall.Falling, "landed");
+                // Asked again in the same moment, the same answer.
+                bool same = fall.Step(y, at, false);
+                Check(!same, "twice in one moment");
+                // A long gap (a hitch, another round) starts afresh.
+                at += 5; y -= 40;
+                Check(!fall.Step(y, at, false), "a gap is no fall"); });
             Test("R682 Pawn Rush standings: a rank from the section and how far through it, level racers share it, the list keeps this PC's own racer, the track's segments", () => {
                 // Six racers: two in the fourth section's mini-game (their team's progress 0.45), one there for the other
                 // team (0.2), three in the third section by distance.
@@ -10229,6 +10542,18 @@ public static class NetworkCoreTests
                       && PawnRushStandings.Weight(false, 0) == 1, "by the root of the length, 0.7 to 2");
                 var weights = new[] { 2, 1.1, 2, 1.1, .7, 1.1, .96 };
                 var start = new double[7]; var width = new double[7];
+                // R1236: the metres left keep the ranking's order, whatever the sections' lengths (a mini-game's is not known).
+                var metres = new double[] { 56, 0, 260, double.NaN, 40 };
+                double before = double.MaxValue;
+                for (int s = 0; s < 5; s++)
+                    foreach (double through in new[] { 0, .25, .9 })
+                    {
+                        double left = PawnRushStandings.MetresLeft(metres, 5, s, through);
+                        Check(left < before && left > 0, "further on, less to go: " + s + " " + through);
+                        before = left;
+                    }
+                Check(Math.Abs(PawnRushStandings.MetresLeft(metres, 5, 2, .5) - 190) < 1e-9 && PawnRushStandings.MetresLeft(metres, 5, 4, 1) == 0
+                      && PawnRushStandings.MetresLeft(metres, 0, 0, 0) == 0, "metres left");
                 PawnRushStandings.Layout(weights, 7, .007, start, width);
                 Check(start[0] == 0 && Math.Abs(start[6] + width[6] - 1) < 1e-9, "from 0 to 1");
                 for (int i = 1; i < 7; i++) Check(Math.Abs(start[i] - (start[i - 1] + width[i - 1] + .007)) < 1e-9, "a gap between neighbours");
@@ -10260,6 +10585,8 @@ public static class NetworkCoreTests
                       && SwordPickDraft.StageAt(5, false) == SwordPickDraft.Stage.Picking && SwordPickDraft.StageAt(19.9, false) == SwordPickDraft.Stage.Picking
                       && SwordPickDraft.StageAt(5, true) == SwordPickDraft.Stage.Closed && SwordPickDraft.StageAt(20, false) == SwordPickDraft.Stage.Closed, "found 5 s, cards 15 s");
                 Check(SwordPickDraft.Left(0) == 15 && SwordPickDraft.Left(12) == 8 && SwordPickDraft.Left(30) == 0, "seconds left on the cards");
+                // R1236: the marked piece goes out as the pick in the last second, before the close.
+                Check(!SwordPickDraft.AutoConfirms(4) && !SwordPickDraft.AutoConfirms(18.9) && SwordPickDraft.AutoConfirms(19) && SwordPickDraft.AutoConfirms(19.99) && !SwordPickDraft.AutoConfirms(20), "the marked piece confirmed at the end");
                 // The close: picks kept, everyone else one of their side's pieces left, the same draw for the same room.
                 foreach (int seed in new[] { SwordPickDraft.Seed(109775240000000001UL), SwordPickDraft.Seed(2), 7 })
                     for (int size = 1; size <= 6; size++)

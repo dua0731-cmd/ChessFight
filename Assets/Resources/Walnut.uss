@@ -68,7 +68,12 @@
 .a-face { width: 25px; height: 25px; margin-right: 9px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
     --wn-face: rgb(168, 101, 44); --wn-low: rgb(132, 74, 30); --wn-frame: rgb(245, 220, 174); --wn-frame-wide: 1.3; --wn-round: 1; }
 .a-profile .a-btn-text { font-size: 13px; }
-.a-purse { flex-direction: row; align-items: center; margin-right: 12px; }
+.a-purse { flex-direction: row; align-items: center; height: 32px; margin-right: 12px; }
+/* R1262: 왕관 길, a cell a square to the next crown (CrownRoadBar), and the plate under it while the pointer is there */
+.a-purse-road { width: 66px; height: 13px; margin-right: 9px; }
+.lobby-narrow .a-purse-road { display: none; }
+.a-road-tip { position: absolute; top: 50px; padding: 9px 20px 11px 20px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 217, 110); --wn-face: rgb(46, 27, 16); --wn-low: rgb(36, 20, 11); --wn-side: rgb(16, 8, 4);
+    --wn-depth: 3; --wn-top: rgb(255, 192, 58); --wn-top-wide: 2.6; --wn-round: 1; --wn-shade: 0.4; }
 .a-purse-crown { width: 17px; height: 13px; margin-right: 6px; }
 .a-purse-count { font-size: 14px; -unity-font-style: bold; color: rgb(255, 255, 255); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 
@@ -295,6 +300,7 @@
 .rm-pick { height: 46px; margin-top: 6px; padding: 0 16px 4px 19px; --wn-depth: 4; --wn-feel: 1; }
 .rm-pick-name { font-size: 14px; }
 .rm-pick-text { margin-top: 0; font-size: 12px; color: rgb(217, 195, 160); }
+.rm-halls .rm-pick { padding: 0 4px 4px 14px; }
 .rm-chip { height: 38px; padding: 0 4px 4px 4px; font-size: 13.5px; --wn-depth: 4; --wn-feel: 1; }
 /* (a guest sees what the manager picked, as plain as the manager does) */
 .rm-pick:disabled, .rm-chip:disabled { color: rgb(226, 206, 178); --wn-face: rgb(88, 56, 33); --wn-low: rgb(66, 40, 23); --wn-side: rgb(28, 15, 7); --wn-light: rgba(255, 240, 214, 0.18); }
@@ -722,6 +728,7 @@
 /* the last lines on strips of their channel's colour, more of them upward while it is open (the user's picks of 10-13 and 10-31: party green, team blue, no
    panel); here only the woods and the letters. A room's chat is the lobby's panel (.chat-dock). */
 .chat-match { left: 20px; bottom: 22px; width: 420px; }
+.chat-result { bottom: 84px; }   /* R1236: over the result's foot (76 px), where the crowns earned are told */
 .chat-match .chat-line, .chat-match .chat-recent-line { margin-top: 3px; padding: 4px 11px 5px 9px; background-color: rgba(38, 22, 13, 0.98); }
 .chat-match .chat-line-me { background-color: rgba(84, 52, 24, 0.98); }
 .chat-match .chat-line-all { border-color: rgb(245, 220, 174); }
