@@ -205,8 +205,27 @@ def pennants(q):
         q.faces([[F.at(c + a, v) for a, v in ((-1.3, 14.05), (1.3, 14.05), (1.3, 12.8), (0., 12.25), (-1.3, 12.8))]], "pennant", out=F.w)
 
 
+def open_front(q):
+    """The place without the castle, for a new one (the user, 2027-01-01): only the three ways through stay where the game has
+    them, each in a bare block of wall: the two teams' doors at x -12 and 12 and the king's shut gate between them."""
+    for part in [p for p in q.parts if p.startswith("PF_")]:
+        q.parts.pop(part)
+    q.part("Gates")
+    F = facing("s", 24.12)
+    for u, half, spring, wide, high in ((-12., 2., 2.5, 3.05, 6.2), (0., 2.75, 4.35, 3.9, 8.8), (12., 2., 2.5, 3.05, 6.2)):
+        hole = Hole(u, half, 0., spring)
+        q.ashlar(F, u - wide, u + wide, 0., high, "wall", holes=[hole])
+        q.arch(F, hole, .6, "trim", front=.16, reveal=1.)
+        q.pane(F, hole, "door", -1.)
+        for way, x in (("w", u - wide), ("e", u + wide)):
+            q.panel(facing(way, x), 24.1, 27., 0., high, "wall")
+        q.panel(facing("up", high), u - wide, u + wide, 24.1, 27., "wall")
+    q.panel(facing("up", -.02), -22.9, 22.9, 23.9, 60., "floor")
+
+
 def scene(place):
-    """The place's masses in Blender's scene, through the kit's own way out."""
+    """The place's masses in Blender's scene, through the kit's own way out. ("1-1o": its front left open for a new castle.)"""
+    bare, place = place.endswith("o"), place.rstrip("o")
     import importlib
     K.Kit = Grey
     plain_front()
@@ -219,9 +238,12 @@ def scene(place):
     q = court.build(0)
     for part in ("SignPost",):
         q.parts.pop(part, None)
+    if bare:
+        open_front(q)
     floor(q)
     extras(q, place)
-    pennants(q)
+    if not bare:
+        pennants(q)
     players(q)
     K.save_fbx("Assets/grey_%s.fbx" % place, [q], colours=False)
     return q
@@ -279,6 +301,7 @@ VIEWS = {
     "place": ((19.6, 9., 1.), (-4.4, 6., 26.3), 60.),          # the same corner, with the towers' tops: the concept's picture
     "near": ((16., 7.8, .8), (-6.5, 5.8, 24.), 62.),
     "front": ((0., 5.4, .6), (0., 8.6, 24.), 64.),
+    "whole": ((0., 9., -14.), (0., 10.5, 24.), 62.),            # the front to its tips and both sides at once: for how front and sides go together
     "side": ((6.4, 6.7, 2.3), (-12.8, 5.7, 20.4), 62.),         # nearer, so that the map's own side fills half of it: the orders' picture
 }
 
