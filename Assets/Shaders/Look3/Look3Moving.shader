@@ -143,11 +143,11 @@ Shader "ChessFight/Look3 Moving"
                 float3 toEye = mul(_Look3ToHall, float4(GetCameraPositionWS(), 1)).xyz - i.p;
                 float far = length(toEye);
                 half3 v = toEye / far, n = normalize(i.n);
-                half nv = saturate(dot(n, v));
+                half nv = saturate(dot(n, v)), within = Look3Within(i.p.z);     // the court behind the hall wears its stone, but not its shade and its air
 #if defined(_KIND_FLAME)
                 // white in the middle, its colour towards the edge
                 half3 burn = lerp(_Glow.rgb, dot(_Glow.rgb, 0.3333) * half3(1.5, 1.25, 0.9), nv * nv);
-                return half4(Look3Screen(Look3Hazed(burn, far, _Haze, _HazeColor.rgb), _Exposure, _Curve), 1);
+                return half4(Look3Screen(Look3Hazed(burn, far, _Haze, _HazeColor.rgb, within), _Exposure, _Curve), 1);
 #else
                 half4 air = Around(i.p, n);
                 half3 around = Look3Relit(air.rgb), sunLight = _Sun.rgb * Look3SunTimes(i.p.z), sunWay = normalize(_SunWay.xyz);
@@ -208,6 +208,8 @@ Shader "ChessFight/Look3 Moving"
                 seen *= _Base.rgb * lerp(1, 0.25 + 1.5 * chance * chance, _Cut);
                 half3 c = lerp(seen, Look3Room(i.p, reflect(-v, n), 0.05), fresnel) + sunLight * lit * Look3Shine(n, v, sunWay, 0.16) * 0.06 * saturate(nl * 4) + shine * 0.05 + glow;
 #else
+                half plain = Look3Plain(albedo) * within;
+                around = Look3BlueShade(around, Look3SkyShare(air.rgb), plain, sun);
                 half3 spec0 = lerp(_F0, albedo, metal), r = reflect(-v, n);
                 nv = saturate(nv + 0.5 * fwidth(nv));                    // as in Look3 Surface: no dotted white line at a round thing's outline
                 nv = max(nv, min(1.5 * length(fwidth(i.n)), 0.5));
@@ -218,9 +220,10 @@ Shader "ChessFight/Look3 Moving"
 #endif
                 half3 room = Look3Room(i.p, r, rough);
                 room = lerp(room, dot(room, 0.3333).xxx, _Calm);
+                room = Look3BlueRoom(room, lerp(within, plain, metal));
                 half3 c = albedo * (1 - metal) * (1 - env.g * (1 - metal)) * arrives + room * env + sunLight * sun * Look3Shine(n, v, sunWay, rough) * spec0 + shine * spec0 + glow;
 #endif
-                return half4(Look3Screen(Look3Hazed(c, far, _Haze, _HazeColor.rgb), _Exposure, _Curve), 1);
+                return half4(Look3Screen(Look3Hazed(c, far, _Haze, _HazeColor.rgb, within), _Exposure, _Curve), 1);
 #endif
             }
             ENDHLSL

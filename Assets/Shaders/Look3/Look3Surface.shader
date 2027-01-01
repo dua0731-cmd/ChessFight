@@ -209,7 +209,7 @@ Shader "ChessFight/Look3 Surface"
                     float high = max(0.012, tall);
                     half top = 0.012 / high * saturate((high - drop) / tall + 0.5);
                     Look3Baked low = Look3Bake(i.light.xy, 0, 1, 1);
-                    baked.around = lerp(low.around, baked.around, top); baked.sun = lerp(low.sun, baked.sun, top); baked.open = lerp(low.open, baked.open, top);
+                    baked.around = lerp(low.around, baked.around, top); baked.sun = lerp(low.sun, baked.sun, top); baked.open = lerp(low.open, baked.open, top); baked.sky = lerp(low.sky, baked.sky, top);
                     side = 1 - top;
                 }
                 if (_Checker > 0.5)
@@ -299,7 +299,8 @@ Shader "ChessFight/Look3 Surface"
                 // has the effect on, the player's settings turn it off), and reading the effect's picture straight darkened its walls.
                 contact = min(contact, lerp(1, GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion, 0.6));
 #endif
-                baked.around *= contact;
+                half plain = Look3Plain(albedo) * Look3Unwarned(i.positionWS, n.y);
+                baked.around = Look3BlueShade(baked.around, baked.sky, plain, sun) * contact;
                 half3 lit = baked.around + sunLight * sun;
 #if defined(_KIND_CLOTH)
                 // pile throws the sun back to where it came from, and less of it to the other side (Oren-Nayar, as in the picture's recipe)
@@ -331,7 +332,9 @@ Shader "ChessFight/Look3 Surface"
                 UNITY_BRANCH if (_Mirror < 0.99)
                 {
                     room = Room(p, r, rough);
-                    room *= _Mirrored; room = lerp(room, dot(room, 0.3333).xxx, _Calm); }
+                    room *= _Mirrored; room = lerp(room, dot(room, 0.3333).xxx, _Calm);
+                    room = Look3BlueRoom(room, lerp(1, plain, metal));
+                }
                 room = room * hide + (1 - hide) * lit * lerp(0.35, 0.5, metal);
                 diffuse *= lerp(half3(1, 1, 1), half3(0.30, 0.29, 0.27), joint.x);
                 env *= whole;
@@ -349,7 +352,7 @@ Shader "ChessFight/Look3 Surface"
                 half3 pn = normalize(i.pane.xyz);
                 half3 behind = Look3Sky(TransformObjectToWorldDir(-v), LOOK3_SKY, LOOK3_SKY_COLOUR) * half3(0.955, 0.985, 1);
                 behind = lerp(behind, Look3Room(p, reflect(-v, dot(pn, v) < 0 ? -pn : pn), 0.12), Look3PaneMirror(abs(dot(pn, v)), solid));
-                behind = Look3Hazed(behind, far, _Haze, _HazeColor.rgb);
+                behind = Look3HazedSky(behind, far, _Haze, _HazeColor.rgb);
                 c = Look3Mix(behind, c, abs(i.pane.w), _Exposure);
 #endif
 #if defined(_OVER)

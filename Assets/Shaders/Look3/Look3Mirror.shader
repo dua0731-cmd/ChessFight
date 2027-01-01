@@ -120,9 +120,10 @@ Shader "ChessFight/Look3 Mirror"
                     }
                     seen /= max(sure, 1e-4);
                 }
-                UNITY_BRANCH if (sure < 0.0005) seen = Look3Room(f.p, reflect(-f.v, f.n), max(f.rough, 0.1));
+                UNITY_BRANCH if (sure < 0.0005) seen = Look3BlueRoom(Look3Room(f.p, reflect(-f.v, f.n), max(f.rough, 0.1)), 1);
                 half2 joint = Look3Joint(i.joint);
                 half3 floorLight = Look3Unscreen(SampleSceneColor(here), _Exposure);
+                env *= 1 - Look3Away(distance(TransformObjectToWorld(f.p), GetCameraPositionWS()));      // the floor lies behind the far air, its mirror too
                 return half4(Look3Screen(floorLight + seen * env * (1 - joint.y * 0.55 - joint.x * 0.40), _Exposure, 1), 1);
             }
             ENDHLSL
@@ -200,6 +201,7 @@ Shader "ChessFight/Look3 Mirror"
                 half4 stands = Look3Standing(TEXTURE3D_ARGS(_Field, sampler_Field), f.p + float3(0, 0.30, 0), r, f.rough, _FieldLow, _FieldSize.xyz, 9, 0.06, how);
                 half3 seen = stands.rgb;
                 UNITY_BRANCH if (stands.a > 0.02) seen += stands.a * Look3Room(f.p, r, f.rough);
+                seen = Look3BlueRoom(seen, Look3Unwarned(TransformObjectToWorld(f.p), 1));      // (the frame below is blue where it has to be)
                 UNITY_BRANCH if (f.rough < 0.35)
                 {
                     float4 hit = Follow(TransformObjectToWorld(f.p + i.normalOS * 0.01), TransformObjectToWorldDir(r), _Reach, Grain(i.positionCS.xy));
