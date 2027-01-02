@@ -164,7 +164,7 @@ function Sheets([string]$out, [string]$name) {
 if ($Sets -ne '') { Run (Join-Path $Root 'sets') @('-storeSets', $Sets) 3 }
 $wanted = @($Only -split ',' | Where-Object { $_ -ne '' })
 foreach ($line in Get-Content $Jobs) {
-    $w = $line.Trim() -split '\s+'; if ($w.Count -lt 5 -or $w[0].StartsWith('#')) { continue }
+    $w = @([regex]::Matches($line, '"[^"]*"|\S+') | ForEach-Object { $_.Value }); if ($w.Count -lt 5 -or $w[0].StartsWith('#')) { continue }
     if ($wanted.Count -and -not ($wanted | Where-Object { $w[0] -like $_ })) { continue }
     $out = Join-Path $Root ("out\" + $w[0])
     if ((Test-Path "$out\notes.txt") -and (Get-Content "$out\notes.txt" -Tail 1) -eq 'done') { Say "$($w[0]) is there already"; continue }
@@ -182,7 +182,7 @@ foreach ($line in Get-Content $Jobs) {
         if (-not $script:stopped) { break }
         Remove-Item "$out\*" -Recurse -Force
     }
-    if (@(Get-ChildItem $out -Filter 'small_*.jpg').Count) { Sheets $out $w[0] }
+    if (@(Get-ChildItem $out -Filter 'small_*.jpg').Count) { try { Sheets $out $w[0] } catch { Say "no sheets: $_" } }
     Get-Content "$out\notes.txt" | ForEach-Object { "    $_" }
 }
 Say 'all jobs done'

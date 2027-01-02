@@ -12,6 +12,7 @@
 //        -storeSize 3840x2160                       the large pictures; -storePer 5 of them a moment at the most
 //        -storeKeep 60                              what stays at the end: the best, spread over the run
 //        -storePieces mix|pawn                      mix: promoted pieces among the pawns, as a match has them from course 2 on
+//        -storeSee "12 3 40;-5 8 61"                 places of the world worth having in the picture (from an earlier run's pictures.csv)
 //        -storeTries 20                             cameras drawn small and judged by their picture, a moment
 //        -storeSets cf.s2.preset=4,...              only writes settings into the copy's own key, for the next start
 //
@@ -441,10 +442,21 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
                 else if (met > v.Away * 2.2f) far++;
             }
         float n = near / (float)all, o = open / (float)all, f = far / (float)all;
+        foreach (var place in Sights)
+        {
+            var local = back * (place - v.Eye);
+            if (local.z < 3f || Mathf.Abs(local.x) > .85f * local.z * wide || Mathf.Abs(local.y) > .8f * local.z * tan) continue;
+            float length = local.magnitude;
+            v.Score += First(v.Eye, (place - v.Eye) / length, length) > length - 4f ? 2.4f : .5f;
+        }
         v.Score -= 5f * n;
         v.Score += 1.3f * Mathf.Clamp01((f + o) / .45f);                            // the place behind them has depth
         v.Score += .9f * Mathf.Clamp01(o / .14f) - 2.2f * Mathf.Max(0f, o - .5f);   // some sky, not only sky
     }
+
+    Vector3[] sights;
+    Vector3[] Sights => sights ?? (sights = (CfStoreShots.Arg("-storeSee") ?? "").Split(';').Select(p => p.Trim().Split(' ')).Where(p => p.Length == 3)
+        .Select(p => new Vector3(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture), float.Parse(p[2], CultureInfo.InvariantCulture))).ToArray());
 
     bool Hidden(Vector3 eye, Vector3 at)
     {
