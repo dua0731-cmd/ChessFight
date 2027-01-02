@@ -1,0 +1,60 @@
+# name  mode  map  seed  from  to  [more switches]: see store-shots.ps1. Names of the sets: -Only "trial*" and so on.
+# --- a first look
+trial_zoo      rush early_1-7 5001 0.3 12
+trial_rampart  rush early_1-5 5001 0.3 12
+# --- the courses the game is handed in with (SteamEdition.Maps), from four of each one's checkpoints
+garden_0    rush early_1-1 5001 0.3 12
+garden_2    rush early_1-1 5002 0.3 12 -botPilotFrom 2
+garden_4    rush early_1-1 5003 0.3 12 -botPilotFrom 4
+garden_6    rush early_1-1 5004 0.3 12 -botPilotFrom 6
+carriage_1  rush early_1-2 5001 0.3 12
+carriage_2  rush early_1-2 5002 0.3 12 -botPilotFrom 2
+carriage_3  rush early_1-2 5003 0.3 12 -botPilotFrom 3
+carriage_4  rush early_1-2 5004 0.3 12 -botPilotFrom 4
+stairs_0    rush mid_2-1 5001 0.3 12 -storePieces mix
+stairs_2    rush mid_2-1 5002 0.3 12 -storePieces mix -botPilotFrom 2
+stairs_4    rush mid_2-1 5003 0.3 12 -storePieces mix -botPilotFrom 4
+stairs_6    rush mid_2-1 5004 0.3 12 -storePieces mix -botPilotFrom 6
+banquet_0   rush mid_2-4 5001 0.3 12 -storePieces mix
+banquet_3   rush mid_2-4 5002 0.3 12 -storePieces mix -botPilotFrom 3
+banquet_6   rush mid_2-4 5003 0.3 12 -storePieces mix -botPilotFrom 6
+banquet_9   rush mid_2-4 5004 0.3 12 -storePieces mix -botPilotFrom 9
+observatory_0 rush late_3-2 5001 0.3 12 -storePieces mix
+observatory_2 rush late_3-2 5002 0.3 12 -storePieces mix -botPilotFrom 2
+observatory_4 rush late_3-2 5003 0.3 12 -storePieces mix -botPilotFrom 4
+observatory_6 rush late_3-2 5004 0.3 12 -storePieces mix -botPilotFrom 6
+wardrobe_0  rush late_3-4 5001 0.3 12 -storePieces mix
+wardrobe_2  rush late_3-4 5002 0.3 12 -storePieces mix -botPilotFrom 2
+wardrobe_4  rush late_3-4 5003 0.3 12 -storePieces mix -botPilotFrom 4
+wardrobe_6  rush late_3-4 5004 0.3 12 -storePieces mix -botPilotFrom 6
+# --- Sword Fight
+sword_a     sword 11 1 110 -storeEvery 3 -storeGap 1 -storeKeep 60
+sword_b     sword 27 1 110 -storeEvery 3 -storeGap 1 -storeKeep 60
+# --- courses that are not in it yet
+zoo_1       rush early_1-7 5002 0.3 12 -botPilotFrom 1
+zoo_2       rush early_1-7 5003 0.3 12 -botPilotFrom 2
+zoo_3       rush early_1-7 5004 0.3 12 -botPilotFrom 3
+zoo_4       rush early_1-7 5005 0.3 12 -botPilotFrom 4
+zoo_5       rush early_1-7 5006 0.3 12 -botPilotFrom 5
+rampart_2   rush early_1-5 5002 0.3 12 -botPilotFrom 2
+rampart_4   rush early_1-5 5003 0.3 12 -botPilotFrom 4
+rampart_6   rush early_1-5 5004 0.3 12 -botPilotFrom 6
+ice_0       rush early_1-6 5001 0.3 12
+ice_3       rush early_1-6 5002 0.3 12 -botPilotFrom 3
+ice_6       rush early_1-6 5003 0.3 12 -botPilotFrom 6
+lab_0       rush mid_2-7 5001 0.3 12 -storePieces mix
+lab_4       rush mid_2-7 5002 0.3 12 -storePieces mix -botPilotFrom 4
+lab_8       rush mid_2-7 5003 0.3 12 -storePieces mix -botPilotFrom 8
+# --- the team games between the courses, and the throne
+game_paint      rush early_a_paint 5001 2 24 -storeEvery 2.5 -storeGap .8
+game_drawbridge rush early_c_drawbridge 5001 2 24 -storeEvery 2.5 -storeGap .8
+game_capstan    rush early_d_capstan 5001 2 24 -storeEvery 2.5 -storeGap .8
+game_planks     rush mid_b_planks 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_bells      rush mid_e_bells 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_ballroom   rush mid_f_enpassant 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_laundry    rush mid_j_knightpads 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_escort     rush late_g_kingescort 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_checkmate  rush late_h_checkmate 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+game_checkblock rush late_i_checkblock 5001 2 24 -storeEvery 2.5 -storeGap .8 -storePieces mix
+throne_e    rush final_audiencehall_e 5001 0.3 20 -storePieces mix -storePromoted 4
+throne_war  rush final_warroom 5001 0.3 14 -storePieces mix -storePromoted 4
