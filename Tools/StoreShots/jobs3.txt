@@ -1,0 +1,14 @@
+# The third round, 2027-01-02: Sword Fight only, on main 473d71b0 (v130), the version before the rework the user threw away (R1229, v148).
+# name  mode  seed  from  to  [more switches]: see store-shots.ps1. The seed also says which four of the five pieces each side plays.
+# --- as the bots play it: cuts, charges, F and E
+sword3_a     sword 11 6 105 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_b     sword 27 6 105 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_c     sword 43 6 105 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+# --- a gauge is full every few seconds: the ultimates and the night they bring
+sword3_d     sword 64 6 105 -storeUlt 9 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_e     sword 76 6 105 -storeUlt 9 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_f     sword 92 6 105 -storeUlt 9 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_g     sword 108 6 105 -storeUlt 9 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+# --- the second half of a match: the first ultimates of its own, ghosts, the last seconds
+sword3_h     sword 5 125 238 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword3_i     sword 19 125 238 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24

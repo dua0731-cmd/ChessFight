@@ -14,6 +14,8 @@
 //        -storePieces mix|pawn                      mix: promoted pieces among the pawns, as a match has them from course 2 on
 //        -storeSee "12 3 40;-5 8 61"                 places of the world worth having in the picture (from an earlier run's pictures.csv)
 //        -storeTries 20                             cameras drawn small and judged by their picture, a moment
+//        -storeUlt 0                                Sword Fight: every so many seconds the next piece in line finds its gauge full, so that
+//                                                   its bot uses its ultimate (a match gives each piece one or two); 0: as the match does
 //        -storeSets cf.s2.preset=4,...              only writes settings into the copy's own key, for the next start
 //
 // A picture's file: 0012_group.jpg (hero: near and low, two or three pieces fill it; group; wide and vista: the course with the pieces
@@ -236,7 +238,10 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
                 return;
         }
         var at = e.by != null && e.by.Hips != null ? e.by.Hips.position : e.at;
-        Soon(.12f, at, "fx:" + e.kind, .9f);
+        var fighter = sword && e.by != null ? e.by.GetComponent<SwordFightPawn>() : null;
+        bool great = fighter != null && fighter.Skills != null && fighter.Skills.UltActive;   // (Pawn Rush's ultimates, as Sword Fight plays them)
+        Soon(.12f, at, (great ? "ult:" : "fx:") + e.kind, great ? 1.5f : .9f);
+        if (great) Soon(.4f, at, "ult2:" + e.kind, 1.4f);
     }
 
     float lastBlade = -9f;
@@ -309,20 +314,36 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         Note($"sword fight: phase {(game.Match != null ? game.Match.Phase.ToString() : "none")}, pieces " + string.Join(" ", game.Fighters.Values.Select(f => f.Pawn.Team + ":" + f.Pawn.Piece)));
     }
 
-    // Each side four different pieces, the one it leaves out not the same.
+    // Each side four different pieces, the one it leaves out not the same; which, by the seed.
     void Pick()
     {
         picked = true;
         var kinds = new[] { new[] { PieceKind.King, PieceKind.Knight, PieceKind.Rook, PieceKind.Queen, PieceKind.Bishop }, new[] { PieceKind.Queen, PieceKind.Bishop, PieceKind.Knight, PieceKind.King, PieceKind.Rook } };
-        int side = brains.Count / 2;
+        int side = brains.Count / 2, first = (int)CfStoreShots.Number("-storeSeed", 11f) % 5;
         for (int team = 0; team < 2; team++)
             for (int slot = 0; slot < side; slot++)
-                if (!game.PieceRequest((ulong)(10 + team * 6 + slot), kinds[team][slot % 5])) Note($"{team}/{slot} did not get {kinds[team][slot % 5]}");
+                if (!game.PieceRequest((ulong)(10 + team * 6 + slot), kinds[team][(slot + first) % 5])) Note($"{team}/{slot} did not get {kinds[team][(slot + first) % 5]}");
     }
+
+    float ultAt;
+    int ultTurn;
 
     void Hands()
     {
         if (game == null) return;
+        float line = CfStoreShots.Number("-storeUlt", 0f);
+        if (line > 0f && going && brains.Count > 0 && Time.time - goAt >= ultAt)
+        {
+            ultAt = Time.time - goAt + line;
+            for (int i = 0; i < brains.Count; i++)
+            {
+                var me = brains[(ultTurn * 5 + i) % brains.Count].Me;   // (one of each side in turn)
+                if (me == null || !me.Alive || me.Skills == null || !me.Skills.HasUlt || me.Skills.UltActive || me.Skills.UltGauge >= SwordFightSkills.UltFull) continue;
+                me.Skills.AddUlt(100f);
+                break;
+            }
+            ultTurn++;
+        }
         foreach (var b in brains)
         {
             if (b.Me == null || b.Failed) continue;
@@ -776,8 +797,9 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         float mean = (float)(sum / n), spread = Mathf.Sqrt(Mathf.Max(0f, (float)(square / n) - mean * mean));
         v.Light = mean;
         v.Colour = (float)(colour / n);
+        float night = v.What != null && v.What.StartsWith("ult", StringComparison.Ordinal) ? .55f : .2f;   // (an ultimate turns the board to night)
         v.Detail = probePicture.EncodeToJPG(75).Length / (float)px.Length;   // (what there is to look at, by how little it can be squeezed)
-        v.Score += 3f * Mathf.Min(v.Colour, .35f) + 2f * Mathf.Min(spread, .25f) + 2.4f * Mathf.Clamp01((v.Detail - .10f) / .20f) - 3f * Mathf.Max(0f, dark / (float)n - .2f) - 3f * Mathf.Max(0f, blown / (float)n - .2f) - 4f * Mathf.Max(0f, .22f - mean);
+        v.Score += 3f * Mathf.Min(v.Colour, .35f) + 2f * Mathf.Min(spread, .25f) + 2.4f * Mathf.Clamp01((v.Detail - .10f) / .20f) - 3f * Mathf.Max(0f, dark / (float)n - night) - 3f * Mathf.Max(0f, blown / (float)n - .2f) - 4f * Mathf.Max(0f, .22f - mean);
     }
 
     // ---------------------------------------------------------------- the pictures
