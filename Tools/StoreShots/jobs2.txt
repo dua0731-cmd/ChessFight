@@ -1,0 +1,58 @@
+# The second round: every stretch of a course, longer looks, more tries, the 24 best of each kept (a sheet of its own).
+# name  mode  map  seed  from  to  [more switches]: see store-shots.ps1
+garden2_0    rush early_1-1 6001 0.5 18 -storeTries 36 -storeKeep 24
+garden2_2    rush early_1-1 6002 0.5 18 -botPilotFrom 2 -storeTries 36 -storeKeep 24
+garden2_4    rush early_1-1 6003 0.5 18 -botPilotFrom 4 -storeTries 36 -storeKeep 24
+garden2_6    rush early_1-1 6004 0.5 18 -botPilotFrom 6 -storeTries 36 -storeKeep 24
+carriage2_1  rush early_1-2 6001 0.5 18 -storeTries 36 -storeKeep 24
+carriage2_2  rush early_1-2 6002 0.5 18 -botPilotFrom 2 -storeTries 36 -storeKeep 24
+carriage2_3  rush early_1-2 6003 0.5 18 -botPilotFrom 3 -storeTries 36 -storeKeep 24
+carriage2_4  rush early_1-2 6004 0.5 18 -botPilotFrom 4 -storeTries 36 -storeKeep 24
+stairs2_0    rush mid_2-1 6001 0.5 18 -storePieces mix -storeTries 36 -storeKeep 24
+stairs2_2    rush mid_2-1 6002 0.5 18 -storePieces mix -botPilotFrom 2 -storeTries 36 -storeKeep 24
+stairs2_4    rush mid_2-1 6003 0.5 18 -storePieces mix -botPilotFrom 4 -storeTries 36 -storeKeep 24
+stairs2_6    rush mid_2-1 6004 0.5 18 -storePieces mix -botPilotFrom 6 -storeTries 36 -storeKeep 24
+banquet2_0   rush mid_2-4 6001 0.5 18 -storePieces mix -storeTries 36 -storeKeep 24
+banquet2_3   rush mid_2-4 6002 0.5 18 -storePieces mix -botPilotFrom 3 -storeTries 36 -storeKeep 24
+banquet2_6   rush mid_2-4 6003 0.5 18 -storePieces mix -botPilotFrom 6 -storeTries 36 -storeKeep 24
+banquet2_9   rush mid_2-4 6004 0.5 18 -storePieces mix -botPilotFrom 9 -storeTries 36 -storeKeep 24
+observatory2_0 rush late_3-2 6001 0.5 18 -storePieces mix -storeTries 36 -storeKeep 24
+observatory2_2 rush late_3-2 6002 0.5 18 -storePieces mix -botPilotFrom 2 -storeTries 36 -storeKeep 24
+observatory2_4 rush late_3-2 6003 0.5 18 -storePieces mix -botPilotFrom 4 -storeTries 36 -storeKeep 24
+observatory2_6 rush late_3-2 6004 0.5 18 -storePieces mix -botPilotFrom 6 -storeTries 36 -storeKeep 24
+wardrobe2_0  rush late_3-4 6001 0.5 18 -storePieces mix -storeTries 36 -storeKeep 24
+wardrobe2_2  rush late_3-4 6002 0.5 18 -storePieces mix -botPilotFrom 2 -storeTries 36 -storeKeep 24
+wardrobe2_4  rush late_3-4 6003 0.5 18 -storePieces mix -botPilotFrom 4 -storeTries 36 -storeKeep 24
+wardrobe2_6  rush late_3-4 6004 0.5 18 -storePieces mix -botPilotFrom 6 -storeTries 36 -storeKeep 24
+# --- Sword Fight
+sword2_a     sword 11 1 110 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword2_b     sword 27 1 110 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+sword2_c     sword 43 1 110 -storeEvery 3 -storeGap .8 -storeTries 36 -storeKeep 24
+# --- courses that are not in the submission
+zoo2_0       rush early_1-7 6001 0.5 18 -storeTries 36 -storeKeep 24
+zoo2_1       rush early_1-7 6002 0.5 18 -botPilotFrom 1 -storeTries 36 -storeKeep 24
+zoo2_2       rush early_1-7 6003 0.5 18 -botPilotFrom 2 -storeTries 36 -storeKeep 24
+zoo2_3       rush early_1-7 6004 0.5 18 -botPilotFrom 3 -storeTries 36 -storeKeep 24
+zoo2_4       rush early_1-7 6005 0.5 18 -botPilotFrom 4 -storeTries 36 -storeKeep 24
+zoo2_5       rush early_1-7 6006 0.5 18 -botPilotFrom 5 -storeTries 36 -storeKeep 24
+rampart2_0   rush early_1-5 6001 0.5 18 -storeTries 36 -storeKeep 24
+rampart2_2   rush early_1-5 6002 0.5 18 -botPilotFrom 2 -storeTries 36 -storeKeep 24
+rampart2_4   rush early_1-5 6003 0.5 18 -botPilotFrom 4 -storeTries 36 -storeKeep 24
+rampart2_6   rush early_1-5 6004 0.5 18 -botPilotFrom 6 -storeTries 36 -storeKeep 24
+ice2_0       rush early_1-6 6001 0.5 18 -storeTries 36 -storeKeep 24
+ice2_4       rush early_1-6 6002 0.5 18 -botPilotFrom 4 -storeTries 36 -storeKeep 24
+lab2_0       rush mid_2-7 6001 0.5 18 -storePieces mix -storeTries 36 -storeKeep 24
+lab2_5       rush mid_2-7 6002 0.5 18 -storePieces mix -botPilotFrom 5 -storeTries 36 -storeKeep 24
+# --- the team games between the courses, and the throne
+play2_paint      rush early_a_paint 6001 2 26 -storeEvery 2.5 -storeGap .8 -storeTries 36 -storeKeep 24
+play2_drawbridge rush early_c_drawbridge 6001 2 26 -storeEvery 2.5 -storeGap .8 -storeTries 36 -storeKeep 24
+play2_capstan    rush early_d_capstan 6001 2 26 -storeEvery 2.5 -storeGap .8 -storeTries 36 -storeKeep 24
+play2_planks     rush mid_b_planks 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_bells      rush mid_e_bells 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_ballroom   rush mid_f_enpassant 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_laundry    rush mid_j_knightpads 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_escort     rush late_g_kingescort 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_checkmate  rush late_h_checkmate 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+play2_checkblock rush late_i_checkblock 6001 2 26 -storeEvery 2.5 -storeGap .8 -storePieces mix -storeTries 36 -storeKeep 24
+throne2_e    rush final_audiencehall_e 6001 0.5 22 -storePieces mix -storePromoted 4 -storeTries 36 -storeKeep 24
+throne2_war  rush final_warroom 6001 0.5 16 -storePieces mix -storePromoted 4 -storeTries 36 -storeKeep 24

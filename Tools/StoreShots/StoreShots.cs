@@ -10,14 +10,14 @@
 //        -storeFrom 1 -storeTo 45 -storeEvery 1.5   game seconds after the go; besides, whenever somebody is sent flying or a
 //                                                   skill lands (not closer together than -storeGap .45)
 //        -storeSize 3840x2160                       the large pictures; -storePer 5 of them a moment at the most
-//        -storeKeep 60                              what stays at the end: the best, spread over the run
+//        -storeKeep 60                              what stays at the end: the best of each kind, spread over the run
 //        -storePieces mix|pawn                      mix: promoted pieces among the pawns, as a match has them from course 2 on
 //        -storeSee "12 3 40;-5 8 61"                 places of the world worth having in the picture (from an earlier run's pictures.csv)
 //        -storeTries 20                             cameras drawn small and judged by their picture, a moment
 //        -storeSets cf.s2.preset=4,...              only writes settings into the copy's own key, for the next start
 //
-// A picture's file: 0012_group.jpg (hero: near and low, two or three pieces fill it; group; wide: the course with the pieces in
-// it; chase: behind somebody on the run, as a player sees it), small_0012_group.jpg (for a contact sheet), pictures.csv (when, what was going on, from where), notes.txt ("done" last).
+// A picture's file: 0012_group.jpg (hero: near and low, two or three pieces fill it; group; wide and vista: the course with the pieces
+// in it, from near and from far; chase: behind somebody on the run, as a player sees it), small_0012_group.jpg (for a contact sheet), pictures.csv (when, what was going on, from where), notes.txt ("done" last).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -214,8 +214,8 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         if (who == null || who.Hips == null) return;
         float push = who.Hips.linearVelocity.magnitude;
         if (diving && by == null && push < 6f) return;   // (its own dive, nothing hit)
-        Soon(.10f, who.Hips.position, "down:" + (what ?? cause ?? "-"), by != null ? .8f : .6f);
-        if (push > 5f || by != null) Soon(.26f, who.Hips.position, "down2:" + (what ?? cause ?? "-"), .7f);
+        Soon(.10f, who.Hips.position, "down:" + (what ?? cause ?? "-"), by != null ? .8f : 1f);
+        if (push > 5f || by != null) Soon(.26f, who.Hips.position, "down2:" + (what ?? cause ?? "-"), by != null ? .7f : .95f);
     }
 
     void Struck(RagdollPawn by, RagdollPawn on, string skill, string how)
@@ -358,18 +358,22 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
 
     sealed class View
     {
-        public string Kind, What; public Vector3 Eye, Focus; public Quaternion Turn; public float Fov, Away, Score, Light, Colour, Detail; public int Seen; public bool Both; public float Biggest;
+        public string Kind, What; public float Extra; public Vector3 Eye, Focus; public Quaternion Turn; public float Fov, Away, Score, Light, Colour, Detail; public int Seen; public bool Both; public float Biggest;
     }
+
+    // (a distance is meant for a lens of 46 degrees; a narrower one stands as much further off)
+    static float Further(float fov) => Mathf.Max(1f, .4245f / Mathf.Tan(fov * .5f * Mathf.Deg2Rad));
 
     struct Kind { public string Name; public float[] Away, Pitch, Fov; public float Reach, Tall, TallLow, TallHigh; public bool Behind; }
 
     static readonly Kind[] Kinds =
     {
-        new Kind { Name = "hero", Away = new[] { 2.3f, 3f, 3.9f }, Pitch = new[] { -7f, 0f, 8f, 16f }, Fov = new[] { 46f, 58f }, Reach = 2.4f, Tall = .54f, TallLow = .36f, TallHigh = .76f },
-        new Kind { Name = "group", Away = new[] { 4.2f, 5.4f, 7f }, Pitch = new[] { -1f, 6f, 14f, 24f }, Fov = new[] { 46f, 58f }, Reach = 4.6f, Tall = .35f, TallLow = .22f, TallHigh = .52f },
-        new Kind { Name = "wide", Away = new[] { 7.5f, 10f, 13.5f }, Pitch = new[] { 1f, 8f, 16f, 27f }, Fov = new[] { 52f, 66f }, Reach = 9f, Tall = .18f, TallLow = .10f, TallHigh = .30f },
+        new Kind { Name = "hero", Away = new[] { 2.3f, 3f, 3.9f }, Pitch = new[] { -7f, 0f, 7f, 15f }, Fov = new[] { 30f, 44f, 58f }, Reach = 2.4f, Tall = .54f, TallLow = .36f, TallHigh = .76f },
+        new Kind { Name = "group", Away = new[] { 4.2f, 5.4f, 7f }, Pitch = new[] { -1f, 6f, 14f, 24f }, Fov = new[] { 32f, 46f, 58f }, Reach = 4.6f, Tall = .35f, TallLow = .22f, TallHigh = .52f },
+        new Kind { Name = "wide", Away = new[] { 7.5f, 10f, 13.5f }, Pitch = new[] { 2f, 8f, 16f, 27f }, Fov = new[] { 40f, 54f, 66f }, Reach = 9f, Tall = .18f, TallLow = .10f, TallHigh = .30f },
+        new Kind { Name = "vista", Away = new[] { 14f, 19f, 26f }, Pitch = new[] { 7f, 15f, 25f }, Fov = new[] { 44f, 60f }, Reach = 14f, Tall = .10f, TallLow = .055f, TallHigh = .17f },
         // (what a player sees: behind somebody on the run, the way ahead before them)
-        new Kind { Name = "chase", Away = new[] { 3.8f, 4.8f, 6f }, Pitch = new[] { 7f, 13f, 19f }, Fov = new[] { 60f }, Reach = 2f, Tall = .34f, TallLow = .22f, TallHigh = .5f, Behind = true },
+        new Kind { Name = "chase", Away = new[] { 3.8f, 4.8f, 6f }, Pitch = new[] { 5f, 11f, 18f }, Fov = new[] { 40f, 60f }, Reach = 2f, Tall = .34f, TallLow = .22f, TallHigh = .5f, Behind = true },
     };
 
     static float Hat(float v, float low, float best, float high)
@@ -383,7 +387,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
     // What a camera there would have in its picture, by the places of the pieces alone.
     void Judge(View v, in Kind kind)
     {
-        float tan = Mathf.Tan(v.Fov * .5f * Mathf.Deg2Rad), wide = tan * 16f / 9f, score = 0f, biggest = 0f, left = 0f, right = 0f;
+        float tan = Mathf.Tan(v.Fov * .5f * Mathf.Deg2Rad), wide = tan * 16f / 9f, score = 0f, biggest = 0f, left = 0f, right = 0f, looks = .5f;
         var back = Quaternion.Inverse(v.Turn);
         bool white = false, black = false;
         int seen = 0;
@@ -403,12 +407,13 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
             if (tall < .035f) continue;
             seen++;
             if (b.Team == 0) white = true; else black = true;
-            biggest = Mathf.Max(biggest, tall);
             float face = .5f - .5f * Vector3.Dot(b.Face, v.Turn * Vector3.forward);   // 1: looks into the lens
+            if (tall > biggest) { biggest = tall; looks = face; }
             score += w * (.55f + .55f * (kind.Behind ? .5f : face) + .9f * b.Worth) * (1.1f - .4f * Mathf.Abs(x));
             if (x < 0f) left += w; else right += w;
         }
         score += 2.2f * Hat(biggest, kind.TallLow, kind.Tall, kind.TallHigh);
+        if (!kind.Behind) score += 1.6f * (looks - .5f);
         if (white && black) score += 1.1f;
         if (left + right > 0f) score += .8f * (1f - Mathf.Abs(left - right) / (left + right));
         if (seen < 2) score -= 3f;
@@ -442,17 +447,113 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
                 else if (met > v.Away * 2.2f) far++;
             }
         float n = near / (float)all, o = open / (float)all, f = far / (float)all;
+        v.Extra = Worth(v, true);
+        v.Score += v.Extra;
+        v.Score -= 5f * n;
+        v.Score += 1.3f * Mathf.Clamp01((f + o) / .45f);                            // the place behind them has depth
+        v.Score += .9f * Mathf.Clamp01(o / .14f) - 2.2f * Mathf.Max(0f, o - .5f);   // some sky, not only sky
+    }
+
+    // The course's own machines and animals, and the places asked for with -storeSee: how well a camera there has them in its picture.
+    float Worth(View v, bool clear = false)
+    {
+        float tan = Mathf.Tan(v.Fov * .5f * Mathf.Deg2Rad), wide = tan * 16f / 9f, sum = 0f, asked = 0f;
+        var back = Quaternion.Inverse(v.Turn);
         foreach (var place in Sights)
         {
             var local = back * (place - v.Eye);
             if (local.z < 3f || Mathf.Abs(local.x) > .85f * local.z * wide || Mathf.Abs(local.y) > .8f * local.z * tan) continue;
             float length = local.magnitude;
-            v.Score += First(v.Eye, (place - v.Eye) / length, length) > length - 4f ? 2.4f : .5f;
+            asked += !clear || First(v.Eye, (place - v.Eye) / length, length) > length - 4f ? 2.4f : .5f;
         }
-        v.Score -= 5f * n;
-        v.Score += 1.3f * Mathf.Clamp01((f + o) / .45f);                            // the place behind them has depth
-        v.Score += .9f * Mathf.Clamp01(o / .14f) - 2.2f * Mathf.Max(0f, o - .5f);   // some sky, not only sky
+        foreach (var t in things)
+        {
+            var local = back * (t.At - v.Eye);
+            if (local.z < 1.2f) continue;
+            float x = Mathf.Abs(local.x) / (local.z * wide), y = Mathf.Abs(local.y) / (local.z * tan), tall = t.Size / (2f * local.z * tan);
+            if (x > .9f || y > .9f || tall < .05f || tall > 1.5f) continue;
+            if (clear)
+            {
+                float length = local.magnitude;
+                if (First(v.Eye, (t.At - v.Eye) / length, length) < length - t.Size * .8f - .4f) continue;
+            }
+            sum += t.Weight * Mathf.Clamp01(tall / .24f) * (1.15f - .5f * Mathf.Max(x, y));
+        }
+        return Mathf.Min(sum, 2.4f) + Mathf.Min(asked, 4.8f);
     }
+
+    struct Thing { public Vector3 At; public float Size, Weight; public string Name; }
+    readonly List<Thing> things = new List<Thing>();
+    readonly Dictionary<Renderer, (Vector3 at, Quaternion turn, float when)> stood = new Dictionary<Renderer, (Vector3, Quaternion, float)>();
+    float nextStir;
+
+    // Everything of the course that moves, as it stands now: compared with half a second ago. Animals count even when they stand.
+    void Stir()
+    {
+        if (Time.time < nextStir) return;
+        nextStir = Time.time + .4f;
+        things.Clear();
+        var found = new List<Thing>();
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || r.isPartOfStaticBatch || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+            var box = r.bounds;
+            float size = Mathf.Max(box.size.x, Mathf.Max(box.size.y, box.size.z));
+            if (size < .7f || size > 13f) continue;
+            bool near = false;
+            foreach (var p in pawns) if (p != null && p.Hips != null && (p.Hips.position - box.center).sqrMagnitude < 900f) { near = true; break; }
+            if (!near) continue;
+            var turn = r.transform.rotation;
+            bool moves = false;
+            if (stood.TryGetValue(r, out var was) && Time.time - was.when < 1.5f)
+                moves = (box.center - was.at).magnitude > .35f * (Time.time - was.when) || Quaternion.Angle(turn, was.turn) > 9f * (Time.time - was.when);
+            stood[r] = (box.center, turn, Time.time);
+            bool alive = r is SkinnedMeshRenderer;
+            if (!moves && !alive) continue;
+            var called = r.name.ToLowerInvariant();
+            if (Array.Exists(Idle, called.Contains)) continue;
+            if (r.GetComponentInParent<RagdollPawn>() != null || r.GetComponentInParent<PawnRushSkillFx>() != null || r.GetComponentInParent<SwordFightSkillFx>() != null || r.transform.root == cam.transform.root) continue;
+            found.Add(new Thing { Name = r.name, At = box.center, Size = size, Weight = (moves ? 1f : .55f) * Mathf.Clamp(size / 1.6f, .5f, 1.2f) });
+        }
+        foreach (var t in found.OrderByDescending(t => t.Weight * t.Size))
+            if (things.Count < 40 && things.TrueForAll(o => Vector3.Distance(o.At, t.At) > Mathf.Max(1.2f, o.Size * .5f))) { things.Add(t); met[t.Name] = met.TryGetValue(t.Name, out int n) ? n + 1 : 1; }
+    }
+
+    readonly Dictionary<string, int> met = new Dictionary<string, int>();
+    static readonly string[] Idle = { "halo", "glow", "shaft", "beam", "mark", "rope", "chain", "cloud", "dust", "smoke", "spark", "petal", "leaf", "mote", "water", "foam", "splash", "ripple", "wave", "steam", "shadow", "arrow", "flag", "banner", "ribbon", "curtain", "sky", "flame", "fire", "light", "fx", "trail", "cloth" };
+
+    // Words and the flat parts of effects stand square to the game's camera: for a picture from elsewhere they are turned to that.
+    readonly List<(Transform t, Quaternion own, bool aimed)> cards = new List<(Transform, Quaternion, bool)>();
+    Quaternion faced;
+
+    void Cards()
+    {
+        cards.Clear();
+        faced = cam.transform.rotation;
+        var ahead = faced * Vector3.forward;
+        var from = cam.transform.position;
+        const float same = .99998f;   // (a third of a degree)
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || r.isPartOfStaticBatch || r is SkinnedMeshRenderer) continue;
+            var t = r.transform;
+            bool square = Mathf.Abs(Vector3.Dot(t.forward, ahead)) > same;
+            bool aimed = !square && Vector3.Dot(t.forward, (t.position - from).normalized) > same && Mathf.Abs(Vector3.Dot(t.right, Vector3.up)) < .01f;
+            if (!square && !aimed) continue;
+            if (square) while (t.parent != null && Mathf.Abs(Vector3.Dot(t.parent.forward, ahead)) > same) t = t.parent;
+            if (t.IsChildOf(cam.transform) || cam.transform.IsChildOf(t) || t.GetComponentInChildren<Rigidbody>() != null) continue;
+            if (!cards.Exists(c => c.t == t)) cards.Add((t, t.rotation, aimed));
+        }
+    }
+
+    void Face(View v)
+    {
+        var by = v.Turn * Quaternion.Inverse(faced);
+        foreach (var (t, own, aimed) in cards)
+            if (t != null) t.rotation = aimed ? Quaternion.LookRotation(t.position - v.Eye) : by * own;
+    }
+
+    void Unface() { foreach (var (t, own, _) in cards) if (t != null) t.rotation = own; }
 
     Vector3[] sights;
     Vector3[] Sights => sights ?? (sights = (CfStoreShots.Arg("-storeSee") ?? "").Split(';').Select(p => p.Trim().Split(' ')).Where(p => p.Length == 3)
@@ -495,16 +596,18 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
             if (run.magnitude < 2.2f) continue;
             var kind = Kinds.First(k => k.Behind);
             float heading = Mathf.Atan2(run.x, run.z) * Mathf.Rad2Deg;
-            foreach (float away in kind.Away)
-                foreach (float pitch in kind.Pitch)
-                    for (int y = -2; y <= 2; y++)
-                    {
-                        var turn = Quaternion.Euler(pitch + Between(-2f, 2f), heading + y * 9f + Between(-3f, 3f), 0f);
-                        var focus = b.At + Vector3.up * (b.Tall * .45f) + turn * Vector3.right * Between(-.7f, .7f);
-                        var v = new View { Kind = kind.Name, What = what, Focus = focus, Turn = turn, Fov = kind.Fov[0], Away = away, Eye = focus + turn * Vector3.back * away };
-                        Judge(v, kind);
-                        all.Add(v);
-                    }
+            foreach (float fov in kind.Fov)
+                foreach (float near in kind.Away)
+                    foreach (float pitch in kind.Pitch)
+                        for (int y = -2; y <= 2; y++)
+                        {
+                            float away = near * (fov < 50f ? 1.55f : 1f);
+                            var turn = Quaternion.Euler(pitch + Between(-2f, 2f), heading + y * 9f + Between(-3f, 3f), 0f);
+                            var focus = b.At + Vector3.up * (b.Tall * .45f) + turn * Vector3.right * Between(-.7f, .7f);
+                            var v = new View { Kind = kind.Name, What = what, Focus = focus, Turn = turn, Fov = fov, Away = away, Eye = focus + turn * Vector3.back * away };
+                            Judge(v, kind);
+                            all.Add(v);
+                        }
         }
         foreach (var centre in about)
             for (int k = 0; k < Kinds.Length; k++)
@@ -528,7 +631,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
                         foreach (float fov in kind.Fov)
                             for (int y = 0; y < 16; y++)
                             {
-                                float yaw = start + y * 22.5f + Between(-7f, 7f), p = pitch + Between(-3f, 3f), a = away * Between(.9f, 1.1f);
+                                float yaw = start + y * 22.5f + Between(-7f, 7f), p = pitch + Between(-3f, 3f), a = away * Further(fov) * Between(.9f, 1.1f);
                                 var turn = Quaternion.Euler(p, yaw, 0f);
                                 float side = Between(-.16f, .16f), up = Between(-.02f, .2f), tan = Mathf.Tan(fov * .5f * Mathf.Deg2Rad);
                                 var focus = middle + turn * Vector3.right * (side * a * tan * 1.78f) + Vector3.up * (up * a * tan);
@@ -542,7 +645,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         for (int k = 0; k < Kinds.Length; k++)
         {
             var kind = Kinds[k];
-            foreach (var v in all.Where(v => v.Kind == kind.Name).OrderByDescending(v => v.Score).Take(46))
+            foreach (var v in all.Where(v => v.Kind == kind.Name).OrderByDescending(v => v.Score + Worth(v)).Take(90))
             {
                 float free = OrbitCamera.Free(v.Focus, v.Turn * Vector3.back, v.Away, .22f, null, hits);
                 if (free < v.Away * .97f)
@@ -634,7 +737,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         for (int i = 0; i < n; i++)
         {
             float a = area[i] / (float)(w * h);
-            if (a < .0009f) continue;
+            if (a < (v.Kind == "vista" ? .0003f : .0009f)) continue;
             seen++;
             if (bodies[i].Team == 0) white = true; else black = true;
             biggest = Mathf.Max(biggest, (high[i] - low[i] + 1) / (float)h);
@@ -650,6 +753,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         v.Score = v.Score * .45f + 1.6f * Hat(biggest, kind.TallLow, kind.Tall, kind.TallHigh) + .42f * Mathf.Min(seen, 8) + (v.Both ? 1f : 0f) + .7f * Mathf.Min(drama, 3f) - 1.6f * cut
                   - 7f * Mathf.Max(0f, most - .24f) + 3f * Mathf.Min(filled, .2f);
         if (seen < 2) v.Score -= 4f;
+        v.Score += .6f * v.Extra;
     }
 
     void Light(View v)
@@ -734,6 +838,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         cam.transform.SetPositionAndRotation(v.Eye, v.Turn);
         cam.fieldOfView = v.Fov;
         cam.nearClipPlane = .1f;
+        Face(v);
     }
 
     sealed class Shot { public string Name; public float At; public View View; public int Moment; }
@@ -745,6 +850,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         Bodies();
         if (bodies.Count < 2) return;
         moments++;
+        Cards();
         var chosen = Places(asked, what);
         foreach (var v in chosen)
         {
@@ -776,6 +882,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
             File.WriteAllBytes(Path.Combine(Folder, "small_" + name + ".jpg"), smallPicture.EncodeToJPG(84));
             shots.Add(new Shot { Name = name, At = t, View = v, Moment = moments });
         }
+        Unface();
         Trim(keep * 2);
     }
 
@@ -785,13 +892,14 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         if (shots.Count <= most) return;
         var left = new List<Shot>(shots);
         var stay = new List<Shot>();
+        var usual = shots.GroupBy(x => x.View.Kind).ToDictionary(g => g.Key, g => g.Average(x => x.View.Score) - (g.Key == "hero" ? 1.2f : g.Key == "chase" ? 1f : g.Key == "group" ? .7f : 0f));
         while (stay.Count < most && left.Count > 0)
         {
             Shot best = null;
             float top = float.MinValue;
             foreach (var s in left)
             {
-                float score = s.View.Score;
+                float score = s.View.Score - usual[s.View.Kind];
                 foreach (var o in stay)
                 {
                     if (o.Moment == s.Moment) score -= o.View.Kind == s.View.Kind ? 2.5f : 1.1f;
@@ -842,6 +950,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
         Look();
         if (t > to || (sword && game.Match.Phase == SwordPhase.Result)) { Finish(); return; }
         if (pawns.Count == 0) return;
+        Stir();
         ahead.RemoveAll(m => Time.time - m.At > .12f);   // (missed: another picture was taken just then)
         if (t < from) { Trail(); return; }
         if (Time.time - lastMoment >= gap)
@@ -878,7 +987,7 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
             list.Append(FormattableString.Invariant($"{s.Name},{s.At:0.00},{s.View.Kind},{s.View.Score:0.0},{s.View.Seen},{(s.View.Both ? "yes" : "no")},{s.View.Biggest:0.00},{s.View.Light:0.00},{s.View.Colour:0.00},{s.View.Detail:0.00},{(s.View.What ?? "").Replace(',', ' ')},{s.View.Eye.x:0.0} {s.View.Eye.y:0.0} {s.View.Eye.z:0.0},{e.x:0} {e.y:0},{s.View.Fov:0}\n"));
         }
         File.WriteAllText(Path.Combine(Folder, "pictures.csv"), list.ToString());
-        Note($"moments {moments}, pictures {made}, kept {shots.Count}");
+        Note($"moments {moments}, pictures {made}, kept {shots.Count}; of the course, moving near them: " + (met.Count == 0 ? "nothing" : string.Join(", ", met.OrderByDescending(m => m.Value).Take(14).Select(m => m.Key + " " + m.Value))));
         Note("done");
         Application.Quit(pictures > 0 ? 0 : 1);
     }
