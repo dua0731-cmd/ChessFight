@@ -1,25 +1,23 @@
-# The 31 pictures given to the user on 2027-01-02, out of jobs2.txt (build: seoungtest 5ad6eeb4, v148).
+# The 37 pictures given to the user on 2027-01-02.
 # store-shots.ps1 -Root <the same root> -Pick picks_0102.txt -PickOut <folder>
-# <new name> <job> <picture number>. 01-21: maps of the Steam submission; 31-40: zoo, rook rampart, ice pond (drafts, not in it).
+# <new name> <job> <picture number>. 01-21: maps of the Steam submission; 31-40: zoo, rook rampart, ice pond (drafts, not in it), which
+# may be used too (the user's word): jobs2.txt on seoungtest 5ad6eeb4 (v148).
+# 51-60: Sword Fight, jobs3.txt on main 473d71b0 (v130). They replace 02, 08, 15 and 19 of v148: its rework (R1229) was thrown away.
 01_garden_leap              garden2_4         0001
-02_sword_queens             sword2_b          0061
 03_stairs_rolling_piece     stairs2_0         0126
 04_wardrobe_table           wardrobe2_2       0004
 05_team_rope                play2_drawbridge  0066
 06_garden_boat              garden2_6         0091
 07_observatory_planets      observatory2_2    0006
-08_sword_crown              sword2_b          0253
 09_carriage_gate            carriage2_4       0065
 10_team_laundry             play2_laundry     0051
 11_stairs_all_pieces        stairs2_6         0006
 12_wardrobe_rook_spin       wardrobe2_4       0086
 13_stairs_bridge_knight     stairs2_6         0116
 14_garden_boat_jump         garden2_6         0101
-15_sword_knight_king        sword2_a          0141
 16_team_capstan             play2_capstan     0046
 17_team_paint               play2_paint       0051
 18_carriage_waterwheel      carriage2_1       0116
-19_sword_golden_blades      sword2_c          0405
 20_banquet_table            banquet2_0        0116
 21_throne                   throne2_e         0010
 31_zoo_crab                 zoo2_4            0001
@@ -32,3 +30,13 @@
 38_rampart_leap             rampart2_4        0001
 39_ice_fair                 ice2_4            0011
 40_ice_floe                 ice2_4            0121
+51_sword_gold_slash         sword3_c          0331
+52_sword_king_circle        sword3_b          0281
+53_sword_night_board        sword3_d          0385
+54_sword_giant_rook         sword3_e          0245
+55_sword_gold_rings         sword3_e          0316
+56_sword_king_light         sword3_g          0146
+57_sword_melee              sword3_b          0101
+58_sword_falling_bishop     sword3_i          0483
+59_sword_knight_hit         sword3_b          0311
+60_sword_thrown_rook        sword3_h          0495
