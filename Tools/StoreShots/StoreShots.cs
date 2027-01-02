@@ -804,7 +804,9 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
     {
         var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         int samples = pipe != null ? Mathf.Max(4, pipe.msaaSampleCount) : 4;
-        RenderTexture Target(string size, int s) { var n = size.Split('x').Select(int.Parse).ToArray(); var t = new RenderTexture(n[0], n[1], 24, RenderTextureFormat.ARGB32) { antiAliasing = s }; t.Create(); return t; }
+        // (the pipeline draws the scene itself in the format of the texture it is asked for: in 8 bits all light over 1 is cut off before the
+        // tone mapping and the bloom see it, and white stone in the sun turns flat grey. So: drawn in half floats, then put into 8 bits.)
+        RenderTexture Target(string size, int s) { var n = size.Split('x').Select(int.Parse).ToArray(); var t = new RenderTexture(n[0], n[1], 24, RenderTextureFormat.ARGBHalf) { antiAliasing = s }; t.Create(); return t; }
         big = Target(CfStoreShots.Arg("-storeSize") ?? "3840x2160", samples);
         small = Target("640x360", 1);
         probe = Target("384x216", 1);
@@ -828,9 +830,12 @@ public sealed class CfStoreShotsRunner : MonoBehaviour
     static void Read(RenderTexture target, Texture2D picture)
     {
         var active = RenderTexture.active;
-        RenderTexture.active = target;
+        var plain = RenderTexture.GetTemporary(target.width, target.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(target, plain);
+        RenderTexture.active = plain;
         picture.ReadPixels(new Rect(0f, 0f, target.width, target.height), 0, 0, false);
         RenderTexture.active = active;
+        RenderTexture.ReleaseTemporary(plain);
     }
 
     void Stand(View v)
