@@ -36,6 +36,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1264 · 2027-01-02 · 스팀 상점 페이지의 게임 사진: 완성된 빌드를 창 없이 찍는 도구와 사진 31장 (도구 · 문서만, 게임 코드와 프로토콜 그대로, 작업 브랜치 `claude/project-thread-cbl3bl`, main 아님, 사용자가 고르는 중):** 사용자(dy) "제일 급한 건 스팀 상점 페이지 자료 전부 준비하는 거야". 이 번호는 그 가운데 게임 스크린샷만이다. 전의 사진은 dy가 "너무 구버전이거나 안 예쁜 것들"이라고 했다(12-31).
+> - **도구:** [Tools/StoreShots](Tools/StoreShots/README.md). 완성된 빌드의 사본을 Steam 없이 켜서 봇들의 경기를 찍고, 좋은 카메라 자리를 스스로 찾는다. 53가지 경기에서 1,272장을 찍어 31장을 골랐다(`picks_0102.txt`). 사진은 공개 저장소에 올리지 않고 프로젝트 파일 `steam_page/screenshots_0102/`에 있다.
+> - **빌드를 맞춰야 한다:** 사진은 v148(`seoungtest` 5ad6eeb4)이라 소드 파이트의 새 스킬과 대계단의 새 색감이 보인다. 스팀에 낼 빌드도 그 판이나 그 뒤여야 한다.
+> - **제출판에 없는 맵:** 01 ~ 21번은 지금 제출판의 맵(`SteamEdition.Maps`의 여섯 코스, 미니게임, 알현실)이고, 31 ~ 40번은 동물원, 룩 성벽길, 얼음 연못이라 그 맵이 들어갈 때만 쓴다. 넣을지는 dy에게 여쭤보았다.
+> - **찍다가 찾은 것, 안 고침(게임 코드는 이 일의 밖):** ① 폰 러쉬에서 승격한 퀸, 룩, 나이트의 겉면이 각져 보인다. `GameCharacters`가 기물마다 한 번만 매끈하게 하는데 승격이 그 뒤에 각진 메시를 다시 끼운다(`RagdollPawn.ShowPieceModel`). 연습장(`YardPieces`)처럼 바꾼 뒤 `GameCharacters.Again`을 부르면 될 것이다. ② 기물 위의 글("헤롱헤롱", "납작이", "딱!")이 모든 언어에서 한국어다(`RagdollPawn.CcName`, `Loc`을 거치지 않음). ③ 소드 파이트에서 킹의 궁극기가 그려지는 중에 게임을 닫으면 `KwArm.Restore`에서 예외가 한 번 난다(`PawnRushSkillFx.UltBreak.King.cs`).
+> - 점검(AI 자동, 사용자 확인 아님): 게임 코드는 main(473d71b0)과 똑같다. Core 421 · 모의 세션 441 통과(.NET SDK의 Roslyn으로 컴파일해 돌림). 찍은 도구는 dy의 PC에서 v148 빌드로 53가지를 모두 끝냈다. **리눅스 검사 도구 `Tools/run-tests-linux.sh`는 지금 main에서도 끝까지 가지 못한다:** 앞의 정적 검사 셋(Steam 참조, 랩 의존, `ObstacleClock`)이 main의 파일에서 걸리고, Mono의 `mcs`는 `NetworkCoreTests.cs`의 지역 함수를 읽지 못한다. 고치지 않았다.
+
 > **R1262 · 2027-01-01 · 왕관 길: 경기가 왕관을 바로 주지 않고 내 폰을 걷게 하고, 여섯 칸마다 왕관 하나 (코드 · 화면 · 번역 · 시험 · 문서, 프로토콜 v130 그대로, main에 넣음(dy의 말), 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy) 12-26 "지금은 아마 한 판마다 왕관 한 개씩 그런 식으로 되어 있을 거란 말이야. 그러면은 유저들은 금방 그거를 모아가지고 플레이 타임을 길게 해둘 수가 없을 것 같아", 01-01 그림을 보고 "왕관은 피드백할점 잇긴한데 괜찮아서 이대로 넣고 볼게" · "이런건 추가판 버전이 아니라 메인에 올려도 돼" · "헤비한 시스템 별로라서 그냥 가볍게 갔으면 좋겠어".
 > - **받는 법:** 끝까지 한 폰 러쉬는 3칸, 소드 파이트는 1칸, 이기면 1칸 더. 폰이 2번 칸에서 8번 칸까지 여섯 칸을 가면 왕관 1개를 받고, 남은 걸음은 다음 폰이 잇는다. 나간 판과, 1분 넘게 있으면서 키를 열 번도 누르지 않은 판은 0칸이다. 처음 3개는 그대로.
 > - **상점 값:** 감정표현 2, 칼 세트 5 · 8 · 12, 오리 둥둥 10, 대포 카트 15. 모두 사는 데 왕관 180개(전에는 82개)이고, 하루 한 시간이면 70일쯤이다(AI의 계산, 전에는 14일쯤).
@@ -994,7 +1001,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-**다음 새 요청은 R1242부터** 기록한다(R1250 ~ R1260은 다른 작업 브랜치들이, R1261은 감정표현 휠의 새 모양이, R1262는 왕관 길이 쓴다. R1249까지 쓰면 R1263으로. R1238 ~ R1241은 카메라의 반투명, §0). 아래 줄들은 옛 안내다.
+**다음 새 요청은 R1242부터** 기록한다(R1250 ~ R1260은 다른 작업 브랜치들이, R1261은 감정표현 휠의 새 모양이, R1262는 왕관 길이, R1264는 스팀 상점의 게임 사진이 쓴다. R1249까지 쓰면 R1263, 그다음은 R1265로. R1238 ~ R1241은 카메라의 반투명, §0). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1239부터** 기록한다(R1238은 카메라의 큰 소품 반투명, §0). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1238부터** 기록한다(R1233 ~ R1237은 main과 `develop`에서 저마다 써서 두 가지씩 있다, §0). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1237부터** 기록한다(R1236은 12-29 테스트 영상의 버그 아홉, R1235는 물리 담당 표시 · 캡스턴 · 모여서 발판 · 같은 팀 다이빙, R1234는 3 · 2 · 1 출발 소리, R1233은 왕실 천문대의 따라붙는 자리 제안과 망원경 덮개, R1232는 main의 12-29 빌드 로그 분석, R1230은 해외 지연의 셋째 항목인 매칭 거리, R1229는 main의 소드 파이트 스킬 개편, R1228은 둘째 항목인 폰 러쉬의 짧게 이어 그리기 1단계, R1227은 폰 러쉬 스킬 이펙트를 실사로, R1226은 Steam 제출판과 main을 가르는 일, R1225는 develop의 해외 지연 회선 기록). 아래 줄들은 옛 안내다.
@@ -1185,6 +1192,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 렌더 파이프라인 · GPU Resident Drawer | [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) · [경량화 조사](Docs/PawnRush/COURSE_OPTIMIZATION_2026-11-13.md) · [PITFALLS 53 ~ 56](Docs/Environment/PITFALLS.md) | `Assets/Settings/PC_RPAsset` · `GameSettings.ApplyGraphics` · `Tools/GrdProbe` |
 | 최종 그래픽 · 화면의 빛과 색(dy가 시작하라고 할 때) | **[기준 화면](Docs/Environment/GRAPHICS_LOOK.md)** → [그래픽 롤백](Docs/Environment/GRAPHICS_ROLLBACK.md) → [PITFALLS 232](Docs/Environment/PITFALLS.md) · 실내의 본보기는 브랜치 `claude/project-thread-8ltvj4`(R1170 대연회장) | `GameSky` · `GameGrade` · `ZoneLight` · `ZoneLightMixer` · `RookRampartLight` · `GfxShots` · `GfxTrials` · `YardLookShots` |
 | GPT · Claude 계정 연결 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) → [연결 사용법](Tools/AiBridge/README.md) | `Tools/AiBridge` |
+| 스팀 상점 사진 · 완성된 빌드를 창 없이 찍기(R1264) | [Tools/StoreShots](Tools/StoreShots/README.md) → [PITFALLS 51](Docs/Environment/PITFALLS.md) | `Tools/StoreShots`(빌드에 끼우는 `StoreShots.cs`, 켜고 고르는 `store-shots.ps1`) · 제출판의 맵은 Core `SteamEdition.Maps` |
 | 폐기 모드 · 과거 근거 | [R496까지](Docs/Archive/HANDOFF_BEFORE_R497.md) · [Queen 기록](Docs/Archive/QueenOfTheHill/README.md) | 새 작업 지시로 쓰지 않음 |
 
 ### 6-2. 네트워크 · 봇 · 기록

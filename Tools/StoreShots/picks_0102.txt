@@ -1,0 +1,34 @@
+# The 31 pictures given to the user on 2027-01-02, out of jobs2.txt (build: seoungtest 5ad6eeb4, v148).
+# store-shots.ps1 -Root <the same root> -Pick picks_0102.txt -PickOut <folder>
+# <new name> <job> <picture number>. 01-21: maps of the Steam submission; 31-40: zoo, rook rampart, ice pond (drafts, not in it).
+01_garden_leap              garden2_4         0001
+02_sword_queens             sword2_b          0061
+03_stairs_rolling_piece     stairs2_0         0126
+04_wardrobe_table           wardrobe2_2       0004
+05_team_rope                play2_drawbridge  0066
+06_garden_boat              garden2_6         0091
+07_observatory_planets      observatory2_2    0006
+08_sword_crown              sword2_b          0253
+09_carriage_gate            carriage2_4       0065
+10_team_laundry             play2_laundry     0051
+11_stairs_all_pieces        stairs2_6         0006
+12_wardrobe_rook_spin       wardrobe2_4       0086
+13_stairs_bridge_knight     stairs2_6         0116
+14_garden_boat_jump         garden2_6         0101
+15_sword_knight_king        sword2_a          0141
+16_team_capstan             play2_capstan     0046
+17_team_paint               play2_paint       0051
+18_carriage_waterwheel      carriage2_1       0116
+19_sword_golden_blades      sword2_c          0405
+20_banquet_table            banquet2_0        0116
+21_throne                   throne2_e         0010
+31_zoo_crab                 zoo2_4            0001
+32_zoo_giraffe              zoo2_4            0011
+33_zoo_crocodile            zoo2_4            0036
+34_zoo_tiger                zoo2_0            0119
+35_zoo_elephants            zoo2_1            0086
+36_zoo_kangaroo             zoo2_2            0061
+37_rampart_run              rampart2_6        0081
+38_rampart_leap             rampart2_4        0001
+39_ice_fair                 ice2_4            0011
+40_ice_floe                 ice2_4            0121
